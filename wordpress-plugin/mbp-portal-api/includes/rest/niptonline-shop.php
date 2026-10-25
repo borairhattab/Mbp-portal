@@ -352,6 +352,10 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
     if ( $gclid !== '' ) {
         $order->update_meta_data( '_mbp_gclid', $gclid );
     }
+    // Första/sista annonsklicket (kampanj, sökord, landningssida). Skickas bara av
+    // webbläsaren efter marknadsföringssamtycke och saneras här mot vitlista. Se
+    // includes/niptonline-attribution.php. Rör inget annat i betalflödet.
+    mbp_portal_attr_save_from_request( $order, $p );
 
     // NIPT-specifika kassafrågor
     $order->update_meta_data( '_mbp_nipt_reveal_sex', $reveal_sex );

@@ -63,6 +63,7 @@ function mbp_portal_register_order_routes(): void {
 /* ---------- Format helpers ---------- */
 
 function mbp_portal_format_order( WC_Order $order ): array {
+    $attr = mbp_portal_attr_portal_fields( $order, mbp_portal_attr_viewer_is_owner() );
     $items = [];
     foreach ( $order->get_items() as $item ) {
         $product = $item->get_product();
@@ -166,7 +167,11 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'assignee'        => (int) $order->get_meta( '_mbp_portal_assignee' ) ?: null,
         'kitId'           => (string) $order->get_meta( '_mbp_kit_id' ) ?: null,
         // Bara en flagga – själva gclid lämnar aldrig servern till portalen.
-        'fromAds'         => (string) $order->get_meta( '_mbp_gclid' ) !== '',
+        'fromAds'         => mbp_portal_attr_from_ads( $order ),
+        // Första/sista annonsklicket: bara för ägare (annars null). Se niptonline-attribution.php.
+        'attribution'     => $attr['attribution'],
+        'adCampaign'      => $attr['adCampaign'],
+        'adTerm'          => $attr['adTerm'],
         'flaggad'         => (bool) $order->get_meta( '_mbp_portal_flagged' ),
         'packageSnapshot' => $snapshot,
     ];

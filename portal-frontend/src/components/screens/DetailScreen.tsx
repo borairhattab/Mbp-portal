@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef, Fragment } from 'react'
 import { Card } from '../ui/Card'
+import { AttributionCard } from '../ui/AttributionCard'
 import { Icon } from '../ui/Icon'
 import { Button } from '../ui/Button'
 import { StatusChip } from '../ui/StatusChip'
@@ -1478,6 +1479,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               <InfoRow icon="card" label="Belopp" value={kr(order.total)} />
             </div>
           </Card>
+
+          {/* Annonsattribution (servern skickar den bara till ägare) */}
+          {order.attribution && <AttributionCard attribution={order.attribution} />}
 
           {/* Provtagning */}
           {order.ort && (

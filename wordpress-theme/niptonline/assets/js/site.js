@@ -75,6 +75,85 @@ document.addEventListener('click', function (e) {
   });
 })();
 
+// ATTR-BEGIN
+// Annonsattribution: första och sista annonsklicket (docs/annonsattribution-plan.md).
+// Sparas i localStorage BARA om besökaren godkänt marknadsföring (Complianz "marketing"),
+// i högst 90 dagar. Sparar aldrig besökarens sökfras, full URL, IP eller enhets-id.
+// Avstängt tills ATTR_ENABLED sätts till true. Test i en enskild webbläsare utan att
+// påverka andra besökare: localStorage.setItem('niptco_attr_test', '1').
+(function () {
+  var ATTR_ENABLED = false;
+  var testMode = false;
+  try { testMode = window.localStorage.getItem('niptco_attr_test') === '1'; } catch (e) {}
+  if (!ATTR_ENABLED && !testMode) return;
+
+  var FIRST_KEY = 'niptco_first_touch';
+  var LAST_KEY = 'niptco_last_touch';
+  var TTL = 90 * 24 * 60 * 60 * 1000;
+  var CLICK_IDS = ['gclid', 'gbraid', 'wbraid'];
+  var PARAMS = CLICK_IDS.concat(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_adgroup', 'utm_creative']);
+
+  function clip(v, n) {
+    return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
+  }
+  function consentFn() { return typeof window.cmplz_has_consent === 'function'; }
+  function hasConsent() { return consentFn() && !!window.cmplz_has_consent('marketing'); }
+  function purge() {
+    try { window.localStorage.removeItem(FIRST_KEY); window.localStorage.removeItem(LAST_KEY); } catch (e) {}
+  }
+  // Läser en sparad touch; utgången eller ogiltig rensas.
+  function read(key) {
+    try {
+      var o = JSON.parse(window.localStorage.getItem(key) || 'null');
+      if (o && typeof o.ts === 'number' && o.ts <= Date.now() + 60000 && Date.now() - o.ts < TTL) return o;
+      if (o) window.localStorage.removeItem(key);
+    } catch (e) {}
+    return null;
+  }
+  // Bygger en touch från landningssidans URL, eller null om det inte är en annonslandning.
+  function touchFromUrl() {
+    var q;
+    try { q = new URLSearchParams(window.location.search); } catch (e) { return null; }
+    var medium = (q.get('utm_medium') || '').toLowerCase();
+    if (!(q.get('gclid') || q.get('gbraid') || q.get('wbraid') || medium === 'cpc')) return null;
+    var t = {};
+    PARAMS.forEach(function (k) {
+      var v = q.get(k);
+      if (v) t[k] = clip(v, CLICK_IDS.indexOf(k) > -1 ? 150 : 100);
+    });
+    t.landing_path = clip(window.location.pathname, 150);       // bara sökväg, aldrig query/hash
+    try {
+      var h = new URL(document.referrer).hostname.toLowerCase(); // bara domän, aldrig hela URL:en
+      if (h && h !== window.location.hostname.toLowerCase()) t.referrer_domain = clip(h, 100);
+    } catch (e) {}
+    t.ts = Date.now();
+    return t;
+  }
+  function persist(t) {
+    if (!t) return;
+    try {
+      if (!read(FIRST_KEY)) window.localStorage.setItem(FIRST_KEY, JSON.stringify(t)); // första skrivs aldrig över inom 90 dagar
+      window.localStorage.setItem(LAST_KEY, JSON.stringify(t));                         // sista skrivs över vid varje annonsklick
+    } catch (e) {}
+  }
+
+  var touch = touchFromUrl();
+  function onConsent() { read(FIRST_KEY); read(LAST_KEY); persist(touch); touch = null; }
+
+  if (hasConsent()) {
+    onConsent();
+  } else if (consentFn()) {
+    purge(); // samtycke finns inte (eller är återkallat): ingenting ska ligga kvar
+  }
+  // Samtycket kan komma senare under samma sidvisning (och Complianz skickar händelsen
+  // vid varje sidladdning för redan godkända kategorier).
+  document.addEventListener('cmplz_enable_category', function (e) {
+    if (e && e.detail && e.detail.category === 'marketing' && hasConsent()) onConsent();
+  });
+  document.addEventListener('cmplz_revoke', function () { touch = null; purge(); });
+})();
+// ATTR-END
+
 document.addEventListener('DOMContentLoaded', function () {
   var observer = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {

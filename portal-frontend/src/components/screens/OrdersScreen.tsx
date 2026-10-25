@@ -61,6 +61,8 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
   }), [orders])
 
   const brandOrders = useMemo(() => orders.filter(o => brandOf(o) === brand), [orders, brand])
+  // Kampanj/sökord visas bara för ägare på niptonline-fliken (servern skickar fälten bara till ägare).
+  const showAds = currentUser.role === 'agare' && brand === 'niptonline'
 
   const filtered = useMemo(() => {
     let list = brandOrders
@@ -256,7 +258,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--line)' }}>
-                    {['Order', 'Kund', 'Produkt', 'Datum', 'Belopp', 'Status', ''].map(h => (
+                    {['Order', 'Kund', 'Produkt', ...(showAds ? ['Kampanj / sökord'] : []), 'Datum', 'Belopp', 'Status', ''].map(h => (
                       <th key={h} style={{
                         textAlign: 'left', padding: '12px 16px',
                         fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)',
@@ -311,6 +313,17 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                           {o.items[0]?.name ?? '—'}
                         </div>
                       </td>
+                      {showAds && (
+                        <td style={{ padding: rowPad, maxWidth: 180, fontSize: 12.5, color: 'var(--ink-soft)' }}>
+                          {o.adCampaign || o.adTerm ? (
+                            <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                              title={`Kampanj ${o.adCampaign ?? '—'} · sökord ${o.adTerm ?? '—'}`}>
+                              <span style={{ fontFamily: 'var(--font-mono)' }}>{o.adCampaign ?? '—'}</span>
+                              {o.adTerm ? <> · {o.adTerm}</> : null}
+                            </div>
+                          ) : <span style={{ color: 'var(--ink-faint)' }}>—</span>}
+                        </td>
+                      )}
                       <td style={{ padding: rowPad, fontSize: 13, color: 'var(--ink-faint)', whiteSpace: 'nowrap' }}>
                         {fmtDate(o.created)}
                       </td>
