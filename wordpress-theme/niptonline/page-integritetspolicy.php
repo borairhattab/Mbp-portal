@@ -17,7 +17,7 @@
   <section style="padding:0 0 90px;">
     <div class="wrap" style="max-width:720px;margin:0 auto;font-size:15px;line-height:1.7;color:var(--body-text);">
 
-      <p style="margin-bottom:32px;"><em>Senast uppdaterad: 2026-10-21</em></p>
+      <p style="margin-bottom:32px;"><em>Senast uppdaterad: 2026-10-25</em></p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">1. Vem är personuppgiftsansvarig?</h2>
       <p style="margin-bottom:14px;">
@@ -35,6 +35,7 @@
         <li style="margin-bottom:8px;"><strong>Hälsouppgifter</strong> — dina svar i hälsodeklarationen (t.ex. graviditetsvecka, tidigare graviditeter, relevant sjukdomshistorik) samt resultatet av din NIPT-analys.</li>
         <li style="margin-bottom:8px;"><strong>Betalningsuppgifter</strong> — kortuppgifter hanteras direkt av vår betalningsleverantör Stripe och lagras aldrig av oss (se punkt 4).</li>
         <li style="margin-bottom:8px;"><strong>Meddelanden</strong> du skickar till oss via patientportalen, t.ex. frågor till ansvarig läkare.</li>
+        <li style="margin-bottom:8px;"><strong>Annonsuppgifter</strong> — om du kommer till oss via en Google Ads-annons och har godkänt cookies för marknadsföring: vilken annonskampanj, vilket annonssökord (det sökord vi valt för annonsen, inte vad du själv sökt på) och vilken sida du kom till, för ditt första och ditt senaste annonsklick, samt tidpunkten. Se punkt 3 och 7.</li>
         <li style="margin-bottom:0;"><strong>Tekniska uppgifter</strong> — anonym besöksstatistik: vilka sidor som besöks (via verktyget Umami) hur många gånger varje paket väljs i kassan (räknas på vår egen server som ett antal per timme, utan koppling till dig som person) samt vilka orter och provtagningsställen som visas eller väljs i kartan och listorna (via Umami, utan koppling till dig som person). Ingen cookie sätts för statistiken. Om du kommer till webbplatsen via en av våra annonser i Google sparar vi annonsens kampanjuppgifter (kampanj-ID, det sökord annonsen bygger på, matchningstyp och den sida du först kom till) tillfälligt i webbläsarens sessionslagring (sessionStorage) på din enhet och skickar dem till Umami, så att vi kan se vilka annonser och sökord som leder till besök. Uppgifterna innehåller inga personuppgifter och raderas automatiskt när du stänger fliken. Vi sparar annonsens sökord, aldrig vad du själv sökte efter. Statistiken kan inte kopplas till dig som person. Vi annonserar i Googles sökresultat (Google Ads). När du klickar på en av våra annonser lägger Google till ett annonsklicks-ID (gclid) i webbadressen. Det sparas — på din enhet i högst 90 dagar och tillsammans med din beställning — bara om du har godkänt cookies för marknadsföring. Vi rapporterar inga köp eller andra händelser tillbaka till Google. Ingen mätning sker på bekräftelsesidan efter köp. Övriga cookies styrs via vår cookiebanner, se vår <a href="<?php echo esc_url( home_url( '/cookie-policy/' ) ); ?>">cookiepolicy</a> för detaljer.</li>
       </ul>
 
@@ -44,7 +45,8 @@
         <li style="margin-bottom:8px;"><strong>Utfärda remiss, ta emot provsvar och föra journal enligt Patientdatalagen</strong> (personnummer, hälsodeklaration, provresultat) — rättslig grund: <strong>rättslig förpliktelse</strong> som vårdgivare. Ingen marknadsföringsbehandling sker utan ditt uttryckliga samtycke.</li>
         <li style="margin-bottom:8px;"><strong>Bokföring och skattelagstiftning</strong> (betalningshistorik) — rättslig grund: <strong>rättslig förpliktelse</strong>.</li>
         <li style="margin-bottom:8px;"><strong>Anonym besöksstatistik för att förbättra webbplatsen och utvärdera våra annonser</strong> — rättslig grund: <strong>berättigat intresse</strong>. Statistiken är aggregerad och kan inte kopplas till dig som person.</li>
-        <li style="margin-bottom:0;"><strong>Annonsklicks-ID från Google Ads (gclid)</strong> — rättslig grund: <strong>ditt samtycke</strong> (cookies för marknadsföring). Du kan återkalla samtycket när som helst via cookieinställningarna.</li>
+        <li style="margin-bottom:8px;"><strong>Annonsklicks-ID från Google Ads (gclid, på iOS gbraid eller wbraid)</strong> — rättslig grund: <strong>ditt samtycke</strong> (cookies för marknadsföring). Du kan återkalla samtycket när som helst via cookieinställningarna.</li>
+        <li style="margin-bottom:0;"><strong>Mäta resultatet av våra annonser (kampanj och sökord)</strong> — för att se vilka annonser som leder till beställningar sparar vi, kopplat till din beställning, de annonsuppgifter som beskrivs i punkt 2. Vi sparar inte vad du själv sökt på. Rättslig grund: <strong>ditt samtycke</strong> (cookies för marknadsföring), som du kan återkalla när som helst via cookieinställningarna. Uppgifterna ses bara av verksamhetens ägare och delas inte med någon annan. Godkänner du inte marknadsföringscookies sparas inget av detta.</li>
       </ul>
       <p style="margin-bottom:28px;">
         Personnummer och hälsouppgifter räknas som känsliga personuppgifter enligt GDPR artikel 9 och hanteras med extra skydd — se punkt 6.
@@ -77,7 +79,7 @@
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">7. Hur länge sparar vi dina uppgifter?</h2>
       <p style="margin-bottom:28px;">
-        Vårddokumentation sparas enligt Patientdatalagen, normalt minst 10 år efter senaste anteckning. Övriga uppgifter (kontakt, beställningar) sparas endast så länge det krävs för ändamålet ovan eller enligt lag — bokföringsunderlag i sju år enligt bokföringslagen. Uppgifter som endast grundar sig på samtycke (t.ex. vissa cookies) sparas till dess du återkallar samtycket. Anonym besöksstatistik innehåller inget som identifierar dig och sparas hos Umami i högst sex månader. Annonsens kampanjuppgifter i webbläsarens sessionslagring raderas när du stänger fliken. Annonsklicks-ID (gclid) i din webbläsare sparas i högst 90 dagar. Paketräknaren på vår egen server sparar endast antal per timme.
+        Vårddokumentation sparas enligt Patientdatalagen, normalt minst 10 år efter senaste anteckning. Övriga uppgifter (kontakt, beställningar) sparas endast så länge det krävs för ändamålet ovan eller enligt lag — bokföringsunderlag i sju år enligt bokföringslagen. Uppgifter som endast grundar sig på samtycke (t.ex. vissa cookies) sparas till dess du återkallar samtycket. Anonym besöksstatistik innehåller inget som identifierar dig och sparas hos Umami i högst sex månader. Annonsens kampanjuppgifter i webbläsarens sessionslagring raderas när du stänger fliken. Annonsklicks-ID (gclid) i din webbläsare sparas i högst 90 dagar. Annonsuppgifter som kopplats till din beställning (kampanj, sökord, landningssida) sparas i högst 24 månader och Googles annonsklicks-ID på beställningen i högst 90 dagar, och raderas därefter automatiskt; i din webbläsare sparas de i högst 90 dagar. Paketräknaren på vår egen server sparar endast antal per timme.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">8. Dina rättigheter</h2>

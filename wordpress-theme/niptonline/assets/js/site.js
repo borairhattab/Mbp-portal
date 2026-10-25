@@ -82,6 +82,7 @@ document.addEventListener('click', function (e) {
 // Avstängt tills ATTR_ENABLED sätts till true. Test i en enskild webbläsare utan att
 // påverka andra besökare: localStorage.setItem('niptco_attr_test', '1').
 (function () {
+ try { // allt i ett try: ett fel här får aldrig stoppa resten av site.js
   var ATTR_ENABLED = false;
   var testMode = false;
   try { testMode = window.localStorage.getItem('niptco_attr_test') === '1'; } catch (e) {}
@@ -151,6 +152,7 @@ document.addEventListener('click', function (e) {
     if (e && e.detail && e.detail.category === 'marketing' && hasConsent()) onConsent();
   });
   document.addEventListener('cmplz_revoke', function () { touch = null; purge(); });
+ } catch (e) {}
 })();
 // ATTR-END
 
