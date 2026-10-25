@@ -1,0 +1,259 @@
+export type Role   = 'agare' | 'lakare'
+export type Brand  = 'minablodprover' | 'niptonline'
+export type UserStatus = 'active' | 'invited' | 'inactive'
+export type OrderStatus = 'behandlas' | 'fardighbehandlad' | 'journal' | 'aterbetald' | 'avbruten'
+export type NoteKind = 'intern' | 'kund'
+export type LogAction = 'PNR-DEKRYPTERING' | 'RADERING' | 'HD-SKICKAT' | 'HD-DEKRYPTERING' | 'HD-RADERING'
+  | 'PROVTAGNINGSTID-SKICKAT' | 'NIPT-LANK-SKICKAT' | 'NIPT-LANK-SPARRAD' | 'NIPT-SVAR-LEVERERAT' | 'NIPT-ARENDE-AVSLUTAT'
+  | 'AVVIKELSE-RAPPORTERAD' | 'AVVIKELSE-OPPNAD' | 'AVVIKELSE-HANTERAD'
+export type HdStatus = 'none' | 'sent' | 'submitted' | 'deleted'
+export type OrderEventType = 'hd_submitted' | 'sampling_submitted' | 'message_received'
+export type MessageThreadStatus = 'open' | 'closed'
+export type MessageSender = 'patient' | 'staff'
+
+export interface OrderEvent {
+  id: number
+  orderId: number
+  orderNumber: string
+  customerName: string
+  type: OrderEventType
+  createdAt: string
+}
+
+export interface Message {
+  id: number
+  sender: MessageSender
+  text: string
+  createdAt: string
+  readAt: string | null
+}
+
+export const EVENT_TYPE_LABELS: Record<OrderEventType, string> = {
+  hd_submitted: 'Hälsodeklaration inkommen',
+  sampling_submitted: 'Provtagning registrerad',
+  message_received: 'Nytt meddelande',
+}
+
+export type DeviationSeverity = 'none' | 'lindrig' | 'mattlig' | 'allvarlig'
+export type DeviationLexMaria = 'none' | 'ja' | 'nej'
+export type DeviationStatus = 'open' | 'handled'
+
+export interface DeviationPersonSummary {
+  id: number
+  name: string
+  email: string
+}
+
+export interface Deviation {
+  id: number
+  createdAt: string
+  eventDate: string | null
+  reporter: DeviationPersonSummary
+  severity: DeviationSeverity
+  lexMaria: DeviationLexMaria
+  status: DeviationStatus
+  summary: string
+  orderId: number | null
+  orderNumber: string | null
+}
+
+export interface DeviationAssessment {
+  lexMariaMotivation: string
+  action: string
+  followupNotes: string
+}
+
+export interface DeviationDetail {
+  id: number
+  createdAt: string
+  eventDate: string | null
+  reporter: DeviationPersonSummary
+  whatHappened: string
+  probableCause: string
+  howDiscovered: string
+  consequence: string
+  preventable: string
+  patientRef: string
+  severity: DeviationSeverity
+  lexMaria: DeviationLexMaria
+  status: DeviationStatus
+  assessment: DeviationAssessment | null
+  assessedBy: DeviationPersonSummary | null
+  assessedAt: string | null
+  orderId: number | null
+  orderNumber: string | null
+}
+
+export const SEVERITY_LABELS: Record<DeviationSeverity, string> = {
+  none: 'Ej bedömd',
+  lindrig: 'Lindrig',
+  mattlig: 'Måttlig',
+  allvarlig: 'Allvarlig',
+}
+
+export interface PortalUser {
+  id: number
+  name: string
+  email: string
+  role: Role
+  /** Visningstitel, t.ex. "Specialistläkare". Tom => rollen visas. */
+  title?: string
+  status: UserStatus
+  twofa: boolean
+  last_active_at: string | null
+  totp_enrolled_at: string | null
+  created_at: string
+}
+
+export interface OrderItem {
+  id: number
+  name: string
+  sku: string
+  quantity: number
+  price: number
+  subtotal: number
+}
+
+export interface OrderNote {
+  id: number
+  author: string
+  text: string
+  kind: NoteKind
+  t: string
+}
+
+export interface AnalysisEntry {
+  kod: string
+  namn: string
+  material: string
+  kategori: string
+  visningsnamn: string | null
+  product_name?: string
+  product_sku?: string
+}
+
+export interface Order {
+  id: number
+  number: string
+  brand: Brand
+  status: OrderStatus
+  giddir: boolean
+  redacted: boolean
+  giddirAt: string | null
+  customer: {
+    name: string
+    email: string
+    phone: string
+    address: string
+  }
+  items: OrderItem[]
+  subtotal: number
+  shipping: number
+  totalTax: number
+  total: number
+  totalRefunded: number
+  payment: {
+    method: string
+    status: 'betald' | 'vantar'
+    paidAt: string | null
+  }
+  ort: string
+  pnrMasked: string
+  hasPnr: boolean
+  niptRevealSex?: 'yes' | 'no' | ''
+  niptExtraInfo?: string
+  customerNote?: string
+  hdStatus: HdStatus
+  hdSentAt: string | null
+  hdSubmittedAt: string | null
+  hdDeletedAt: string | null
+  samplingStatus: 'none' | 'sent' | 'submitted'
+  samplingSentAt: string | null
+  samplingDate: string | null
+  samplingTime: string | null
+  samplingComment: string | null
+  samplingSubmittedAt: string | null
+  /** Provkit-ID (numret på kitet som skickats hem till patienten) – identifierar patienten hos labbet. */
+  kitId?: string | null
+  /** Ordern har ett sparat Google Ads-klick-ID (gclid). Frånvaro betyder inte säkert 'inte från Ads' – gclid sparas bara om besökaren godkänt marknadsföring. */
+  fromAds?: boolean
+  niptProcessSentAt: string | null
+  niptResultDeliveredAt: string | null
+  niptClosedAt: string | null
+  messageThreadStatus: MessageThreadStatus
+  unseenEventTypes: OrderEventType[]
+  created: string
+  notes: OrderNote[]
+  assignee: number | null
+  flaggad: boolean
+  packageSnapshot: AnalysisEntry[] | null
+}
+
+export interface AccessLogEntry {
+  id: number
+  t: string
+  action: LogAction
+  orderNumber: string
+  ip: string
+  user: {
+    id: number
+    name: string
+    email: string
+    role: Role
+    title?: string
+  }
+}
+
+export interface CatalogEntry {
+  id: number
+  kod: string
+  namn: string
+  material: string
+  kategori: string
+  visningsnamn: string | null
+}
+
+export interface Paket {
+  id: number
+  name: string
+  sku: string
+  price: number
+  status: 'publish' | 'draft' | 'private'
+  koder: string[]
+  analyses: AnalysisEntry[]
+}
+
+export const STATUSES: Record<OrderStatus, { label: string; bg: string; fg: string; dot: string }> = {
+  behandlas:        { label: 'Behandlas',         bg: 'var(--amber-bg)',  fg: 'var(--amber-fg)',  dot: '#E09A2A' },
+  fardighbehandlad: { label: 'Färdigbehandlad',   bg: 'var(--teal-50)',   fg: 'var(--teal-700)',  dot: 'var(--teal)' },
+  journal:          { label: 'Flyttad till journal', bg: 'var(--green-bg)', fg: 'var(--green-fg)', dot: '#1E7A4C' },
+  aterbetald:       { label: 'Återbetald',         bg: 'var(--slate-bg)', fg: 'var(--slate-fg)',  dot: 'var(--ink-faint)' },
+  avbruten:         { label: 'Avbruten',           bg: 'var(--danger-bg)', fg: 'var(--danger)',  dot: '#B4362F' },
+}
+
+export const EMAIL_TEMPLATES = [
+  {
+    id: 'remiss',
+    label: 'Remiss skickad',
+    subject: 'Din remiss är skickad – Mina Blodprover',
+    body: 'Hej,\n\nDin remiss har nu skickats till dig. Prova gärna att boka tid för provtagning snarast.\n\nMed vänliga hälsningar,\nMina Blodprover',
+  },
+  {
+    id: 'paminnelse',
+    label: 'Påminnelse om bokning',
+    subject: 'Påminnelse: Boka din provtagning – Mina Blodprover',
+    body: 'Hej,\n\nVi vill påminna dig om att boka din provtagning. Remissen är giltig i 3 månader.\n\nMed vänliga hälsningar,\nMina Blodprover',
+  },
+  {
+    id: 'aterbetala',
+    label: 'Återbetalning',
+    subject: 'Återbetalning – Mina Blodprover',
+    body: 'Hej,\n\nDin återbetalning har behandlats. Pengarna återbetalas till ursprunglig betalningsmetod inom 3–5 bankdagar.\n\nMed vänliga hälsningar,\nMina Blodprover',
+  },
+  {
+    id: 'eget',
+    label: 'Eget meddelande',
+    subject: '',
+    body: '',
+  },
+]

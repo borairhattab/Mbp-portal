@@ -1,0 +1,247 @@
+const BASE = (import.meta.env.VITE_API_BASE as string) || ''
+const WP   = `${BASE}/wp-json/mbp/v1`
+
+async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`${WP}${path}`, {
+    method,
+    credentials: 'include',
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  })
+
+  if (res.status === 401) {
+    throw new Error('Unauthorized')
+  }
+
+  const data = await res.json().catch(() => ({}))
+
+  if (!res.ok) {
+    throw new ApiError(
+      (data as { message?: string }).message ?? `HTTP ${res.status}`,
+      res.status,
+      data
+    )
+  }
+
+  return data as T
+}
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number, public data: unknown) {
+    super(message)
+  }
+}
+
+const get  = <T>(path: string)                => req<T>('GET',    path)
+const post = <T>(path: string, body?: unknown) => req<T>('POST',   path, body)
+const patch= <T>(path: string, body?: unknown) => req<T>('PATCH',  path, body)
+const del  = <T>(path: string)                => req<T>('DELETE', path)
+
+/* ---------- Auth ---------- */
+export const authApi = {
+  login:          (email: string, password: string) =>
+    post<{ step: 'totp'; step_token: string; email: string }>('/auth/login', { email, password }),
+
+  verifyTotp:     (step_token: string, code: string, remember: boolean) =>
+    post<{ user: import('../types').PortalUser; totp_setup: boolean }>('/auth/totp', { step_token, code, remember }),
+
+  logout:         () => post('/auth/logout'),
+
+  me:             () => get<import('../types').PortalUser>('/auth/me'),
+
+  acceptInvite:   (invite_token: string, password: string) =>
+    post('/auth/accept-invite', { invite_token, password }),
+
+  totpSetupInit:  () => get<{ secret: string; uri: string }>('/auth/totp-setup'),
+
+  totpSetupConfirm: (code: string) => post('/auth/totp-setup/confirm', { code }),
+
+  changePassword: (current_password: string, new_password: string) =>
+    post('/auth/change-password', { current_password, new_password }),
+}
+
+/* ---------- Orders ---------- */
+export const ordersApi = {
+  list: (params?: {
+    status?: string; search?: string; page?: number;
+    per_page?: number; orderby?: string; order?: string
+  }) => {
+    const qs = new URLSearchParams()
+    if (params) Object.entries(params).forEach(([k, v]) => v !== undefined && qs.set(k, String(v)))
+    const q = qs.toString()
+    return get<import('../types').Order[]>(`/orders${q ? `?${q}` : ''}`)
+  },
+
+  get:       (id: number) => get<import('../types').Order>(`/orders/${id}`),
+
+  setStatus: (id: number, status: string) =>
+    post<import('../types').Order>(`/orders/${id}/status`, { status }),
+
+  updateStatus: (id: number, status: string) =>
+    post<import('../types').Order>(`/orders/${id}/status`, { status }),
+
+  addNote: (id: number, text: string, customer_note = false) =>
+    post<import('../types').OrderNote>(`/orders/${id}/notes`, { text, customer_note }),
+
+  sendEmail: (id: number, subject: string, body: string) =>
+    post(`/orders/${id}/email`, { subject, body }),
+
+  setKitId: (id: number, kit_id: string) =>
+    post<{ kitId: string | null }>(`/orders/${id}/kit-id`, { kit_id }),
+
+  assign: (id: number, user_id: number | null) =>
+    post<import('../types').Order>(`/orders/${id}/assign`, { user_id }),
+
+  flag: (id: number) =>
+    post<{ flaggad: boolean }>(`/orders/${id}/flag`),
+
+  giddir: (id: number) =>
+    post<{ ok: boolean; giddirAt: string }>(`/orders/${id}/giddir`),
+
+  refund: (id: number, amount: number, reason: string) =>
+    post<import('../types').Order>(`/orders/${id}/refund`, { amount, reason }),
+}
+
+/* ---------- PNR ---------- */
+export const pnrApi = {
+  getMasked: (orderId: number) =>
+    get<{ pnr_masked: string | null; redacted: boolean }>(`/orders/${orderId}/pnr`),
+
+  reveal: (orderId: number) =>
+    post<{ pnr: string; order_id: number }>(`/orders/${orderId}/pnr/reveal`),
+
+  giddirMove: (orderId: number) =>
+    post<{ ok: boolean; giddirAt: string }>(`/orders/${orderId}/giddir`),
+}
+
+/* ---------- Provtagningstid ---------- */
+export const samplingTimeApi = {
+  send: (orderId: number) =>
+    post<{ ok: boolean; status: string; sentAt: string }>(`/orders/${orderId}/sampling-time/send`),
+}
+
+/* ---------- NIPT-processlänk ---------- */
+export const niptProcessApi = {
+  send: (orderId: number) =>
+    post<{ ok: boolean; sentAt: string }>(`/orders/${orderId}/nipt-process/send`),
+
+  revoke: (orderId: number) =>
+    post<{ ok: boolean }>(`/orders/${orderId}/nipt-process/revoke`),
+
+  markResultDelivered: (orderId: number) =>
+    post<{ ok: boolean; deliveredAt: string }>(`/orders/${orderId}/nipt-process/result-delivered`),
+
+  close: (orderId: number) =>
+    post<{ ok: boolean; closedAt: string }>(`/orders/${orderId}/nipt-process/close`),
+}
+
+/* ---------- Aktivitetsmärkning ---------- */
+export const eventsApi = {
+  unseen: () =>
+    get<{ count: number; events: import('../types').OrderEvent[] }>('/orders/events/unseen'),
+
+  markSeen: (orderId: number) =>
+    post<{ ok: boolean }>(`/orders/${orderId}/events/mark-seen`),
+}
+
+/* ---------- Meddelanden ---------- */
+export const messagesApi = {
+  list: (orderId: number) =>
+    get<{ status: import('../types').MessageThreadStatus; messages: import('../types').Message[] }>(
+      `/orders/${orderId}/messages`
+    ),
+
+  send: (orderId: number, text: string) =>
+    post<{ status: import('../types').MessageThreadStatus; messages: import('../types').Message[] }>(
+      `/orders/${orderId}/messages`, { text }
+    ),
+
+  close: (orderId: number) =>
+    post<{ ok: boolean; status: 'closed' }>(`/orders/${orderId}/messages/close`),
+}
+
+/* ---------- Avvikelser ---------- */
+export const deviationsApi = {
+  submit: (data: {
+    eventDate?: string; whatHappened: string; probableCause?: string; howDiscovered?: string;
+    consequence?: string; preventable?: string; orderId?: number | null; patientRef?: string;
+  }) => post<{ ok: boolean; id: number }>('/deviations', data),
+
+  list: (status: import('../types').DeviationStatus) =>
+    get<import('../types').Deviation[]>(`/deviations?status=${status}`),
+
+  get: (id: number) => get<import('../types').DeviationDetail>(`/deviations/${id}`),
+
+  assess: (id: number, data: {
+    severity: import('../types').DeviationSeverity;
+    lexMaria?: import('../types').DeviationLexMaria;
+    lexMariaMotivation?: string; action?: string; followupNotes?: string;
+  }) => post<import('../types').DeviationDetail>(`/deviations/${id}/assess`, data),
+
+  unhandledCount: () => get<{ count: number }>('/deviations/unhandled-count'),
+}
+
+/* ---------- Hälsodeklaration ---------- */
+export const healthDeclarationApi = {
+  send: (orderId: number) =>
+    post<{ ok: boolean; status: string; sentAt: string }>(`/orders/${orderId}/health-declaration/send`),
+
+  reveal: (orderId: number) =>
+    post<{ order_id: number; answers: Record<string, string>; schema: Record<string, any>; submittedAt: string }>(
+      `/orders/${orderId}/health-declaration/reveal`
+    ),
+
+  delete: (orderId: number) =>
+    post<{ ok: boolean; deletedAt?: string; already?: boolean }>(`/orders/${orderId}/health-declaration/delete`),
+}
+
+/* ---------- Users ---------- */
+export const usersApi = {
+  list:     () => get<import('../types').PortalUser[]>('/users'),
+
+  invite:   (name: string, email: string, role: import('../types').Role) =>
+    post<import('../types').PortalUser>('/users/invite', { name, email, role }),
+
+  update:   (id: number, data: { role?: string; status?: string; title?: string }) =>
+    patch<import('../types').PortalUser>(`/users/${id}`, data),
+
+  delete:   (id: number) => del(`/users/${id}`),
+
+  reset2fa: (id: number) => post(`/users/${id}/reset-2fa`),
+}
+
+/* ---------- Access log ---------- */
+export const logsApi = {
+  list: (filter: 'all' | 'visningar' | 'raderingar', page = 1) =>
+    get<import('../types').AccessLogEntry[]>(`/logs?filter=${filter}&page=${page}`),
+  exportAll: (filter: 'all' | 'visningar' | 'raderingar') =>
+    get<import('../types').AccessLogEntry[]>(`/logs?filter=${filter}&export=1`),
+}
+
+/* ---------- Google Ads offline-konverteringar ---------- */
+export const adsApi = {
+  preview: () => get<{ pending: number; conversionName: string; value: string }>('/ads/conversions'),
+  exportCsv: () => post<{ count: number; filename: string; csv: string }>('/ads/conversions'),
+}
+
+/* ---------- Catalog ---------- */
+export const catalogApi = {
+  list:   (search?: string) =>
+    get<import('../types').CatalogEntry[]>(`/catalog${search ? `?search=${encodeURIComponent(search)}` : ''}`),
+
+  add:    (entry: { kod: string; namn: string; material: string; kategori: string; visningsnamn?: string }) =>
+    post<import('../types').CatalogEntry>('/catalog', entry),
+
+  update: (kod: string, data: Partial<import('../types').CatalogEntry>) =>
+    patch<import('../types').CatalogEntry>(`/catalog/${kod}`, data),
+
+  seed:   (entries: unknown[]) => post<{ inserted: number; skipped: number }>('/catalog/seed', entries),
+}
+
+/* ---------- Provpaket ---------- */
+export const paketApi = {
+  list:   () => get<import('../types').Paket[]>('/paket'),
+
+  update: (id: number, koder: string[]) =>
+    patch<{ id: number; koder: string[] }>(`/paket/${id}`, { koder }),
+}

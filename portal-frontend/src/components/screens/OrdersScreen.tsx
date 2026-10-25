@@ -1,0 +1,379 @@
+import { useState, useMemo } from 'react'
+import { Card } from '../ui/Card'
+import { Icon } from '../ui/Icon'
+import { StatusChip } from '../ui/StatusChip'
+import { AdsBadge } from '../ui/AdsBadge'
+import { Avatar } from '../ui/Avatar'
+import { Menu, MenuItem } from '../ui/Menu'
+import { Order, OrderStatus, PortalUser, STATUSES, EVENT_TYPE_LABELS, Brand } from '../../types'
+import { kr, fmtDate } from '../../lib/utils'
+import { BRANDS, brandOf } from '../../lib/brands'
+
+function loadBrand(): Brand {
+  try {
+    const v = localStorage.getItem('mbp_orders_brand')
+    if (v === 'minablodprover' || v === 'niptonline') return v
+  } catch { /* private mode m.m. */ }
+  return 'minablodprover'
+}
+
+interface Props {
+  orders: Order[]
+  users: PortalUser[]
+  currentUser: PortalUser
+  onOpen: (id: number) => void
+  onAssign: (orderId: number, userId: number | null) => void
+  density?: 'luftigt' | 'kompakt'
+  loading?: boolean
+}
+
+const FILTERS: { key: string; label: string }[] = [
+  { key: 'all',              label: 'Alla' },
+  { key: 'behandlas',        label: 'Behandlas' },
+  { key: 'fardighbehandlad', label: 'Färdigbehandlad' },
+  { key: 'journal',          label: 'Flyttad till journal' },
+  { key: 'aterbetald',       label: 'Återbetald' },
+  { key: 'avbruten',         label: 'Avbrutna' },
+]
+
+const SORT_OPTIONS = [
+  { key: 'date_desc',  label: 'Nyast' },
+  { key: 'date_asc',   label: 'Äldst' },
+  { key: 'total_desc', label: 'Högst belopp' },
+  { key: 'name_asc',   label: 'Namn A–Ö' },
+]
+
+export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, density = 'luftigt', loading }: Props) {
+  const [search, setSearch]   = useState('')
+  const [filter, setFilter]   = useState('all')
+  const [sort, setSort]       = useState('date_desc')
+  const [myOrders, setMyOrders] = useState(false)
+  const [brand, setBrandState] = useState<Brand>(loadBrand)
+
+  const setBrand = (b: Brand) => {
+    setBrandState(b)
+    try { localStorage.setItem('mbp_orders_brand', b) } catch { /* ignore */ }
+  }
+
+  const brandCounts = useMemo(() => ({
+    minablodprover: orders.filter(o => brandOf(o) === 'minablodprover').length,
+    niptonline:     orders.filter(o => brandOf(o) === 'niptonline').length,
+  }), [orders])
+
+  const brandOrders = useMemo(() => orders.filter(o => brandOf(o) === brand), [orders, brand])
+
+  const filtered = useMemo(() => {
+    let list = brandOrders
+
+    if (myOrders) {
+      list = list.filter(o => o.assignee === currentUser.id)
+    }
+
+    if (filter !== 'all') {
+      if (filter === 'journal') {
+        list = list.filter(o => o.giddir)
+      } else {
+        list = list.filter(o => o.status === filter && !o.giddir)
+      }
+    }
+
+    if (search) {
+      const q = search.toLowerCase()
+      list = list.filter(o =>
+        o.customer.name.toLowerCase().includes(q) ||
+        o.customer.email.toLowerCase().includes(q) ||
+        String(o.number).includes(q) ||
+        (o.kitId ?? '').toLowerCase().includes(q) ||
+        o.items.some(i => i.name.toLowerCase().includes(q))
+      )
+    }
+
+    return [...list].sort((a, b) => {
+      if (sort === 'date_desc') return new Date(b.created).getTime() - new Date(a.created).getTime()
+      if (sort === 'date_asc')  return new Date(a.created).getTime() - new Date(b.created).getTime()
+      if (sort === 'total_desc')return b.total - a.total
+      if (sort === 'name_asc')  return a.customer.name.localeCompare(b.customer.name, 'sv')
+      return 0
+    })
+  }, [brandOrders, filter, search, sort, myOrders, currentUser.id])
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: brandOrders.length }
+    for (const f of FILTERS.slice(1)) {
+      if (f.key === 'journal') c[f.key] = brandOrders.filter(o => o.giddir).length
+      else c[f.key] = brandOrders.filter(o => o.status === f.key && !o.giddir).length
+    }
+    return c
+  }, [brandOrders])
+
+  const rowPad = density === 'kompakt' ? '10px 16px' : '15px 16px'
+  const avatarSize = density === 'kompakt' ? 28 : 34
+
+  const activeBrand = BRANDS.find(b => b.key === brand)!
+
+  return (
+    <div style={{ animation: 'fadeUp .35s ease' }}>
+      {/* Varumärkesflikar */}
+      <div style={{
+        display: 'flex', gap: 4, marginBottom: 18, padding: 4,
+        background: 'var(--surface-2)', borderRadius: 'var(--r-btn)', width: 'fit-content', maxWidth: '100%',
+        flexWrap: 'wrap',
+      }}>
+        {BRANDS.map(b => {
+          const on = b.key === brand
+          return (
+            <button
+              key={b.key}
+              onClick={() => setBrand(b.key)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 9,
+                padding: '9px 16px', borderRadius: 'calc(var(--r-btn) - 3px)', border: 'none',
+                background: on ? 'var(--surface)' : 'transparent',
+                boxShadow: on ? '0 1px 3px rgba(15,23,42,.10)' : 'none',
+                color: on ? 'var(--ink)' : 'var(--ink-faint)',
+                fontSize: 13.5, fontWeight: 700, cursor: 'pointer', transition: 'all .12s',
+              }}
+            >
+              <span style={{ width: 8, height: 8, borderRadius: 999, background: b.accent, flexShrink: 0 }} />
+              {b.label}
+              <span style={{
+                fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 999,
+                background: on ? b.soft : 'var(--surface)',
+                color: on ? b.softText : 'var(--ink-faint)',
+              }}>
+                {brandCounts[b.key]}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Header */}
+      <div style={{
+        display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
+        flexWrap: 'wrap', gap: 12, marginBottom: 20,
+      }}>
+        <div>
+          <h1>Beställningar</h1>
+          <p style={{ fontSize: 13, color: 'var(--ink-faint)', marginTop: 3 }}>
+            {brandOrders.length} {activeBrand.label}-ordrar synkade från WooCommerce
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            onClick={() => setMyOrders(v => !v)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 7,
+              padding: '9px 14px', borderRadius: 'var(--r-btn)', border: '1.5px solid var(--line)',
+              background: myOrders ? 'var(--teal-50)' : 'var(--surface)',
+              color: myOrders ? 'var(--teal-700)' : 'var(--ink-soft)',
+              fontSize: 13.5, fontWeight: 600, cursor: 'pointer',
+            }}
+          >
+            <Icon name="userCheck" size={15} />
+            Mina beställningar
+          </button>
+          <Menu
+            trigger={
+              <button style={{
+                display: 'flex', alignItems: 'center', gap: 7,
+                padding: '9px 14px', borderRadius: 'var(--r-btn)',
+                border: '1.5px solid var(--line)', background: 'var(--surface)',
+                fontSize: 13.5, fontWeight: 600, color: 'var(--ink-soft)', cursor: 'pointer',
+              }}>
+                <Icon name="chevDown" size={14} />
+                Sortera
+              </button>
+            }
+          >
+            {SORT_OPTIONS.map(o => (
+              <MenuItem key={o.key} icon={sort === o.key ? 'check' : undefined} onClick={() => setSort(o.key)}>
+                {o.label}
+              </MenuItem>
+            ))}
+          </Menu>
+        </div>
+      </div>
+
+      {/* Sökruta */}
+      <div style={{ position: 'relative', marginBottom: 16 }}>
+        <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-faint)', display: 'flex', pointerEvents: 'none' }}>
+          <Icon name="search" size={17} />
+        </span>
+        <input
+          placeholder="Sök på namn, e-post, ordernummer, Provkit-ID eller produkt…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{ width: '100%', height: 44, padding: '0 16px 0 44px' }}
+        />
+      </div>
+
+      {/* Filtertabbar */}
+      <div style={{ display: 'flex', gap: 6, marginBottom: 16, overflowX: 'auto', paddingBottom: 4 }}>
+        {FILTERS.map(f => (
+          <button
+            key={f.key}
+            onClick={() => setFilter(f.key)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              padding: '7px 14px', borderRadius: 999,
+              border: '1.5px solid ' + (filter === f.key ? 'var(--teal)' : 'var(--line)'),
+              background: filter === f.key ? 'var(--teal-50)' : 'var(--surface)',
+              color: filter === f.key ? 'var(--teal-700)' : 'var(--ink-soft)',
+              fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
+              transition: 'all .12s',
+            }}
+          >
+            {f.key === 'fardighbehandlad' && brand === 'niptonline' ? 'Provkit skickat' : f.label}
+            <span style={{
+              fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 999,
+              background: filter === f.key ? 'var(--teal-100)' : 'var(--surface-2)',
+              color: filter === f.key ? 'var(--teal-700)' : 'var(--ink-faint)',
+            }}>
+              {counts[f.key] ?? 0}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Tabell (desktop) / Kort (mobil) */}
+      <Card padding={0}>
+        {loading ? (
+          <div style={{ padding: 40, textAlign: 'center', color: 'var(--ink-faint)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+            <Icon name="loader" size={20} style={{ animation: 'spin .8s linear infinite' }} />
+            Hämtar beställningar…
+          </div>
+        ) : filtered.length === 0 ? (
+          <div style={{ padding: 48, textAlign: 'center', color: 'var(--ink-faint)' }}>
+            <Icon name="search" size={32} style={{ display: 'block', margin: '0 auto 12px', opacity: .3 }} />
+            <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-soft)', marginBottom: 4 }}>Inga beställningar hittades</p>
+            <p style={{ fontSize: 13.5 }}>Prova att ändra sökord eller filter.</p>
+          </div>
+        ) : (
+          <>
+            {/* Desktop-tabell */}
+            <div className="hide-mobile">
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                    {['Order', 'Kund', 'Produkt', 'Datum', 'Belopp', 'Status', ''].map(h => (
+                      <th key={h} style={{
+                        textAlign: 'left', padding: '12px 16px',
+                        fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)',
+                      }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map(o => (
+                    <tr
+                      key={o.id}
+                      onClick={() => onOpen(o.id)}
+                      style={{ cursor: 'pointer', borderBottom: '1px solid var(--line)', transition: 'background .1s' }}
+                      onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-2)')}
+                      onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+                    >
+                      <td style={{ padding: rowPad }}>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--teal-700)', fontWeight: 600 }}>
+                          #{o.number}
+                        </span>
+                        {o.flaggad && <Icon name="flag" size={13} style={{ color: 'var(--danger)', marginLeft: 6 }} />}
+                      </td>
+                      <td style={{ padding: rowPad }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <div style={{ position: 'relative', flexShrink: 0 }}>
+                            <Avatar name={o.customer.name} size={avatarSize} />
+                            {o.unseenEventTypes.length > 0 && (
+                              <span style={{
+                                position: 'absolute', top: -2, right: -2, width: 11, height: 11,
+                                borderRadius: 999, background: 'var(--teal)', border: '2px solid var(--surface)',
+                              }} />
+                            )}
+                          </div>
+                          <div>
+                            <div style={{ fontSize: 13.5, fontWeight: 600 }}>{o.customer.name}</div>
+                            <div style={{ fontSize: 12, color: 'var(--ink-faint)' }}>{o.customer.email}</div>
+                            {o.unseenEventTypes.length > 0 && (
+                              <div style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 5,
+                                fontSize: 11.5, fontWeight: 700, padding: '3px 10px 3px 8px', borderRadius: 999,
+                                background: 'var(--teal-50)', color: 'var(--teal-700)',
+                              }}>
+                                <span style={{ width: 6, height: 6, borderRadius: 999, background: 'var(--teal)' }} />
+                                {EVENT_TYPE_LABELS[o.unseenEventTypes[0]]}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td style={{ padding: rowPad, maxWidth: 200 }}>
+                        <div style={{ fontSize: 13, color: 'var(--ink-soft)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {o.items[0]?.name ?? '—'}
+                        </div>
+                      </td>
+                      <td style={{ padding: rowPad, fontSize: 13, color: 'var(--ink-faint)', whiteSpace: 'nowrap' }}>
+                        {fmtDate(o.created)}
+                      </td>
+                      <td style={{ padding: rowPad, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        {kr(o.total)}
+                      </td>
+                      <td style={{ padding: rowPad }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AdsBadge show={!!o.fromAds} small /><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} /></span>
+                      </td>
+                      <td style={{ padding: rowPad }}>
+                        <Icon name="chevRight" size={16} style={{ color: 'var(--ink-faint)' }} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobilkort */}
+            <div className="hide-desktop" style={{ display: 'flex', flexDirection: 'column' }}>
+              {filtered.map((o, i) => (
+                <button
+                  key={o.id}
+                  onClick={() => onOpen(o.id)}
+                  style={{
+                    display: 'block', width: '100%', textAlign: 'left',
+                    padding: '14px 16px', background: 'none', border: 'none', cursor: 'pointer',
+                    borderBottom: i < filtered.length - 1 ? '1px solid var(--line)' : 'none',
+                    transition: 'background .1s',
+                  }}
+                  onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-2)')}
+                  onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                    <div style={{ position: 'relative', flexShrink: 0 }}>
+                      <Avatar name={o.customer.name} size={38} />
+                      {o.unseenEventTypes.length > 0 && (
+                        <span style={{
+                          position: 'absolute', top: -2, right: -2, width: 11, height: 11,
+                          borderRadius: 999, background: 'var(--teal)', border: '2px solid var(--surface)',
+                        }} />
+                      )}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 14, fontWeight: 700 }}>{o.customer.name}</div>
+                      <div style={{ fontSize: 12, color: 'var(--ink-faint)' }}>
+                        #{o.number} · {fmtDate(o.created)}
+                      </div>
+                    </div>
+                    <div style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>{kr(o.total)}</div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 50, gap: 8 }}>
+                    <span style={{ fontSize: 12.5, color: 'var(--ink-soft)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 }}>
+                      {o.unseenEventTypes.length > 0 ? EVENT_TYPE_LABELS[o.unseenEventTypes[0]] : (o.items[0]?.name ?? '—')}
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AdsBadge show={!!o.fromAds} small /><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} /></span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </Card>
+    </div>
+  )
+}

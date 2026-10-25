@@ -1,0 +1,985 @@
+/*
+Theme Name: niptonline
+Description: Custom theme for niptonline.se
+Version: 1.0.0
+Author: niptonline.se
+*/
+
+:root{
+      --cream:#f6efe6;
+      --ink:#21243b;
+      --body-text:#736c66;
+      --rose:#b5677a;
+      --rose-hover:#a3576a;
+      --rose-deep:#9c5a6c;
+      --rose-pale:#f7dfe2;
+      --blush:#f7e7e4;
+      --mist:#e9ddd3;
+      --white:#ffffff;
+      --r-pill:9999px;
+      --r-card:24px;
+      --r-card-sm:16px;
+      /* Display: Recoleta om lokalt installerad, annars Fraunces (fri, OFL). */
+      --font-serif:'Recoleta','Fraunces',Georgia,'Times New Roman',serif;
+      /* Text: Neue Haas Grotesk / systemets Helvetica Neue, annars Inter (fri). */
+      --font-sans:'Neue Haas Grotesk','Helvetica Neue','Inter','Manrope',-apple-system,BlinkMacSystemFont,sans-serif;
+      --disp-soft:"SOFT" 60, "WONK" 0;
+      --fs-h1:clamp(2.3125rem, 1.49rem + 4.05vw, 4.25rem);
+      --fs-h2:clamp(1.9375rem, 1.66rem + 1.4vw, 2.75rem);
+      --fs-h3:clamp(1.125rem, 1.05rem + 0.34vw, 1.3125rem);
+      --lh-h1:1.02;
+      --lh-h2:1.09;
+      --lh-h3:1.16;
+      --ls-h1:-0.021em;
+      --ls-h2:-0.015em;
+      --ls-h3:-0.004em;
+    }
+    *{box-sizing:border-box;}
+    /* overflow-x:hidden som skyddsnät 2026-10-08 — en dekorativ bakgrundsglöd
+       med negativt sidoutsprång orsakade en liten sidoscroll på mobil.
+       Säkerhetsnät mot framtida liknande dekorationer, inte bara en
+       punktfix av den aktuella platsen. */
+    /* 2026-10-21: body var overflow-x:hidden, vilket gör body till en egen
+       scrollbehållare och STOPPADE position:sticky på headern (sticky fäster
+       mot närmaste scrollbehållare, och body scrollar aldrig). overflow-x:clip
+       klipper utan att skapa scrollbehållare; html:s hidden går till
+       viewporten och bryter inte sticky. scroll-padding-top = headerns höjd,
+       så ankarlänkar (#priser m.fl.) inte hamnar bakom den fastnade headern. */
+    html{overflow-x:hidden;scroll-padding-top:100px;}
+    body{margin:0;background:var(--cream);color:var(--body-text);font-family:var(--font-sans);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:clip;}
+    a{color:inherit;text-decoration:none;}
+    h1,h2,h3{margin:0;font-family:var(--font-serif);font-weight:700;color:var(--ink);font-optical-sizing:auto;text-wrap:balance;}
+    h1{font-size:var(--fs-h1);line-height:var(--lh-h1);letter-spacing:var(--ls-h1);font-weight:760;font-variation-settings:var(--disp-soft),"wght" 760;}
+    h2{font-size:var(--fs-h2);line-height:var(--lh-h2);letter-spacing:var(--ls-h2);font-weight:700;font-variation-settings:var(--disp-soft),"wght" 700;}
+    h3{font-size:var(--fs-h3);line-height:var(--lh-h3);letter-spacing:var(--ls-h3);font-weight:640;font-variation-settings:var(--disp-soft),"wght" 640;}
+    .display-h{font-size:var(--fs-h1)!important;line-height:var(--lh-h1)!important;letter-spacing:var(--ls-h1)!important;}
+    .heading-lg{font-size:var(--fs-h2)!important;line-height:var(--lh-h2)!important;letter-spacing:var(--ls-h2)!important;}
+    .h-benefit{font-family:var(--font-serif)!important;font-size:var(--fs-h3)!important;line-height:var(--lh-h3)!important;letter-spacing:var(--ls-h3)!important;font-weight:640!important;font-variation-settings:var(--disp-soft),"wght" 640;}
+    p{margin:0;}
+    button{font-family:var(--font-sans);border:none;cursor:pointer;background:none;}
+    header{position:sticky;top:0;z-index:100;background:var(--cream);}
+    .wrap{max-width:1220px;margin:0 auto;padding:0 32px;}
+    .eyebrow{font-family:var(--font-sans);font-weight:650;font-size:11.5px;letter-spacing:0.16em;text-transform:uppercase;color:var(--rose);}
+    .pill-btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-sans);font-weight:640;font-size:15px;letter-spacing:0.005em;padding:15px 26px;border-radius:var(--r-pill);transition:transform 160ms ease, background-color 160ms ease, color 160ms ease, border-color 160ms ease;}
+    .pill-btn:hover{transform:translateY(-2px);}
+    .pill-sm{padding:11px 20px;font-size:14px;}
+    @media (min-width:981px) and (max-width:1160px){
+      .nav-links{gap:17px !important;}
+      .pill-sm{padding:10px 15px;font-size:13.5px;}
+    }
+
+    /* --- Beställ-knapp <-> varukorgsikon ---
+       Vilken som visas avgörs av .has-nipt-pkg på <html>, satt synkront i
+       <head> innan sidan målas. Ingen JS-driven text-/elementväxling efter
+       paint => ingen synlig skiftning. */
+    .nipt-cart-link{
+      display:none;
+      position:relative;
+      align-items:center;justify-content:center;
+      width:44px;height:44px;flex:0 0 auto;
+      border-radius:var(--r-pill);
+      background:var(--rose);color:var(--white);
+      transition:transform 160ms ease, background-color 160ms ease;
+    }
+    .nipt-cart-link:hover{transform:translateY(-2px);background:var(--rose-hover);}
+    .nipt-cart-link svg{width:21px;height:21px;display:block;}
+    .nipt-cart-badge{
+      position:absolute;top:-4px;right:-4px;
+      min-width:17px;height:17px;padding:0 4px;
+      display:flex;align-items:center;justify-content:center;
+      border-radius:9999px;
+      background:var(--ink);color:var(--white);
+      font-family:var(--font-sans);font-size:10.5px;font-weight:700;line-height:1;
+      border:2px solid var(--cream);
+    }
+    .nipt-cart-badge--inline{
+      position:static;border:none;background:rgba(255,255,255,0.28);
+      min-width:18px;height:18px;margin-left:2px;
+    }
+    .js-nipt-resume{display:none;}
+    html.has-nipt-pkg .js-nipt-cta{display:none !important;}
+    html.has-nipt-pkg .nipt-cart-link{display:inline-flex;}
+    /* Mobilmenyns varukorgsikon: samma toppmarginal som knappen den ersätter. */
+    .mobile-nav-panel .nipt-cart-link{margin-top:18px;}
+    /* Varukorgsikon bredvid hamburgaren (mobil) – syns utan att fälla ut menyn */
+    .nipt-mobile-actions{display:flex;align-items:center;gap:12px;}
+    .nipt-cart-link--topbar{width:40px;height:40px;margin-top:0;}
+    @media (max-width:980px){ .nipt-mobile-actions .js-nipt-cta{display:none !important;} }
+    /* Språkbadge under mina sidor-ikonen/kassaikonen i headern. */
+    .nipt-actions-stack{display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
+    .nipt-actions-row{display:flex;align-items:center;gap:12px;}
+    .nipt-lang-badge{display:inline-flex;align-items:center;height:22px;border-radius:9999px;background:var(--white);border:1px solid var(--mist);padding:2px;gap:2px;flex-shrink:0;}
+    .nipt-lang-seg{height:18px;padding:0 8px;border-radius:9999px;font-family:var(--font-sans);font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--body-text);display:flex;align-items:center;text-decoration:none;}
+    .nipt-lang-seg.active{background:var(--rose);color:var(--white);font-weight:700;}
+    /* Mobil: badgen tas ur flödet och hängs under hamburgaren istället för
+       under ikonraden – annars gör dess extra rad .nipt-actions-stack högre
+       än hamburgaren, vilket center-justeringen i .nipt-mobile-actions då
+       läser som att hela stacken (inkl. mina sidor-ikonen) ska flyttas uppåt. */
+    @media (max-width:980px){
+      .nipt-mobile-actions{position:relative;}
+      .nipt-lang-badge{position:absolute;top:100%;right:0;margin-top:5px;height:17px;padding:1px;}
+      .nipt-lang-seg{height:13px;padding:0 6px;font-size:8.5px;}
+    }
+    .pill-rose{background:var(--rose);color:var(--white);}
+    .pill-rose:hover{background:var(--rose-hover);}
+    .pill-white{background:var(--white);color:var(--rose-deep);}
+    .pill-white:hover{background:var(--blush);}
+    .text-link{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;color:var(--ink);border-bottom:1px solid rgba(33,36,59,0.25);padding-bottom:2px;transition:border-color 160ms ease;}
+    .text-link:hover{border-color:var(--ink);}
+    .mobile-menu-toggle{display:flex;flex-direction:column;justify-content:center;gap:5px;width:32px;height:32px;background:none;border:none;cursor:pointer;padding:0;flex-shrink:0;}
+    .mobile-menu-toggle span{display:block;width:100%;height:2px;background:var(--rose);border-radius:2px;transition:transform 200ms ease, opacity 200ms ease;}
+    .mobile-menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+    .mobile-menu-toggle.open span:nth-child(2){opacity:0;}
+    .mobile-menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+    .mobile-nav-panel{display:flex;flex-direction:column;background:var(--cream);border-top:1px solid var(--mist);padding:0 20px;position:absolute;top:100%;left:0;right:0;z-index:150;box-shadow:0 12px 24px rgba(33,36,59,0.1);max-height:0;overflow:hidden;transition:max-height 380ms ease, padding 380ms ease;}
+    .mobile-nav-panel.open{max-height:620px;padding:8px 20px 20px;}
+    .mobile-nav-panel a.nav-link{padding:15px 4px;border-bottom:1px solid var(--mist);font-size:16px;}
+    .mobile-nav-panel a.nav-link:last-of-type{border-bottom:none;}
+    .mobile-nav-panel .pill-btn{margin-top:18px;justify-content:center;}
+    .nipt-nav-col{display:flex;flex-direction:column;}
+    .nipt-nav-aside{display:none;}
+    .mobile-nav-panel .nav-link{opacity:0;transform:translateY(-14px);transition:opacity 320ms ease, transform 320ms ease;}
+    .mobile-nav-panel.open .nav-link{opacity:1;transform:none;}
+    .mobile-nav-panel .nav-link:nth-child(1){transition-delay:0ms;}
+    .mobile-nav-panel .nav-link:nth-child(2){transition-delay:50ms;}
+    .mobile-nav-panel .nav-link:nth-child(3){transition-delay:100ms;}
+    .mobile-nav-panel .nav-link:nth-child(4){transition-delay:150ms;}
+    .mobile-nav-panel .nav-link:nth-child(5){transition-delay:200ms;}
+    .mobile-nav-panel .nav-link:nth-child(6){transition-delay:250ms;}
+    .mobile-nav-panel .nav-link:nth-child(7){transition-delay:300ms;}
+    .mobile-nav-panel .nav-link:nth-child(8){transition-delay:350ms;}
+    /* Desktop: redaktionell tvåkolumnspanel förankrad vid hamburgaren (mobil = full bredd) */
+    @media (min-width: 981px){
+      .mobile-nav-panel{left:auto;right:calc((100% - min(100%, 1220px)) / 2 + 32px);width:520px;flex-direction:row;border-top:0;border-radius:16px;margin-top:10px;padding:0;background:var(--white);box-shadow:none;}
+      .mobile-nav-panel.open{border:1px solid var(--mist);box-shadow:0 24px 50px -14px rgba(33,36,59,0.28);max-height:510px;padding:0;}
+      .nipt-nav-col{flex:1;padding:12px;}
+      .nipt-nav-col > a + a{border-top:1px solid var(--mist);}
+      .mobile-nav-panel a.nav-link{position:relative;font-family:var(--font-serif);font-weight:400;font-size:16px;padding:11px 14px 11px 30px;border-bottom:0;border-radius:9px;transform:translateX(-8px);transition:opacity 320ms ease, transform 320ms ease, background-color .16s ease, color .16s ease;}
+      .mobile-nav-panel a.nav-link::before{content:"\2192";position:absolute;left:12px;color:var(--rose);opacity:0;transform:translateX(-4px);transition:opacity .16s ease, transform .16s ease;}
+      .mobile-nav-panel a.nav-link:hover{background:rgba(181,103,122,0.07);color:var(--rose-deep);}
+      .mobile-nav-panel a.nav-link:hover::before{opacity:1;transform:none;}
+      .nipt-nav-aside{display:block;position:relative;width:186px;flex-shrink:0;background:var(--blush);border-left:1px solid var(--mist);padding:20px 18px;overflow:hidden;opacity:0;transition:opacity .3s ease .18s;}
+      .mobile-nav-panel.open .nipt-nav-aside{opacity:1;}
+      .nipt-nav-aside .eyebrow{display:block;margin-bottom:8px;}
+      .nipt-nav-aside-h{font-family:var(--font-serif);font-size:15px;line-height:1.3;color:var(--ink);margin:0 0 12px;}
+      .nipt-nav-aside-link{display:inline-block;font-family:var(--font-sans);font-weight:600;font-size:12.5px;color:var(--rose-deep);border-bottom:1px solid rgba(156,90,108,0.4);padding-bottom:2px;}
+      .nipt-nav-aside-link:hover{border-color:var(--rose-deep);}
+      .nipt-nav-aside-mark{position:absolute;right:-26px;bottom:-26px;width:104px;height:104px;border-radius:50%;border:7px solid rgba(181,103,122,0.16);}
+      .nipt-nav-aside-mark::after{content:"";position:absolute;inset:20px;border-radius:50%;border:5px solid rgba(181,103,122,0.10);}
+    }
+    .hero-heading{grid-area:heading;}
+    .hero-photo-col{grid-area:photo;}
+    .hero-rest{grid-area:rest;}
+    .icon-chip{width:56px;height:56px;border-radius:50%;background:var(--rose-pale);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .card-lift{transition:transform 200ms ease, border-color 200ms ease;}
+    .card-lift:hover{transform:translateY(-4px);}
+    .tier-grid{
+      --tc-accent:#9C2F52; --tc-accent-deep:#6E1F3B; --tc-accent-pale:#F6D3DE; --tc-blush:#F9D9E2;
+      --tc-ink:#232538; --tc-muted:#54586A;
+      /* Beige/sandtoner för bakgrundsglöd och kortets glas – rosa/vinrött
+         sparas till text, knappar och badges (--tc-accent*). */
+      --tc-beige-light:#EDE1D6; --tc-beige:#CBB5A5; --tc-beige-mauve:#A78B80; --tc-beige-dusty:#D8C5BC;
+      --tc-dusty-rose:#BC9C9C;
+      position:relative; isolation:isolate;
+      display:grid; grid-template-columns:repeat(5,1fr); gap:16px; align-items:stretch;
+    }
+    .tier-grid[data-active="single"]{ grid-template-columns:repeat(3,minmax(0,360px)); justify-content:center; }
+    .tier-grid[data-active="twins"]{ grid-template-columns:repeat(2,minmax(0,360px)); justify-content:center; }
+    .tier-grid[data-active="single"] .tier-card[data-group="twins"],
+    .tier-grid[data-active="twins"] .tier-card[data-group="single"]{ display:none; }
+    /* Dekorativa suddiga ljusfläckar bakom kortraden, i sajtens egna toner.
+       EN pseudoelement som täcker hela gridens bredd med tre staplade
+       radial-gradients (vänster/mitten/höger), så att färgen lyser igenom
+       det halvgenomskinliga glaset på VARJE kort i raden, inte bara de
+       yttersta hörnen. */
+    .tier-grid::before{
+      /* Horisontellt inset borttaget 2026-10-08 — ett negativt sidoutsprång
+         (-4%) på en full-bredd-grid bidrog till en sidoscroll på mobil,
+         eftersom inget förälderelement klippte bort det. Bara vertikalt
+         utsprång kvar (behövs för att växlaren ska ligga inom glöden). */
+      content:""; position:absolute; z-index:-1; pointer-events:none;
+      inset:-15% 0%;
+      background:
+        radial-gradient(circle at 15% 20%, var(--tc-beige-light) 0%, transparent 55%),
+        radial-gradient(circle at 85% 20%, var(--tc-beige) 0%, transparent 55%),
+        radial-gradient(circle at 50% 95%, var(--tc-dusty-rose) 0%, transparent 60%);
+      filter:blur(55px); opacity:0.55;
+    }
+    /* Växlingsknapp Enkelgraviditet/Tvillinggraviditet, ovanför griden.
+       OMBYGGD FRÅN GRUNDEN 2026-10-07 med nytt klassnamn (nipt-pt-switch,
+       "pt" = pregnancy type) — en ihållande "flash" till ljusrosa kvarstod
+       trots !important + borttagen transition på den gamla .tier-switch*,
+       och gick inte att hitta en konkurrerande regel för. Byter helt bort
+       de gamla klassnamnen (inte bara värdena) ifall något osynligt för
+       grep (t.ex. en inline <style> injicerad av ett cache-/optimerings-
+       lager som inte syns i källfilen) var bundet till just det namnet. */
+    /* Rotorsak hittad 2026-10-08 (devtools-rapport): .tier-grid::before
+       (bakgrundsfläcken, inset:-15% -4%, blur(55px)) sträcker sig uppåt
+       förbi gridens egen gräns och målas visuellt ovanpå växlaren, som
+       ligger som ett FÖREGÅENDE syskon utan egen stacking context.
+       z-index:-1 på fläcken skyddar bara mot andra element INUTI .tier-
+       grids egen isolate:ade stacking context — inte mot syskon utanför
+       den. position:relative + z-index:1 ger växlaren sin egen stacking-
+       ordning så den alltid målas ovanpå, oavsett vad griden gör internt. */
+    .nipt-pt-switch{
+      position:relative; z-index:1;
+      display:flex; width:fit-content; padding:4px; gap:2px; border-radius:9999px;
+      background:#ffffff; border:1px solid var(--mist);
+      box-shadow:0 3px 12px rgba(156,47,82,0.07); margin:0 auto 18px; max-width:100%;
+    }
+    .nipt-pt-switch button{
+      font:600 12.5px var(--font-sans); border:0; border-radius:9999px; padding:11px 18px;
+      background:#ffffff; color:#6e1f3b; cursor:pointer;
+      white-space:nowrap; margin:0;
+    }
+    .nipt-pt-switch button.is-active{
+      background:#6e1f3b; color:#ffffff;
+      box-shadow:0 3px 8px rgba(110,31,59,0.25);
+    }
+    /* Stående, avlång silhuett (ägarinstruktion 2026-10-07) – min-height som
+       golv, kortet växer sig högre än så om innehållet (t.ex. Twins Pros
+       fyra checklist-rader) kräver det. Aldrig en fast/tvingad height, så
+       text aldrig klipps. */
+    .tier-card{position:relative;border-radius:26px;display:flex;flex-direction:column;min-width:0;min-height:480px;background:linear-gradient(135deg,#fffaf5c2,#eee3d7a8 45%,#d4c0af70);backdrop-filter:blur(22px) saturate(115%);-webkit-backdrop-filter:blur(22px) saturate(115%);border:1.5px solid rgba(255,255,255,0.9);box-shadow:inset 0 2px 1px rgba(255,255,255,0.95),inset 0 -18px 30px -20px rgba(156,47,82,0.35),0 1px 2px rgba(156,47,82,0.1),0 8px 16px -6px rgba(156,47,82,0.18),0 28px 48px -16px rgba(156,47,82,0.24),0 0 0 1px rgba(255,255,255,0.4);transition:transform 200ms ease;}
+    .tier-card:hover{transform:translateY(-4px);}
+    /* Exakt gradient från referensfilens sista version (ägarens instruktion
+       2026-10-07) — INTE samma som tidigare (156,47,82)/(110,31,59)-paret,
+       som gav ett för rosa/mättat intryck upptill. Pro/Twins Pro håller den
+       mörkare paletten orörd från föregående runda. */
+    .tier-card.featured{background:linear-gradient(135deg,#a76b6bdc,#74263ee0 55%,#52152ee8);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border-color:rgba(255,255,255,0.3);box-shadow:inset 0 2px 1px rgba(255,255,255,0.5),inset 0 -40px 70px -34px rgba(0,0,0,0.35),0 1px 2px rgba(0,0,0,0.2),0 10px 20px -8px rgba(90,20,45,0.4),0 28px 50px -16px rgba(90,20,45,0.46),0 0 0 1px rgba(255,255,255,0.12);}
+    @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+      .tier-card{background:linear-gradient(135deg,#fffaf5 0%,#eee3d7 45%,#d4c0af 100%);}
+      .tier-card.featured{background:linear-gradient(135deg,#a76b6b,#74263e 55%,#52152e);}
+    }
+    /* "Orb" – suddig glasglow i kortets övre högra hörn. Mindre och närmare
+       kanten på de ljusa korten (klippt-vid-kanten-känsla utan att behöva
+       overflow:hidden på kortet, vilket skulle klippa den flytande
+       .tier-badge som medvetet sticker ut ovanför kortkanten). Featured
+       behåller sin tidigare, oförändrade storlek/position. */
+    .tier-card:not(.featured)::after{
+      content:""; position:absolute; z-index:0; pointer-events:none;
+      width:72px; height:72px; right:-14px; top:-14px; border-radius:50%;
+      background:radial-gradient(circle at 35% 30%, rgba(255,255,255,0.55), rgba(255,255,255,0.05) 60%, transparent 75%);
+      border:1px solid rgba(255,255,255,0.35);
+    }
+    .tier-card.featured::after{
+      content:""; position:absolute; z-index:0; pointer-events:none;
+      width:120px; height:120px; right:-32px; top:-30px; border-radius:50%;
+      background:radial-gradient(circle at 35% 30%, rgba(255,255,255,0.4), rgba(255,255,255,0.05) 60%, transparent 75%);
+      border:1px solid rgba(255,255,255,0.5);
+    }
+    .tier-surface{position:absolute;inset:0;z-index:0;border-radius:inherit;overflow:hidden;isolation:isolate;pointer-events:none;}
+    /* Ägarinstruktion 2026-10-07: ta bort den ljusa vit-overlayn helt, på
+       ALLA kort (gällde tidigare bara featured) — den gjorde ovansidan på
+       de ljusa korten nästan vit, i strid med "undvik vita overlays". */
+    .tier-surface::before{content:none;}
+    .tier-sheen{position:absolute;inset:-25% -70%;background:linear-gradient(112deg,rgba(255,255,255,0) 42%,rgba(255,255,255,0.65) 50%,rgba(255,255,255,0) 58%);mix-blend-mode:soft-light;transform:translateX(-78%);transition:transform 6s cubic-bezier(.22,.61,.36,1);}
+    .tier-card.featured .tier-sheen{background:linear-gradient(112deg,rgba(255,255,255,0) 42%,rgba(255,255,255,0.14) 50%,rgba(255,255,255,0) 58%);}
+    .tier-card:not(.is-visible) .tier-sheen{transition:none;transform:translateX(-78%);}
+    .tier-card.is-visible .tier-sheen{transform:translateX(78%);}
+    @media (hover:hover) and (pointer:fine){
+      .tier-card:not(:hover) .tier-sheen{transition:none;transform:translateX(-78%);}
+      .tier-card:hover .tier-sheen{transition:transform 6s cubic-bezier(.22,.61,.36,1);transform:translateX(78%);}
+    }
+    @media (prefers-reduced-motion:reduce){.tier-sheen{transition:none !important;transform:none !important;opacity:0;}.tier-card,.tier-card:hover{transition:none;transform:none;}}
+    .tier-watermark{position:absolute;right:-30px;bottom:-26px;opacity:0.13;pointer-events:none;z-index:0;}
+    .tier-content{position:relative;z-index:1;padding:34px 22px;display:flex;flex-direction:column;gap:22px;flex:1;}
+    .tier-head{display:flex;flex-direction:column;gap:8px;}
+    .tier-eyebrow{font-family:var(--font-sans);font-size:10.5px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:#6e1f3b;}
+    .tier-card.featured .tier-eyebrow{color:rgba(255,255,255,0.8);}
+    /* Paketnamn ~35-40% större (20px → 27px) och font-weight 400 i stället
+       för 640, per referensfilens Fraunces-vikt (ägarinstruktion 2026-10-07). */
+    .tier-name{font-family:var(--font-serif);font-size:clamp(29px,6.5vw,33px);font-weight:400;color:#6e1f3b;font-optical-sizing:auto;font-variation-settings:var(--disp-soft),"wght" 400;}
+    .tier-card.featured .tier-name{color:var(--white);}
+    /* Ytterligare förstorat 2026-10-07 efter ägarens "ännu större"-feedback. */
+    .tier-price{font-family:var(--font-serif);font-weight:400;font-size:clamp(37px,8.5vw,42px);letter-spacing:-0.01em;color:#6e1f3b;margin:0;}
+    .tier-price .unit{font-family:var(--font-serif);font-size:18px;font-weight:500;letter-spacing:0;color:#6e1f3b;margin-left:6px;}
+    .tier-card.featured .tier-price{color:var(--white);}
+    .tier-card.featured .tier-price .unit{color:rgba(255,255,255,0.75);}
+    .tier-inclusive{font-family:var(--font-sans);font-size:12px;font-weight:400;color:#6e1f3b;margin-top:-14px;}
+    .tier-card.featured .tier-inclusive{color:rgba(255,255,255,0.7);}
+    .tier-rule{height:1px;background:linear-gradient(90deg,rgba(156,47,82,0) 0%,rgba(156,47,82,0.18) 50%,rgba(156,47,82,0) 100%);}
+    .tier-card.featured .tier-rule{background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0.3) 50%,rgba(255,255,255,0) 100%);}
+    .tier-cta{position:relative;overflow:hidden;isolation:isolate;margin-top:auto;background:linear-gradient(170deg,#93445c,#6e1f3b 65%,#58162f);color:#fff6ef;font-family:var(--font-sans);font-weight:640;font-size:13px;padding:13px 18px;border-radius:14px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:inset 0 2px 1px rgba(255,255,255,0.5),inset 0 -3px 5px rgba(0,0,0,0.2),0 10px 20px -10px rgba(156,47,82,0.55);transition:transform 160ms ease,filter 150ms ease;}
+    .tier-cta-arrow{font-size:14px;line-height:1;}
+    .tier-cta::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,0.6) 0%,rgba(255,255,255,0) 58%);mix-blend-mode:soft-light;pointer-events:none;}
+    /* Långsamt, diskret ljussvep: ~8s själva passagen, 16s total cykel
+       (ägarinstruktion 2026-10-07 — matchar referensfilens egen timing). */
+    .tier-cta::after{content:"";position:absolute;top:-60%;left:0;width:36%;height:220%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.3) 25%,rgba(255,255,255,0.55) 50%,rgba(255,255,255,0.3) 75%,transparent);transform:translateX(-320%) skewX(-22deg);animation:nipt-tier-cta-shimmer 16s ease-in-out infinite;}
+    .tier-card.featured .tier-cta::after{background:linear-gradient(90deg,transparent,rgba(156,47,82,0.35),transparent);}
+    @keyframes nipt-tier-cta-shimmer{0%,5%{transform:translateX(-320%) skewX(-22deg);opacity:0;}8%{opacity:1;}55%{transform:translateX(380%) skewX(-22deg);opacity:1;}60%,100%{transform:translateX(380%) skewX(-22deg);opacity:0;}}
+    @media (prefers-reduced-motion:reduce){.tier-cta::after{animation:none;display:none;}}
+    .tier-cta:hover{transform:translateY(-2px);filter:brightness(1.05);}
+    .tier-cta:focus-visible{outline:2px solid #6e1f3b;outline-offset:3px;}
+    /* Exakt knappstil från referensfilen (ägarinstruktion 2026-10-07). */
+    .tier-card.featured .tier-cta{background:linear-gradient(140deg,#fff7ee,#e0cec0);color:#6e1f3b;border-radius:14px;box-shadow:inset 0 2px 1px rgba(255,255,255,0.95),inset 0 -3px 5px rgba(156,47,82,0.12),0 10px 20px -10px rgba(0,0,0,0.4);}
+    .tier-card.featured .tier-cta:focus-visible{outline-color:#fff;}
+    .tier-badge{position:absolute;top:-11px;right:16px;background:linear-gradient(100deg,#ffffff 0%,#fbeef1 50%,#ffffff 100%);color:var(--tc-accent-deep);font-family:var(--font-sans);font-weight:700;font-size:9.5px;letter-spacing:0.06em;text-transform:uppercase;padding:5px 11px;border-radius:9999px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.9),0 5px 12px -6px rgba(0,0,0,0.3);z-index:3;}
+    .tier-badge.badge-left{right:16px;left:auto;top:-32px;}
+    .tier-badge.badge-left ~ .tier-badge{top:-11px;}
+    /* Ägarinstruktion 2026-10-07: Twins Pros badge ska se likadan ut som
+       "Tvilling"-badgen på Twins Basic — ingen särskild "ghost"/frostad
+       variant för featured längre (två försök på en genomskinlig
+       glasbadge var fortfarande för otydliga). Featured ärver nu bara
+       den vanliga, solida .tier-badge-stilen rakt av. */
+    .trust-bar{background:var(--white);border-radius:28px;padding:8px;display:flex;flex-wrap:wrap;box-shadow:0 6px 18px rgba(33,36,59,0.06);}
+    .trust-item{flex:0 0 50%;display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:14px 10px;position:relative;}
+    .trust-div{width:1px;align-self:stretch;background:var(--mist);margin:6px 0;}
+    .trust-icon{width:30px;height:30px;border-radius:50%;background:var(--blush);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .trust-icon svg{stroke:var(--rose);}
+    .trust-item span{font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap;}
+    @media (min-width:761px){
+      .trust-item span{font-size:17px;}
+      .trust-div{display:none;}
+      .trust-item:nth-child(1){box-shadow:inset -1px 0 0 var(--mist), inset 0 -1px 0 var(--mist);}
+      .trust-item:nth-child(3){box-shadow:inset 0 -1px 0 var(--mist);}
+      .trust-item:nth-child(5){box-shadow:inset -1px 0 0 var(--mist);}
+    }
+    .reveal{opacity:0;transform:translateY(24px);transition:opacity 650ms ease, transform 650ms ease;}
+    .reveal.in-view{opacity:1;transform:translateY(0);}
+    .nav-link{font-size:14px;font-weight:500;color:var(--ink);opacity:0.72;transition:opacity 160ms ease;}
+    .nav-link:hover{opacity:1;}
+    .faq-item{border-top:1px solid var(--mist);}
+    .faq-item:last-child{border-bottom:1px solid var(--mist);}
+    .faq-q{cursor:pointer;user-select:none;}
+    .faq-chevron{transition:transform 220ms ease;}
+    #kit-img-open{will-change:opacity;}
+    .kit-stage img{
+      -webkit-mask-image:radial-gradient(ellipse 62% 62% at center, black 45%, transparent 92%);
+      mask-image:radial-gradient(ellipse 62% 62% at center, black 45%, transparent 92%);
+    }
+    @keyframes heroIn{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+    .hero-anim-1{animation:heroIn 700ms ease both;}
+    .hero-anim-2{animation:heroIn 700ms ease 120ms both;}
+    .hero-anim-3{animation:heroIn 700ms ease 240ms both;}
+    .cmp-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 6px 16px;}
+    .cmp-cols{display:flex;gap:14px;align-items:flex-start;width:max-content;}
+    .cmp-col{flex:0 0 138px;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);}
+    .cmp-col.featured{border-color:var(--rose-pale);box-shadow:0 8px 22px rgba(181,103,122,0.14);}
+    .cmp-col.cmp-col-callout{border:2px solid #d92d20;}
+    .cmp-col-fixed{flex-basis:150px;position:sticky;left:0;z-index:4;}
+    .cmp-col-head{background:var(--white);padding:14px 12px;text-align:center;border-bottom:2px solid var(--mist);height:92px;box-sizing:border-box;border-radius:var(--r-card-sm) var(--r-card-sm) 0 0;display:flex;flex-direction:column;justify-content:center;}
+    .cmp-col > .cmp-row:last-child{border-radius:0 0 var(--r-card-sm) var(--r-card-sm);border-bottom:none;}
+    .cmp-col-fixed .cmp-col-head{background:var(--cream);}
+    .cmp-col.featured .cmp-col-head{background:var(--rose-pale);}
+    .cmp-tier-name{font-family:var(--font-sans);font-size:15px;font-weight:600;letter-spacing:0.002em;color:var(--ink);}
+    .cmp-sub{margin-top:3px;font-family:var(--font-sans);font-size:9px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--rose);}
+    .cmp-price{margin-top:8px;font-family:var(--font-sans);font-size:12px;font-weight:600;color:var(--body-text);}
+    .cmp-row{min-height:52px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:8px 10px;font-size:13px;border-bottom:1px solid var(--mist);}
+    .cmp-row:nth-child(even):not(.cmp-row-section){background:rgba(33,36,59,0.025);}
+    .cmp-row-label{justify-content:flex-start;text-align:left;font-size:12px;line-height:1.3;color:var(--ink);background:var(--cream);}
+    .cmp-row-section{justify-content:flex-start;font-family:var(--font-sans);font-weight:700;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:var(--rose-deep);background:var(--mist) !important;border-bottom:none;min-height:40px;}
+    .cmp-col-fixed .cmp-row-section{color:var(--rose-deep);}
+    .cmp-check{color:var(--rose);font-size:16px;font-weight:700;}
+    .cmp-dash{color:var(--mist);}
+    .cmp-note{font-size:11px;font-weight:600;color:var(--ink);}
+    .cmp-foot p + p{margin-top:8px;}
+    .tier-checklist{list-style:none;margin:0;padding:0;flex:1;display:flex;flex-direction:column;gap:12px;}
+    .tier-checklist li{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;font-weight:400;line-height:1.45;color:#6e1f3b;overflow-wrap:break-word;word-break:break-word;-webkit-hyphens:auto;hyphens:auto;min-width:0;}
+    .tier-card.featured .tier-checklist li{color:rgba(255,255,255,0.95);}
+    /* Enfärgad vinröd cirkel + vit bock (ägarinstruktion 2026-10-07) — ersätter
+       den tidigare rosa-toned cirkeln med flerlagers inset-reflexer. */
+    .tier-icon{flex-shrink:0;width:21px;height:21px;margin-top:1px;border-radius:50%;background:#6e1f3b;display:flex;align-items:center;justify-content:center;}
+    .tier-icon svg{width:10.5px;height:10.5px;stroke:#ffffff;}
+    .tier-card.featured .tier-icon{background:linear-gradient(135deg,#ffffff 0%,#fbeeea 100%);box-shadow:inset 0 1px 1px rgba(255,255,255,0.9),0 3px 6px -3px rgba(0,0,0,0.3);}
+    .tier-card.featured .tier-icon svg{stroke:var(--tc-accent-deep);}
+    /* USP-paneler (präglat kort) – Om oss "Varför" + startsidans trust-rad */
+    .usp-premium{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+    .usp-p-item{background:var(--white);border:1px solid var(--mist);border-bottom-color:#dccec6;border-radius:16px;padding:32px 22px 26px;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), 0 2px 3px rgba(33,36,59,0.05), 0 20px 34px -20px rgba(33,36,59,0.16);transition:transform 200ms ease, box-shadow 200ms ease;}
+    .usp-p-item:hover{transform:translateY(-4px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), 0 3px 5px rgba(33,36,59,0.06), 0 30px 46px -22px rgba(33,36,59,0.22);}
+    .usp-p-ic{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;background:radial-gradient(120% 120% at 50% 25%, #ffffff 0%, var(--cream) 78%);color:var(--rose-deep);box-shadow:inset 0 2px 6px rgba(156,90,108,0.24), inset 0 -1px 0 rgba(255,255,255,0.9), 0 1px 0 rgba(255,255,255,0.7);transition:transform 200ms ease;}
+    .usp-p-item:hover .usp-p-ic{transform:scale(1.05);}
+    .usp-p-ic svg{display:block;}
+    .usp-p-t{font-family:var(--font-serif);font-weight:640;font-size:16px;line-height:1.25;color:var(--ink);font-optical-sizing:auto;}
+    .usp-p-b{margin-top:9px;font-size:12.8px;line-height:1.55;color:var(--body-text);}
+    @media (prefers-reduced-motion:reduce){.usp-p-item,.usp-p-ic{transition:none;}.usp-p-item:hover{transform:none;}.usp-p-item:hover .usp-p-ic{transform:none;}}
+    /* Om oss – hero med foto (copy ligger över fotots vita vänsteryta) */
+    .omoss-hero{padding:28px 0 60px;background:#fff;}
+    .omoss-hero-inner{position:relative;}
+    .omoss-hero-img{display:block;width:100%;height:auto;}
+    .omoss-hero-copy{position:absolute;left:56px;top:50%;transform:translateY(-50%);max-width:430px;text-align:left;}
+    @media (max-width:1024px){ .omoss-hero-copy{max-width:50%;} }
+    @media (max-width:860px){
+      .omoss-hero-inner{display:flex;flex-direction:column;gap:20px;}
+      .omoss-hero-img{height:250px;object-fit:cover;object-position:80% 42%;border-radius:14px;}
+      .omoss-hero-copy{position:static;transform:none;max-width:none;text-align:center;}
+    }
+    /* Om oss – uppdrags-kort (präglat, som USP-korten) */
+    .omoss-mission{padding:56px 0 80px;}
+    .omoss-mission-card{max-width:680px;margin:0 auto;text-align:center;background:var(--rose-deep);border:1px solid rgba(255,255,255,0.14);border-radius:22px;padding:42px 46px 44px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px rgba(33,36,59,0.05), 0 34px 54px -30px rgba(33,36,59,0.28);}
+    .omoss-mission-rule{display:block;width:44px;height:3px;border-radius:3px;background:var(--rose-pale);margin:0 auto 14px;}
+    .omoss-mission-kicker{margin:0 0 12px;color:var(--rose-pale);}
+    .omoss-mission-text{font-family:var(--font-serif);font-weight:400;font-size:20px;line-height:1.55;color:var(--white);letter-spacing:-0.005em;}
+    @media (max-width:860px){
+      .omoss-mission{padding:40px 0 56px;}
+      .omoss-mission-card{padding:32px 24px 34px;border-radius:18px;}
+      .omoss-mission-text{font-size:17px;}
+    }
+
+    @media (max-width: 980px){
+      .wrap{padding:0 20px;}
+      .hero-grid{grid-template-columns:1fr !important;grid-template-areas:"heading" "photo" "rest" !important;row-gap:0 !important;}
+      .hero-heading{margin-bottom:24px !important;}
+      .hero-photo-col{height:320px !important;margin-bottom:10px !important;}
+      .steps-photo-row{flex-direction:column !important;align-items:stretch !important;max-width:280px !important;}
+      .step-arrow{display:none !important;}
+      .usp-grid{grid-template-columns:1fr 1fr !important;}
+      .tier-grid{grid-template-columns:1fr 1fr !important;}
+      .bottom-grid{grid-template-columns:1fr !important;}
+      .bottom-photo-col{order:-1;height:280px !important;width:280px !important;margin:0 auto;}
+      .info-split{grid-template-columns:1fr !important;gap:28px !important;}
+      .info-trio{grid-template-columns:1fr !important;}
+      .nav-links{display:none !important;}
+      .mobile-menu-toggle{display:flex !important;}
+    }
+    @media (max-width: 560px){
+      .usp-grid{grid-template-columns:1fr !important;}
+      .tier-grid{grid-template-columns:1fr !important;}
+      .tier-content{padding:26px 22px !important;}
+      .nipt-pt-switch button{padding:10px 14px !important;}
+      .footer-grid{grid-template-columns:1fr !important;gap:32px !important;}
+      /* Avlång, stående kortsilhuett på mobil (bredd/höjd ≈ 0,70 som
+         visuell riktpunkt, ägarinstruktion 2026-10-07) — golv, inte ett
+         tak: kortet växer om innehållet kräver mer plats. */
+      .tier-card{min-height:510px !important;}
+    }
+    @media (max-width: 760px){
+      .cmp-col{flex-basis:118px;}
+      .cmp-col-fixed{flex-basis:128px;}
+      .trust-bar{border-radius:20px;flex-direction:column;flex-wrap:nowrap;padding:6px;}
+      .trust-item{justify-content:flex-start;width:100%;flex:1 1 auto;padding:12px 14px;}
+      .trust-div{width:100%;height:1px;align-self:auto;margin:0;}
+    }
+/* --- extra styles from om-nipt.html --- */
+.content p + p{margin-top:14px;}
+
+/* --- extra styles from sa-gar-det-till.html --- */
+.timeline-circle{background:var(--mist);color:var(--body-text);}
+  .timeline-step.completed .timeline-circle{background:var(--rose);color:var(--white);}
+  .timeline-step.active .timeline-circle{background:var(--rose);color:var(--white);transform:scale(1.14);}
+  .timeline-step.active .timeline-label{color:var(--ink);}
+  .timeline-step.completed .timeline-label{color:var(--ink);}
+  .panel-fade{transition:opacity 220ms ease;}
+  .mobile-dot{width:6px;height:6px;border-radius:50%;background:var(--mist);transition:background-color 220ms ease, transform 220ms ease;}
+  .mobile-dot.active{background:var(--rose);transform:scale(1.35);}
+  .mobile-carousel-track{scrollbar-width:none;}
+  .mobile-carousel-track::-webkit-scrollbar{display:none;}
+  @media (max-width: 760px){
+    #timeline-scroll-wrapper{height:auto !important;}
+    .timeline-sticky{position:static !important;height:auto !important;min-height:0 !important;max-height:none !important;padding:20px 0 24px !important;}
+    .timeline-lead{display:none !important;}
+    .timeline-row{display:none !important;}
+    .timeline-panel{display:none !important;}
+    .mobile-carousel{display:block !important;}
+  }
+  @media (min-width: 761px){
+    .mobile-carousel{display:none !important;}
+  }
+
+/* --- extra styles from vanliga-fragor.html --- */
+.faq-item{border-top:1px solid var(--mist);}
+  .faq-item:last-child{border-bottom:1px solid var(--mist);}
+  .faq-chevron{transition:transform 220ms ease;}
+  .faq-item.open .faq-chevron{transform:rotate(180deg);stroke:var(--rose);}
+  .faq-item.open .faq-a{display:block !important;}
+
+  /* Hero-video: dubbel <video> med crossfade istället för hackig native-loop */
+  .hero-video-loop{position:relative;width:100%;height:100%;background:var(--blush);}
+  .hero-video-loop .hvl-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:40% 35%;opacity:0;transition:opacity .55s linear;will-change:opacity;}
+  .hero-video-loop .hvl-v.is-active{opacity:1;}
+  @media (prefers-reduced-motion:reduce){ .hero-video-loop .hvl-v{transition:none;} }
+
+
+
+/* ============ Faktakollen ============ */
+.fkl-back{display:inline-flex;align-items:center;font-size:13.5px;font-weight:600;color:var(--rose-deep);text-decoration:none;}
+.fkl-back:hover{color:var(--rose);}
+.fkl-hero-wrap{position:relative;}
+.fkl-pagenav{margin-top:32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px 24px;}
+.fkl-hero-watermark{position:absolute;top:-30px;right:-40px;width:260px;height:260px;opacity:.4;pointer-events:none;border-radius:50%;}
+.fkl-hero-watermark img{width:100%;height:100%;object-fit:cover;display:block;-webkit-mask-image:radial-gradient(circle,rgba(0,0,0,1) 55%,rgba(0,0,0,0) 100%);mask-image:radial-gradient(circle,rgba(0,0,0,1) 55%,rgba(0,0,0,0) 100%);}
+.fkl-hero-content{position:relative;}
+@media (max-width:640px){ .fkl-hero-watermark{width:170px;height:170px;top:-10px;right:-20px;opacity:.36;} }
+.fkl-group-intro{font-size:14px;line-height:1.65;color:var(--body-text);background:var(--blush);border-radius:14px;padding:16px 20px;margin:28px 0 8px;}
+.fkl-section{margin-top:30px;}
+.fkl-section-h{font-family:var(--font-serif);font-weight:600;font-size:19px;line-height:1.3;color:var(--ink);margin:0 0 8px;}
+.fkl-section p{font-size:15px;line-height:1.7;color:var(--body-text);}
+.fkl-disclaimer{margin-top:44px;padding:26px 26px 22px;background:var(--white);border:1px solid var(--mist);border-bottom-color:#dccec6;border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 3px rgba(33,36,59,.05),0 20px 34px -20px rgba(33,36,59,.16);}
+.fkl-disclaimer p{font-size:13.5px;line-height:1.6;color:var(--body-text);margin:0 0 10px;}
+.fkl-disclaimer p:last-child{margin-bottom:0;}
+.fkl-disclaimer-h{font-family:var(--font-serif);font-weight:600;font-size:15.5px;color:var(--rose-deep);}
+
+.fkl-subgroup{margin-bottom:44px;}
+.fkl-subgroup-h{font-family:var(--font-sans);font-weight:650;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--body-text);margin:0 0 16px;}
+.fkl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px;}
+.fkl-grid--single{grid-template-columns:minmax(190px,260px);}
+.fkl-card{display:flex;flex-direction:column;text-decoration:none;background:var(--white);border:1px solid var(--mist);border-bottom-color:#dccec6;border-radius:16px;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 3px rgba(33,36,59,.05),0 16px 28px -20px rgba(33,36,59,.16);transition:transform 200ms ease,box-shadow 200ms ease;}
+.fkl-card:hover{transform:translateY(-4px);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 22px 36px -20px rgba(33,36,59,.24);}
+.fkl-card-img{display:block;aspect-ratio:1/1;background:var(--blush);overflow:hidden;}
+.fkl-card-img img{width:100%;height:100%;object-fit:cover;display:block;}
+.fkl-card-t{font-family:var(--font-serif);font-weight:600;font-size:15px;line-height:1.3;color:var(--ink);padding:14px 16px 2px;}
+.fkl-card-b{font-size:12.5px;line-height:1.5;color:var(--body-text);padding:4px 16px 16px;}
+
+.fkl-term{padding:20px 0;border-top:1px solid var(--mist);}
+.fkl-term:last-of-type{border-bottom:1px solid var(--mist);}
+.fkl-term-h{font-family:var(--font-serif);font-weight:600;font-size:16.5px;color:var(--rose-deep);margin:0 0 6px;}
+.fkl-term p{font-size:14.5px;line-height:1.65;color:var(--body-text);margin:0;}
+@media (max-width:560px){
+  .fkl-grid{grid-template-columns:repeat(2,1fr);}
+}
+
+/* ============ Faktakollen – ordlista-sidebar ============ */
+.fkl-body{position:relative;overflow-x:hidden;}
+.fkl-glossary{background:var(--white);border:1px solid var(--mist);border-bottom-color:#dccec6;border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 3px rgba(33,36,59,.05),0 16px 28px -20px rgba(33,36,59,.16);margin:0 auto 28px;max-width:720px;}
+.fkl-glossary-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:16px 18px;background:none;border:none;cursor:pointer;font-family:var(--font-sans);font-weight:650;font-size:13.5px;letter-spacing:.02em;color:var(--rose-deep);}
+.fkl-glossary-chevron{transition:transform 200ms ease;flex-shrink:0;}
+.fkl-glossary.open .fkl-glossary-chevron{transform:rotate(180deg);}
+.fkl-glossary-panel{display:none;padding:0 18px 16px;max-height:60vh;overflow-y:auto;}
+.fkl-glossary.open .fkl-glossary-panel{display:block;}
+.fkl-gterm{border-top:1px solid var(--mist);}
+.fkl-gterm-q{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:12px 2px;background:none;border:none;cursor:pointer;font-family:var(--font-sans);font-weight:600;font-size:13px;color:var(--ink);}
+.fkl-gterm-chevron{transition:transform 180ms ease;color:var(--body-text);flex-shrink:0;}
+.fkl-gterm.open .fkl-gterm-chevron{transform:rotate(180deg);}
+.fkl-gterm-a{display:none;padding:0 2px 14px;font-size:12.5px;line-height:1.6;color:var(--body-text);margin:0;}
+.fkl-gterm.open .fkl-gterm-a{display:block;}
+
+@media (min-width:1140px){
+  .fkl-glossary{position:fixed;top:118px;right:20px;width:280px;max-width:280px;margin:0;z-index:60;}
+}
+
+/* Faktakollen-karusell (startsidan) */
+.fkl-carousel{display:flex;align-items:center;gap:14px;}
+.fkl-carousel-track{flex:1 1 auto;min-width:0;display:flex;gap:18px;overflow-x:auto;scroll-behavior:smooth;padding:4px 2px 12px;scrollbar-width:none;-ms-overflow-style:none;}
+.fkl-carousel-track::-webkit-scrollbar{display:none;}
+.fkl-carousel-track .fkl-card{flex:0 0 220px;width:220px;}
+.fkl-car-btn{flex-shrink:0;display:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--white);border:1px solid var(--mist);box-shadow:0 8px 20px -10px rgba(33,36,59,0.3);cursor:pointer;color:var(--rose-deep);padding:0;transition:background-color 160ms ease,transform 160ms ease;}
+.fkl-car-btn:hover{background:var(--blush);transform:translateY(-1px);}
+.fkl-car-btn svg{width:20px;height:20px;display:block;}
+@media (min-width:981px){ .fkl-car-btn{display:flex;} }
+
+.fkl-carousel-dots{display:none;justify-content:center;align-items:center;gap:8px;margin-top:16px;}
+.fkl-carousel-dots button{width:8px;height:8px;border-radius:50%;background:var(--mist);border:none;padding:0;cursor:pointer;transition:background-color 160ms ease,transform 160ms ease;}
+.fkl-carousel-dots button:hover{background:var(--rose-pale);}
+.fkl-carousel-dots button.active{background:var(--rose);transform:scale(1.3);}
+@media (min-width:981px){ .fkl-carousel-dots{display:flex;} }
+
+/* ============ /patientportalen/ – återutskick av processlänk ============ */
+.pp-card{background:var(--white);border:1px solid var(--mist);border-bottom-color:#dccec6;border-radius:18px;padding:30px 28px 24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 3px rgba(33,36,59,.05),0 20px 34px -20px rgba(33,36,59,.16);}
+.pp-label{display:block;font-family:var(--font-sans);font-weight:600;font-size:13.5px;color:var(--ink);margin-bottom:10px;}
+.pp-input{display:block;width:100%;box-sizing:border-box;padding:13px 15px;font-family:var(--font-sans);font-size:15px;color:var(--ink);background:var(--cream);border:1px solid var(--mist);border-radius:10px;transition:border-color 160ms ease,background-color 160ms ease;}
+.pp-input:focus{outline:none;border-color:var(--rose);background:var(--white);}
+.pp-input::placeholder{color:#a9a29c;}
+.pp-error{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--rose-deep);}
+.pp-submit{width:100%;justify-content:center;margin-top:16px;}
+.pp-submit:disabled{opacity:.6;cursor:default;transform:none;}
+.pp-note{margin:18px 0 0;font-size:12.5px;line-height:1.6;color:var(--body-text);}
+.pp-done{text-align:center;padding:6px 0 4px;}
+.pp-check{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:var(--blush);color:var(--rose-deep);margin-bottom:14px;}
+.pp-done-h{font-family:var(--font-serif);font-weight:600;font-size:19px;color:var(--ink);margin:0 0 8px;}
+.pp-done-b{font-size:14px;line-height:1.65;color:var(--body-text);margin:0;}
+
+/* "Mina sidor"-ikon i headern */
+.nipt-account-link{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 auto;border-radius:var(--r-pill);color:var(--rose-deep);background:transparent;border:1px solid var(--mist);transition:background-color 160ms ease,transform 160ms ease,border-color 160ms ease;}
+.nipt-account-link:hover{background:var(--blush);border-color:var(--rose-pale);transform:translateY(-2px);}
+.nipt-account-link svg{width:19px;height:19px;display:block;}
+
+
+/* =====================================================================
+   Fas 17 (2026-09-29) – återkommande trust-komponenter.
+   Används på startsidan, prissidan, jämförelsesidan och prismatchningen.
+   ===================================================================== */
+
+/* Trust-rad. Ordningen är medveten: täckning FÖRE ort, så att "Göteborg"
+   läses som ett faktum om laboratoriet och inte som verksamhetens adress. */
+.nipt-trust-row{
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+  gap:10px 22px; padding:14px 18px; margin:0 auto;
+  background:var(--white); border:1px solid var(--mist);
+  border-radius:9999px; max-width:max-content;
+}
+.nipt-trust-row span{
+  display:inline-flex; align-items:center; gap:8px;
+  font-family:var(--font-sans); font-size:13.5px; font-weight:600;
+  color:var(--ink); line-height:1.35;
+}
+.nipt-trust-row svg{ flex:0 0 auto; color:var(--rose); }
+.nipt-trust-row i{
+  width:4px; height:4px; border-radius:50%;
+  background:var(--mist); font-style:normal;
+}
+@media (max-width:760px){
+  .nipt-trust-row{
+    border-radius:20px; flex-direction:column; align-items:flex-start;
+    gap:12px; padding:16px 18px; max-width:none;
+  }
+  .nipt-trust-row i{ display:none; }
+}
+
+/* "Inga lediga tider?" – informationsruta högt upp på ortssidorna. */
+.nipt-notice{
+  border:1px solid var(--mist); border-left:3px solid var(--rose);
+  border-radius:var(--r-card-sm); padding:20px 24px; background:var(--white);
+}
+.nipt-notice h2{
+  font-family:var(--font-serif); font-size:19px; line-height:1.3;
+  color:var(--ink); margin:0 0 6px;
+}
+.nipt-notice p{ font-size:14.5px; line-height:1.65; margin:0; }
+.nipt-notice a{ color:var(--rose-deep); font-weight:600; }
+@media (max-width:700px){ .nipt-notice{ padding:18px 18px; } }
+
+/* "Allt ingår" – tvåkolumnslista med bockar. */
+.nipt-incl{
+  background:var(--blush); border-radius:var(--r-card);
+  padding:32px 34px; margin-top:8px;
+}
+.nipt-incl h3{
+  font-family:var(--font-serif); font-size:22px; line-height:1.25;
+  color:var(--ink); margin:0 0 6px;
+}
+.nipt-incl > p{ font-size:14.5px; line-height:1.6; margin:0 0 20px; }
+.nipt-incl ul{
+  list-style:none; margin:0; padding:0;
+  display:grid; grid-template-columns:1fr 1fr; gap:12px 28px;
+}
+.nipt-incl li{
+  display:flex; gap:11px; align-items:flex-start;
+  font-size:14.5px; line-height:1.5; color:var(--ink);
+}
+.nipt-incl li svg{ flex:0 0 auto; margin-top:2px; color:var(--rose); }
+@media (max-width:700px){
+  .nipt-incl{ padding:26px 22px; }
+  .nipt-incl ul{ grid-template-columns:1fr; }
+}
+
+/* Prismatchning – informationsruta, medvetet nedtonad så den inte
+   läses som en rabattbadge. */
+.nipt-pm{
+  border:1px solid var(--mist); border-left:3px solid var(--rose);
+  border-radius:var(--r-card-sm); padding:26px 28px; background:var(--white);
+}
+.nipt-pm h3{
+  font-family:var(--font-serif); font-size:20px; line-height:1.3;
+  color:var(--ink); margin:0 0 10px;
+}
+.nipt-pm p{ font-size:14.5px; line-height:1.65; margin:0 0 14px; }
+.nipt-pm p:last-child{ margin-bottom:0; }
+.nipt-pm ol{ margin:0 0 14px; padding-left:20px; }
+.nipt-pm ol li{ font-size:14px; line-height:1.6; margin-bottom:6px; }
+@media (max-width:700px){ .nipt-pm{ padding:22px 20px; } }
+
+/* "Var analyseras ditt prov" – kort block med labb-fakta. */
+.nipt-lab{
+  display:grid; grid-template-columns:1.15fr 0.85fr; gap:44px;
+  align-items:start;
+}
+.nipt-lab-facts{
+  background:var(--white); border:1px solid var(--mist);
+  border-radius:var(--r-card-sm); padding:24px 26px;
+}
+.nipt-lab-facts dl{ margin:0; }
+.nipt-lab-facts dt{
+  font-family:var(--font-sans); font-size:11px; font-weight:700;
+  letter-spacing:0.07em; text-transform:uppercase;
+  color:var(--body-text); margin-bottom:4px;
+}
+.nipt-lab-facts dd{
+  margin:0 0 16px; font-size:15px; line-height:1.45;
+  color:var(--ink); font-weight:600;
+}
+.nipt-lab-facts dd:last-child{ margin-bottom:0; }
+@media (max-width:860px){
+  .nipt-lab{ grid-template-columns:1fr; gap:26px; }
+}
+
+/* /jamforelse/ – faktatabell mot namngivna konkurrenter. CSS-grid, inte
+   <table>, så att långa fritextceller inte stör kolumnbredder (buggade
+   2026-10-07 som en riktig <table> pga auto-layout + nowrap-etiketter).
+   Klassnamn med "cf"-prefix (compare-facts) för att INTE krocka med den
+   redan befintliga .nipt-vs-klassen i page-nipt-eller-kub.php /
+   page-nipt-tvillingar.php, som är en helt annan 2-kolumners layout. */
+.nipt-cf{
+  background:var(--white); border:1px solid var(--mist);
+  border-radius:var(--r-card-sm); overflow:hidden;
+}
+.nipt-cf-row{
+  display:grid; grid-template-columns:1.1fr 1fr 1fr 1fr;
+  border-bottom:1px solid var(--mist);
+}
+.nipt-cf-row:last-child{ border-bottom:none; }
+.nipt-cf-cell{ padding:16px 18px; font-size:14px; line-height:1.55; color:var(--ink); }
+.nipt-cf-head .nipt-cf-cell{
+  padding:13px 18px; font-family:var(--font-sans); font-size:11px; font-weight:700;
+  letter-spacing:0.06em; text-transform:uppercase; color:var(--body-text);
+  background:var(--blush);
+}
+.nipt-cf-label{ font-family:var(--font-sans); font-weight:600; }
+.nipt-cf-cell.nipt-cf-us{ background:var(--rose-pale); font-weight:600; }
+.nipt-cf-head .nipt-cf-cell.nipt-cf-us{ background:var(--rose-pale); color:var(--body-text); }
+.nipt-cf-note{ font-size:12.5px; line-height:1.6; color:var(--body-text); margin-top:14px; }
+.nipt-cf-note a{ color:var(--rose-deep); font-weight:600; }
+@media (max-width:760px){
+  .nipt-cf-head{ display:none; }
+  .nipt-cf-row{ display:block; padding:16px 18px; }
+  .nipt-cf-cell{ padding:4px 0; }
+  .nipt-cf-label{
+    font-size:12.5px; text-transform:uppercase; letter-spacing:0.04em;
+    color:var(--body-text); font-weight:700; margin-bottom:6px;
+  }
+  .nipt-cf-cell[data-col]::before{
+    content:attr(data-col) ": "; font-weight:700; color:var(--ink);
+  }
+  .nipt-cf-cell.nipt-cf-us{
+    background:none; border-left:3px solid var(--rose);
+    padding-left:12px; margin:8px 0;
+  }
+}
+
+/* Startsidans "allt ingår" + prismatchning sida vid sida, staplade på mobil. */
+@media (max-width:900px){
+  .nipt-incl-grid{ grid-template-columns:1fr !important; }
+}
+
+/* Beställningsknapparna under jämförelsetabellen. Följer tabellens egen
+   kolumnbredd på smala skärmar i stället för att bli fem ihopklämda kolumner. */
+@media (max-width:860px){
+  .jmf-order-grid{ grid-template-columns:1fr 1fr !important; gap:20px 16px !important; }
+}
+@media (max-width:460px){
+  .jmf-order-grid{ grid-template-columns:1fr !important; }
+}
+
+/* Tvåradig hero-rubrik (2026-09-29). `.display-h` sätter font-size med
+   !important, så modifieraren behöver också !important för att gå före.
+   Mindre grad än standard-H1:an eftersom rubriken är två fullständiga
+   satser — 68px hade brutits till fyra rader. */
+.hero-h1-duo{
+  font-size:clamp(1.8rem, 1.15rem + 2.9vw, 3.05rem)!important;
+  line-height:1.18!important;
+  letter-spacing:-0.012em!important;
+}
+/* Radbrytningen behålls i ALLA bredder. Den döldes först på mobil, men
+   <br> var det enda som skilde de två meningarna åt – utan den klistrades
+   de ihop till "trygghet.Trygghet". Behåll den, eller lägg till ett
+   mellanslag i markeringen om den någonsin ska döljas igen. */
+
+/* Faktakollens köp-CTA (2026-09-29). De 17 syndromsidorna hade tidigare
+   ingen väg till köp alls — bara "tillbaka" och "nästa". Tonen hålls lugn
+   med flit: sidorna läses av oroliga personer, ibland efter ett besked. */
+.fkl-cta{
+  margin:40px 0 8px; padding:26px 28px;
+  background:var(--blush); border-radius:var(--r-card-sm);
+}
+.fkl-cta-h{
+  font-family:var(--font-serif); font-size:19px; line-height:1.3;
+  color:var(--ink); margin:0 0 10px;
+}
+.fkl-cta-b{ font-size:14.5px; line-height:1.65; margin:0 0 18px; }
+.fkl-cta-links{ display:flex; flex-wrap:wrap; align-items:center; gap:14px 22px; }
+@media (max-width:620px){ .fkl-cta{ padding:22px 20px; } }
+
+/* Ortlistan på /har-finns-vi/. Renderas server-side så att orterna finns i
+   sidkällan — kartan är en tredjepartswidget och innehåller inget ortnamn
+   som en sökmotor kan läsa. */
+.nipt-ort-grid{
+  list-style:none; margin:0; padding:0;
+  display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
+  background:var(--mist); border:1px solid var(--mist);
+  border-radius:var(--r-card-sm); overflow:hidden;
+}
+.nipt-ort-grid li{
+  background:var(--white); padding:15px 18px;
+  display:flex; flex-direction:column; gap:3px;
+}
+.nipt-ort-n{
+  font-family:var(--font-sans); font-weight:700; font-size:15px; color:var(--ink);
+}
+.nipt-ort-c{ font-size:12.5px; line-height:1.4; color:var(--body-text); }
+@media (max-width:820px){ .nipt-ort-grid{ grid-template-columns:repeat(2,1fr); } }
+@media (max-width:480px){ .nipt-ort-grid{ grid-template-columns:1fr; } }
+
+/* Kliniklistor på de lokala sidorna (2026-09-29). */
+.nipt-cl-h{
+  font-family:var(--font-sans); font-weight:700; font-size:13px;
+  letter-spacing:0.05em; text-transform:uppercase; color:var(--ink);
+  margin:26px 0 12px; display:flex; align-items:baseline; gap:10px;
+}
+.nipt-cl-h:first-child{ margin-top:0; }
+.nipt-cl-h span{
+  font-weight:600; font-size:12px; letter-spacing:0.02em;
+  text-transform:none; color:var(--body-text);
+}
+.nipt-cl{
+  list-style:none; margin:0; padding:0;
+  display:grid; grid-template-columns:1fr 1fr; gap:1px;
+  background:var(--mist); border:1px solid var(--mist);
+  border-radius:var(--r-card-sm); overflow:hidden;
+}
+.nipt-cl li{
+  background:var(--white); padding:14px 16px;
+  display:flex; flex-direction:column; gap:3px;
+}
+.nipt-cl-n{ font-family:var(--font-sans); font-weight:700; font-size:14px; color:var(--ink); line-height:1.35; }
+.nipt-cl-a{ font-size:12.5px; line-height:1.45; color:var(--body-text); }
+.nipt-cl-m{
+  font-size:11.5px; line-height:1.4; color:var(--rose-deep);
+  font-weight:600; margin-top:2px;
+}
+@media (max-width:700px){ .nipt-cl{ grid-template-columns:1fr; } }
+
+/* Orter som har en egen lokal sida är klickbara i ortlistan. */
+a.nipt-ort-n{ color:var(--rose-deep); text-decoration:none; }
+a.nipt-ort-n:hover{ text-decoration:underline; }
+
+/* Ortrubrik inuti en regionlista. Finns så att någon som söker på en mindre
+   ort — "NIPT Mölndal", "NIPT Kungälv" — möter ortnamnet i en rubrik och
+   inte bara inbakat i en adressrad. Rubriken har id för djuplänkning. */
+.nipt-cl-ort{
+  font-family:var(--font-sans); font-weight:700; font-size:14px;
+  color:var(--ink); margin:20px 0 9px;
+  display:flex; align-items:baseline; gap:9px;
+  scroll-margin-top:110px;
+}
+.nipt-cl-ort span{ font-weight:600; font-size:11.5px; color:var(--body-text); }
+
+/* Kliniknamnet är en länk, med en tydlig sekundär länkrad under adressen. */
+a.nipt-cl-n{ color:var(--ink); text-decoration:none; }
+a.nipt-cl-n:hover{ color:var(--rose-deep); text-decoration:underline; }
+.nipt-cl-l{
+  display:inline-flex; align-items:center; gap:5px; margin-top:7px;
+  font-family:var(--font-sans); font-weight:600; font-size:11.5px;
+  color:var(--rose-deep); text-decoration:none;
+}
+.nipt-cl-l:hover{ text-decoration:underline; }
+.nipt-cl-l svg{ flex:0 0 auto; }
+
+/* Not under "Allt som behövs ingår". Avgränsar löftet till själva testet —
+   utan den kan "allt ingår" läsas som att ultraljud ingår, eftersom de flesta
+   fysiska kliniker gör NIPT och ultraljud i samma besök. */
+.nipt-incl-note{
+  margin:18px 0 0; padding-top:16px;
+  border-top:1px solid rgba(33,36,59,0.10);
+  font-size:13.5px; line-height:1.6; color:var(--body-text);
+}
+.nipt-incl-note strong{ color:var(--ink); }
+
+/* Vägledning vid paketvalet. Fem nivåer utan vägledning är valparalys —
+   men rutan säger hur man väljer, inte vad andra väljer: sajten har ännu
+   inga orderdata, så "de flesta väljer X" vore ett påhittat påstående. */
+.nipt-guide{
+  background:var(--white); border:1px solid var(--mist);
+  border-left:3px solid var(--rose); border-radius:var(--r-card-sm);
+  padding:26px 28px; margin:34px 0 30px; max-width:760px;
+}
+.nipt-guide h3{
+  font-family:var(--font-serif); font-size:20px; line-height:1.3;
+  color:var(--ink); margin:0 0 10px;
+}
+.nipt-guide > p{ font-size:14.5px; line-height:1.65; margin:0 0 14px; }
+.nipt-guide ul{ list-style:none; margin:0 0 14px; padding:0; }
+.nipt-guide li{
+  font-size:14.5px; line-height:1.6; padding:8px 0;
+  border-top:1px solid var(--mist);
+}
+.nipt-guide li strong{ color:var(--ink); }
+.nipt-guide-f{ font-size:13px !important; color:var(--body-text); margin:0 !important; }
+@media (max-width:700px){ .nipt-guide{ padding:22px 20px; } }
+
+/* Kontaktsidans två kort. */
+.nipt-kontakt-grid{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.nipt-kontakt-card{
+  background:var(--white); border:1px solid var(--mist);
+  border-radius:var(--r-card-sm); padding:26px 28px;
+}
+.nipt-kontakt-card h2{
+  font-family:var(--font-serif); font-size:21px; line-height:1.3;
+  color:var(--ink); margin:0 0 12px;
+}
+.nipt-kontakt-card p{ font-size:14.5px; line-height:1.65; margin:0 0 12px; }
+@media (max-width:820px){
+  .nipt-kontakt-grid{ grid-template-columns:1fr; }
+  .nipt-kontakt-card{ padding:22px 20px; }
+}
+
+/* NIPT vs KUB – två jämförelsekolumner. */
+.nipt-vs{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.nipt-vs-col{
+  background:var(--white); border:1px solid var(--mist);
+  border-radius:var(--r-card-sm); padding:24px 26px;
+}
+.nipt-vs-col h2{
+  font-family:var(--font-sans); font-weight:700; font-size:15px;
+  letter-spacing:0.05em; text-transform:uppercase;
+  color:var(--rose-deep); margin:0 0 16px;
+}
+.nipt-vs-col dl{ margin:0; }
+.nipt-vs-col dt{
+  font-family:var(--font-sans); font-size:11px; font-weight:700;
+  letter-spacing:0.07em; text-transform:uppercase;
+  color:var(--body-text); margin-bottom:4px;
+}
+.nipt-vs-col dd{
+  margin:0 0 15px; font-size:14.5px; line-height:1.5; color:var(--ink);
+}
+.nipt-vs-col dd:last-child{ margin-bottom:0; }
+@media (max-width:820px){ .nipt-vs{ grid-template-columns:1fr; } }
+
+/* =====================================================================
+ * RTL (arabiska sidan, /ar/). dir="rtl" sätts på <html> via
+ * niptonline_html_lang_dir() bara för den sidan. Best-effort RTL:
+ * grundläggande läsriktning + typsnitt + framåtpilar, inte en
+ * pixelperfekt spegling av varje grid-layout. Finjusteras vid behov
+ * efter visuell granskning.
+ * ===================================================================== */
+:root[dir="rtl"]{
+  --font-serif:'Noto Sans Arabic','Recoleta','Fraunces',Georgia,'Times New Roman',serif;
+  --font-sans:'Noto Sans Arabic','Neue Haas Grotesk','Helvetica Neue','Inter','Manrope',-apple-system,BlinkMacSystemFont,sans-serif;
+}
+[dir="rtl"] body{ text-align:right; }
+[dir="rtl"] .text-link svg,
+[dir="rtl"] .pill-btn svg,
+[dir="rtl"] .step-arrow svg{ transform:scaleX(-1); }
+
+/* Cookie-samtycke (Complianz): på mobil minimeras den flytande
+   "Hantera samtycke"-fliken till en liten rund cookie-ikon, så den förblir
+   synlig (krävs för att kunna ändra samtycke) men tar minimalt med plats.
+   Desktop är oförändrad (smal kant som glider upp vid hover).
+   Specificiteten är höjd med "html body" och animation stängs av, eftersom
+   Complianz mobil-regel (mc_slideIn 0s forwards) annars tvingar bottom:0.
+   Selektorn är scopad till #cmplz-manage-consent så den inte träffar
+   kartsidans knapp #nipt-map-consent, som också har klassen. */
+@media (max-width:768px){
+  html body #cmplz-manage-consent .cmplz-manage-consent{
+    animation:none !important;
+    width:40px; min-width:0; height:40px; padding:0; margin:0;
+    right:14px; bottom:calc(14px + env(safe-area-inset-bottom, 0px));
+    border:0; border-radius:50%;
+    border-bottom-left-radius:50%; border-bottom-right-radius:50%;
+    font-size:0; line-height:0; color:transparent; overflow:hidden;
+    background:#b5677a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 9 9 4 4 0 0 1-4-4 4 4 0 0 1-5-5z'/%3E%3Ccircle cx='8.5' cy='11' r='.9' fill='white'/%3E%3Ccircle cx='12' cy='16' r='.9' fill='white'/%3E%3Ccircle cx='15.5' cy='13' r='.9' fill='white'/%3E%3C/svg%3E") center/20px 20px no-repeat;
+    box-shadow:0 2px 8px rgba(33,36,59,0.18);
+    opacity:0.88;
+  }
+  html body #cmplz-manage-consent .cmplz-manage-consent:hover,
+  html body #cmplz-manage-consent .cmplz-manage-consent:focus{
+    animation:none !important; opacity:1; bottom:calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Klickåterkoppling när man går till kassan (se site.js): snurra i knappen + förloppslinje. */
+.nipt-go-loading{ pointer-events:none; }
+.nipt-go-spin{
+  display:inline-block; flex:0 0 auto; width:14px; height:14px; margin-left:8px;
+  border:2px solid currentColor; border-right-color:transparent; border-radius:50%;
+  animation:nipt-go-spin .7s linear infinite; vertical-align:-2px;
+}
+@keyframes nipt-go-spin{ to{ transform:rotate(360deg); } }
+#nipt-go-bar{
+  position:fixed; top:0; left:0; width:0; height:3px; background:var(--rose);
+  z-index:10000; opacity:0; pointer-events:none;
+}
+#nipt-go-bar.run{ opacity:1; width:85%; transition:width 6s cubic-bezier(.1,.6,.2,1); }
+@media (prefers-reduced-motion:reduce){
+  .nipt-go-spin{ animation-duration:2s; }
+  #nipt-go-bar.run{ transition:none; width:60%; }
+}

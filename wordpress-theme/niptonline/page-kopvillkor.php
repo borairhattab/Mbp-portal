@@ -1,0 +1,111 @@
+<?php get_header(); ?>
+
+<!-- HERO -->
+  <section style="padding:40px 0 30px;text-align:center;">
+    <div class="wrap" style="max-width:700px;margin:0 auto;">
+      <div class="eyebrow hero-anim-1" style="justify-content:center;display:flex;margin-bottom:20px;">Villkor</div>
+      <h1 class="display-h hero-anim-2" style="font-size:40px;line-height:1.15;letter-spacing:-0.01em;">
+        Köpvillkor
+      </h1>
+      <p class="hero-anim-3" style="margin-top:18px;font-size:16px;line-height:1.6;">
+        Villkor för köp av provpaket via niptonline.se.
+      </p>
+    </div>
+  </section>
+
+  <!-- INNEHÅLL -->
+  <section style="padding:0 0 90px;">
+    <div class="wrap" style="max-width:720px;margin:0 auto;font-size:15px;line-height:1.7;color:var(--body-text);">
+
+      <p style="margin-bottom:32px;"><em>Fastställd: 2026-09-19</em></p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">1. Om villkoren</h2>
+      <p style="margin-bottom:28px;">
+        Dessa villkor gäller för köp av provpaket och tjänster via niptonline.se ("vi", "oss"), som drivs av <strong>Galenius Health AB</strong> (org.nr 559522-9054). Genom att genomföra ett köp godkänner du dessa villkor. Läs även vår <a href="<?php echo esc_url( home_url( '/integritetspolicy/' ) ); ?>">integritetspolicy</a> för information om hur vi behandlar dina personuppgifter.
+      </p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">2. Beställning och priser</h2>
+      <ul style="margin:0 0 28px;padding-left:20px;">
+        <li style="margin-bottom:8px;">Du måste vara 18 år eller äldre för att beställa.</li>
+        <li style="margin-bottom:8px;">En orderbekräftelse skickas till din e-postadress efter genomfört köp.</li>
+        <li style="margin-bottom:8px;">Vi förbehåller oss rätten att neka eller avbryta en beställning, till exempel vid misstanke om felaktiga uppgifter eller bedrägeri.</li>
+        <li style="margin-bottom:8px;">Priserna på niptonline.se är <strong>momsfria</strong>, i enlighet med undantaget för sjukvård i mervärdesskattelagen.</li>
+        <li style="margin-bottom:0;">Vi reserverar oss för felaktig prisinformation orsakad av skriv- eller systemfel. Ett sådant fel korrigeras så snart det upptäcks.</li>
+      </ul>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">3. Så genomförs testet</h2>
+      <p style="margin-bottom:10px;">Efter din beställning:</p>
+      <ol style="margin:0 0 12px;padding-left:20px;">
+        <li style="margin-bottom:8px;">Provkitet skickas hem till dig med post.</li>
+        <li style="margin-bottom:8px;">Du bokar tid eller besöker en av våra anslutna kliniker (se <a href="<?php echo esc_url( home_url( '/har-finns-vi/' ) ); ?>">Här finns vi</a>) — eller din egen vårdgivare — för att lämna blodprovet. Provtagning kan tidigast ske från graviditetsvecka 10+0.</li>
+        <li style="margin-bottom:8px;">Provet skickas till vår samarbetspartner, ett fristående, ackrediterat laboratorium, för analys. Innan analysen påbörjas behöver du signera laboratoriets eget samtyckesformulär, som mailas till dig separat — analysen påbörjas inte förrän det är signerat.</li>
+        <li style="margin-bottom:0;">Ditt provsvar levereras vanligtvis inom 6–10 arbetsdagar via vår krypterade patientportal.</li>
+      </ol>
+      <p style="margin-bottom:28px;">
+        Du måste fylla i hälsodeklarationen korrekt och fullständigt — utan den kan provet inte analyseras.
+      </p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">4. Betalning</h2>
+      <p style="margin-bottom:28px;">
+        Betalning sker i samband med beställningen via kort eller Klarna, genom vår betalningsleverantör Stripe. Vi lagrar aldrig dina fullständiga kortuppgifter.
+      </p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">5. Leverans</h2>
+      <p style="margin-bottom:28px;">
+        Vi levererar provkit inom hela Sverige med post till den adress du angivit vid beställning. Kitet skickas till dig inom 24 timmar efter genomförd beställning. Frakt ingår i priset.
+      </p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">6. Ångerrätt</h2>
+      <p style="margin-bottom:10px;">
+        Du har som utgångspunkt rätt att ångra ditt köp inom 14 dagar från det att du mottagit provkitet, i enlighet med lagen om distansavtal och avtal utanför affärslokaler.
+      </p>
+      <p style="margin-bottom:10px;">
+        Om du meddelar oss inom 14 dagar efter att du mottagit provkitet att du inte vill gå vidare med provtagningen, återbetalar vi hela köpesumman.
+      </p>
+      <p style="margin-bottom:28px;">
+        Ångerrätten gäller <strong>inte</strong> om förseglingen på provkitet är bruten eller provet redan skickats in för analys, eftersom kitet då inte längre kan återlämnas i oanvänt skick.
+      </p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">7. Reklamation</h2>
+      <p style="margin-bottom:10px;">
+        Genom köpet är du införstådd med att alla medicinska analyser, inklusive NIPT, kan ge falskt positiva eller falskt negativa svar. NIPT är ett screeningtest, inte ett diagnostiskt test.
+      </p>
+      <p style="margin-bottom:10px;">
+        Om ditt prov inte kan analyseras (t.ex. på grund av för låg fetal fraktion) erbjuds du ett nytt prov utan extra kostnad. Om även det nya provet är inkonklusivt (så kallad no-call) har du rätt till återbetalning motsvarande 100 % av inköpspriset.
+      </p>
+      <p style="margin-bottom:28px;">
+        Du har alltid rätt att reklamera enligt konsumentköplagens bestämmelser inom tre år från köpet.
+      </p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">8. Produktinformation</h2>
+      <p style="margin-bottom:28px;">
+        Vi reserverar oss för eventuella skriv- eller bildfel samt ändringar av provpaketens innehåll eller pris. Allt innehåll på niptonline.se, inklusive text, bilder och grafik, tillhör Galenius Health AB eller används med tillstånd och får inte kopieras utan medgivande.
+      </p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">9. Force majeure</h2>
+      <p style="margin-bottom:28px;">
+        Vi ansvarar inte för förseningar eller brister i leverans som beror på omständigheter utanför vår kontroll, till exempel naturkatastrofer, myndighetsbeslut, arbetsmarknadskonflikter eller avbrott i post- eller labbverksamhet.
+      </p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">10. Ändringar av villkoren</h2>
+      <p style="margin-bottom:28px;">
+        Vi kan komma att ändra dessa villkor. Ändringar gäller för köp som görs efter att den uppdaterade versionen publicerats — tidigare köp regleras av de villkor som gällde vid köptillfället.
+      </p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">11. Tillämplig lag och tvister</h2>
+      <p style="margin-bottom:10px;">
+        Svensk lag tillämpas på dessa villkor. Vid en eventuell tvist försöker vi alltid nå en överenskommelse med dig direkt.
+      </p>
+      <p style="margin-bottom:28px;">
+        Om vi inte kommer överens kan du vända dig till <strong>Allmänna reklamationsnämnden (ARN)</strong>, arn.se, eller använda EU-kommissionens plattform för tvistlösning online: <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener">ec.europa.eu/consumers/odr</a>.
+      </p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">12. Kontakt</h2>
+      <p style="margin-bottom:0;">
+        Har du frågor om dessa villkor eller ditt köp, kontakta oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a>.
+      </p>
+
+    </div>
+  </section>
+
+<?php get_footer(); ?>

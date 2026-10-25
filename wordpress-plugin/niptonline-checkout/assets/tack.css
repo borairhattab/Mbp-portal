@@ -1,0 +1,145 @@
+/* niptonline.se – /tack. Scoped under .niptco-tack. */
+
+.niptco-tack{
+  --cream:#f6efe6;
+  --white:#ffffff;
+  --ink:#21243b;
+  --body:#736c66;
+  --muted:#9c948b;
+  --rose:#b5677a;
+  --rose-deep:#9c5a6c;
+  --rose-hover:#a3576a;
+  --rose-pale:#f7dfe2;
+  --blush:#f7e7e4;
+  --mist:#e9ddd3;
+  --line:#e6dccc;
+  --ok:#4f7a5f;
+  --err:#b23b4e;
+  --r-pill:9999px;
+  --serif:'Recoleta', 'Fraunces', Georgia, 'Times New Roman', serif;
+  --sans:'Neue Haas Grotesk', 'Helvetica Neue', 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --disp-soft:"SOFT" 60, "WONK" 0;
+
+  max-width:680px;
+  margin:0 auto;
+  padding:24px 0 72px;
+  font-family:var(--sans);
+  color:var(--body);
+  font-size:15px;
+  line-height:1.55;
+  text-align:center;
+}
+.niptco-tack *,.niptco-tack *::before,.niptco-tack *::after{ box-sizing:border-box; }
+.niptco-tack h1{ margin:0; font-family:var(--serif); font-weight:700; color:var(--ink); font-size:27px; font-optical-sizing:auto; font-variation-settings:var(--disp-soft),"wght" 700; text-wrap:balance; }
+.niptco-tack p{ margin:0; }
+.niptco-tack a{ color:var(--rose-deep); }
+.niptco-tack :focus-visible{ outline:2px solid var(--rose); outline-offset:2px; border-radius:4px; }
+
+.niptco-tack-view{ display:flex; flex-direction:column; align-items:center; }
+.niptco-tack-view[hidden]{ display:none; }
+
+.niptco-tack-view[data-view="loading"]{ gap:18px; color:var(--muted); padding:40px 0; }
+.niptco-tack-spinner{
+  width:40px; height:40px; border-radius:50%;
+  border:3px solid var(--rose-pale); border-top-color:var(--rose);
+  animation:niptco-tspin .9s linear infinite;
+}
+@keyframes niptco-tspin{ to{ transform:rotate(360deg); } }
+
+.niptco-tack-check{
+  width:60px; height:60px; border-radius:var(--r-pill);
+  display:grid; place-items:center; margin-bottom:20px;
+  background:#e9f1ec;
+}
+.niptco-tack-check svg{ width:28px; height:28px; color:var(--ok); }
+.niptco-tack-check.pending{ background:var(--blush); }
+.niptco-tack-check.pending svg{ color:var(--rose-deep); }
+.niptco-tack-check.error{ background:#fdf1f2; }
+.niptco-tack-check.error svg{ color:var(--err); }
+
+.niptco-tack-order{
+  display:inline-block; margin-top:12px;
+  font-size:12.5px; font-weight:600; letter-spacing:.03em;
+  color:var(--rose-deep); background:var(--blush);
+  padding:5px 13px; border-radius:var(--r-pill);
+  font-variant-numeric:tabular-nums;
+}
+.niptco-tack-order[hidden]{ display:none; }
+.niptco-tack-lead{ margin:16px auto 0; max-width:44ch; color:var(--body); font-size:14px; }
+
+/* "Betald"-vyn: upphöjt kort med rosa gradient-banderoll + stegkort.
+   Design C i det godkända mockup-underlaget. */
+.niptco-tack-view[data-view="paid"]{ align-items:stretch; }
+.niptco-tack-card{
+  width:100%; border-radius:28px; overflow:hidden; text-align:center;
+  box-shadow:0 1px 2px rgba(33,36,59,.08), 0 36px 64px -24px rgba(33,36,59,.22);
+}
+.niptco-tack-hero{
+  position:relative; overflow:hidden;
+  background:linear-gradient(160deg, var(--rose) 0%, var(--rose-deep) 100%);
+  padding:56px 40px 46px;
+  display:flex; flex-direction:column; align-items:center;
+}
+.niptco-tack-hero-wm{ position:absolute; right:-50px; bottom:-60px; opacity:.1; pointer-events:none; }
+.niptco-tack-hero .niptco-tack-check{ background:rgba(255,255,255,.18); position:relative; z-index:1; }
+.niptco-tack-hero .niptco-tack-check svg{ color:#fff; }
+.niptco-tack-hero h1{ color:#fff; position:relative; z-index:1; }
+.niptco-tack-hero .niptco-tack-order{
+  color:#fff; background:rgba(255,255,255,.18); position:relative; z-index:1;
+}
+.niptco-tack-hero .niptco-tack-lead{ color:rgba(255,255,255,.85); position:relative; z-index:1; }
+
+.niptco-tack-body{ background:var(--white); padding:44px 40px 48px; text-align:left; }
+.niptco-tack-eyebrow{
+  font-weight:700; font-size:11.5px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--rose-deep); margin-bottom:8px;
+}
+.niptco-tack-subhead{
+  margin:0 0 28px; font-family:var(--serif); font-weight:700; font-size:21px; color:var(--ink);
+  font-optical-sizing:auto; font-variation-settings:var(--disp-soft),"wght" 700;
+}
+
+.niptco-steps{
+  list-style:none; margin:0; padding:0; text-align:left;
+  display:flex; flex-direction:column; gap:12px; width:100%;
+}
+.niptco-steps li{
+  display:flex; gap:16px; align-items:flex-start;
+  background:var(--blush); border-radius:16px; padding:18px 20px;
+}
+.niptco-step-num{
+  flex-shrink:0; font-family:var(--serif); font-weight:700; font-size:20px;
+  color:var(--rose-deep); line-height:1.3;
+  font-optical-sizing:auto; font-variation-settings:var(--disp-soft),"wght" 700;
+}
+.niptco-steps .st{ font-size:14.5px; font-weight:700; color:var(--ink); }
+.niptco-steps .sd{ font-size:13px; color:var(--body); margin-top:4px; line-height:1.55; }
+.niptco-steps li.niptco-step-final{ background:linear-gradient(135deg, var(--rose), var(--rose-deep)); }
+.niptco-steps li.niptco-step-final .niptco-step-num{ color:rgba(255,255,255,.45); }
+.niptco-steps li.niptco-step-final .st{ color:#fff; }
+.niptco-steps li.niptco-step-final .sd{ color:rgba(255,255,255,.85); }
+
+.niptco-tack-follow{
+  display:inline-flex; align-items:center; gap:8px; margin-top:30px;
+  background:var(--rose); color:#fff; font-weight:700; font-size:14px;
+  padding:13px 24px; border-radius:var(--r-pill); text-decoration:none;
+  box-shadow:0 12px 26px -8px rgba(181,103,122,.5);
+  transition:background .16s ease, transform .16s ease;
+}
+.niptco-tack-follow[hidden]{ display:none; }
+.niptco-tack-follow svg{ width:15px; height:15px; }
+.niptco-tack-follow:hover{ background:var(--rose-hover); transform:translateY(-2px); text-decoration:none; }
+
+@media (max-width: 560px){
+  .niptco-tack{ padding:16px 4px 56px; }
+  .niptco-tack h1{ font-size:23px; }
+  .niptco-tack-hero{ padding:44px 24px 34px; }
+  .niptco-tack-body{ padding:32px 22px 36px; }
+  .niptco-tack-card{ border-radius:20px; }
+  .niptco-steps li{ padding:16px 16px; gap:12px; }
+}
+@media (prefers-reduced-motion: reduce){
+  .niptco-tack *{ transition:none!important; }
+  .niptco-tack-spinner{ animation:niptco-tspin 1.4s linear infinite; }
+  .niptco-tack-follow:hover{ transform:none; }
+}

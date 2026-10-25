@@ -1,0 +1,343 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+define( 'MBP_HD_TOKEN_TTL', 7 * DAY_IN_SECONDS );
+
+function mbp_portal_register_health_declaration_routes(): void {
+    $ns   = 'mbp/v1';
+    $auth = 'mbp_portal_auth_required';
+
+    // Personal (kräver inloggning i operatörsportalen)
+    register_rest_route( $ns, '/orders/(?P<id>\d+)/health-declaration/send', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_hd_send',
+        'permission_callback' => $auth,
+    ] );
+
+    register_rest_route( $ns, '/orders/(?P<id>\d+)/health-declaration/reveal', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_hd_reveal',
+        'permission_callback' => $auth,
+    ] );
+
+    register_rest_route( $ns, '/orders/(?P<id>\d+)/health-declaration/delete', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_hd_delete',
+        'permission_callback' => $auth,
+    ] );
+
+    // Publikt (patienten, token-skyddat i handlern istället för session)
+    register_rest_route( $ns, '/hd/form', [
+        'methods'             => 'GET',
+        'callback'            => 'mbp_portal_hd_get_form',
+        'permission_callback' => '__return_true',
+    ] );
+
+    register_rest_route( $ns, '/hd/submit', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_hd_submit',
+        'permission_callback' => '__return_true',
+    ] );
+}
+
+/* =============================================================
+   RATE LIMITING (samma transient-mönster som inloggningsförsök i auth.php)
+   ============================================================= */
+
+define( 'MBP_HD_RATE_MAX',     20 );
+define( 'MBP_HD_RATE_WINDOW',  15 * MINUTE_IN_SECONDS );
+
+function mbp_hd_rate_key( string $ip ): string {
+    return 'mbp_hd_rl_' . md5( $ip );
+}
+
+function mbp_hd_check_rate_limit( string $ip ): bool {
+    return (int) get_transient( mbp_hd_rate_key( $ip ) ) < MBP_HD_RATE_MAX;
+}
+
+function mbp_hd_record_attempt( string $ip ): void {
+    $key      = mbp_hd_rate_key( $ip );
+    $attempts = (int) get_transient( $key );
+    set_transient( $key, $attempts + 1, MBP_HD_RATE_WINDOW );
+}
+
+/* =============================================================
+   TOKEN → ORDER
+   ============================================================= */
+
+function mbp_portal_hd_find_order_by_token_hash( string $hash ): ?WC_Order {
+    $orders = wc_get_orders( [
+        'type'       => 'shop_order',
+        'limit'      => 1,
+        'meta_key'   => '_mbp_hd_token_hash',
+        'meta_value' => $hash,
+    ] );
+    $order = $orders[0] ?? null;
+    return ( $order instanceof WC_Order ) ? $order : null;
+}
+
+/**
+ * Slår upp och validerar en token: antingen hälsodeklarationens egen
+ * engångstoken (status "sent", inte utgången), eller – om ingen sådan
+ * matchar – NIPT-processlänken (se rest/nipt-process.php), som gäller
+ * genom hela patientresan och därför inte kräver att personalen skickat
+ * en separat hd-länk. Returnerar null om inget av detta stämmer, utan
+ * att avslöja varför (skydd mot enumerering).
+ */
+function mbp_portal_hd_resolve_token( string $token ): ?WC_Order {
+    if ( strlen( $token ) < 32 ) return null;
+
+    $hash  = hash( 'sha256', $token );
+    $order = mbp_portal_hd_find_order_by_token_hash( $hash );
+    if ( $order ) {
+        $expires = $order->get_meta( '_mbp_hd_token_expires' );
+        if ( $order->get_meta( '_mbp_hd_status' ) === 'sent' && $expires && strtotime( $expires ) >= time() ) {
+            return $order;
+        }
+    }
+
+    $process_order = mbp_portal_nipt_resolve_process_token( $hash );
+    if (
+        $process_order
+        && ! mbp_portal_nipt_is_closed( $process_order )
+        && in_array( $process_order->get_meta( '_mbp_hd_status' ) ?: 'none', [ 'none', 'sent' ], true )
+    ) {
+        return $process_order;
+    }
+
+    return null;
+}
+
+/* =============================================================
+   PERSONAL-ENDPOINTS
+   ============================================================= */
+
+function mbp_portal_hd_send( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+
+    // Hälsodeklaration hör bara till NIPT-flödet.
+    if ( ! mbp_nipt_order_is_nipt( $order ) ) {
+        return new WP_Error( 'mbp_not_nipt', 'Hälsodeklaration kan bara skickas för NIPT-ordrar.', [ 'status' => 400 ] );
+    }
+
+    $to_email = $order->get_billing_email();
+    if ( ! $to_email ) {
+        return new WP_Error( 'mbp_no_email', 'Ordern saknar en e-postadress att skicka till.', [ 'status' => 400 ] );
+    }
+
+    $token   = bin2hex( random_bytes( 32 ) );
+    $hash    = hash( 'sha256', $token );
+    $expires = date( 'Y-m-d H:i:s', time() + MBP_HD_TOKEN_TTL );
+    $sent_at = current_time( 'mysql' );
+
+    $order->update_meta_data( '_mbp_hd_token_hash', $hash );
+    $order->update_meta_data( '_mbp_hd_token_expires', $expires );
+    $order->update_meta_data( '_mbp_hd_status', 'sent' );
+    $order->update_meta_data( '_mbp_hd_sent_at', $sent_at );
+    $order->save();
+
+    $link       = mbp_portal_patient_step_link( $order, 'halsodeklaration', $token );
+    $first_name = $order->get_billing_first_name() ?: 'där';
+    $onum       = esc_html( $order->get_order_number() );
+    $is_nipt    = $order->get_meta( '_mbp_brand' ) === 'niptonline';
+
+    // OBS: WC_Emails (WC()->mailer()) har wrap_message()+send() som publika metoder,
+    // men INTE style_inline() – den hör till WC_Email (singular, per-mall-klassen).
+    // Hjälparen nedan ger niptonline-ordrar ett eget skal (design B) och byter
+    // avsändare; övriga ordrar får butikens standard-wrap.
+    if ( $is_nipt ) {
+        // niptonline.se: knappen går till hela processidan (/nipt-process/),
+        // där hälsodeklarationen är första steget.
+        $intro = '<p>Hej ' . esc_html( $first_name ) . ',</p>'
+               . '<p>Inför din provtagning behöver du fylla i en kort hälsodeklaration på din personliga NIPT-sida (order #' . $onum . ').</p>';
+        $btn   = 'Till min NIPT-sida';
+        $outro = '<p>Hälsodeklarationen är första steget på sidan. Du använder samma länk genom hela undersökningen.</p>';
+    } else {
+        $intro = '<p>Hej ' . esc_html( $first_name ) . ',</p>'
+               . '<p>Vi behöver att du fyller i en hälsodeklaration inför din provtagning (order #' . $onum . ').</p>';
+        $btn   = 'Fyll i hälsodeklarationen';
+        $outro = '<p>Länken är giltig i 7 dagar och kan bara användas en gång.</p>';
+    }
+
+    $sent = mbp_portal_send_patient_mail(
+        $order, $to_email, 'Hälsodeklaration väntar på dig',
+        $intro, $btn, $link, $outro,
+        'Hälsodeklaration – Mina Blodprover',
+        'Hälsodeklaration – niptonline.se'
+    );
+
+    if ( ! $sent ) {
+        return new WP_Error( 'mbp_mail_failed', 'Mejlet kunde inte skickas. Kontrollera SMTP-inställningarna.', [ 'status' => 500 ] );
+    }
+
+    $operator = mbp_portal_get_current_user();
+    mbp_portal_write_extended_log( 'HD-SKICKAT', $order->get_id(), $operator );
+    $order->add_order_note( sprintf( 'Hälsodeklaration skickad till patient av %s.', $operator['name'] ), false );
+    $order->save();
+
+    return rest_ensure_response( [ 'ok' => true, 'status' => 'sent', 'sentAt' => $sent_at ] );
+}
+
+function mbp_portal_hd_reveal( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+
+    $enc = $order->get_meta( '_mbp_hd_enc' );
+    if ( ! $enc ) {
+        return new WP_Error( 'mbp_no_hd', 'Ingen hälsodeklaration inskickad ännu.', [ 'status' => 404 ] );
+    }
+
+    if ( ! mbp_portal_hd_key_bin() ) {
+        return new WP_Error( 'mbp_no_key', 'Krypteringsnyckeln (MBP_HD_KEY_B64) saknas i wp-config.php.', [ 'status' => 500 ] );
+    }
+
+    $json = mbp_portal_decrypt_hd( $enc );
+    if ( $json === null ) {
+        return new WP_Error( 'mbp_decrypt_failed', 'Dekryptering misslyckades.', [ 'status' => 500 ] );
+    }
+
+    $answers = json_decode( $json, true );
+    if ( ! is_array( $answers ) ) {
+        return new WP_Error( 'mbp_bad_data', 'Sparad data kunde inte tolkas.', [ 'status' => 500 ] );
+    }
+
+    $operator = mbp_portal_get_current_user();
+    mbp_portal_write_extended_log( 'HD-DEKRYPTERING', $order->get_id(), $operator );
+
+    return rest_ensure_response( [
+        'order_id'    => $order->get_id(),
+        'answers'     => $answers,
+        'schema'      => mbp_hd_schema(),
+        'submittedAt' => $order->get_meta( '_mbp_hd_submitted_at' ),
+    ] );
+}
+
+function mbp_portal_hd_delete( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+
+    $enc = $order->get_meta( '_mbp_hd_enc' );
+    if ( ! $enc ) {
+        return rest_ensure_response( [ 'ok' => true, 'already' => true ] );
+    }
+
+    $order->delete_meta_data( '_mbp_hd_enc' );
+    $order->delete_meta_data( '_mbp_hd_token_hash' );
+    $order->delete_meta_data( '_mbp_hd_token_expires' );
+
+    $deleted_at = current_time( 'mysql' );
+    $order->update_meta_data( '_mbp_hd_status', 'deleted' );
+    $order->update_meta_data( '_mbp_hd_deleted_at', $deleted_at );
+    $order->save();
+
+    $operator = mbp_portal_get_current_user();
+    mbp_portal_write_extended_log( 'HD-RADERING', $order->get_id(), $operator );
+    $order->add_order_note( sprintf( 'Hälsodeklaration raderad av %s efter överföring till journal.', $operator['name'] ), false );
+    $order->save();
+
+    return rest_ensure_response( [ 'ok' => true, 'deletedAt' => $deleted_at ] );
+}
+
+/* =============================================================
+   PUBLIKA ENDPOINTS (patienten – token istället för session)
+   ============================================================= */
+
+function mbp_portal_hd_get_form( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $ip = mbp_portal_get_client_ip();
+    if ( ! mbp_hd_check_rate_limit( $ip ) ) {
+        return new WP_Error( 'mbp_rate_limited', 'För många förfrågningar. Försök igen senare.', [ 'status' => 429 ] );
+    }
+
+    $token = sanitize_text_field( $req->get_param( 'token' ) ?? '' );
+    $order = $token ? mbp_portal_hd_resolve_token( $token ) : null;
+
+    if ( ! $order ) {
+        mbp_hd_record_attempt( $ip );
+        return new WP_Error( 'mbp_hd_invalid_link', 'Länken är ogiltig eller har gått ut. Kontakta oss för en ny länk.', [ 'status' => 404 ] );
+    }
+
+    return rest_ensure_response( [
+        'valid'     => true,
+        'firstName' => $order->get_billing_first_name(),
+        'email'     => $order->get_billing_email(),
+        'schema'    => mbp_hd_schema(),
+    ] );
+}
+
+function mbp_portal_hd_submit( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $ip = mbp_portal_get_client_ip();
+    if ( ! mbp_hd_check_rate_limit( $ip ) ) {
+        return new WP_Error( 'mbp_rate_limited', 'För många förfrågningar. Försök igen senare.', [ 'status' => 429 ] );
+    }
+
+    $token = sanitize_text_field( $req->get_param( 'token' ) ?? '' );
+    $order = $token ? mbp_portal_hd_resolve_token( $token ) : null;
+
+    if ( ! $order ) {
+        mbp_hd_record_attempt( $ip );
+        return new WP_Error( 'mbp_hd_invalid_link', 'Länken är ogiltig eller har gått ut. Kontakta oss för en ny länk.', [ 'status' => 404 ] );
+    }
+
+    if ( $req->get_param( 'consent' ) !== true ) {
+        return new WP_Error( 'mbp_hd_no_consent', 'Du måste bekräfta samtycket för att skicka in formuläret.', [ 'status' => 400 ] );
+    }
+
+    $answers_raw = $req->get_param( 'answers' );
+    if ( ! is_array( $answers_raw ) ) {
+        return new WP_Error( 'mbp_bad_request', 'Svarsdata saknas.', [ 'status' => 400 ] );
+    }
+
+    $clean = mbp_hd_validate_answers( $answers_raw );
+    if ( is_wp_error( $clean ) ) {
+        return $clean;
+    }
+
+    if ( ! mbp_portal_hd_key_bin() ) {
+        return new WP_Error( 'mbp_no_key', 'Krypteringsnyckeln (MBP_HD_KEY_B64) saknas i wp-config.php.', [ 'status' => 500 ] );
+    }
+
+    $enc = mbp_portal_encrypt_hd( wp_json_encode( $clean ) );
+    if ( ! $enc ) {
+        return new WP_Error( 'mbp_encrypt_failed', 'Kryptering misslyckades.', [ 'status' => 500 ] );
+    }
+
+    $submitted_at = current_time( 'mysql' );
+
+    $order->update_meta_data( '_mbp_hd_enc', $enc );
+    $order->update_meta_data( '_mbp_hd_status', 'submitted' );
+    $order->update_meta_data( '_mbp_hd_submitted_at', $submitted_at );
+    // Token konsumeras direkt – enkelriktat, går inte att skicka in igen.
+    $order->delete_meta_data( '_mbp_hd_token_hash' );
+    $order->delete_meta_data( '_mbp_hd_token_expires' );
+    $order->save();
+
+    $order->add_order_note( 'Hälsodeklaration inkommen från patient.', false );
+    $order->save();
+
+    mbp_portal_insert_order_event( $order->get_id(), 'hd_submitted' );
+
+    // Intern avisering till personal – ingen känslig information i mejlet.
+    // Brandmedveten (niptonline-skal + [niptonline.se]-ämne) för niptonline-ordrar
+    // så personalen ser vilket varumärke det gäller.
+    $admin_email = get_option( 'admin_email' );
+    if ( $admin_email ) {
+        $onum = $order->get_order_number();
+        mbp_portal_send_patient_mail(
+            $order, $admin_email, 'Hälsodeklaration inkommen',
+            '<p>En hälsodeklaration har kommit in för order #' . esc_html( $onum ) . '.</p>'
+            . '<p>Logga in i operatörsportalen för att granska och föra in den i journalsystemet.</p>',
+            'Öppna ordern i portalen', home_url( '/portal/?order=' . $order->get_id() ), '',
+            'Hälsodeklaration inkommen – order #' . $onum,
+            '[niptonline.se] Hälsodeklaration inkommen – order #' . $onum
+        );
+    }
+
+    return rest_ensure_response( [ 'ok' => true ] );
+}

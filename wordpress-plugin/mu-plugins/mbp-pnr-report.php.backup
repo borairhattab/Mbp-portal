@@ -1,0 +1,508 @@
+<?php
+/*
+Plugin Name: MBP Personnummer Rapporter
+Description: Rapportsida som visar (maskerade) personnummer från WooCommerce-order.
+Author: Minablodprover.se
+*/
+
+if (!defined('ABSPATH')) exit;
+
+// Kör bara i admin och admin-ajax (inte på publik frontend)
+if ( ! is_admin() && ! ( defined('DOING_AJAX') && DOING_AJAX ) ) {
+    return;
+}
+
+/**
+ * === TIDIG CSV-export (innan HTML eller admin-sida laddas) ===
+ */
+add_action('admin_init', function () {
+    if ( ! is_admin() ) return;
+
+    $is_export = isset($_GET['page'], $_GET['mbp_export'])
+        && $_GET['page'] === 'mbp-reports'
+        && $_GET['mbp_export'] === 'csv';
+
+    if ( ! $is_export ) return;
+    if ( ! current_user_can('manage_woocommerce') ) wp_die('forbidden');
+
+    if ( ! isset($_GET['_wpnonce']) || ! wp_verify_nonce($_GET['_wpnonce'], 'mbp_report') ) {
+        wp_die('Ogiltig förfrågan');
+    }
+
+    $from    = isset($_GET['from'])    ? sanitize_text_field($_GET['from'])    : date('Y-m-d', strtotime('-30 days'));
+    $to      = isset($_GET['to'])      ? sanitize_text_field($_GET['to'])      : date('Y-m-d');
+    $q       = isset($_GET['q'])       ? sanitize_text_field($_GET['q'])       : '';
+    $statusf = isset($_GET['statusf']) ? sanitize_text_field($_GET['statusf']) : 'all';
+
+    // Rensa ut allt tidigare buffrat output (viktigt)
+    if ( function_exists('ob_get_level') ) {
+        while (ob_get_level() > 0) { @ob_end_clean(); }
+    }
+    @ini_set('zlib.output_compression', 'Off');
+
+    nocache_headers();
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename=mbp-orders-'.$from.'_'.$to.'.csv');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+
+    mbp_reports_export_csv($from, $to, false, $q, $statusf);
+    exit;
+});
+
+/**
+ * === DEKRYPTIONSFUNKTION ===
+ */
+function mbp_pnr_key_bin() {
+    if (!defined('MBP_PNR_KEY_B64')) return null;
+    $key = base64_decode(MBP_PNR_KEY_B64, true);
+    return (is_string($key)
+        && function_exists('sodium_crypto_secretbox_open')
+        && strlen($key) === SODIUM_CRYPTO_SECRETBOX_KEYBYTES) ? $key : null;
+}
+/**
+ * === GDPR-loggning av dekrypteringsåtkomst ===
+ */
+function mbp_log_decrypt_access($order_id) {
+    // Hämta aktuell användare
+    $user = wp_get_current_user();
+    $user_name = $user && $user->exists() ? $user->user_login : 'okänd';
+
+    // Hämta IP-adress (så gott det går)
+    $ip = $_SERVER['REMOTE_ADDR'] ?? 'okänd';
+
+    // Skriv till WooCommerce loggar (se /wp-content/uploads/wc-logs/mbp-access-YYYY-MM-DD.log)
+    if (function_exists('wc_get_logger')) {
+        $logger = wc_get_logger();
+        $logger->info(
+            sprintf(
+                'Dekryptering utförd av "%s" (IP: %s) för order %d',
+                $user_name,
+                $ip,
+                $order_id
+            ),
+            ['source' => 'mbp-access']
+        );
+    }
+
+    // Säkerhetskopiera till debug.log också
+    error_log("MBP ACCESS: Dekryptering av order {$order_id} av {$user_name} ({$ip})");
+}
+/**
+ * === MBP – Automatisk arkivering av dekrypteringsloggar (GDPR + Patientdatalagen) ===
+ * Flyttar WooCommerce-loggar (mbp-access) till /wp-content/mbp-logs-archive/YYYY/MM/
+ * Körs automatiskt en gång i månaden.
+ */
+
+add_action('mbp_monthly_log_archive', 'mbp_archive_old_access_logs');
+
+/**
+ * Körs via WordPress Cron (schemalagd varje månad)
+ */
+function mbp_archive_old_access_logs() {
+    $upload_dir = wp_upload_dir();
+    $wc_log_dir = trailingslashit($upload_dir['basedir']) . 'wc-logs/';
+    $archive_base = WP_CONTENT_DIR . '/mbp-logs-archive/';
+
+    if (!file_exists($archive_base)) {
+        wp_mkdir_p($archive_base);
+    }
+
+    $log_files = glob($wc_log_dir . 'mbp-access-*.log');
+    if (!$log_files) return;
+
+    foreach ($log_files as $file) {
+        $basename = basename($file);
+
+        // extrahera datum (ex: mbp-access-2025-10-21-xxxxx.log)
+        if (preg_match('/mbp-access-(\d{4})-(\d{2})/', $basename, $m)) {
+            $year = $m[1];
+            $month = $m[2];
+
+            $target_dir = $archive_base . "{$year}/{$month}/";
+            if (!file_exists($target_dir)) {
+                wp_mkdir_p($target_dir);
+            }
+
+            $target_path = $target_dir . $basename;
+
+            // Flytta filen till arkivet
+            if (@rename($file, $target_path)) {
+                // Gör filen skrivskyddad (endast läsbar)
+                @chmod($target_path, 0440);
+
+                error_log("MBP LOG: Arkiverade {$basename} till {$target_path}");
+            }
+        }
+    }
+}
+
+/**
+ * Schemalägg automatisk arkivering om den inte redan finns
+ */
+add_action('init', function () {
+    if (!wp_next_scheduled('mbp_monthly_log_archive')) {
+        // körs 1 gång i månaden
+        wp_schedule_event(time(), 'monthly', 'mbp_monthly_log_archive');
+    }
+});
+
+/**
+ * Registrera tidsintervall "monthly" för WP Cron
+ */
+add_filter('cron_schedules', function ($schedules) {
+    if (!isset($schedules['monthly'])) {
+        $schedules['monthly'] = [
+            'interval' => 30 * DAY_IN_SECONDS,
+            'display'  => __('Once Monthly (MBP)')
+        ];
+    }
+    return $schedules;
+});
+
+function mbp_decrypt_pnr($packed, $order_id = 0) {
+    $key = mbp_pnr_key_bin();
+    if (!$key) return '';
+
+    $bin = base64_decode($packed, true);
+    if (!$bin || strlen($bin) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) return '';
+
+    $nonce  = substr($bin, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $cipher = substr($bin, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+
+    $plain = sodium_crypto_secretbox_open($cipher, $nonce, $key);
+
+    if ($plain !== false && $order_id) {
+        mbp_log_decrypt_access($order_id);
+    }
+
+    return $plain !== false ? $plain : '';
+}
+
+/**
+ * === ADMIN-MENY ===
+ */
+add_action('admin_menu', function () {
+    add_submenu_page(
+        'woocommerce',
+        'MBP Rapporter',
+        'MBP Rapporter',
+        'manage_woocommerce',
+        'mbp-reports',
+        'mbp_reports_render_page'
+    );
+});
+
+/**
+ * === HTML-SIDA MED TABELL, FILTRERING, PAGINERING ===
+ */
+function mbp_reports_render_page() {
+    if (!current_user_can('manage_woocommerce')) return;
+
+    // Hantera dekrypteringsförfrågan
+if (isset($_POST['mbp_decrypt_id']) && wp_verify_nonce($_POST['_wpnonce'], 'mbp_decrypt_action')) {
+    $order_id = intval($_POST['mbp_decrypt_id']);
+    $order = wc_get_order($order_id);
+    if ($order) {
+        $packed = $order->get_meta('_mbp_pnr_enc');
+        if ($packed) {
+            $plain = mbp_decrypt_pnr($packed, $order_id);
+            if ($plain) {
+                echo '<div class="notice notice-success is-dismissible" style="position:relative;">
+                    <p><strong>Personnummer för order #' . esc_html($order_id) . ':</strong>
+                    <span id="pnr-value" style="font-family:monospace; font-size:14px;">' . esc_html($plain) . '</span>
+                    <button type="button" class="button button-secondary" id="copy-pnr" style="margin-left:10px;">Kopiera</button>
+                    </p>
+                </div>
+                <script>
+                document.addEventListener("DOMContentLoaded", function(){
+                    const btn = document.getElementById("copy-pnr");
+                    const val = document.getElementById("pnr-value");
+                    if(btn && val){
+                        btn.addEventListener("click", function(){
+                            navigator.clipboard.writeText(val.innerText).then(function(){
+                                btn.textContent = "Kopierat!";
+                                btn.disabled = true;
+                                setTimeout(()=>{ btn.textContent = "Kopiera"; btn.disabled = false; }, 2000);
+                            }).catch(function(){
+                                alert("Kunde inte kopiera till urklipp.");
+                            });
+                        });
+                    }
+                });
+                </script>';
+            } else {
+                echo '<div class="notice notice-error"><p>Kunde inte dekryptera personnummer.</p></div>';
+            }
+        }
+    }
+}
+
+
+    // Filtreringsvariabler
+    $from    = isset($_GET['from'])    ? sanitize_text_field($_GET['from'])    : date('Y-m-d', strtotime('-30 days'));
+    $to      = isset($_GET['to'])      ? sanitize_text_field($_GET['to'])      : date('Y-m-d');
+    $q       = isset($_GET['q'])       ? sanitize_text_field($_GET['q'])       : '';
+    $statusf = isset($_GET['statusf']) ? sanitize_text_field($_GET['statusf']) : 'all';
+    $page    = isset($_GET['paged'])   ? max(1, intval($_GET['paged'])) : 1;
+    $per_page = 20;
+
+    echo '<div class="wrap"><h1>MBP Rapporter</h1>';
+
+    // Filterformulär
+    echo '<form method="get" style="margin-bottom:15px;">';
+    echo '<input type="hidden" name="page" value="mbp-reports">';
+    echo 'Från: <input type="date" name="from" value="'.esc_attr($from).'"> ';
+    echo 'Till: <input type="date" name="to" value="'.esc_attr($to).'"> ';
+    echo 'Status: <select name="statusf">';
+    echo '<option value="all" '.selected($statusf,'all',false).'>Alla</option>';
+    foreach (wc_get_order_statuses() as $key=>$label) {
+        echo '<option value="'.$key.'" '.selected($statusf,$key,false).'>'.$label.'</option>';
+    }
+    echo '</select> ';
+    echo 'Sök: <input type="text" name="q" value="'.esc_attr($q).'" placeholder="Namn, ordernummer..."> ';
+    submit_button('Filtrera', 'secondary', '', false);
+    echo ' ';
+    $csv_url = wp_nonce_url(add_query_arg(['mbp_export'=>'csv']), 'mbp_report');
+    echo '<a href="'.esc_url($csv_url).'" class="button button-primary">Exportera CSV (maskat)</a>';
+    echo '</form>';
+
+    // Hämta ordrar
+    $args = [
+        'limit' => $per_page,
+        'paged' => $page,
+        'date_created' => $from.'...'.$to,
+    ];
+    if ($statusf !== 'all') $args['status'] = $statusf;
+    if ($q) $args['search'] = $q;
+
+    $orders = wc_get_orders($args);
+    $total  = wc_get_orders(array_merge($args, ['paginate'=>true]))->total;
+    $total_pages = ceil($total / $per_page);
+
+    echo '<table class="widefat fixed striped">';
+    echo '<thead><tr><th>Order</th><th>Datum</th><th>Kund</th><th>Produkter</th><th>Personnummer</th><th>Status</th></tr></thead><tbody>';
+
+    foreach ($orders as $order) {
+        $pnr_enc = $order->get_meta('_mbp_pnr_enc');
+        $masked = '';
+        if ($pnr_enc) {
+            $plain = mbp_decrypt_pnr($pnr_enc); // dekryptera men utan loggning (för maskering)
+            if ($plain) {
+                $masked = preg_replace('/^(\d{8})(-?)(\d{4})$/', '$1$2****', $plain);
+            }
+        }
+
+        $items = [];
+        foreach ($order->get_items() as $item) {
+            $items[] = $item->get_name() . ' × ' . $item->get_quantity();
+        }
+
+        echo '<tr>';
+        echo '<td><a href="'.admin_url('post.php?post='.$order->get_id().'&action=edit').'">#'.$order->get_id().'</a></td>';
+        echo '<td>'.$order->get_date_created()->date_i18n('Y-m-d H:i').'</td>';
+        echo '<td>'.esc_html($order->get_formatted_billing_full_name()).'</td>';
+        echo '<td>'.esc_html(implode(', ', $items)).'</td>';
+
+        if ($pnr_enc) {
+            echo '<td>
+                <span style="display:block; margin-bottom:4px;">'.$masked.'</span>
+                <form method="post" style="display:inline;">
+                    <input type="hidden" name="mbp_decrypt_id" value="'.esc_attr($order->get_id()).'">
+                    '.wp_nonce_field('mbp_decrypt_action', '_wpnonce', true, false).'
+                    <button class="button">Visa</button>
+                </form>
+            </td>';
+        } else {
+            echo '<td><em>Ingen data</em></td>';
+        }
+
+        echo '<td>'.wc_get_order_status_name($order->get_status()).'</td>';
+        echo '</tr>';
+    }
+
+    echo '</tbody></table>';
+
+    // Paginering
+    if ($total_pages > 1) {
+        echo '<div class="tablenav"><div class="tablenav-pages">';
+        echo paginate_links([
+            'base' => add_query_arg('paged', '%#%'),
+            'format' => '',
+            'prev_text' => '&laquo;',
+            'next_text' => '&raquo;',
+            'total' => $total_pages,
+            'current' => $page
+        ]);
+        echo '</div></div>';
+    }
+
+    echo '</div>';
+}
+
+/**
+ * === EXPORTFUNKTION ===
+ */
+function mbp_reports_export_csv($from, $to, $return = false, $q = '', $statusf = 'all') {
+    $args = [
+        'limit' => -1,
+        'date_created' => $from.'...'.$to,
+    ];
+    if ($statusf !== 'all') $args['status'] = $statusf;
+    if ($q) $args['search'] = $q;
+
+    $orders = wc_get_orders($args);
+    $out = fopen('php://output', 'w');
+
+    // CSV-header
+    fputcsv($out, [
+        'OrderID',
+        'Datum',
+        'Kund',
+        'E-post',
+        'Telefon',
+        'Produkter',
+        'Personnummer (maskat)',
+        'Status'
+    ]);
+
+    foreach ($orders as $order) {
+        $pnr_enc = $order->get_meta('_mbp_pnr_enc');
+        $pnr_dec = $pnr_enc ? mbp_decrypt_pnr($pnr_enc) : '';
+        $masked  = $pnr_dec ? preg_replace('/^(\d{8})(-?)(\d{4})$/', '$1$2****', $pnr_dec) : '';
+        $items = [];
+        foreach ($order->get_items() as $item) {
+            $items[] = $item->get_name().' × '.$item->get_quantity();
+        }
+
+        fputcsv($out, [
+            $order->get_id(),
+            $order->get_date_created()->date_i18n('Y-m-d H:i'),
+            $order->get_formatted_billing_full_name(),
+            $order->get_billing_email(),
+            $order->get_billing_phone(),
+            implode(', ', $items),
+            $masked,
+            wc_get_order_status_name($order->get_status())
+        ]);
+    }
+    fclose($out);
+}
+/**
+ * === MBP – Adminsida för logghantering (säker åtkomst + dekrypteringsräkning) ===
+ */
+add_action('admin_menu', function () {
+    add_menu_page(
+        'MBP Loggar',
+        'MBP Loggar',
+        'manage_woocommerce',
+        'mbp-loggar',
+        'mbp_render_log_admin_page',
+        'dashicons-shield-alt',
+        58
+    );
+});
+
+/**
+ * Visa loggsida i admin
+ */
+function mbp_render_log_admin_page() {
+    if (!current_user_can('manage_woocommerce')) {
+        wp_die(__('Du har inte behörighet att visa detta.', 'mbp'));
+    }
+
+    $upload_dir   = wp_upload_dir();
+    $wc_log_dir   = trailingslashit($upload_dir['basedir']) . 'wc-logs/';
+    $archive_dir  = WP_CONTENT_DIR . '/mbp-logs-archive/';
+    $all_logs     = [];
+
+    // Läs in aktiva loggar
+    foreach (glob($wc_log_dir . 'mbp-access-*.log') ?: [] as $f) {
+        $all_logs[] = $f;
+    }
+
+    // Läs in arkiverade loggar
+    foreach (glob($archive_dir . '*/*/mbp-access-*.log') ?: [] as $f) {
+        $all_logs[] = $f;
+    }
+
+    echo '<div class="wrap"><h1>MBP Loggar</h1>';
+    echo '<p>Här kan du se och ladda ned loggar för dekryptering och åtkomst. Endast administratörer har tillgång.</p>';
+
+    if (empty($all_logs)) {
+        echo '<p><em>Inga loggar hittades ännu.</em></p></div>';
+        return;
+    }
+
+    echo '<table class="widefat striped" style="margin-top:1em;">';
+    echo '<thead><tr>
+            <th>Filnamn</th>
+            <th>Datum</th>
+            <th>Storlek</th>
+            <th>Plats</th>
+            <th>Dekrypteringar</th>
+            <th>Åtgärder</th>
+          </tr></thead><tbody>';
+
+    foreach ($all_logs as $path) {
+        $filename = basename($path);
+        $mtime    = date('Y-m-d H:i', filemtime($path));
+        $size     = size_format(filesize($path), 2);
+        $relative = str_replace(ABSPATH, '', $path);
+        $download_url = admin_url('admin-ajax.php?action=mbp_download_log&file=' . urlencode(base64_encode($relative)));
+
+        // Räkna antal dekrypteringar (antal förekomster av "Dekryptering utförd")
+        $count = 0;
+        $handle = fopen($path, 'r');
+        if ($handle) {
+            while (($line = fgets($handle)) !== false) {
+                if (stripos($line, 'Dekryptering utförd') !== false) {
+                    $count++;
+                }
+            }
+            fclose($handle);
+        }
+
+        echo '<tr>
+                <td><code>' . esc_html($filename) . '</code></td>
+                <td>' . esc_html($mtime) . '</td>
+                <td>' . esc_html($size) . '</td>
+                <td>' . esc_html(dirname($relative)) . '</td>
+                <td style="text-align:center;">' . intval($count) . '</td>
+                <td><a class="button" href="' . esc_url($download_url) . '">Ladda ner</a></td>
+              </tr>';
+    }
+
+    echo '</tbody></table></div>';
+}
+
+/**
+ * Säker nedladdning av loggfiler via admin-ajax
+ */
+add_action('wp_ajax_mbp_download_log', function () {
+    if (!current_user_can('manage_woocommerce')) {
+        wp_die(__('Otillåten åtkomst.', 'mbp'));
+    }
+
+    $rel = isset($_GET['file']) ? base64_decode($_GET['file']) : '';
+    if (!$rel) {
+        wp_die('Ogiltig parameter');
+    }
+
+    $path = ABSPATH . $rel;
+    if (!file_exists($path) || !is_readable($path)) {
+        wp_die('Filen hittades inte.');
+    }
+
+    // Säkerställ att den verkligen är en MBP-logg
+    if (strpos($path, 'mbp-access-') === false) {
+        wp_die('Endast MBP-loggar får laddas ned.');
+    }
+
+    header('Content-Type: text/plain');
+    header('Content-Disposition: attachment; filename="' . basename($path) . '"');
+    readfile($path);
+    exit;
+});
+
+

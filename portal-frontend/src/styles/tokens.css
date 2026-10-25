@@ -1,0 +1,58 @@
+/* Design tokens – exakt matchade mot prototype/Minablodprover Portal.html */
+:root {
+  /* Brand teal */
+  --teal:     #158A9A;
+  --teal-600: #137E8C;
+  --teal-700: #0F6E7B;
+  --teal-50:  #E7F3F4;
+  --teal-100: #CFE8EB;
+  --teal-200: #A6D4DA;
+
+  /* Bakgrund & ytor (varm tema, standard) */
+  --bg:        #F6F4EF;
+  --surface:   #FFFFFF;
+  --surface-2: #F4F1EA;
+  --line:      #EAE5DB;
+
+  /* Text */
+  --ink:       #1B2B2E;
+  --ink-soft:  #5E6E70;
+  --ink-faint: #9AA7A8;
+
+  /* Status – Behandlas (amber) */
+  --amber-bg: #FBF0DC;
+  --amber-fg: #99680F;
+
+  /* Status – Färdigbehandlad (teal) → använder --teal-* */
+
+  /* Status – Flyttad till journal (green) */
+  --green-bg: #E3F1E7;
+  --green-fg: #1E7A4C;
+
+  /* Status – Återbetald (slate) */
+  --slate-bg: #ECEBE6;
+  --slate-fg: #5E6E70;
+
+  /* Fara / Återbetalning */
+  --danger:    #B4362F;
+  --danger-bg: #FAE8E7;
+
+  /* Typsnitt */
+  --font-ui:   'Hanken Grotesk', system-ui, sans-serif;
+  --font-mono: 'Spline Sans Mono', 'Courier New', monospace;
+  --font-serif:'Instrument Serif', Georgia, serif;
+
+  /* Radier */
+  --r-card:   16px;
+  --r-btn:    11px;
+  --r-input:  11px;
+  --r-chip:   999px;
+  --r-modal:  18px;
+
+  /* Skuggor */
+  --shadow-card:       0 1px 2px rgba(20,40,45,.04);
+  --shadow-card-hover: 0 14px 34px -22px rgba(20,40,45,.32);
+  --shadow-btn:        0 2px 6px -3px rgba(21,138,154,.45);
+  --shadow-btn-hover:  0 6px 16px -6px rgba(21,138,154,.5);
+  --shadow-modal:      0 24px 60px -16px rgba(20,40,45,.28);
+}

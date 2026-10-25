@@ -1,0 +1,138 @@
+@import './tokens.css';
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; }
+
+body {
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+}
+
+/* Responsiv breakpoint helper */
+@media (max-width: 860px) {
+  .hide-mobile { display: none !important; }
+}
+@media (min-width: 861px) {
+  .hide-desktop { display: none !important; }
+}
+
+/* Scrollbara flikar på mobil */
+.settings-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.settings-tabs::-webkit-scrollbar { display: none; }
+
+/* Scrollbar tabell på mobil */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.table-scroll table { min-width: 520px; }
+
+/* Order-detaljvy: tvåkolumns på desktop, enkolumn på mobil */
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .detail-grid-sidebar {
+    order: -1;
+  }
+  .detail-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+/* Globala typografiregler */
+h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+h2 { font-size: 15px; font-weight: 700; }
+
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Scrollbar (webkit) */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 99px; }
+
+/* Animationer */
+@keyframes fadeUp {
+  from { transform: translateY(10px); }
+  to   { transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes toastIn {
+  from { transform: translateX(-50%) translateY(16px); }
+  to   { transform: translateX(-50%) translateY(0); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Knappar – bas */
+button { cursor: pointer; font-family: inherit; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Input */
+input, textarea, select {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-input);
+  outline: none;
+  transition: border-color .14s, box-shadow .14s;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--teal-50);
+}
+
+/* Sidebar nav hover */
+.nav-item:hover {
+  background: var(--surface-2) !important;
+  color: var(--ink) !important;
+}
+
+/* Utility */
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+/* NIPT-process (orderkort): på mobil delar de fyra stegen på bredden och bryter långa ord (mjukt bindestreck), så inget hamnar utanför skärmen */
+@media (max-width: 600px) {
+  .nipt-step { width: auto !important; flex: 1 1 0 !important; min-width: 0 !important; gap: 6px !important; }
+  .nipt-step-circle { width: 30px !important; height: 30px !important; }
+  .nipt-step-label { font-size: 11px !important; hyphens: manual; overflow-wrap: normal; }
+  .nipt-step-sub   { font-size: 10px !important; hyphens: manual; overflow-wrap: normal; }
+  .nipt-step-line  { display: none !important; }
+}

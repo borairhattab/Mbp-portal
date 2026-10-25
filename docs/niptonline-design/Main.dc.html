@@ -1,0 +1,655 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap">
+  <style>
+    :root{
+      --cream:#f6efe6;
+      --ink:#21243b;
+      --body-text:#736c66;
+      --rose:#b5677a;
+      --rose-hover:#a3576a;
+      --rose-deep:#9c5a6c;
+      --rose-pale:#f7dfe2;
+      --blush:#f7e7e4;
+      --mist:#e9ddd3;
+      --white:#ffffff;
+      --r-pill:9999px;
+      --r-card:24px;
+      --r-card-sm:16px;
+      --font-serif:'Lora',Georgia,'Times New Roman',serif;
+      --font-sans:'Manrope',-apple-system,BlinkMacSystemFont,sans-serif;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;background:var(--cream);color:var(--body-text);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;}
+    a{color:inherit;text-decoration:none;}
+    h1,h2,h3{margin:0;font-family:var(--font-serif);font-weight:600;color:var(--ink);}
+    p{margin:0;}
+    button{font-family:var(--font-sans);border:none;cursor:pointer;background:none;}
+    header{position:sticky;top:0;z-index:100;background:var(--cream);}
+    .wrap{max-width:1220px;margin:0 auto;padding:0 32px;}
+    .eyebrow{font-family:var(--font-sans);font-weight:700;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--rose);}
+    .pill-btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-sans);font-weight:600;font-size:14px;padding:15px 26px;border-radius:var(--r-pill);transition:transform 160ms ease, background-color 160ms ease, color 160ms ease, border-color 160ms ease;}
+    .pill-btn:hover{transform:translateY(-2px);}
+    .pill-rose{background:var(--rose);color:var(--white);}
+    .pill-rose:hover{background:var(--rose-hover);}
+    .pill-white{background:var(--white);color:var(--rose-deep);}
+    .pill-white:hover{background:var(--blush);}
+    .text-link{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;color:var(--ink);border-bottom:1px solid rgba(33,36,59,0.25);padding-bottom:2px;transition:border-color 160ms ease;}
+    .text-link:hover{border-color:var(--ink);}
+    .mobile-menu-toggle{display:none;flex-direction:column;justify-content:center;gap:5px;width:32px;height:32px;background:none;border:none;cursor:pointer;padding:0;flex-shrink:0;}
+    .mobile-menu-toggle span{display:block;width:100%;height:2px;background:var(--rose);border-radius:2px;transition:transform 200ms ease, opacity 200ms ease;}
+    .mobile-menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+    .mobile-menu-toggle.open span:nth-child(2){opacity:0;}
+    .mobile-menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+    .mobile-nav-panel{display:flex;flex-direction:column;background:var(--cream);border-top:1px solid var(--mist);padding:0 20px;position:absolute;top:100%;left:0;right:0;z-index:150;box-shadow:0 12px 24px rgba(33,36,59,0.1);max-height:0;overflow:hidden;transition:max-height 380ms ease, padding 380ms ease;}
+    .mobile-nav-panel.open{max-height:420px;padding:8px 20px 20px;}
+    .mobile-nav-panel a.nav-link{padding:15px 4px;border-bottom:1px solid var(--mist);font-size:16px;}
+    .mobile-nav-panel a.nav-link:last-of-type{border-bottom:none;}
+    .mobile-nav-panel .pill-btn{margin-top:18px;justify-content:center;}
+    .mobile-nav-panel > a{opacity:0;transform:translateY(-14px);transition:opacity 320ms ease, transform 320ms ease;}
+    .mobile-nav-panel.open > a{opacity:1;transform:translateY(0);}
+    .mobile-nav-panel > a:nth-child(1){transition-delay:0ms;}
+    .mobile-nav-panel > a:nth-child(2){transition-delay:50ms;}
+    .mobile-nav-panel > a:nth-child(3){transition-delay:100ms;}
+    .mobile-nav-panel > a:nth-child(4){transition-delay:150ms;}
+    .mobile-nav-panel > a:nth-child(5){transition-delay:200ms;}
+    .mobile-nav-panel > a:nth-child(6){transition-delay:250ms;}
+    .icon-chip{width:56px;height:56px;border-radius:50%;background:var(--rose-pale);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .card-lift{transition:transform 200ms ease, border-color 200ms ease;}
+    .card-lift:hover{transform:translateY(-4px);}
+    .tier-card{background:linear-gradient(165deg,var(--white) 0%,var(--blush) 100%);border:1px solid rgba(181,103,122,0.18);border-radius:20px;padding:26px;display:flex;flex-direction:column;position:relative;box-shadow:0 1px 2px rgba(33,36,59,0.04);transition:transform 200ms ease, box-shadow 200ms ease;}
+    .tier-card:hover{transform:translateY(-4px);box-shadow:0 12px 28px rgba(33,36,59,0.08);}
+    .tier-card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;border-radius:20px 20px 0 0;background:linear-gradient(90deg,var(--rose-pale),var(--rose));}
+    .tier-name{font-family:var(--font-serif);font-size:19px;color:var(--ink);}
+    .tier-price{font-family:var(--font-serif);font-size:28px;color:var(--rose-deep);margin:14px 0 20px;}
+    .tier-price .unit{font-family:var(--font-sans);font-size:12px;color:var(--body-text);margin-left:4px;}
+    .tier-cta{margin-top:24px;background:var(--rose);color:var(--white);font-family:var(--font-sans);font-weight:600;font-size:13px;padding:13px 18px;border-radius:9999px;text-align:center;text-decoration:none;box-shadow:0 8px 20px rgba(181,103,122,0.28);transition:transform 160ms ease;}
+    .tier-cta:hover{transform:translateY(-2px);}
+    .tier-card.featured{background:linear-gradient(165deg,#c17c8d 0%,var(--rose-deep) 100%);border-color:transparent;}
+    .tier-card.featured::before{background:linear-gradient(90deg,rgba(255,255,255,0.7),rgba(255,255,255,0.15));}
+    .tier-card.featured .tier-name{color:var(--white);}
+    .tier-card.featured .tier-price{color:var(--white);}
+    .tier-card.featured .tier-price .unit{color:rgba(255,255,255,0.65);}
+    .tier-card.featured .tier-icon{background:rgba(255,255,255,0.22);color:var(--white);}
+    .tier-card.featured .tier-checklist li{color:rgba(255,255,255,0.95);}
+    .tier-card.featured .tier-cta{background:var(--white);color:var(--rose-deep);}
+    .tier-badge{position:absolute;top:-11px;right:16px;background:var(--white);color:var(--rose-deep);font-family:var(--font-sans);font-weight:700;font-size:9.5px;letter-spacing:0.06em;text-transform:uppercase;padding:5px 11px;border-radius:9999px;box-shadow:0 4px 10px rgba(33,36,59,0.1);z-index:2;}
+    .tier-badge.badge-left{right:auto;left:16px;}
+    .trust-bar{background:var(--white);border-radius:9999px;padding:8px;display:flex;align-items:center;box-shadow:0 6px 18px rgba(33,36,59,0.06);}
+    .trust-item{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 8px;}
+    .trust-div{width:1px;align-self:stretch;background:var(--mist);margin:6px 0;}
+    .trust-icon{width:26px;height:26px;border-radius:50%;background:var(--blush);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .trust-icon svg{stroke:var(--rose);}
+    .trust-item span{font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap;}
+    .reveal{opacity:0;transform:translateY(24px);transition:opacity 650ms ease, transform 650ms ease;}
+    .reveal.in-view{opacity:1;transform:translateY(0);}
+    .nav-link{font-size:14px;font-weight:500;color:var(--ink);opacity:0.72;transition:opacity 160ms ease;}
+    .nav-link:hover{opacity:1;}
+    .faq-item{border-top:1px solid var(--mist);}
+    .faq-item:last-child{border-bottom:1px solid var(--mist);}
+    .faq-q{cursor:pointer;user-select:none;}
+    .faq-chevron{transition:transform 220ms ease;}
+    #kit-img-open{will-change:opacity;}
+    .kit-stage img{
+      -webkit-mask-image:radial-gradient(ellipse 62% 62% at center, black 45%, transparent 92%);
+      mask-image:radial-gradient(ellipse 62% 62% at center, black 45%, transparent 92%);
+    }
+    @keyframes heroIn{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+    .hero-anim-1{animation:heroIn 700ms ease both;}
+    .hero-anim-2{animation:heroIn 700ms ease 120ms both;}
+    .hero-anim-3{animation:heroIn 700ms ease 240ms both;}
+    .cmp-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 6px 16px;}
+    .cmp-cols{display:flex;gap:14px;align-items:flex-start;width:max-content;}
+    .cmp-col{flex:0 0 138px;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);}
+    .cmp-col.featured{border-color:var(--rose-pale);box-shadow:0 8px 22px rgba(181,103,122,0.14);}
+    .cmp-col-fixed{flex-basis:150px;position:sticky;left:0;z-index:4;}
+    .cmp-col-head{background:var(--white);padding:14px 12px;text-align:center;border-bottom:2px solid var(--mist);height:92px;box-sizing:border-box;border-radius:var(--r-card-sm) var(--r-card-sm) 0 0;display:flex;flex-direction:column;justify-content:center;}
+    .cmp-col > .cmp-row:last-child{border-radius:0 0 var(--r-card-sm) var(--r-card-sm);border-bottom:none;}
+    .cmp-col-fixed .cmp-col-head{background:var(--cream);}
+    .cmp-col.featured .cmp-col-head{background:var(--rose-pale);}
+    .cmp-tier-name{font-family:var(--font-serif);font-size:16px;font-weight:600;color:var(--ink);}
+    .cmp-sub{margin-top:3px;font-family:var(--font-sans);font-size:9px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--rose);}
+    .cmp-price{margin-top:8px;font-family:var(--font-sans);font-size:12px;font-weight:600;color:var(--body-text);}
+    .cmp-row{min-height:52px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:8px 10px;font-size:13px;border-bottom:1px solid var(--mist);}
+    .cmp-row:nth-child(even):not(.cmp-row-section){background:rgba(33,36,59,0.025);}
+    .cmp-row-label{justify-content:flex-start;text-align:left;font-size:12px;line-height:1.3;color:var(--ink);background:var(--cream);}
+    .cmp-row-section{justify-content:flex-start;font-family:var(--font-sans);font-weight:700;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:var(--rose-deep);background:var(--mist) !important;border-bottom:none;min-height:40px;}
+    .cmp-col-fixed .cmp-row-section{color:var(--rose-deep);}
+    .cmp-check{color:var(--rose);font-size:16px;font-weight:700;}
+    .cmp-dash{color:var(--mist);}
+    .cmp-note{font-size:11px;font-weight:600;color:var(--ink);}
+    .cmp-foot p + p{margin-top:8px;}
+    .tier-checklist{list-style:none;margin:0;padding:0;flex:1;display:flex;flex-direction:column;gap:11px;}
+    .tier-checklist li{display:flex;align-items:flex-start;gap:10px;font-size:13.5px;line-height:1.45;color:var(--ink);}
+    .tier-icon{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--rose-pale);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--rose-deep);font-weight:700;}
+    @media (max-width: 980px){
+      .wrap{padding:0 20px;}
+      .hero-grid{grid-template-columns:1fr !important;}
+      .hero-photo-col{order:-1;height:320px !important;}
+      .steps-photo-row{flex-direction:column !important;align-items:stretch !important;max-width:280px !important;}
+      .step-arrow{display:none !important;}
+      .usp-grid{grid-template-columns:1fr 1fr !important;}
+      .tier-grid{grid-template-columns:1fr 1fr !important;}
+      .bottom-grid{grid-template-columns:1fr !important;}
+      .bottom-photo-col{order:-1;height:280px !important;width:280px !important;margin:0 auto;}
+      .info-split{grid-template-columns:1fr !important;gap:28px !important;}
+      .info-trio{grid-template-columns:1fr !important;}
+      .nav-links{display:none !important;}
+      .mobile-menu-toggle{display:flex !important;}
+      .display-h{font-size:38px !important;line-height:1.12 !important;}
+      .heading-lg{font-size:30px !important;}
+    }
+    @media (min-width: 981px){
+      .mobile-nav-panel{display:none !important;}
+    }
+    @media (max-width: 560px){
+      .usp-grid{grid-template-columns:1fr !important;}
+      .tier-grid{grid-template-columns:1fr !important;}
+      .footer-grid{grid-template-columns:1fr !important;gap:32px !important;}
+    }
+    @media (max-width: 760px){
+      .cmp-col{flex-basis:118px;}
+      .cmp-col-fixed{flex-basis:128px;}
+      .trust-bar{border-radius:20px;flex-direction:column;padding:6px;}
+      .trust-item{justify-content:flex-start;width:100%;padding:12px 14px;}
+      .trust-div{width:100%;height:1px;align-self:auto;margin:0;}
+    }
+    #mobile-sticky-cta{
+      display:none;
+      position:fixed;left:0;right:0;bottom:0;z-index:200;
+      background:var(--cream);
+      border-top:1px solid var(--mist);
+      padding:12px 20px calc(12px + env(safe-area-inset-bottom));
+      box-shadow:0 -6px 20px rgba(33,36,59,0.08);
+      transform:translateY(100%);
+      transition:transform 220ms ease;
+    }
+    #mobile-sticky-cta.visible{transform:translateY(0);}
+    @media (max-width: 760px){
+      #mobile-sticky-cta{display:block;}
+    }
+  </style>
+</helmet>
+
+<div style="background:var(--cream);">
+
+  <!-- HEADER -->
+  <header style="border-bottom:1px solid var(--mist);">
+    <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;height:92px;">
+      <img src="niptonline-logo.png" alt="niptonline.se" style="height:62px;width:auto;display:block;">
+      <nav class="nav-links" style="display:flex;align-items:center;gap:30px;">
+        <a class="nav-link" href="https://claude.ai/code/artifact/23b230bc-5abf-43fd-af05-dfa5af17a5ca">Om oss</a>
+        <a class="nav-link" href="https://claude.ai/code/artifact/94ffca0b-c9de-4ce2-8e6a-13ff03d46365">Om NIPT</a>
+        <a class="nav-link" href="#hur-funkar">Så fungerar det</a>
+        <a class="nav-link" href="#priser">Provpaket &amp; pris</a>
+        <a class="nav-link" href="#faq">Vanliga frågor</a>
+      </nav>
+      <a href="#priser" class="pill-btn pill-rose" style="font-size:13px;padding:13px 22px;">Beställ ditt test</a>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section style="padding:40px 0 60px;">
+    <div class="wrap hero-grid" style="display:grid;grid-template-columns:1.05fr 0.95fr;gap:64px;align-items:center;">
+      <div>
+        <div class="eyebrow hero-anim-1" style="margin-bottom:20px;">Trygghet. Kunskap. Valfrihet.</div>
+        <h1 class="display-h hero-anim-2" style="font-size:52px;line-height:1.12;letter-spacing:-0.01em;">
+          Ta kontroll över din graviditet med NIPT-test
+        </h1>
+        <p class="hero-anim-3" style="margin-top:22px;font-size:17px;line-height:1.6;max-width:460px;">
+          Ett enkelt och säkert blodprov som ger dig tidig information om ditt barns hälsa — redan från graviditetsvecka 10.
+        </p>
+
+        <div class="hero-anim-3 trust-bar" style="margin-top:36px;">
+          <div class="trust-item">
+            <div class="trust-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="4" y="5.5" width="16" height="15" rx="2" stroke-width="1.7"/><path d="M4 9.5H20" stroke-width="1.7"/><path d="M8 3.5V7" stroke-width="1.7" stroke-linecap="round"/><path d="M16 3.5V7" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+            <span>Från vecka 10</span>
+          </div>
+          <div class="trust-div"></div>
+          <div class="trust-item">
+            <div class="trust-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 3L19 6.5V11C19 15.5 16 19.5 12 21C8 19.5 5 15.5 5 11V6.5L12 3Z" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+            <span>&gt;99 % säkerhet</span>
+          </div>
+          <div class="trust-div"></div>
+          <div class="trust-item">
+            <div class="trust-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 11L12 4L20 11" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20H18V9.5" stroke-width="1.7" stroke-linejoin="round"/></svg></div>
+            <span>Hemsänt provkit</span>
+          </div>
+        </div>
+
+        <div class="hero-anim-3" style="display:flex;align-items:center;gap:26px;margin-top:38px;flex-wrap:wrap;">
+          <a href="#priser" class="pill-btn pill-rose">Beställ ditt test</a>
+          <a href="#hur-funkar" class="text-link">Så fungerar det <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        </div>
+      </div>
+
+      <div class="hero-photo-col reveal" style="border-radius:var(--r-card);overflow:hidden;height:560px;">
+        <img src="hero-video-poster.jpg" alt="Gravid kvinna vid ett fönster" style="width:100%;height:100%;object-fit:cover;object-position:40% 35%;display:block;">
+      </div>
+    </div>
+  </section>
+
+  <!-- USP ROW -->
+  <section style="padding:50px 0 90px;">
+    <div class="wrap" style="text-align:center;">
+      <div class="eyebrow reveal" style="justify-content:center;display:flex;margin-bottom:18px;">Därför väljer kvinnor NIPT</div>
+      <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;">Mer än ett test — det är trygghet</h2>
+      <p class="reveal" style="max-width:600px;margin:18px auto 0;font-size:16px;line-height:1.6;">Vårt NIPT-test analyserar fritt fetalt DNA i ditt blod och ger dig tillförlitlig information om vanliga kromosomavvikelser.</p>
+
+      <div class="usp-grid reveal" style="display:grid;grid-template-columns:repeat(4,1fr);gap:32px;margin-top:56px;">
+        <div>
+          <div class="icon-chip" style="margin:0 auto 20px;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12.5" r="8.2" stroke="var(--rose)" stroke-width="1.7"/><path d="M12 8V12.5L15 14.5" stroke="var(--rose)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3 style="font-size:17px;">Tidig och säker</h3>
+          <p style="margin-top:10px;font-size:14px;line-height:1.55;">Utförs från graviditetsvecka 10 genom ett enkelt blodprov.</p>
+        </div>
+        <div>
+          <div class="icon-chip" style="margin:0 auto 20px;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12.5" r="8" stroke="var(--rose)" stroke-width="1.7"/><circle cx="12" cy="12.5" r="4" stroke="var(--rose)" stroke-width="1.7"/><circle cx="12" cy="12.5" r="0.9" fill="var(--rose)"/></svg>
+          </div>
+          <h3 style="font-size:17px;">Mycket hög säkerhet</h3>
+          <p style="margin-top:10px;font-size:14px;line-height:1.55;">&gt;99 % träffsäkerhet och 70 gånger lägre risk för falskt positivt svar än traditionell screening.</p>
+        </div>
+        <div>
+          <div class="icon-chip" style="margin:0 auto 20px;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="5" y="10.5" width="14" height="10" rx="2" stroke="var(--rose)" stroke-width="1.7"/><path d="M8 10.5V7.5C8 5.6 9.6 4 12 4C14.4 4 16 5.6 16 7.5V10.5" stroke="var(--rose)" stroke-width="1.7"/></svg>
+          </div>
+          <h3 style="font-size:17px;">Diskret och bekvämt</h3>
+          <p style="margin-top:10px;font-size:14px;line-height:1.55;">Beställ hem ett provkit och boka in dig hos en av våra samarbetande kliniker nära dig.</p>
+        </div>
+        <div>
+          <div class="icon-chip" style="margin:0 auto 20px;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M7 3.5H15L19 8V20.5H7Z" stroke="var(--rose)" stroke-width="1.7" stroke-linejoin="round"/><path d="M15 3.5V8H19" stroke="var(--rose)" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 13H16.5M9.5 16.5H16.5" stroke="var(--rose)" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <h3 style="font-size:17px;">Tydliga svar</h3>
+          <p style="margin-top:10px;font-size:14px;line-height:1.55;">Du får ett lättförståeligt svar och personlig support hela vägen.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SÅ FUNGERAR DET -->
+  <section id="hur-funkar" style="background:var(--blush);padding:90px 0;">
+    <div class="wrap" style="text-align:center;">
+      <div class="eyebrow reveal" style="justify-content:center;display:flex;margin-bottom:18px;">Så fungerar det</div>
+      <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;margin-bottom:20px;">Enkelt från start till svar</h2>
+      <p class="reveal" style="max-width:520px;margin:0 auto 56px;font-size:15px;line-height:1.6;">Tre viktiga ögonblick i din resa, från beställning till svar.</p>
+
+      <div class="steps-photo-row reveal" style="display:flex;align-items:flex-start;justify-content:center;gap:20px;max-width:820px;margin:0 auto 64px;">
+        <div style="flex:1;min-width:0;">
+          <div style="position:relative;border-radius:var(--r-card-sm);overflow:hidden;aspect-ratio:1/1;">
+            <img src="ai-provkit.jpg" alt="Provkit" style="width:100%;height:100%;object-fit:cover;display:block;">
+            <span style="position:absolute;top:12px;left:12px;width:28px;height:28px;border-radius:50%;background:var(--rose);color:var(--white);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">1</span>
+          </div>
+          <h3 style="font-size:16px;margin-top:16px;text-align:center;">Beställ ditt provkit</h3>
+        </div>
+
+        <div class="step-arrow" style="padding-top:60px;flex-shrink:0;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="var(--mist)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+
+        <div style="flex:1;min-width:0;">
+          <div style="position:relative;border-radius:var(--r-card-sm);overflow:hidden;aspect-ratio:1/1;">
+            <img src="ai-provtagning.jpg" alt="Provtagning på klinik" style="width:100%;height:100%;object-fit:cover;display:block;">
+            <span style="position:absolute;top:12px;left:12px;width:28px;height:28px;border-radius:50%;background:var(--rose);color:var(--white);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">2</span>
+          </div>
+          <h3 style="font-size:16px;margin-top:16px;text-align:center;">Ta ditt blodprov</h3>
+        </div>
+
+        <div class="step-arrow" style="padding-top:60px;flex-shrink:0;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="var(--mist)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+
+        <div style="flex:1;min-width:0;">
+          <div style="position:relative;border-radius:var(--r-card-sm);overflow:hidden;aspect-ratio:1/1;">
+            <img src="ai-svar.jpg" alt="Svar i patientportalen" style="width:100%;height:100%;object-fit:cover;display:block;">
+            <span style="position:absolute;top:12px;left:12px;width:28px;height:28px;border-radius:50%;background:var(--rose);color:var(--white);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">3</span>
+          </div>
+          <h3 style="font-size:16px;margin-top:16px;text-align:center;">Få ditt svar</h3>
+        </div>
+      </div>
+
+      <div class="reveal" style="display:flex;align-items:center;justify-content:center;gap:26px;margin-top:12px;flex-wrap:wrap;">
+        <a href="#priser" class="pill-btn pill-rose">Beställ ditt test</a>
+        <a href="https://claude.ai/code/artifact/8d4765d5-9422-4613-941b-6ae4d7f011f6" class="text-link">Se hela tidslinjen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROVPAKET & PRIS -->
+  <section id="priser" style="padding:90px 0;">
+    <div class="wrap">
+      <div style="max-width:640px;margin-bottom:48px;">
+        <div class="eyebrow reveal" style="margin-bottom:16px;">Provpaket &amp; pris</div>
+        <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;">Fem provpaket, för dig och din graviditet</h2>
+        <p class="reveal" style="margin-top:16px;font-size:15px;line-height:1.6;">Alla nivåer analyserar fritt fetalt DNA från samma blodprov. Ju högre nivå, desto fler kromosomavvikelser täcks och desto högre upplösning.</p>
+      </div>
+
+      <div class="tier-grid reveal" style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px;align-items:stretch;">
+
+        <div class="tier-card">
+          <div class="tier-name">Basic</div>
+          <div class="tier-price">4 995 <span class="unit">kr</span></div>
+          <ul class="tier-checklist">
+            <li><span class="tier-icon">✓</span>Trisomi 21, 18 och 13 (Downs, Edwards, Patau)</li>
+            <li><span class="tier-icon">✓</span>Valfri könsbestämning</li>
+          </ul>
+          <a href="#" class="tier-cta">Beställ</a>
+        </div>
+
+        <div class="tier-card">
+          <div class="tier-name">Standard</div>
+          <div class="tier-price">5 495 <span class="unit">kr</span></div>
+          <ul class="tier-checklist">
+            <li><span class="tier-icon">✓</span>Trisomi 21, 18 och 13</li>
+            <li><span class="tier-icon">✓</span>Könskromosomavvikelser (Turner, Klinefelter m.fl.)</li>
+            <li><span class="tier-icon">✓</span>60 deletions-/duplikationssyndrom</li>
+            <li><span class="tier-icon">✓</span>Valfri könsbestämning</li>
+          </ul>
+          <a href="#" class="tier-cta">Beställ</a>
+        </div>
+
+        <div class="tier-card featured">
+          <span class="tier-badge">Mest omfattande</span>
+          <div class="tier-name">Pro</div>
+          <div class="tier-price">6 495 <span class="unit">kr</span></div>
+          <ul class="tier-checklist">
+            <li><span class="tier-icon">✓</span>Trisomi 21, 18, 13 &amp; könskromosomavvikelser</li>
+            <li><span class="tier-icon">✓</span>Alla andra trisomier &amp; monosomier</li>
+            <li><span class="tier-icon">✓</span>92 syndrom, inkl. DiGeorge</li>
+            <li><span class="tier-icon">✓</span>Valfri könsbestämning</li>
+          </ul>
+          <a href="#" class="tier-cta">Beställ</a>
+        </div>
+
+        <div class="tier-card">
+          <span class="tier-badge">Tvillingar</span>
+          <div class="tier-name">Twins Basic</div>
+          <div class="tier-price">Från [PRIS] <span class="unit">kr</span></div>
+          <ul class="tier-checklist">
+            <li><span class="tier-icon">✓</span>Trisomi 21, 18 och 13</li>
+            <li><span class="tier-icon">✓</span>Anpassad för tvillinggraviditet</li>
+            <li><span class="tier-icon">✓</span>Valfri könsbestämning</li>
+          </ul>
+          <a href="#" class="tier-cta">Beställ</a>
+        </div>
+
+        <div class="tier-card featured">
+          <span class="tier-badge badge-left">Tvillingar</span>
+          <span class="tier-badge">Mest omfattande</span>
+          <div class="tier-name">Twins Pro</div>
+          <div class="tier-price">Från [PRIS] <span class="unit">kr</span></div>
+          <ul class="tier-checklist">
+            <li><span class="tier-icon">✓</span>Trisomi 21, 18 och 13</li>
+            <li><span class="tier-icon">✓</span>Alla andra trisomier &amp; monosomier</li>
+            <li><span class="tier-icon">✓</span>92 syndrom, inkl. DiGeorge</li>
+            <li><span class="tier-icon">✓</span>Y-kromosomdetektion (på begäran)</li>
+            <li><span class="tier-icon">✓</span>Anpassad för tvillinggraviditet</li>
+          </ul>
+          <a href="#" class="tier-cta">Beställ</a>
+        </div>
+
+      </div>
+
+      <p class="reveal" style="max-width:720px;margin-top:32px;font-size:13px;line-height:1.6;color:var(--body-text);">
+        NIPT är ett screeningtest, inte ett diagnostiskt test, och ersätter inte medicinsk rådgivning, diagnos, ultraljud eller behandling. Provtagningen utförs av legitimerad vårdpersonal och analysen genomförs i vårt ackrediterade laboratorium i Göteborg. Vid förhöjd sannolikhet erbjuds du alltid uppföljande rådgivning och remiss till diagnostisk testning.
+      </p>
+    </div>
+  </section>
+
+  <!-- JÄMFÖR PROVPAKET — full comparison table -->
+  <section style="padding:10px 0 60px;">
+    <div class="wrap">
+      <div style="max-width:640px;margin-bottom:32px;">
+        <div class="eyebrow reveal" style="margin-bottom:16px;">Jämför provpaket</div>
+        <h2 class="heading-lg reveal" style="font-size:32px;line-height:1.2;">Vad ingår i varje provpaket?</h2>
+      </div>
+
+      <div class="reveal cmp-wrap">
+        <div class="cmp-cols">
+          <div class="cmp-col cmp-col-fixed"><div class="cmp-col-head"></div><div class="cmp-row cmp-row-section" style="height:54px;">Vanligaste trisomierna</div><div class="cmp-row cmp-row-label" style="height:54px;">Downs syndrom (trisomi 21)</div><div class="cmp-row cmp-row-label" style="height:54px;">Edwards syndrom (trisomi 18)</div><div class="cmp-row cmp-row-label" style="height:54px;">Pataus syndrom (trisomi 13)</div><div class="cmp-row cmp-row-section" style="height:54px;">Könskromosomavvikelser</div><div class="cmp-row cmp-row-label" style="height:54px;">Turners syndrom (monosomi X)</div><div class="cmp-row cmp-row-label" style="height:54px;">Klinefelters syndrom (XXY)</div><div class="cmp-row cmp-row-label" style="height:54px;">Triple X-syndrom (XXX)</div><div class="cmp-row cmp-row-label" style="height:54px;">Jacobs syndrom (XYY)</div><div class="cmp-row cmp-row-section" style="height:71px;">Alla andra autosomala avvikelser</div><div class="cmp-row cmp-row-label" style="height:52px;">Trisomi 9, 16, 22</div><div class="cmp-row cmp-row-label" style="height:54px;">Alla andra trisomier*</div><div class="cmp-row cmp-row-label" style="height:54px;">Alla autosomala monosomier*</div><div class="cmp-row cmp-row-section" style="height:54px;">Deletioner / duplikationer</div><div class="cmp-row cmp-row-label" style="height:52px;">60 syndrom</div><div class="cmp-row cmp-row-label" style="height:54px;">92 syndrom (inkl. DiGeorge)</div><div class="cmp-row cmp-row-label" style="height:71px;">Alla andra mikrodeletioner / duplikationer*</div><div class="cmp-row cmp-row-section" style="height:40px;">Tillägg</div><div class="cmp-row cmp-row-label" style="height:54px;">Könsidentifiering**</div></div>
+          <div class="cmp-col"><div class="cmp-col-head"><div class="cmp-tier-name">Basic</div><div class="cmp-price">4 995 kr</div></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:71px;"></div><div class="cmp-row " style="height:52px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:52px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:71px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:40px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div></div><div class="cmp-col"><div class="cmp-col-head"><div class="cmp-tier-name">Standard</div><div class="cmp-price">5 495 kr</div></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:71px;"></div><div class="cmp-row " style="height:52px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:52px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:71px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:40px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div></div><div class="cmp-col featured"><div class="cmp-col-head"><div class="cmp-tier-name">Pro</div><div class="cmp-price">6 495 kr</div></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:71px;"></div><div class="cmp-row featured" style="height:52px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row featured" style="height:52px;"><span class="cmp-dash">–</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:71px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:40px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div></div><div class="cmp-col"><div class="cmp-col-head"><div class="cmp-tier-name">Twins Basic</div><div class="cmp-sub">Tvilling</div><div class="cmp-price">Från [PRIS] kr</div></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:71px;"></div><div class="cmp-row " style="height:52px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:52px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:71px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:40px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div></div><div class="cmp-col featured"><div class="cmp-col-head"><div class="cmp-tier-name">Twins Pro</div><div class="cmp-sub">Tvilling</div><div class="cmp-price">Från [PRIS] kr</div></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:71px;"></div><div class="cmp-row featured" style="height:52px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row featured" style="height:52px;"><span class="cmp-dash">–</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:71px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:40px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div></div>
+        </div>
+      </div>
+      <div class="reveal cmp-foot" style="max-width:720px;margin-top:18px;">
+        <p style="font-size:12px;line-height:1.6;color:var(--body-text);">* Om du väljer tillvalet incidentella fynd: alla andra trisomier, monosomier och deletioner/duplikationer större än 5 Mbp.</p>
+        <p style="font-size:12px;line-height:1.6;color:var(--body-text);">** På begäran. Y-kromosomdetektion för tvillinggraviditeter.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRUST ROW -->
+  <section style="padding:70px 0;">
+    <div class="wrap usp-grid reveal" style="display:grid;grid-template-columns:repeat(4,1fr);gap:32px;text-align:center;">
+      <div>
+        <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);">Ackrediterat laboratorium</h3>
+        <p style="margin-top:8px;font-size:13px;line-height:1.5;">Sveriges enda privatägda ackrediterade NIPT-laboratorium, i Göteborg.</p>
+      </div>
+      <div>
+        <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);">100+ samarbetande kliniker</h3>
+        <p style="margin-top:8px;font-size:13px;line-height:1.5;">I hela Sverige, nära dig var du än bor.</p>
+      </div>
+      <div>
+        <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);">Personlig support</h3>
+        <p style="margin-top:8px;font-size:13px;line-height:1.5;">Våra rådgivare finns här för dig hela vägen.</p>
+      </div>
+      <div>
+        <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);">Dina uppgifter är trygga</h3>
+        <p style="margin-top:8px;font-size:13px;line-height:1.5;">Vi följer GDPR och hanterar din data med högsta sekretess.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM CTA -->
+  <section style="background:var(--rose-deep);padding:90px 0;">
+    <div class="wrap bottom-grid reveal" style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:56px;align-items:center;">
+      <div>
+        <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;">Du förtjänar trygghet</div>
+        <h2 style="font-size:34px;line-height:1.2;color:var(--white);">För ett lugnare sinne genom hela graviditeten</h2>
+        <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);max-width:440px;">Kunskap ger dig möjlighet att fatta beslut som känns rätt för dig och din familj. Vi finns här för att stötta dig.</p>
+        <a href="#priser" class="pill-btn pill-white" style="margin-top:30px;">Beställ ditt test</a>
+      </div>
+      <div class="bottom-photo-col" style="position:relative;width:340px;height:340px;margin-left:auto;">
+        <div style="width:100%;height:100%;border-radius:50%;overflow:hidden;">
+          <img src="break-gravid.jpg" alt="Gravid kvinna" style="width:100%;height:100%;object-fit:cover;object-position:85% 30%;display:block;">
+        </div>
+        <div style="position:absolute;bottom:-6px;right:-10px;background:var(--rose-pale);border-radius:50%;width:120px;height:120px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;">
+          <span style="font-family:var(--font-sans);font-weight:700;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:var(--rose-deep);line-height:1.4;">Tryggt genom hela graviditeten</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DITT PROVKIT — scroll-driven unboxing (real product photography) -->
+  <section id="kit-scroll-wrapper" style="position:relative;height:1800px;">
+    <div class="kit-sticky" style="position:sticky;top:0;height:100vh;min-height:620px;max-height:660px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:var(--cream);padding:0 20px;box-sizing:border-box;">
+      <div class="eyebrow" style="justify-content:center;display:flex;margin-bottom:16px;">Ditt provkit</div>
+      <h2 class="heading-lg" style="font-size:34px;line-height:1.2;text-align:center;margin-bottom:10px;">Allt du behöver, i en och samma låda</h2>
+      <p style="max-width:480px;text-align:center;font-size:15px;line-height:1.6;margin-bottom:8px;color:var(--body-text);">Provkitet skickas hem diskret och innehåller allt som krävs för provtagningen.</p>
+
+      <div class="kit-stage" style="position:relative;width:100%;max-width:820px;aspect-ratio:16/9;margin-top:20px;">
+        <img id="kit-img-closed" src="box-closed.jpg" alt="Stängt NIPT-provkit från niptonline.se" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;">
+        <img id="kit-img-open" src="box-open-items.jpg" alt="Öppnat NIPT-provkit med provrör, instruktioner, skyddskuvert och säkerhetspåse" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;">
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" style="background:var(--blush);padding:90px 0;">
+    <div class="wrap" style="max-width:760px;">
+      <div class="eyebrow reveal" style="margin-bottom:16px;">Vanliga frågor</div>
+      <h2 class="heading-lg reveal" style="font-size:34px;margin-bottom:44px;">Det du undrar över, samlat</h2>
+
+      <div class="reveal">
+        <sc-for list="{{faqItems}}" as="item" hint-placeholder-count="6">
+          <div class="faq-item">
+            <div class="faq-q" onClick="{{item.toggle}}" style="display:flex;align-items:center;justify-content:space-between;padding:22px 2px;">
+              <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);">{{item.q}}</h3>
+              <sc-if value="{{item.open}}" hint-placeholder-val="{{false}}">
+                <svg class="faq-chevron" style="transform:rotate(180deg);" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 9L12 15L18 9" stroke="var(--rose)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </sc-if>
+              <sc-if value="{{item.closed}}" hint-placeholder-val="{{true}}">
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </sc-if>
+            </div>
+            <sc-if value="{{item.open}}" hint-placeholder-val="{{false}}">
+              <p style="padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;">{{item.a}}</p>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer style="background:var(--ink);padding:64px 0 32px;">
+    <div class="wrap footer-grid" style="display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:40px;">
+      <div>
+        <img src="niptonline-logo.png" alt="niptonline.se" style="height:58px;width:auto;display:block;margin-bottom:16px;">
+        <p style="font-size:13px;line-height:1.6;color:rgba(255,255,255,0.55);max-width:280px;">Trygg och tillgänglig NIPT-testning för gravida i hela Sverige, analyserad i vårt ackrediterade laboratorium i Göteborg.</p>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="color:rgba(255,255,255,0.4);margin-bottom:16px;">Tjänsten</div>
+        <div style="display:flex;flex-direction:column;gap:11px;">
+          <a href="https://claude.ai/code/artifact/8d4765d5-9422-4613-941b-6ae4d7f011f6" style="font-size:13px;color:rgba(255,255,255,0.75);">Så går det till</a>
+          <a href="#priser" style="font-size:13px;color:rgba(255,255,255,0.75);">Provpaket &amp; pris</a>
+          <a href="https://claude.ai/code/artifact/bd6babc8-6897-4cbd-9d54-5b0db2595be8" style="font-size:13px;color:rgba(255,255,255,0.75);">Jämför provpaket</a>
+          <a href="#faq" style="font-size:13px;color:rgba(255,255,255,0.75);">Vanliga frågor</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="color:rgba(255,255,255,0.4);margin-bottom:16px;">Om oss</div>
+        <div style="display:flex;flex-direction:column;gap:11px;">
+          <a href="https://claude.ai/code/artifact/23b230bc-5abf-43fd-af05-dfa5af17a5ca" style="font-size:13px;color:rgba(255,255,255,0.75);">Om oss</a>
+          <a href="https://claude.ai/code/artifact/94ffca0b-c9de-4ce2-8e6a-13ff03d46365" style="font-size:13px;color:rgba(255,255,255,0.75);">Om NIPT</a>
+          <a href="#" style="font-size:13px;color:rgba(255,255,255,0.75);">Integritetspolicy</a>
+          <a href="#" style="font-size:13px;color:rgba(255,255,255,0.75);">Villkor</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="color:rgba(255,255,255,0.4);margin-bottom:16px;">Kontakt</div>
+        <div style="display:flex;flex-direction:column;gap:11px;">
+          <a href="mailto:info@niptonline.se" style="font-size:13px;color:rgba(255,255,255,0.75);">info@niptonline.se</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap" style="margin-top:48px;padding-top:20px;border-top:1px solid rgba(255,255,255,0.1);">
+      <p style="font-size:12px;color:rgba(255,255,255,0.4);">© 2026 niptonline.se. Alla rättigheter förbehållna.</p>
+    </div>
+  </footer>
+
+  <div id="mobile-sticky-cta">
+    <a href="#priser" class="pill-btn pill-rose" style="width:100%;justify-content:center;">Beställ NIPT-paket</a>
+  </div>
+
+</div>
+</x-dc>
+<script data-dc-script>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { openFaq: 0 };
+    this._observer = null;
+  }
+
+  componentDidMount() {
+    const els = document.querySelectorAll('.reveal');
+    this._observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in-view');
+          this._observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
+    els.forEach((el) => this._observer.observe(el));
+
+    this.initKitScroll();
+    this.initStickyCta();
+  }
+
+  initStickyCta() {
+    const bar = document.getElementById('mobile-sticky-cta');
+    if (!bar) return;
+    const footer = document.querySelector('footer');
+    let footerVisible = false;
+    if (footer) {
+      const fObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => { footerVisible = entry.isIntersecting; update(); });
+      }, { threshold: 0 });
+      fObserver.observe(footer);
+    }
+    const update = () => {
+      const shouldShow = window.scrollY > 400 && !footerVisible;
+      bar.classList.toggle('visible', shouldShow);
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  }
+
+  initKitScroll() {
+    const wrapper = document.getElementById('kit-scroll-wrapper');
+    const openImg = document.getElementById('kit-img-open');
+    if (!wrapper || !openImg) return;
+
+    const ease = (t) => t * t * (3 - 2 * t);
+
+    const update = () => {
+      const rect = wrapper.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      const total = rect.height - vh;
+      let p = total > 0 ? (-rect.top) / total : 0;
+      p = Math.max(0, Math.min(1, p));
+
+      // Opens across the first half of the scroll runway, closes again across the second half.
+      const openness = p <= 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5;
+      openImg.style.opacity = String(ease(Math.max(0, Math.min(1, openness))));
+    };
+
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => { update(); ticking = false; });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+  }
+
+  renderVals() {
+    const faq = [
+      { q: 'Vad är NIPT?', a: 'NIPT (Non-Invasive Prenatal Testing) är ett blodprov som analyserar fritt fetalt DNA i den gravidas blod för att bedöma sannolikheten för vissa kromosomavvikelser hos fostret.' },
+      { q: 'När kan jag ta testet?', a: 'Testet kan genomföras från graviditetsvecka 10.' },
+      { q: 'Är testet farligt för mig eller mitt barn?', a: 'Nej. NIPT är ett vanligt blodprov från armen och innebär ingen risk för missfall, till skillnad från invasiva tester som fostervattenprov.' },
+      { q: 'Hur lång tid tar det innan jag får svar?', a: 'Testresultatet levereras normalt inom 6–10 arbetsdagar via din krypterade patientportal.' },
+      { q: 'Vad är skillnaden mellan provpaketen?', a: 'Basic täcker de tre vanligaste trisomierna. Standard lägger till könskromosomavvikelser. Pro är vår mest djupgående analys, med fler kromosomavvikelser och mikrodeletionssyndrom. Väntar du tvillingar väljer du Twins Basic eller Twins Pro istället.' },
+      { q: 'Vad händer om testet visar förhöjd sannolikhet?', a: 'Vår personal kontaktar dig och hjälper dig med information om nästa steg, till exempel remiss för uppföljande undersökning.' }
+    ];
+    const openFaq = this.state.openFaq;
+    const faqItems = faq.map((item, i) => ({
+      q: item.q,
+      a: item.a,
+      open: i === openFaq,
+      closed: i !== openFaq,
+      toggle: () => this.setState({ openFaq: openFaq === i ? -1 : i })
+    }));
+    return { faqItems };
+  }
+}
+</script>
+</body>
+</html>
