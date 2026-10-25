@@ -1,6 +1,6 @@
 # Annonsattribution på ordern (första och sista annonsklicket) – plan och DPIA-underlag
 
-Status 2026-10-25: **planen är godkänd och koden är skriven på branchen `feature/annonsattribution` (arbetsyta `mbp-portal-attr`). Testad lokalt och på servern utan WordPress. INGET är deployat till live.** Beslut och testresultat finns nedan. Juridisk granskning av texterna i avsnitt 7 återstår.
+Status 2026-10-25: **mörkt deployad till live (funktionen avstängd).** Serverkoden, portalen, `site.js`/`checkout.js` (med `ATTR_ENABLED = false`) och policytexten är live. För besökare är inget ändrat. Kvar: webbläsartestet (avsnitt 6 C), kontroll av Google Ads spårningsmall (Cowork-uppgift `cowork-google-ads-sparningsmall-20261025.md`) och påslag (6 D). Ägaren beslutade 2026-10-25 att samtycke är tillräcklig grund och att jurist/DPO-granskning inte avvaktas; DPIA och policy är uppdaterade.
 Utgångsläge (kontrollerat 2026-10-25): ordern bär bara `_mbp_gclid` (2 av 5 niptonline-ordrar). gclid sparas i `localStorage` `niptco_gclid` (90 dagar, bakom marknadsföringssamtycke). UTM finns bara i `sessionStorage` (`nipt_utm`) och skickas bara till Umami.
 
 ## 1. Vad som ska sparas
@@ -87,11 +87,11 @@ Totalt 34 JS-tester och 48 PHP-tester gröna. Portalen bygger utan typfel.
 ## 6. Före live – vad du behöver göra
 
 **A. Innan något deployas**
-1. Jurist/dataskyddsombud granskar texterna i avsnitt 7. DPIA:n uppdateras (A.1, A.2, A.4, A.7, B, ny risk 11, rad 93).
+1. ~~Jurist/DPO granskar texterna~~ — ägaren har beslutat att samtycke räcker och att granskning inte avvaktas (2026-10-25). DPIA:n är uppdaterad (A.1, A.4, A.7, B, ny risk 11, rad 93 rättad, ny åtgärd 7); `.docx`-versionen är inte regenererad.
 2. Kontrollera i Google Ads att spårningsmallen använder `{campaignid}`, `{keyword}`, `{matchtype}`, `{adgroupid}`, `{creative}` och **inte `{query}`**. Jag kan inte se Ads-kontot.
-3. Policytexten (7.2) läggs in i `page-integritetspolicy.php` först efter granskningen.
+3. ~~Policytexten~~ — **klar och live 2026-10-25** (punkt 2, 3 och 7 i integritetspolicyn, datum uppdaterat).
 
-**B. Mörk deploy (kräver ditt "kör")**
+**B. Mörk deploy — GENOMFÖRD 2026-10-25** (backup: `~/mbp-backups/attr-deploy-20261025-111039/` på MBP, `theme-backups/attr-deploy-20261025-111039/` på niptonline.se)
 Det som läggs ut: serverkoden (`niptonline-attribution.php` m.fl.), `site.js`/`checkout.js` med funktionen avstängd, och den nya portalen. Efter deployen:
 - För besökare är allt som förut. `ATTR_ENABLED = false`, så `site.js` sparar inget. Kassan skickar `null`.
 - Ägare ser en tom kolumn "Kampanj / sökord" på niptonline-fliken.

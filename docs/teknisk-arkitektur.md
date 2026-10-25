@@ -107,7 +107,9 @@ På niptonline.se finns bara `NIPTCO_STRIPE_PK` (publik), `NIPTCO_STATS_KEY` och
 
 Egna databastabeller (prefix `clk12e5923834_`): `mbp_portal_users`, `mbp_portal_access_log`, `mbp_portal_order_events`, `mbp_portal_messages`, `mbp_portal_catalog`, `mbp_deviation_reports`. Allt övrigt är WooCommerce/WordPress (ordrar i HPOS-tabellerna `wc_orders*`).
 
-Schemalagt: `mbp_monthly_log_archive` (arkiverar åtkomstloggar). Stripe-reservvägar bygger på webhook + poll, inte på cron.
+**Annonsattribution (deployad avstängd 2026-10-25, se `annonsattribution-plan.md`):** första och sista annonsklicket (kampanj, annonsens sökord, matchtyp, landningssida m.m.) sparas som ordermeta `_mbp_attr_first`/`_mbp_attr_last` (JSON) bara om kunden godkänt marknadsföringscookies. Webbläsaren sparar `niptco_first_touch`/`niptco_last_touch` i localStorage (90 dagar, `site.js`), kassan skickar dem vid betalning, `create-payment` sanerar mot vitlista (`includes/niptonline-attribution.php`). Bara rollen `agare` får fälten i portalen. Funktionen styrs av `ATTR_ENABLED` i `site.js` (avstängd) och kan testas i en enskild webbläsare med `localStorage.setItem('niptco_attr_test','1')`. Gallring dagligen (`mbp_attr_gallring_daily`): attribution 24 månader, `_mbp_gclid` 90 dagar (flaggan `_mbp_from_ads` behåller "Annons"-märket). Raderas även via WooCommerce dataraderingsverktyg.
+
+Schemalagt: `mbp_monthly_log_archive` (arkiverar åtkomstloggar), `mbp_attr_gallring_daily` (gallring av annonsattribution). Stripe-reservvägar bygger på webhook + poll, inte på cron.
 
 ## 8. E-post
 
@@ -139,6 +141,8 @@ Schemalagt: `mbp_monthly_log_archive` (arkiverar åtkomstloggar). Stripe-reservv
 ## 11. Var källkoden finns – live och lokalt ska alltid vara identiska
 
 **Regel:** live är sanningen, och den lokala kopian i det här repot ska alltid vara identisk med den. Ingen ändring görs på en kopia som inte först jämförts mot live. Efter varje deploy ska den lokala kopian vara uppdaterad.
+
+Repot är sedan 2026-10-25 ett **git-repo**: `main` ska alltid vara identisk med live. Nya funktioner byggs på en feature-branch i en separat arbetsyta (git worktree, t.ex. `../mbp-portal-attr`), testas, deployas och slås sedan ihop med `main` (fast-forward) så att `live-sync.sh check` åter visar "ALLT I SYNK". Tester för annonsattributionen: `tests/attribution/` (`node tests/attribution/run-js-tests.js`; PHP-testet körs på servern eftersom datorn saknar PHP).
 
 Verktyg: `tools/live-sync.sh`
 - `tools/live-sync.sh check` – läser bara, jämför all kod mot live och avslutar med fel om något skiljer. Kör före varje ändring och efter varje deploy.
