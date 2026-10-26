@@ -1,5 +1,5 @@
 import { STATUSES, OrderStatus, Brand } from '../../types'
-import { statusLabel, niptProgressLabel } from '../../lib/brands'
+import { statusLabel, niptProgressStage, NIPT_STAGE } from '../../lib/brands'
 
 interface Props {
   status: OrderStatus
@@ -12,10 +12,13 @@ interface Props {
 }
 
 export function StatusChip({ status, small, closed, brand, progress }: Props) {
-  const progressLabel = !closed && brand === 'niptonline' && status === 'fardighbehandlad' && progress ? niptProgressLabel(progress) : null
+  // Niptonline efter "Provkit skickat": text OCH färg följer var patienten är i processen
+  const stage = !closed && brand === 'niptonline' && status === 'fardighbehandlad' && progress ? NIPT_STAGE[niptProgressStage(progress)] : null
   const s = closed
     ? { label: 'Avslutad', bg: 'var(--slate-bg)', fg: 'var(--slate-fg)', dot: 'var(--slate-fg)' }
-    : STATUSES[status] && { ...STATUSES[status], label: progressLabel ?? statusLabel(status, brand, STATUSES[status].label) }
+    : stage
+      ? { label: stage.label, bg: stage.bg, fg: stage.fg, dot: stage.fg }
+      : STATUSES[status] && { ...STATUSES[status], label: statusLabel(status, brand, STATUSES[status].label) }
   if (!s) return null
   const size = small ? { fontSize: 11, padding: '2px 8px', gap: 4 } : { fontSize: 12.5, padding: '4px 11px', gap: 5 }
   return (

@@ -23,11 +23,24 @@ export const brandOf = (o: Order): Brand => (o.brand === 'niptonline' ? 'niptonl
  * Niptonline-orders efter "Provkit skickat": visa var patienten faktiskt är i processen
  * (samma steg som NIPT-processfältet på ordersidan). Enbart UI.
  */
+export type NiptStage = 'hd' | 'sampling' | 'result' | 'done'
+
+export const niptProgressStage = (p: { hdStatus?: string; samplingStatus?: string; niptResultDeliveredAt?: string | null }): NiptStage =>
+  p.niptResultDeliveredAt ? 'done'
+    : p.samplingStatus === 'submitted' ? 'result'
+    : (p.hdStatus === 'submitted' || p.hdStatus === 'deleted') ? 'sampling'
+    : 'hd'
+
+/** Text och färg per steg i NIPT-processen – varje steg får egen färg i orderlistan. */
+export const NIPT_STAGE: Record<NiptStage, { label: string; bg: string; fg: string }> = {
+  hd:       { label: 'Inväntar hälsodeklaration', bg: 'var(--blue-bg)',   fg: 'var(--blue-fg)' },
+  sampling: { label: 'Inväntar provtagning',      bg: 'var(--violet-bg)', fg: 'var(--violet-fg)' },
+  result:   { label: 'Inväntar provsvar',         bg: 'var(--plum-bg)',   fg: 'var(--plum-fg)' },
+  done:     { label: 'Provsvar levererat',        bg: 'var(--green-bg)',  fg: 'var(--green-fg)' },
+}
+
 export const niptProgressLabel = (p: { hdStatus?: string; samplingStatus?: string; niptResultDeliveredAt?: string | null }): string =>
-  p.niptResultDeliveredAt ? 'Provsvar levererat'
-    : p.samplingStatus === 'submitted' ? 'Inväntar provsvar'
-    : (p.hdStatus === 'submitted' || p.hdStatus === 'deleted') ? 'Inväntar provtagning'
-    : 'Inväntar hälsodeklaration'
+  NIPT_STAGE[niptProgressStage(p)].label
 
 export const statusLabel = (status: import('../types').OrderStatus, brand: Brand | undefined, fallback: string): string =>
   brand === 'niptonline' && status === 'fardighbehandlad' ? 'Provkit skickat' : fallback

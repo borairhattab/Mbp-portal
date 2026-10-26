@@ -33,6 +33,14 @@
   --slate-bg: #ECEBE6;
   --slate-fg: #5E6E70;
 
+  /* NIPT-process i orderlistan (varje steg får egen färg; kontrast ≥ 4,5:1) */
+  --blue-bg:   #E4EEF9;
+  --blue-fg:   #1F5A94;
+  --violet-bg: #EEE9F8;
+  --violet-fg: #5B3E96;
+  --plum-bg:   #F6E4F0;
+  --plum-fg:   #8A2A68;
+
   /* Fara / Återbetalning */
   --danger:    #B4362F;
   --danger-bg: #FAE8E7;
