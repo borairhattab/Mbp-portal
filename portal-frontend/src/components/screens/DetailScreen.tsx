@@ -67,6 +67,84 @@ function CollapsibleCard({ title, count, defaultOpen = false, children }: {
   )
 }
 
+/** Liten grön bock i övre högra hörnet på en knapp: markerar att något är registrerat. */
+function CornerCheck({ on, label, children }: { on: boolean; label: string; children: React.ReactNode }) {
+  return (
+    <span style={{ position: 'relative', display: 'inline-flex' }}>
+      {children}
+      {on && (
+        <span
+          role="img"
+          aria-label={label}
+          title={label}
+          style={{
+            position: 'absolute', top: -7, right: -7, width: 20, height: 20, borderRadius: '50%',
+            background: 'var(--green-fg)', color: '#fff', boxShadow: '0 0 0 2px var(--bg, #fff)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
+          }}
+        >
+          <Icon name="check" size={13} />
+        </span>
+      )}
+    </span>
+  )
+}
+
+/**
+ * Länkknapp med inbyggd registrering: logotypen öppnar länken (som förut), den smala pilen öppnar en meny där
+ * man markerar/tar bort markeringen. Den gröna bocken i hörnet visar att det är registrerat.
+ */
+function SplitLink({ logo, logoHeight, linkTitle, linkLabel, href, markText, doneText, at, by, saving, onMark, onUnmark }: {
+  logo: string; logoHeight: number; linkTitle: string; linkLabel: string; href: string
+  markText: string; doneText: string; at: string | null; by: string | null; saving: boolean
+  onMark: () => void; onUnmark: () => void
+}) {
+  const info = at ? `${doneText} ${fmtDateTime(at)}${by ? ` · ${by}` : ''}` : ''
+  return (
+    <CornerCheck on={!!at} label={info}>
+      <span style={{ display: 'inline-flex' }}>
+        <Button
+          variant="secondary"
+          title={at ? `${linkTitle} · ${info}` : linkTitle}
+          aria-label={at ? `${linkLabel} (${doneText.toLowerCase()})` : linkLabel}
+          onClick={() => window.open(href, '_blank', 'noopener,noreferrer')}
+          style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0, borderRight: 'none' }}
+        >
+          <img src={logo} alt="" style={{ height: logoHeight, width: 'auto' }} />
+        </Button>
+        <Menu
+          align="left"
+          width={270}
+          trigger={
+            <Button
+              variant="secondary"
+              loading={saving}
+              title="Registrera"
+              aria-label={`${linkLabel} – registrera`}
+              style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, padding: '0 8px', borderLeft: '1px solid var(--line)' }}
+            >
+              {!saving && <Icon name="chevDown" size={14} />}
+            </Button>
+          }
+        >
+          {at ? (
+            <>
+              <div style={{ padding: '8px 13px 6px', fontSize: 12, lineHeight: 1.35, color: 'var(--green-fg)', fontWeight: 600 }}>
+                <Icon name="check" size={13} style={{ verticalAlign: '-2px', marginRight: 5 }} />{doneText}
+                <div style={{ color: 'var(--ink-faint)', fontWeight: 500 }}>{fmtDateTime(at)}{by ? ` · ${by}` : ''}</div>
+              </div>
+              <MenuDivider />
+              <MenuItem icon="x" onClick={onUnmark}>Ångra markering</MenuItem>
+            </>
+          ) : (
+            <MenuItem icon="check" onClick={onMark}>{markText}</MenuItem>
+          )}
+        </Menu>
+      </span>
+    </CornerCheck>
+  )
+}
+
 export function DetailScreen({ order, users, currentUser, onBack, onStatusChange, onToggleGiddir, onAddNote, onSendEmail, onAssign, flash, focusSection }: Props) {
   const [pnr, setPnr]                   = useState<string | null>(null)
   const [pnrLoading, setPnrLoading]     = useState(false)
@@ -85,6 +163,17 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   // "Remiss skickad i Giddir": lokal kopia så att markeringen syns direkt (listan hämtas om i bakgrunden)
   const [remissOverride, setRemissOverride] = useState<{ at: string | null; by: string | null } | undefined>(undefined)
   const [remissSaving, setRemissSaving]     = useState(false)
+  // "Överförd till Dr.Portal" (Geneplanets läkarportal) – samma slags manuella markering
+  const [drOverride, setDrOverride]         = useState<{ at: string | null; by: string | null } | undefined>(undefined)
+  const [drSaving, setDrSaving]             = useState(false)
+  // Meddelande med "Ångra" i några sekunder efter en markering
+  const [undoBar, setUndoBar] = useState<{ msg: string; undo: () => void } | null>(null)
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const showUndo = (msg: string, undo: () => void) => {
+    if (undoTimer.current) clearTimeout(undoTimer.current)
+    setUndoBar({ msg, undo })
+    undoTimer.current = setTimeout(() => setUndoBar(null), 7000)
+  }
   const [noteText, setNoteText]         = useState('')
   const [noteKind, setNoteKind]         = useState<'intern' | 'kund'>('intern')
   const [noteLoading, setNoteLoading]   = useState(false)
@@ -302,11 +391,26 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       const res = await ordersApi.setRemissGiddir(order.id, sent)
       setRemissOverride({ at: res.remissGiddirAt, by: res.remissGiddirBy })
       onStatusChange(order.id, order.status) // hämtar om orderlistan så markeringen finns kvar när ordern öppnas igen
-      flash(sent ? 'Remiss markerad som skickad i Giddir' : 'Markeringen borttagen')
+      if (sent) showUndo('Remiss markerad som skickad i Giddir', () => handleRemissGiddir(false)); else { setUndoBar(null); flash('Markeringen ångrad') }
     } catch (e: any) {
       flash(e.message ?? 'Kunde inte spara markeringen')
     } finally {
       setRemissSaving(false)
+    }
+  }
+
+  const handleDrPortal = async (sent: boolean) => {
+    if (!order) return
+    setDrSaving(true)
+    try {
+      const res = await ordersApi.setDrPortal(order.id, sent)
+      setDrOverride({ at: res.drPortalAt, by: res.drPortalBy })
+      onStatusChange(order.id, order.status)
+      if (sent) showUndo('Markerad som överförd till Dr.Portal', () => handleDrPortal(false)); else { setUndoBar(null); flash('Markeringen ångrad') }
+    } catch (e: any) {
+      flash(e.message ?? 'Kunde inte spara markeringen')
+    } finally {
+      setDrSaving(false)
     }
   }
 
@@ -420,7 +524,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   // Nollställ Provkit-ID-fältet när en annan order öppnas i samma vy
   useEffect(() => {
     setKitIdOverride(undefined); setKitIdInput(''); setKitIdEditing(false)
-    setRemissOverride(undefined)
+    setRemissOverride(undefined); setDrOverride(undefined)
   }, [order?.id])
 
   useEffect(() => {
@@ -464,6 +568,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const kitId          = kitIdOverride !== undefined ? kitIdOverride : (order.kitId ?? null)
   const remissAt       = remissOverride !== undefined ? remissOverride.at : (order.remissGiddirAt ?? null)
   const remissBy       = remissOverride !== undefined ? remissOverride.by : (order.remissGiddirBy ?? null)
+  const drAt           = drOverride !== undefined ? drOverride.at : (order.drPortalAt ?? null)
+  const drBy           = drOverride !== undefined ? drOverride.by : (order.drPortalBy ?? null)
   const samplingStatus = samplingStatusOverride ?? order.samplingStatus
   const samplingSentAt = samplingSentAtOverride ?? order.samplingSentAt
 
@@ -576,24 +682,24 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             </Button>
           )}
 
-          <Button
-            variant="secondary"
-            title="Skicka remiss (Giddir)"
-            aria-label="Skicka remiss – Giddir"
-            onClick={() => window.open('https://clinicx.giddir.com/login', '_blank', 'noopener,noreferrer')}
-          >
-            <img src={giddirLogo} alt="" style={{ height: 14, width: 'auto' }} />
-          </Button>
+          <SplitLink
+            logo={giddirLogo} logoHeight={14}
+            linkTitle="Skicka remiss (Giddir)" linkLabel="Skicka remiss – Giddir"
+            href="https://clinicx.giddir.com/login"
+            markText="Markera: Remiss skickad" doneText="Remiss skickad i Giddir"
+            at={remissAt} by={remissBy} saving={remissSaving}
+            onMark={() => handleRemissGiddir(true)} onUnmark={() => handleRemissGiddir(false)}
+          />
 
           {isNiptBrand && (
-            <Button
-              variant="secondary"
-              title="Geneplanet – läkarportal"
-              aria-label="Geneplanet – läkarportal"
-              onClick={() => window.open('https://doctors.geneplanet.com/login', '_blank', 'noopener,noreferrer')}
-            >
-              <img src={geneplanetIcon} alt="" style={{ height: 16, width: 'auto' }} />
-            </Button>
+            <SplitLink
+              logo={geneplanetIcon} logoHeight={16}
+              linkTitle="Geneplanet – läkarportal" linkLabel="Geneplanet – läkarportal"
+              href="https://doctors.geneplanet.com/login"
+              markText="Markera: Överförd till Dr.Portal" doneText="Överförd till Dr.Portal"
+              at={drAt} by={drBy} saving={drSaving}
+              onMark={() => handleDrPortal(true)} onUnmark={() => handleDrPortal(false)}
+            />
           )}
 
           <Menu trigger={
@@ -822,53 +928,6 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         </Card>
       )}
 
-      {/* Remiss i Giddir – manuell markering (Giddir kommunicerar inte med portalen) */}
-      {isNiptOrder && (
-        <Card style={{ width: 'fit-content', maxWidth: '100%', padding: '12px 16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minHeight: 36 }}>
-            {remissAt ? (
-              <>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    width: 26, height: 26, borderRadius: '50%', flexShrink: 0,
-                    background: 'var(--green-bg)', color: 'var(--green-fg)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}
-                >
-                  <Icon name="check" size={16} />
-                </span>
-                <div style={{ lineHeight: 1.25 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--green-fg)' }}>Remiss skickad i Giddir</div>
-                  <div style={{ fontSize: 11.5, color: 'var(--ink-faint)' }}>
-                    {fmtDateTime(remissAt)}{remissBy ? ` · ${remissBy}` : ''}
-                  </div>
-                </div>
-                <button
-                  onClick={() => handleRemissGiddir(false)}
-                  disabled={remissSaving}
-                  style={{
-                    background: 'var(--surface-2)', border: 'none', borderRadius: 8,
-                    color: 'var(--teal-700)', fontSize: 12, fontWeight: 600,
-                    cursor: remissSaving ? 'default' : 'pointer', padding: '4px 9px',
-                  }}
-                >
-                  Ångra
-                </button>
-              </>
-            ) : (
-              <>
-                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--ink-faint)' }}>
-                  Remiss
-                </div>
-                <Button variant="secondary" size="sm" loading={remissSaving} onClick={() => handleRemissGiddir(true)}>
-                  Remiss skickad
-                </Button>
-              </>
-            )}
-          </div>
-        </Card>
-      )}
       </div>
 
       {/* NIPT-process – samma steg som patienten ser på sin sida */}
@@ -1588,6 +1647,26 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           </CollapsibleCard>
         </div>
       </div>
+
+      {undoBar && (
+        <div role="status" style={{
+          position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 9999,
+          background: 'var(--ink)', color: '#fff', padding: '10px 10px 10px 18px', borderRadius: 13,
+          fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 14,
+          boxShadow: '0 20px 50px -16px rgba(0,0,0,.5)', whiteSpace: 'nowrap',
+        }}>
+          <span style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--green-fg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Icon name="check" size={13} />
+          </span>
+          {undoBar.msg}
+          <button
+            onClick={() => { const u = undoBar.undo; setUndoBar(null); u() }}
+            style={{ background: 'rgba(255,255,255,.16)', color: '#fff', border: 'none', borderRadius: 9, padding: '7px 13px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+          >
+            Ångra
+          </button>
+        </div>
+      )}
 
       {/* Giddir-bekräftelsemodal */}
       <ConfirmModal

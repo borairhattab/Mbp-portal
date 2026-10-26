@@ -92,6 +92,9 @@ export const ordersApi = {
   setRemissGiddir: (id: number, sent: boolean) =>
     post<{ remissGiddirAt: string | null; remissGiddirBy: string | null }>(`/orders/${id}/remiss-giddir`, { sent }),
 
+  setDrPortal: (id: number, sent: boolean) =>
+    post<{ drPortalAt: string | null; drPortalBy: string | null }>(`/orders/${id}/dr-portal`, { sent }),
+
   assign: (id: number, user_id: number | null) =>
     post<import('../types').Order>(`/orders/${id}/assign`, { user_id }),
 

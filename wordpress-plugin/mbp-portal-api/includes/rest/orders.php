@@ -59,6 +59,12 @@ function mbp_portal_register_order_routes(): void {
         'permission_callback' => $auth,
     ] );
 
+    register_rest_route( $ns, '/orders/(?P<id>\d+)/dr-portal', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_set_dr_portal',
+        'permission_callback' => $auth,
+    ] );
+
     register_rest_route( $ns, '/orders/(?P<id>\d+)/flag', [
         'methods'             => 'POST',
         'callback'            => 'mbp_portal_flag_order',
@@ -175,6 +181,9 @@ function mbp_portal_format_order( WC_Order $order ): array {
         // Manuell markering: remissen är skickad i Giddir (Giddir pratar inte med portalen).
         'remissGiddirAt'  => (string) $order->get_meta( '_mbp_remiss_giddir_at' ) ?: null,
         'remissGiddirBy'  => (string) $order->get_meta( '_mbp_remiss_giddir_by' ) ?: null,
+        // Manuell markering: patienten är överförd till Geneplanets Dr.Portal.
+        'drPortalAt'      => (string) $order->get_meta( '_mbp_dr_portal_at' ) ?: null,
+        'drPortalBy'      => (string) $order->get_meta( '_mbp_dr_portal_by' ) ?: null,
         // Bara en flagga – själva gclid lämnar aldrig servern till portalen.
         'fromAds'         => mbp_portal_attr_from_ads( $order ),
         // Första/sista annonsklicket: bara för ägare (annars null). Se niptonline-attribution.php.
@@ -639,6 +648,54 @@ function mbp_portal_set_remiss_giddir( WP_REST_Request $req ): WP_REST_Response|
         $operator['name']
     ), false );
     mbp_portal_write_extended_log( $sent ? 'REMISS-GIDDIR-SATT' : 'REMISS-GIDDIR-BORTTAGEN', $order->get_id(), $operator );
+
+    return rest_ensure_response( $state( $order ) );
+}
+
+/**
+ * "Överförd till Dr.Portal": manuell markering på ordern att patienten lagts in i Geneplanets
+ * läkarportal (Dr.Portal). Dr.Portal kommunicerar inte med portalen, så personalen bockar av själva.
+ * Samma upplägg som mbp_portal_set_remiss_giddir(), med egna fält (`_mbp_dr_portal_at/_by`).
+ *
+ * sent=true sätter tidpunkt + vem som markerade; sent=false tar bort markeringen (ångra).
+ * Idempotent: ett andra "överförd" skriver inte över första tidpunkten.
+ */
+function mbp_portal_set_dr_portal( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+
+    $param = $req->get_param( 'sent' );
+    $sent  = null === $param ? true : rest_sanitize_boolean( $param );
+    $had   = (string) $order->get_meta( '_mbp_dr_portal_at' );
+
+    $state = static function ( WC_Order $o ): array {
+        return [
+            'drPortalAt' => (string) $o->get_meta( '_mbp_dr_portal_at' ) ?: null,
+            'drPortalBy' => (string) $o->get_meta( '_mbp_dr_portal_by' ) ?: null,
+        ];
+    };
+
+    if ( ( $sent && $had !== '' ) || ( ! $sent && $had === '' ) ) {
+        return rest_ensure_response( $state( $order ) );
+    }
+
+    $operator = mbp_portal_get_current_user();
+    if ( $sent ) {
+        $order->update_meta_data( '_mbp_dr_portal_at', current_time( 'mysql' ) );
+        $order->update_meta_data( '_mbp_dr_portal_by', (string) $operator['name'] );
+    } else {
+        $order->delete_meta_data( '_mbp_dr_portal_at' );
+        $order->delete_meta_data( '_mbp_dr_portal_by' );
+    }
+    $order->save();
+
+    $order->add_order_note( sprintf(
+        $sent ? 'Markerad som överförd till Dr.Portal av %s.' : 'Markeringen "Överförd till Dr.Portal" borttagen av %s.',
+        $operator['name']
+    ), false );
+    mbp_portal_write_extended_log( $sent ? 'DR-PORTAL-SATT' : 'DR-PORTAL-BORTTAGEN', $order->get_id(), $operator );
 
     return rest_ensure_response( $state( $order ) );
 }

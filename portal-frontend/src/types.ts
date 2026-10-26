@@ -202,6 +202,9 @@ export interface Order {
   /** Remissen är manuellt markerad som skickad i Giddir (tidpunkt + vem). Giddir pratar inte med portalen. */
   remissGiddirAt?: string | null
   remissGiddirBy?: string | null
+  /** Patienten manuellt markerad som överförd till Geneplanets Dr.Portal (tid + vem). */
+  drPortalAt?: string | null
+  drPortalBy?: string | null
   /** Ordern har ett sparat Google Ads-klick-ID (gclid). Frånvaro betyder inte säkert 'inte från Ads' – gclid sparas bara om besökaren godkänt marknadsföring. */
   fromAds?: boolean
   /** Första/sista annonsklicket (kampanj, sökord, landningssida). Servern skickar det bara till ägare; annars null/saknas. */
