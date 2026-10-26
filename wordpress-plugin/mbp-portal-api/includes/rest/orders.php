@@ -53,6 +53,12 @@ function mbp_portal_register_order_routes(): void {
         'permission_callback' => $auth,
     ] );
 
+    register_rest_route( $ns, '/orders/(?P<id>\d+)/remiss-giddir', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_set_remiss_giddir',
+        'permission_callback' => $auth,
+    ] );
+
     register_rest_route( $ns, '/orders/(?P<id>\d+)/flag', [
         'methods'             => 'POST',
         'callback'            => 'mbp_portal_flag_order',
@@ -166,6 +172,9 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'notes'           => $notes,
         'assignee'        => (int) $order->get_meta( '_mbp_portal_assignee' ) ?: null,
         'kitId'           => (string) $order->get_meta( '_mbp_kit_id' ) ?: null,
+        // Manuell markering: remissen är skickad i Giddir (Giddir pratar inte med portalen).
+        'remissGiddirAt'  => (string) $order->get_meta( '_mbp_remiss_giddir_at' ) ?: null,
+        'remissGiddirBy'  => (string) $order->get_meta( '_mbp_remiss_giddir_by' ) ?: null,
         // Bara en flagga – själva gclid lämnar aldrig servern till portalen.
         'fromAds'         => mbp_portal_attr_from_ads( $order ),
         // Första/sista annonsklicket: bara för ägare (annars null). Se niptonline-attribution.php.
@@ -584,6 +593,54 @@ function mbp_portal_set_kit_id( WP_REST_Request $req ): WP_REST_Response|WP_Erro
     mbp_portal_write_extended_log( 'KIT-ID-SATT', $order->get_id(), $operator );
 
     return rest_ensure_response( [ 'kitId' => $kit_id !== '' ? $kit_id : null ] );
+}
+
+/**
+ * "Remiss skickad i Giddir": manuell markering på ordern. Giddir kommunicerar inte med portalen,
+ * så personalen bockar av själva när remissen är skickad. Skild från "Flytta till Giddir"
+ * (journal, `_mbp_giddir_moved_at`), som raderar känsliga uppgifter.
+ *
+ * sent=true sätter tidpunkt + vem som markerade; sent=false tar bort markeringen (ångra).
+ * Idempotent: ett andra "skickad" skriver inte över första tidpunkten.
+ */
+function mbp_portal_set_remiss_giddir( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+
+    $param = $req->get_param( 'sent' );
+    $sent  = null === $param ? true : rest_sanitize_boolean( $param );
+    $had   = (string) $order->get_meta( '_mbp_remiss_giddir_at' );
+
+    $state = static function ( WC_Order $o ): array {
+        return [
+            'remissGiddirAt' => (string) $o->get_meta( '_mbp_remiss_giddir_at' ) ?: null,
+            'remissGiddirBy' => (string) $o->get_meta( '_mbp_remiss_giddir_by' ) ?: null,
+        ];
+    };
+
+    if ( ( $sent && $had !== '' ) || ( ! $sent && $had === '' ) ) {
+        return rest_ensure_response( $state( $order ) );
+    }
+
+    $operator = mbp_portal_get_current_user();
+    if ( $sent ) {
+        $order->update_meta_data( '_mbp_remiss_giddir_at', current_time( 'mysql' ) );
+        $order->update_meta_data( '_mbp_remiss_giddir_by', (string) $operator['name'] );
+    } else {
+        $order->delete_meta_data( '_mbp_remiss_giddir_at' );
+        $order->delete_meta_data( '_mbp_remiss_giddir_by' );
+    }
+    $order->save();
+
+    $order->add_order_note( sprintf(
+        $sent ? 'Remiss markerad som skickad i Giddir av %s.' : 'Markeringen "Remiss skickad i Giddir" borttagen av %s.',
+        $operator['name']
+    ), false );
+    mbp_portal_write_extended_log( $sent ? 'REMISS-GIDDIR-SATT' : 'REMISS-GIDDIR-BORTTAGEN', $order->get_id(), $operator );
+
+    return rest_ensure_response( $state( $order ) );
 }
 
 function mbp_portal_flag_order( WP_REST_Request $req ): WP_REST_Response|WP_Error {

@@ -199,6 +199,9 @@ export interface Order {
   samplingSubmittedAt: string | null
   /** Provkit-ID (numret på kitet som skickats hem till patienten) – identifierar patienten hos labbet. */
   kitId?: string | null
+  /** Remissen är manuellt markerad som skickad i Giddir (tidpunkt + vem). Giddir pratar inte med portalen. */
+  remissGiddirAt?: string | null
+  remissGiddirBy?: string | null
   /** Ordern har ett sparat Google Ads-klick-ID (gclid). Frånvaro betyder inte säkert 'inte från Ads' – gclid sparas bara om besökaren godkänt marknadsföring. */
   fromAds?: boolean
   /** Första/sista annonsklicket (kampanj, sökord, landningssida). Servern skickar det bara till ägare; annars null/saknas. */

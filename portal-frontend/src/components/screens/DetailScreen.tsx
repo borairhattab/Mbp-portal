@@ -82,6 +82,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [kitIdInput, setKitIdInput]       = useState('')
   const [kitIdEditing, setKitIdEditing]   = useState(false)
   const [kitIdSaving, setKitIdSaving]     = useState(false)
+  // "Remiss skickad i Giddir": lokal kopia så att markeringen syns direkt (listan hämtas om i bakgrunden)
+  const [remissOverride, setRemissOverride] = useState<{ at: string | null; by: string | null } | undefined>(undefined)
+  const [remissSaving, setRemissSaving]     = useState(false)
   const [noteText, setNoteText]         = useState('')
   const [noteKind, setNoteKind]         = useState<'intern' | 'kund'>('intern')
   const [noteLoading, setNoteLoading]   = useState(false)
@@ -292,6 +295,21 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     }
   }
 
+  const handleRemissGiddir = async (sent: boolean) => {
+    if (!order) return
+    setRemissSaving(true)
+    try {
+      const res = await ordersApi.setRemissGiddir(order.id, sent)
+      setRemissOverride({ at: res.remissGiddirAt, by: res.remissGiddirBy })
+      onStatusChange(order.id, order.status) // hämtar om orderlistan så markeringen finns kvar när ordern öppnas igen
+      flash(sent ? 'Remiss markerad som skickad i Giddir' : 'Markeringen borttagen')
+    } catch (e: any) {
+      flash(e.message ?? 'Kunde inte spara markeringen')
+    } finally {
+      setRemissSaving(false)
+    }
+  }
+
   // Samma PDF som patienterna får under "Viktiga dokument" i patientportalen.
   const handleOpenInfoBlankett = () => {
     window.open(INFO_BLANKETT_URL, '_blank', 'noopener')
@@ -402,6 +420,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   // Nollställ Provkit-ID-fältet när en annan order öppnas i samma vy
   useEffect(() => {
     setKitIdOverride(undefined); setKitIdInput(''); setKitIdEditing(false)
+    setRemissOverride(undefined)
   }, [order?.id])
 
   useEffect(() => {
@@ -443,6 +462,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   // niptonline-ordrar skickar alla patientmejl från menyn "Mejla patient" i sidhuvudet
   const isNiptBrand    = order.brand === 'niptonline'
   const kitId          = kitIdOverride !== undefined ? kitIdOverride : (order.kitId ?? null)
+  const remissAt       = remissOverride !== undefined ? remissOverride.at : (order.remissGiddirAt ?? null)
+  const remissBy       = remissOverride !== undefined ? remissOverride.by : (order.remissGiddirBy ?? null)
   const samplingStatus = samplingStatusOverride ?? order.samplingStatus
   const samplingSentAt = samplingSentAtOverride ?? order.samplingSentAt
 
@@ -796,6 +817,54 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   <Button type="button" variant="ghost" size="sm" onClick={() => setKitIdEditing(false)}>Avbryt</Button>
                 )}
               </form>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* Remiss i Giddir – manuell markering (Giddir kommunicerar inte med portalen) */}
+      {isNiptOrder && (
+        <Card style={{ width: 'fit-content', maxWidth: '100%', padding: '12px 16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minHeight: 36 }}>
+            {remissAt ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 26, height: 26, borderRadius: '50%', flexShrink: 0,
+                    background: 'var(--green-bg)', color: 'var(--green-fg)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}
+                >
+                  <Icon name="check" size={16} />
+                </span>
+                <div style={{ lineHeight: 1.25 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--green-fg)' }}>Remiss skickad i Giddir</div>
+                  <div style={{ fontSize: 11.5, color: 'var(--ink-faint)' }}>
+                    {fmtDateTime(remissAt)}{remissBy ? ` · ${remissBy}` : ''}
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleRemissGiddir(false)}
+                  disabled={remissSaving}
+                  style={{
+                    background: 'var(--surface-2)', border: 'none', borderRadius: 8,
+                    color: 'var(--teal-700)', fontSize: 12, fontWeight: 600,
+                    cursor: remissSaving ? 'default' : 'pointer', padding: '4px 9px',
+                  }}
+                >
+                  Ångra
+                </button>
+              </>
+            ) : (
+              <>
+                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--ink-faint)' }}>
+                  Remiss
+                </div>
+                <Button variant="secondary" size="sm" loading={remissSaving} onClick={() => handleRemissGiddir(true)}>
+                  Remiss skickad
+                </Button>
+              </>
             )}
           </div>
         </Card>
