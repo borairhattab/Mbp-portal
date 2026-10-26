@@ -84,7 +84,7 @@
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">Vad händer om testet visar förhöjd sannolikhet?</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Din ansvariga läkare kontaktar dig via patientportalen och bokar in ett digitalt videomöte för att gå igenom resultatet i lugn och ro. Läkaren guidar dig vidare till nästa steg — vanligtvis invasiv provtagning (moderkaksprov eller fostervattenprov) och genetisk vägledning — för att bekräfta eller avfärda fyndet. Du bestämmer själv om och när du vill gå vidare. För de flesta avvikande NIPT-resultat visar sig det bekräftande provet vara normalt, särskilt vid mikrodeletioner.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);"><?php echo esc_html( niptonline_text_avvikande_svar() ); ?></p>
           </div>
           <div class="faq-item">
             <div class="faq-q" style="display:flex;align-items:center;justify-content:space-between;padding:22px 2px;cursor:pointer;">

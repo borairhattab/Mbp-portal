@@ -2,10 +2,11 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 define( 'NIPT_THEME_URL', get_template_directory_uri() );
-define( 'NIPT_THEME_VERSION', '1.37.0' );
+define( 'NIPT_THEME_VERSION', '1.38.0' );
 
 require get_template_directory() . '/faktakollen-data.php';
 require get_template_directory() . '/niptonline-clinics.php';
+require get_template_directory() . '/landing-components.php';
 require get_template_directory() . '/faktakollen-template.php';
 
 add_action( 'wp_enqueue_scripts', 'niptonline_assets' );
@@ -127,9 +128,13 @@ add_filter( 'cmplz_known_script_tags', function ( $tags ) {
 /**
  * Paketpriser på ett enda ställe, för strukturerad data.
  *
- * OBS: marknadsföringspriserna som VISAS är fortfarande hårdkodade i
- * front-page.php och page-jamfor-provpaket.php, och det DEBITERADE priset
- * hämtas live från minablodprover.se. Vid prisändring: uppdatera alla tre.
+ * Priskorten (startsidan, /nipt-pris/, /har-finns-vi/, stadssidorna) renderas alla
+ * av niptonline_tier_cards() ur den här listan (2026-10-25). Jämförelsetabellen i
+ * front-page.php och page-jamfor-provpaket.php är fortfarande hårdkodad, och det
+ * DEBITERADE priset hämtas live från minablodprover.se. Vid prisändring: uppdatera
+ * den här listan, jämförelsetabellen (båda filerna) och WooCommerce-varianterna.
+ *
+ * 'compact' = den ena raden som beskriver paketet i den kompakta mobilvarianten.
  */
 function niptonline_packages( $lang = 'sv' ) {
     if ( 'en' === $lang ) {
@@ -194,26 +199,31 @@ function niptonline_packages( $lang = 'sv' ) {
         'basic' => [
             'name' => 'NIPT Basic', 'label' => 'Basic', 'price' => 3990, 'featured' => false, 'badge' => '',
             'desc'  => 'Trisomi 21, 18 och 13 samt valfri könsbestämning.',
+            'compact' => 'Trisomi 21, 18, 13 + valfri könsbestämning',
             'items' => [ 'Trisomi 21, 18 och 13 (Downs, Edwards, Patau)', 'Valfri könsbestämning' ],
         ],
         'standard' => [
             'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 4490, 'featured' => false, 'badge' => '',
             'desc'  => 'Trisomi 21, 18 och 13, könskromosomavvikelser samt valfri könsbestämning.',
+            'compact' => 'Basic + könskromosomavvikelser (t.ex. Turner, Klinefelter)',
             'items' => [ 'Trisomi 21, 18 och 13', 'Könskromosom&shy;avvikelser (Turner, Klinefelter m.fl.)', 'Valfri könsbestämning' ],
         ],
         'pro' => [
             'name' => 'NIPT Pro', 'label' => 'Pro', 'price' => 5990, 'featured' => true, 'badge' => 'Mest omfattande',
             'desc'  => 'Trisomi 21, 18 och 13, könskromosomavvikelser, trisomi 9, 16 och 22 samt 92 mikrodeletionssyndrom.',
+            'compact' => 'Standard + 92 syndrom, bl.a. DiGeorge',
             'items' => [ 'Trisomi 21, 18, 13 &amp; könskromosom&shy;avvikelser', '92 syndrom, inkl. DiGeorge', 'Valfri könsbestämning' ],
         ],
         'twins-basic' => [
             'name' => 'NIPT Twins Basic', 'label' => 'Twins Basic', 'price' => 3990, 'featured' => false, 'badge' => 'Tvillingar',
             'desc'  => 'Trisomi 21, 18 och 13 vid tvillinggraviditet, med Y-kromosomdetektion på begäran.',
+            'compact' => 'Trisomi 21, 18, 13 + anpassad för tvillinggraviditet',
             'items' => [ 'Trisomi 21, 18 och 13', 'Anpassad för tvillinggraviditet', 'Valfri könsbestämning' ],
         ],
         'twins-pro' => [
             'name' => 'NIPT Twins Pro', 'label' => 'Twins Pro', 'price' => 5990, 'featured' => true, 'badge' => 'Tvillingar',
             'desc'  => 'Trisomi 21, 18 och 13, trisomi 9, 16 och 22 samt 92 mikrodeletionssyndrom vid tvillinggraviditet.',
+            'compact' => 'Trisomi 21, 18, 13 + 92 syndrom, bl.a. DiGeorge',
             'items' => [ 'Trisomi 21, 18 och 13', '92 syndrom, inkl. DiGeorge', 'Y-kromosomdetektion (på begäran)', 'Anpassad för tvillinggraviditet' ],
         ],
     ];
@@ -683,27 +693,34 @@ function niptonline_trust_row() {
 }
 
 /**
- * Ruta högt upp på ortssidorna och kartsidan: saknar önskad klinik lediga
- * tider kan kundtjänst oftast ordna det. Texten ägs av ägaren (2026-10-20) –
- * "hjälper vi dig", inte "garanterar", eftersom det inte alltid går.
+ * "Inga lediga tider hos din klinik?" – saknar önskad klinik lediga tider kan kundtjänst
+ * oftast ordna det. Texten ägs av ägaren (2026-10-20) – "hjälper vi dig", inte "garanterar",
+ * eftersom det inte alltid går. Sedan 2026-10-25 ligger rutan direkt under listan med
+ * provtagningsställen och e-postlänken är en knapp ("Mejla oss"). Samma svar finns också som
+ * FAQ-fråga (landing-components.php).
+ *
  * $ort tomt = generell variant (kartsidan). Mailtolänken får ämnesrad med ort.
+ * $inline = true skriver bara rutan (för placering inuti en annan sektion).
  */
-function niptonline_no_slots_notice( $ort = '' ) {
+function niptonline_no_slots_notice( $ort = '', $inline = false ) {
     $subject = $ort !== '' ? 'Hjälp med provtagningstid – ' . $ort : 'Hjälp med provtagningstid';
     $href    = 'mailto:info@niptonline.se?subject=' . rawurlencode( $subject );
     $lead    = $ort !== ''
         ? 'Har din önskade provtagningsklinik inga tillgängliga tider hjälper vi dig.'
         : 'Hittar du ingen klinik med tillgängliga tider hjälper vi dig.';
-    ?>
+    if ( ! $inline ) : ?>
   <section style="padding:0 0 46px;">
     <div class="wrap" style="max-width:760px;">
-      <div class="nipt-notice">
+    <?php endif; ?>
+      <div class="nipt-notice" id="inga-lediga-tider">
         <h2>Inga lediga tider hos din klinik?</h2>
-        <p><?php echo esc_html( $lead ); ?> Mejla <a href="<?php echo esc_attr( $href ); ?>">info@niptonline.se</a> så ordnar vi det åt dig.</p>
+        <p><?php echo esc_html( $lead ); ?> Mejla oss så ordnar vi det åt dig.</p>
+        <p class="nipt-notice-cta"><a href="<?php echo esc_attr( $href ); ?>" class="pill-btn nipt-btn nipt-btn--primary nipt-btn--sm"<?php echo niptonline_umami_attrs( 'mejla_oss', [ 'plats' => 'ruta' ] ); ?>>Mejla oss</a> <span class="nipt-notice-addr">info@niptonline.se</span></p>
       </div>
+    <?php if ( ! $inline ) : ?>
     </div>
   </section>
-    <?php
+    <?php endif;
 }
 
 /**
@@ -915,11 +932,16 @@ function niptonline_lab_block() {
 /**
  * Renderar provpaketskorten från niptonline_packages().
  *
- * Används av /nipt-pris/. front-page.php och page-jamfor-provpaket.php har
- * fortfarande sina egna hårdkodade kort respektive jämförelsetabell – de är
- * äldre och rörs inte här, men bör på sikt läsa från samma källa.
+ * Används av startsidan, /nipt-pris/, /har-finns-vi/ och stadssidorna. Priser, namn och
+ * köplänkar (/kassa/?paket=<slug>) kommer bara härifrån. Jämförelsetabellen i
+ * page-jamfor-provpaket.php är fortfarande hårdkodad och bör på sikt läsa från samma källa.
+ *
+ * $args['compact'] = true lägger till elementen för den kompakta mobilvarianten (en rad om
+ * paketet + "Visa mer"). De är dolda på skrivbord och visas bara under .tier-grid--compact
+ * på smala skärmar (style.css). Utan compact är markeringen identisk med tidigare.
  */
-function niptonline_tier_cards( $lang = 'sv' ) {
+function niptonline_tier_cards( $lang = 'sv', array $args = [] ) {
+    $compact       = ! empty( $args['compact'] );
     $watermark = '<svg class="tier-watermark" viewBox="0 0 200 200" width="180" height="180" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M92 20c-24 9-40 33-40 60 0 18 7 33 19 43-12 3-21 14-21 26 0 16 13 27 28 27h15c18 0 34-15 34-33v-10c16-5 28-20 28-38 0-22-18-40-40-40-5 0-11 1-15 4" /><circle cx="97" cy="52" r="10" fill="#ffffff" stroke="none" /></svg>';
     $cta_word      = 'sv' === $lang ? 'Beställ' : ( 'en' === $lang ? 'Order' : 'اطلب' );
     $unit          = 'sv' === $lang ? 'kr' : ( 'en' === $lang ? 'SEK' : 'كرونة سويدية' );
@@ -945,14 +967,18 @@ function niptonline_tier_cards( $lang = 'sv' ) {
             </div>
             <div class="tier-price"><bdi><?php echo esc_html( number_format( $p['price'], 0, '', $thousands_sep ) ); ?></bdi> <span class="unit"><?php echo esc_html( $unit ); ?></span></div>
             <div class="tier-inclusive"><?php echo esc_html( $inclusive_txt ); ?></div>
+            <?php if ( $compact ) : ?>
+            <div class="tier-oneliner"><?php echo esc_html( $p['compact'] ?? $p['desc'] ); ?></div>
+            <button type="button" class="tier-more" aria-expanded="false" aria-controls="tier-list-<?php echo esc_attr( $slug ); ?>">Visa mer</button>
+            <?php endif; ?>
             <div class="tier-rule"></div>
-            <ul class="tier-checklist">
+            <ul class="tier-checklist"<?php echo $compact ? ' id="tier-list-' . esc_attr( $slug ) . '"' : ''; ?>>
               <?php foreach ( $p['items'] as $i ) : ?>
                 <li><span class="tier-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 12 9 17 20 6" /></svg></span><?php echo wp_kses_post( $i ); ?></li>
               <?php endforeach; ?>
             </ul>
             <?php $kassa_qs = 'sv' === $lang ? "?paket=$slug" : "?paket=$slug&lang=$lang"; ?>
-            <a href="<?php echo esc_url( home_url( '/kassa/' . $kassa_qs ) ); ?>" class="tier-cta"><?php echo esc_html( $cta_word . ' ' . $p['label'] ); ?><span class="tier-cta-arrow" aria-hidden="true">&rarr;</span></a>
+            <a href="<?php echo esc_url( home_url( '/kassa/' . $kassa_qs ) ); ?>" class="tier-cta"<?php echo 'sv' === $lang ? niptonline_umami_attrs( 'bestall_klick' ) : ''; ?>><?php echo esc_html( $cta_word . ' ' . $p['label'] ); ?><span class="tier-cta-arrow" aria-hidden="true">&rarr;</span></a>
           </div>
         </div>
         <?php

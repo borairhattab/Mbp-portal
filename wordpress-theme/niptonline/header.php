@@ -53,7 +53,8 @@ html.has-nipt-pkg .nipt-cart-link{display:inline-flex}
      */
     function niptonline_cta_group( $btn_class = 'pill-sm', $btn_label = 'Beställ ditt test' ) {
       $kassa   = esc_url( home_url( '/kassa/' ) );
-      $anchor  = esc_url( home_url( '/nipt-pris/' ) );
+      // På landningssidorna går knappen till priskorten på samma sida (landing-components.php).
+      $anchor  = niptonline_is_landing_page() ? '#priser' : esc_url( home_url( '/nipt-pris/' ) );
       ?>
       <a href="<?php echo $anchor; ?>" class="pill-btn pill-rose <?php echo esc_attr( $btn_class ); ?> js-nipt-cta"><?php echo esc_html( $btn_label ); ?></a>
       <a href="<?php echo $kassa; ?>" class="nipt-cart-link" aria-label="Till kassan – 1 provpaket valt">

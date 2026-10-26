@@ -63,7 +63,7 @@ $nipt_priv_faq = [
   'Vad kostar privat NIPT?' => 'Från 3 990 kr hos niptonline.se. Provtagning, frakt, returfrakt, analys och provsvar via läkare ingår — inga avgifter tillkommer och du betalar ingenting till provtagningsstället.',
   'Kan man få NIPT gratis?' => 'Beroende på region och ålder erbjuder den offentliga vården möjligtvis inte NIPT. De flesta erbjuder KUB som förstatest om åldern kvalificerar. Om KUB visar förhöjd sannolikhet kan NIPT eller invasiva tester erbjudas. Fråga din barnmorska om vad som gäller där du bor.',
   'Måste jag berätta för min barnmorska att jag gjort NIPT?' => 'Du bestämmer själv, men det är en god idé. Din barnmorska har nytta av informationen i den fortsatta mödravården, särskilt om resultatet visar förhöjd sannolikhet.',
-  'Vad händer om resultatet visar förhöjd sannolikhet?' => 'Din ansvariga läkare kontaktar dig och bokar ett digitalt möte för att gå igenom svaret. Du erbjuds alltid uppföljande rådgivning och remiss till diagnostisk testning för ett bekräftat svar.',
+  'Vad händer om resultatet visar förhöjd sannolikhet?' => niptonline_text_avvikande_svar(),
   'Är privat NIPT samma test som inom offentlig vård?' => 'Metoden är densamma — analys av fritt fetalt DNA. Det som kan skilja är hur brett testet screenar och vilket laboratorium som utför analysen. Vår analys görs i Göteborg på ett laboratorium ackrediterat av Swedac enligt ISO 15189.',
 ];
 ?>

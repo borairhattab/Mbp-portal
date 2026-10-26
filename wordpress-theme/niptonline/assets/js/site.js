@@ -253,8 +253,10 @@ document.addEventListener('DOMContentLoaded', function () {
   (function () {
     var switches = document.querySelectorAll('.nipt-pt-switch');
     switches.forEach(function (sw) {
+      // Griden ligger efter växlaren (ev. med en textrad emellan på landningssidorna).
       var grid = sw.nextElementSibling;
-      if (!grid || !grid.classList.contains('tier-grid')) return;
+      while (grid && !grid.classList.contains('tier-grid')) { grid = grid.nextElementSibling; }
+      if (!grid) return;
       var btns = sw.querySelectorAll('button');
       btns.forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -267,6 +269,31 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     });
   })();
+
+  // Kompakt priskort (mobil): "Visa mer" fäller ut punktlistan. Knappen är en riktig
+  // <button> med aria-expanded; CSS döljer den på skrivbord.
+  document.querySelectorAll('.tier-more').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var card = btn.closest('.tier-card');
+      if (!card) return;
+      var open = card.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? 'Visa mindre' : 'Visa mer';
+    });
+  });
+
+  // Umami: FAQ-fråga öppnad (cookielöst, bara sidnamn + frågetext, båda offentliga).
+  document.querySelectorAll('.nipt-faq-item').forEach(function (d) {
+    d.addEventListener('toggle', function () {
+      if (!d.open || d.dataset.tracked) return;
+      d.dataset.tracked = '1';
+      try {
+        if (window.umami && typeof window.umami.track === 'function') {
+          window.umami.track('faq_oppnad', { sida: location.pathname.replace(/\//g, '') || 'startsida', fraga: (d.getAttribute('data-q') || '').slice(0, 100) });
+        }
+      } catch (e) {}
+    });
+  });
 });
 
 // Direkt återkoppling när man klickar sig till kassan: kassan är en ny sidladdning

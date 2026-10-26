@@ -1,26 +1,29 @@
 <?php get_header(); ?>
 
-<!-- HERO -->
-  <section style="padding:40px 0 44px;text-align:center;">
-    <div class="wrap" style="max-width:700px;margin:0 auto;">
-      <div class="eyebrow hero-anim-1" style="justify-content:center;display:flex;margin-bottom:20px;">Provtagning</div>
-      <h1 class="display-h hero-anim-2" style="font-size:44px;line-height:1.15;letter-spacing:-0.01em;">
-        Här finns vi
-      </h1>
-      <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.6;">
-        På kartan ser du våra anslutna kliniker runt om i Sverige. När ditt provkit har kommit hem tar du med det till valfri klinik. Hittar du ingen klinik nära dig går det också bra att be din lokala vårdcentral om hjälp med provtagningen — allt som behövs finns redan i provkitet.
-      </p>
-      <p class="hero-anim-3" style="margin-top:14px;font-size:15px;line-height:1.6;color:var(--rose-deep);font-weight:600;">
-        Många kliniker tar emot drop-in, men vissa kräver tidsbokning — kontrollera detta noga innan du åker.
-      </p>
-    </div>
-  </section>
-
-  <?php niptonline_no_slots_notice(); ?>
+<?php
+niptonline_landing_hero( [
+  'eyebrow'         => 'Provtagning',
+  'h1'              => 'Här finns vi',
+  'lead'            => 'Hitta en av våra anslutna kliniker nära dig.',
+  'center'          => true,
+  'h1_size'         => '44px',
+  'secondary_label' => 'Till provtagningsställen',
+  'secondary_href'  => '#karta',
+  'secondary_event' => 'till_provtagningsstallen',
+] );
+niptonline_landing_prices();
+niptonline_steps_section( 'hur-funkar', '72px' );
+niptonline_guide_section();
+?>
 
   <!-- MAP -->
-  <section style="padding:0 0 84px;">
+  <section id="karta" style="padding:44px 0 84px;">
     <div class="wrap" style="max-width:1220px;margin:0 auto;">
+      <div style="max-width:700px;margin:0 auto 28px;text-align:center;">
+        <h2 class="heading-lg" style="font-size:30px;line-height:1.22;margin-bottom:16px;">Hitta din närmsta klinik</h2>
+        <p style="font-size:17px;line-height:1.6;">När ditt provkit har kommit hem tar du med det till valfri klinik. Hittar du ingen klinik nära dig går det också bra att be din lokala vårdcentral om hjälp med provtagningen — allt som behövs finns redan i provkitet.</p>
+        <p style="margin-top:14px;font-size:15px;line-height:1.6;color:#6e1f3b;font-weight:600;">Många kliniker tar emot drop-in, men vissa kräver tidsbokning — kontrollera detta noga innan du åker.</p>
+      </div>
       <style>
         /* 2026-10-13: skalningen (transform:scale + z-index) är borttagen. Den
            skapade en stapelkontext som fångade iframens z-index:9999, så Provios
@@ -122,10 +125,6 @@
           if ( $nipt_sel ) echo ' data-selected-id="' . esc_attr( $nipt_sel ) . '"';
         ?>></div>
         </div>
-      </div>
-      <!-- Beställknapp direkt under kartan (2026-10-24): går till prissektionen, inte direkt till kassan -->
-      <div style="text-align:center;margin-top:28px;">
-        <a href="<?php echo esc_url( home_url( '/#priser' ) ); ?>" class="pill-btn pill-rose">Beställ ditt test</a>
       </div>
       <script src="https://provio.nu/embed.js"></script>
       <script>
@@ -268,7 +267,7 @@
   </section>
 
   <!-- ORTER -->
-  <section style="padding:0 0 76px;">
+  <section id="provtagningsstallen" style="padding:0 0 76px;">
     <div class="wrap" style="max-width:980px;">
       <div class="eyebrow reveal" style="margin-bottom:16px;">Var finns provtagning?</div>
       <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.22;margin-bottom:16px;">Provtagning på över 100 orter i hela Sverige</h2>
@@ -321,17 +320,16 @@
           <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-skovde/' ) ); ?>">Skövde &rarr;</a><span class="nipt-ort-c">Skaraborg</span></li>
           <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-uddevalla/' ) ); ?>">Uddevalla &rarr;</a><span class="nipt-ort-c">Fyrbodal</span></li>
       </ul>
+      <div class="reveal" style="margin-top:34px;"><?php niptonline_no_slots_notice( '', true ); ?></div>
     </div>
   </section>
 
-  <!-- CTA -->
-  <section style="background:var(--rose-deep);padding:90px 0;">
-    <div class="wrap" style="text-align:center;max-width:600px;margin:0 auto;">
-      <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Redo?</div>
-      <h2 style="font-size:32px;line-height:1.2;color:var(--white);">Beställ ditt NIPT-test idag</h2>
-      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Provkitet skickas hem till dig — sedan väljer du den klinik som passar dig bäst.</p>
-      <a href="<?php echo esc_url( home_url( '/' ) ); ?>#priser" class="pill-btn pill-white" style="margin-top:30px;">Se provpaket &amp; pris</a>
-    </div>
-  </section>
+<?php
+niptonline_faq_section( [], [ 'heading' => 'Vanliga frågor om NIPT och provtagning' ] );
+niptonline_landing_cta( [
+  'heading' => 'Beställ ditt NIPT-test idag',
+  'lead'    => 'Provkitet skickas hem till dig — sedan väljer du den klinik som passar dig bäst.',
+] );
+?>
 
 <?php get_footer(); ?>

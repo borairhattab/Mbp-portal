@@ -1,31 +1,28 @@
 <?php get_header(); ?>
 
-<!-- HERO -->
-  <section style="padding:40px 0 30px;">
-    <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow hero-anim-1" style="margin-bottom:18px;">NIPT i Fyrbodal</div>
-      <h1 class="display-h hero-anim-2" style="font-size:38px;line-height:1.17;letter-spacing:-0.01em;">
-        NIPT i Uddevalla och Trollhättan — provtagning i Fyrbodal
-      </h1>
-      <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.65;">
-        Beställ hem provkitet, lämna blodprovet på något av elva ställen i Fyrbodal och få svar i patientportalen inom 6–10 arbetsdagar. Från 3 990 kr, allt inkluderat.
-      </p>
-    </div>
-  </section>
-
-  <section style="padding:0 0 46px;">
-    <div class="wrap"><?php niptonline_trust_row(); ?></div>
-  </section>
-
-  <?php niptonline_no_slots_notice( 'Uddevalla' ); ?>
+<?php
+niptonline_landing_hero( [
+  'eyebrow'         => 'NIPT i Fyrbodal',
+  'h1'              => 'NIPT i Uddevalla och Trollhättan — provtagning i Fyrbodal',
+  'lead'            => 'Beställ hem provkitet, lämna blodprovet på något av elva ställen i Fyrbodal och få svar i patientportalen inom 6–10 arbetsdagar. Från 3 990 kr.',
+  'h1_size'         => '38px',
+  'secondary_label' => 'Till provtagningsställen',
+  'secondary_href'  => '#provtagningsstallen',
+  'secondary_event' => 'till_provtagningsstallen',
+] );
+niptonline_landing_prices();
+niptonline_steps_section( 'hur-funkar', '64px' );
+niptonline_guide_section();
+?>
 
   <!-- SAMARBETSPARTNERN -->
-  <section style="padding:0 0 56px;">
+  <section id="provtagningsstallen" style="padding:0 0 56px;">
     <div class="wrap" style="max-width:820px;">
       <div class="eyebrow reveal" style="margin-bottom:14px;">Våra partners i Fyrbodal</div>
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:16px;">Elva provtagningsställen från Trollhättan till Strömstadstrakten</h2>
       <p class="reveal" style="font-size:15px;line-height:1.7;max-width:680px;margin-bottom:24px;">I Fyrbodal samarbetar vi med MACC och Medpro Clinic på elva ställen: Uddevalla, Trollhättan, Vänersborg, Åmål, Lysekil, Munkedal, Tanumshede, Smögen, Brålanda och Lilla Edet. Blodprovet tas, och du betalar ingenting på plats.</p>
       <div class="reveal"><?php niptonline_clinic_list( 'uddevalla' ); ?></div>
+      <div class="reveal" style="margin-top:34px;"><?php niptonline_no_slots_notice( 'Uddevalla', true ); ?></div>
     </div>
   </section>
 
@@ -59,14 +56,6 @@
     <div class="wrap" style="max-width:820px;"><div class="reveal"><?php niptonline_included_block(); ?></div></div>
   </section>
 
-  <!-- FAQ -->
-  <section style="padding:0 0 70px;">
-    <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Vanliga frågor</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;margin-bottom:8px;">NIPT i Fyrbodal</h2>
-      <div class="reveal"><div id="faq-list"></div></div>
-    </div>
-  </section>
 
 <?php
 $nipt_local_faq = [
@@ -78,38 +67,9 @@ $nipt_local_faq = [
   'Från vilken graviditetsvecka kan jag ta NIPT?' => 'Från vecka 10+0. Beställ gärna några dagar innan, så att provkitet hinner komma hem.',
   'Hur snabbt får jag svar?' => 'Normalt 6–10 arbetsdagar från att provet kommit fram till laboratoriet. Svaret levereras i din krypterade patientportal.',
 ];
-niptonline_faq_schema( $nipt_local_faq );
 niptonline_places_schema( [ 'uddevalla' ], 'Fyrbodal' );
+niptonline_faq_section( $nipt_local_faq );
 ?>
-<script>
-  var faq = <?php echo wp_json_encode( array_map( function ( $q, $a ) { return [ 'q' => $q, 'a' => $a ]; }, array_keys( $nipt_local_faq ), $nipt_local_faq ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); ?>;
-  var list = document.getElementById('faq-list');
-  faq.forEach(function (item) {
-    var d = document.createElement('div');
-    d.style.borderTop = '1px solid var(--mist)';
-    d.innerHTML =
-      '<div class="faq-q" style="display:flex;align-items:center;justify-content:space-between;padding:20px 2px;cursor:pointer;">' +
-        '<h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">' + item.q + '</h3>' +
-        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;transition:transform 200ms ease;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-      '</div>' +
-      '<div class="faq-answer" style="overflow:hidden;max-height:0;transition:max-height 280ms ease;"><p style="padding:0 2px 22px;font-size:14px;line-height:1.6;max-width:640px;">' + item.a + '</p></div>';
-    var q = d.querySelector('.faq-q'), a = d.querySelector('.faq-answer'), c = d.querySelector('svg');
-    q.addEventListener('click', function () {
-      var open = a.style.maxHeight && a.style.maxHeight !== '0px';
-      a.style.maxHeight = open ? '0px' : a.scrollHeight + 'px';
-      c.style.transform = open ? '' : 'rotate(180deg)';
-    });
-    list.appendChild(d);
-  });
-</script>
 
-  <!-- CTA -->
-  <section style="background:var(--rose-deep);padding:84px 0;">
-    <div class="wrap" style="text-align:center;max-width:600px;margin:0 auto;">
-      <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Redo?</div>
-      <h2 class="heading-lg" style="font-size:31px;line-height:1.2;color:var(--white);">Beställ NIPT idag</h2>
-      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Vi skickar provkitet inom 24 timmar. Svar i din patientportal inom 6–10 arbetsdagar.</p>
-      <a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn pill-white" style="margin-top:28px;">Se provpaket &amp; pris</a>
-    </div>
-  </section>
+<?php niptonline_landing_cta(); ?>
 <?php get_footer(); ?>

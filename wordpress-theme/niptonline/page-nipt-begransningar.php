@@ -108,7 +108,7 @@ $nipt_page_faq = [
   'Varför kan moderkakan ge ett missvisande svar?' => 'NIPT analyserar arvsmassa från moderkakan, inte från fostret direkt. I sällsynta fall skiljer sig moderkakans kromosomer från fostrets — mosaicism — och analysen speglar då moderkakan. Det är en av anledningarna till att avvikande svar alltid bekräftas med ett diagnostiskt prov.',
   'Kan NIPT upptäcka missbildningar?' => 'Nej. Strukturella missbildningar som hjärtfel eller ryggmärgsbråck upptäcks med ultraljud, inte med blodprov. NIPT ersätter inte ultraljudsundersökningar.',
   'Kan NIPT upptäcka alla genetiska tillstånd?' => 'Nej. NIPT screenar för kromosomavvikelser, inte för enskilda gensjukdomar som cystisk fibros eller muskeldystrofi. Vilka kromosomavvikelser som ingår beror dessutom på vilket paket du väljer.',
-  'Vad händer om mitt svar visar förhöjd sannolikhet?' => 'Din ansvariga läkare kontaktar dig och bokar ett digitalt möte för att gå igenom svaret. Du erbjuds alltid uppföljande rådgivning och remiss till diagnostisk testning för ett bekräftat svar.',
+  'Vad händer om mitt svar visar förhöjd sannolikhet?' => niptonline_text_avvikande_svar(),
 ];
 ?>
 <?php niptonline_faq_schema( $nipt_page_faq ); ?>
