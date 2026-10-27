@@ -199,9 +199,9 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
-  const openOrder = (id: number) => {
+  const openOrder = (id: number, focus: string | null = null) => {
     history.pushState({ view: 'detail', selectedId: id }, '')
-    setDetailFocus(null)
+    setDetailFocus(focus)
     setSelectedId(id)
     setView('detail' as View)
   }

@@ -6,7 +6,8 @@ import { fmtDateTime } from '../../lib/utils'
 interface Props {
   events: OrderEvent[]
   count: number
-  onOpenOrder: (orderId: number) => void
+  /** focus = 'messages' rullar ner till meddelandena när ordern öppnats (nytt patientmeddelande). */
+  onOpenOrder: (orderId: number, focus?: string | null) => void
 }
 
 export function NotificationBell({ events, count, onOpenOrder }: Props) {
@@ -45,7 +46,7 @@ export function NotificationBell({ events, count, onOpenOrder }: Props) {
           {events.map(ev => (
             <button
               key={ev.id}
-              onClick={() => onOpenOrder(ev.orderId)}
+              onClick={() => onOpenOrder(ev.orderId, ev.type === 'message_received' ? 'messages' : null)}
               style={{
                 display: 'flex', gap: 10, width: '100%', textAlign: 'left', padding: '10px 12px',
                 border: 'none', background: 'none', cursor: 'pointer', borderRadius: 8, fontFamily: 'inherit',
