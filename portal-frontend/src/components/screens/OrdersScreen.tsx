@@ -8,6 +8,7 @@ import { Menu, MenuItem } from '../ui/Menu'
 import { Order, OrderStatus, PortalUser, STATUSES, EVENT_TYPE_LABELS, Brand } from '../../types'
 import { kr, fmtDate } from '../../lib/utils'
 import { BRANDS, brandOf } from '../../lib/brands'
+import { SortKey, SortState, DEFAULT_SORT, FIRST_DIR, compareOrders } from '../../lib/orderSort'
 
 function loadBrand(): Brand {
   try {
@@ -36,17 +37,18 @@ const FILTERS: { key: string; label: string }[] = [
   { key: 'avbruten',         label: 'Avbrutna' },
 ]
 
-const SORT_OPTIONS = [
-  { key: 'date_desc',  label: 'Nyast' },
-  { key: 'date_asc',   label: 'Äldst' },
-  { key: 'total_desc', label: 'Högst belopp' },
-  { key: 'name_asc',   label: 'Namn A–Ö' },
+// Snabbval i "Sortera"-menyn (kolumnrubrikerna ger resten). Delar samma sorteringsläge som rubrikerna.
+const SORT_OPTIONS: { label: string; state: SortState }[] = [
+  { label: 'Nyast',        state: { key: 'date',  dir: 'desc' } },
+  { label: 'Äldst',        state: { key: 'date',  dir: 'asc' } },
+  { label: 'Högst belopp', state: { key: 'total', dir: 'desc' } },
+  { label: 'Namn A–Ö',     state: { key: 'name',  dir: 'asc' } },
 ]
 
 export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, density = 'luftigt', loading }: Props) {
   const [search, setSearch]   = useState('')
   const [filter, setFilter]   = useState('all')
-  const [sort, setSort]       = useState('date_desc')
+  const [sortState, setSort] = useState<SortState>(DEFAULT_SORT)
   const [myOrders, setMyOrders] = useState(false)
   const [brand, setBrandState] = useState<Brand>(loadBrand)
 
@@ -65,6 +67,11 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
   const showAds = currentUser.role === 'agare' && brand === 'niptonline'
   // Kolumnen "Provtagning" (har patienten rapporterat sin provtagning?) finns bara på niptonline-fliken.
   const showSampling = brand === 'niptonline'
+  // Sorterar du på en kolumn som saknas på den här fliken (Kampanj/Provtagning) används standardläget.
+  const sort: SortState =
+    (sortState.key === 'campaign' && !showAds) || (sortState.key === 'sampling' && !showSampling) ? DEFAULT_SORT : sortState
+  const toggleSort = (key: SortKey) =>
+    setSort(sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: FIRST_DIR[key] })
 
   const filtered = useMemo(() => {
     let list = brandOrders
@@ -92,14 +99,8 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
       )
     }
 
-    return [...list].sort((a, b) => {
-      if (sort === 'date_desc') return new Date(b.created).getTime() - new Date(a.created).getTime()
-      if (sort === 'date_asc')  return new Date(a.created).getTime() - new Date(b.created).getTime()
-      if (sort === 'total_desc')return b.total - a.total
-      if (sort === 'name_asc')  return a.customer.name.localeCompare(b.customer.name, 'sv')
-      return 0
-    })
-  }, [brandOrders, filter, search, sort, myOrders, currentUser.id])
+    return [...list].sort((a, b) => compareOrders(a, b, sort))
+  }, [brandOrders, filter, search, sort.key, sort.dir, myOrders, currentUser.id])
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: brandOrders.length }
@@ -191,7 +192,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
             }
           >
             {SORT_OPTIONS.map(o => (
-              <MenuItem key={o.key} icon={sort === o.key ? 'check' : undefined} onClick={() => setSort(o.key)}>
+              <MenuItem key={o.label} icon={sort.key === o.state.key && sort.dir === o.state.dir ? 'check' : undefined} onClick={() => setSort(o.state)}>
                 {o.label}
               </MenuItem>
             ))}
@@ -260,12 +261,45 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--line)' }}>
-                    {['Order', 'Kund', 'Produkt', ...(showAds ? ['Kampanj / sökord'] : []), 'Datum', 'Belopp', ...(showSampling ? ['Provtagning'] : []), 'Status', ''].map(h => (
-                      <th key={h} style={{
-                        textAlign: 'left', padding: '12px 16px',
-                        fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)',
-                      }}>{h}</th>
-                    ))}
+                    {([
+                      { label: 'Order',   key: 'number' },
+                      { label: 'Kund',    key: 'name' },
+                      { label: 'Produkt', key: 'product' },
+                      ...(showAds ? [{ label: 'Kampanj / sökord', key: 'campaign' }] : []),
+                      { label: 'Datum',   key: 'date' },
+                      { label: 'Belopp',  key: 'total' },
+                      ...(showSampling ? [{ label: 'Provtagning', key: 'sampling' }] : []),
+                      { label: 'Status',  key: 'status' },
+                      { label: '',        key: null },
+                    ] as { label: string; key: SortKey | null }[]).map((c, i) => {
+                      const active = c.key !== null && sort.key === c.key
+                      return (
+                        <th
+                          key={c.label || i}
+                          aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                          style={{ textAlign: 'left', padding: '12px 16px', fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)' }}
+                        >
+                          {c.key ? (
+                            <button
+                              type="button"
+                              onClick={() => toggleSort(c.key as SortKey)}
+                              title={`Sortera på ${c.label.toLowerCase()}${active ? (sort.dir === 'asc' ? ' (stigande, klicka för fallande)' : ' (fallande, klicka för stigande)') : ''}`}
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none',
+                                font: 'inherit', fontWeight: 600, textAlign: 'left', cursor: 'pointer',
+                                color: active ? 'var(--ink)' : 'inherit',
+                              }}
+                            >
+                              {c.label}
+                              <Icon
+                                name="chevDown" size={13}
+                                style={{ opacity: active ? 1 : 0.3, transform: active && sort.dir === 'asc' ? 'rotate(180deg)' : undefined, flexShrink: 0 }}
+                              />
+                            </button>
+                          ) : c.label}
+                        </th>
+                      )
+                    })}
                   </tr>
                 </thead>
                 <tbody>
