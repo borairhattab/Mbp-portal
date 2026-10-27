@@ -1,14 +1,16 @@
 // ==UserScript==
 // @name         Portal → PostNord fraktmall (fyll i)
 // @namespace    https://minablodprover.se/
-// @version      1.0.1
+// @version      1.0.2
 // @description  Fyller i din PostNord-fraktmall med patientens leveransuppgifter från orderportalen. Sparar eller skickar aldrig något: du kontrollerar och trycker själv Spara.
 // @match        https://minablodprover.se/portal/*
+// @match        https://www.minablodprover.se/portal/*
 // @match        https://portal.postnord.com/shippingtoolpro/*
 // @run-at       document-start
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @grant        GM_deleteValue
+// @grant        GM_addValueChangeListener
 // ==/UserScript==
 
 /*
@@ -31,7 +33,7 @@
   var TTL_MS = 5 * 60 * 1000;          // sparade uppgifter gäller i 5 minuter
   var WAIT_FORM_MS = 90 * 1000;        // så länge vi väntar på att formuläret ska visas (t.ex. efter inloggning)
   var PHONE_FORMAT = 'e164';           // 'e164' = +46701234567, 'national' = 0701234567
-  var VERSION = '1.0.1';
+  var VERSION = '1.0.2';
   var DEBUG = true;                    // true = små statusrutor som visar var det eventuellt går fel. Sätt false när allt fungerar.
 
   // Fältens rubriker i PostNords formulär (utan "(valfritt)"), och vilket värde i uppgifterna de ska ha.
@@ -47,7 +49,7 @@
   ];
 
   var host = location.hostname;
-  if (host === 'minablodprover.se') { portalSide(); }
+  if (host === 'minablodprover.se' || host === 'www.minablodprover.se') { portalSide(); }
   else if (host === 'portal.postnord.com') { postnordSide(); }
 
   /* ------------------------------------------------------------------ */
@@ -60,6 +62,12 @@
       return false;
     }
     if (!mark()) { var t = setInterval(function () { if (mark()) clearInterval(t); }, 20); }
+    if (DEBUG) {
+      ready(function () {
+        var tt = showToast(['Fyllningsskriptet är aktivt i portalen (v' + VERSION + ')'], 'left');
+        setTimeout(tt.remove, 3500);
+      });
+    }
 
     window.addEventListener('message', function (ev) {
       // Bara meddelanden från portalsidan själv, aldrig från andra sidor eller ramar.
@@ -92,23 +100,56 @@
   }
   function log(m) { if (DEBUG && window.console) console.log('[PostNord-skript ' + VERSION + '] ' + m); }
 
-  function postnordSide() {
+  function readPending() {
     var raw = GM_getValue(KEY, '');
+    if (!raw) return null;
     var st = null;
-    if (raw) {
-      try { st = JSON.parse(raw); } catch (e) { st = null; }
-      if (!st || !st.exp || st.exp < Date.now() || !st.p) { GM_deleteValue(KEY); st = null; raw = ''; }
-    }
+    try { st = JSON.parse(raw); } catch (e) { st = null; }
+    if (!st || !st.exp || st.exp < Date.now() || !st.p) { GM_deleteValue(KEY); return null; }
+    return st;
+  }
+
+  function postnordSide() {
+    var running = false;
     if (window.top !== window) log('körs i en ram (iframe): ' + location.href);
-    log('aktivt på ' + location.pathname + ', uppgifter väntar: ' + (st ? 'ja' : 'nej'));
-    if (!st) {                                          // inget väntar: gör ingenting på sidan
-      if (DEBUG && window.top === window) {
-        ready(function () { var t = showToast(['Fyllningsskriptet är aktivt, men inga uppgifter väntar. Klicka PostNord i portalen först.']); setTimeout(t.remove, 7000); });
-      }
-      return;
+
+    function begin(st) {
+      if (running || !st) return;
+      running = true;
+      log('uppgifter mottagna, fyller i');
+      fillFlow(st.p);
     }
 
-    var data = st.p;
+    var st0 = readPending();
+    log('aktivt på ' + location.pathname + ', uppgifter väntar: ' + (st0 ? 'ja' : 'nej'));
+    if (st0) { begin(st0); return; }
+
+    // Inget väntar än. Uppgifterna kan komma strax efter (portalen sparar dem medan fliken öppnas):
+    // lyssna på ändringar och kolla några gånger, och säg till först om inget kommit efter en stund.
+    if (typeof GM_addValueChangeListener === 'function') {
+      GM_addValueChangeListener(KEY, function (name, oldV, newV) {
+        if (!newV) return;
+        try { var s2 = JSON.parse(newV); if (s2 && s2.exp > Date.now() && s2.p) begin(s2); } catch (e) { /* ignorera */ }
+      });
+    }
+    var polls = 0;
+    var poll = setInterval(function () {
+      polls++;
+      var s3 = readPending();
+      if (s3) { clearInterval(poll); begin(s3); return; }
+      if (polls >= 12) {                                 // ca 4 sekunder
+        clearInterval(poll);
+        if (!running && DEBUG && window.top === window) {
+          ready(function () {
+            var t = showToast(['Fyllningsskriptet är aktivt, men inga uppgifter väntar. Klicka PostNord i portalen först.']);
+            setTimeout(t.remove, 7000);
+          });
+        }
+      }
+    }, 350);
+  }
+
+  function fillFlow(data) {
     var started = Date.now();
     var toast = null;
     var attempts = 0;
