@@ -32,6 +32,7 @@ const FILTERS: { key: string; label: string }[] = [
   { key: 'all',              label: 'Alla' },
   { key: 'behandlas',        label: 'Behandlas' },
   { key: 'fardighbehandlad', label: 'Färdigbehandlad' },
+  { key: 'sampled',          label: 'Lämnat prov' },        // bara niptonline: patienten har rapporterat sin provtagning
   { key: 'journal',          label: 'Flyttad till journal' },
   { key: 'aterbetald',       label: 'Återbetald' },
   { key: 'avbruten',         label: 'Avbrutna' },
@@ -67,6 +68,9 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
   const showAds = currentUser.role === 'agare' && brand === 'niptonline'
   // Kolumnen "Provtagning" (har patienten rapporterat sin provtagning?) finns bara på niptonline-fliken.
   const showSampling = brand === 'niptonline'
+  // "Lämnat prov"-filtret finns bara på niptonline-fliken; byter du flik faller listan tillbaka till "Alla".
+  const activeFilter = filter === 'sampled' && !showSampling ? 'all' : filter
+  const visibleFilters = FILTERS.filter(f => f.key !== 'sampled' || showSampling)
   // Sorterar du på en kolumn som saknas på den här fliken (Kampanj/Provtagning) används standardläget.
   const sort: SortState =
     (sortState.key === 'campaign' && !showAds) || (sortState.key === 'sampling' && !showSampling) ? DEFAULT_SORT : sortState
@@ -80,11 +84,13 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
       list = list.filter(o => o.assignee === currentUser.id)
     }
 
-    if (filter !== 'all') {
-      if (filter === 'journal') {
+    if (activeFilter !== 'all') {
+      if (activeFilter === 'sampled') {
+        list = list.filter(o => o.samplingStatus === 'submitted')
+      } else if (activeFilter === 'journal') {
         list = list.filter(o => o.giddir)
       } else {
-        list = list.filter(o => o.status === filter && !o.giddir)
+        list = list.filter(o => o.status === activeFilter && !o.giddir)
       }
     }
 
@@ -100,12 +106,13 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
     }
 
     return [...list].sort((a, b) => compareOrders(a, b, sort))
-  }, [brandOrders, filter, search, sort.key, sort.dir, myOrders, currentUser.id])
+  }, [brandOrders, activeFilter, search, sort.key, sort.dir, myOrders, currentUser.id])
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: brandOrders.length }
     for (const f of FILTERS.slice(1)) {
-      if (f.key === 'journal') c[f.key] = brandOrders.filter(o => o.giddir).length
+      if (f.key === 'sampled') c[f.key] = brandOrders.filter(o => o.samplingStatus === 'submitted').length
+      else if (f.key === 'journal') c[f.key] = brandOrders.filter(o => o.giddir).length
       else c[f.key] = brandOrders.filter(o => o.status === f.key && !o.giddir).length
     }
     return c
@@ -215,16 +222,16 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
 
       {/* Filtertabbar */}
       <div style={{ display: 'flex', gap: 6, marginBottom: 16, overflowX: 'auto', paddingBottom: 4 }}>
-        {FILTERS.map(f => (
+        {visibleFilters.map(f => (
           <button
             key={f.key}
             onClick={() => setFilter(f.key)}
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
               padding: '7px 14px', borderRadius: 999,
-              border: '1.5px solid ' + (filter === f.key ? 'var(--teal)' : 'var(--line)'),
-              background: filter === f.key ? 'var(--teal-50)' : 'var(--surface)',
-              color: filter === f.key ? 'var(--teal-700)' : 'var(--ink-soft)',
+              border: '1.5px solid ' + (activeFilter === f.key ? 'var(--teal)' : 'var(--line)'),
+              background: activeFilter === f.key ? 'var(--teal-50)' : 'var(--surface)',
+              color: activeFilter === f.key ? 'var(--teal-700)' : 'var(--ink-soft)',
               fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
               transition: 'all .12s',
             }}
@@ -232,8 +239,8 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
             {f.key === 'fardighbehandlad' && brand === 'niptonline' ? 'Provkit skickat' : f.label}
             <span style={{
               fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 999,
-              background: filter === f.key ? 'var(--teal-100)' : 'var(--surface-2)',
-              color: filter === f.key ? 'var(--teal-700)' : 'var(--ink-faint)',
+              background: activeFilter === f.key ? 'var(--teal-100)' : 'var(--surface-2)',
+              color: activeFilter === f.key ? 'var(--teal-700)' : 'var(--ink-faint)',
             }}>
               {counts[f.key] ?? 0}
             </span>
