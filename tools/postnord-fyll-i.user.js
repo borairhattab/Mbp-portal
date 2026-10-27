@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Portal → PostNord fraktmall (fyll i)
 // @namespace    https://minablodprover.se/
-// @version      1.0.2
+// @version      1.0.3
 // @description  Fyller i din PostNord-fraktmall med patientens leveransuppgifter från orderportalen. Sparar eller skickar aldrig något: du kontrollerar och trycker själv Spara.
 // @match        https://minablodprover.se/portal/*
 // @match        https://www.minablodprover.se/portal/*
@@ -11,6 +11,7 @@
 // @grant        GM_getValue
 // @grant        GM_deleteValue
 // @grant        GM_addValueChangeListener
+// @grant        unsafeWindow
 // ==/UserScript==
 
 /*
@@ -33,7 +34,7 @@
   var TTL_MS = 5 * 60 * 1000;          // sparade uppgifter gäller i 5 minuter
   var WAIT_FORM_MS = 90 * 1000;        // så länge vi väntar på att formuläret ska visas (t.ex. efter inloggning)
   var PHONE_FORMAT = 'e164';           // 'e164' = +46701234567, 'national' = 0701234567
-  var VERSION = '1.0.2';
+  var VERSION = '1.0.3';
   var DEBUG = true;                    // true = små statusrutor som visar var det eventuellt går fel. Sätt false när allt fungerar.
 
   // Fältens rubriker i PostNords formulär (utan "(valfritt)"), och vilket värde i uppgifterna de ska ha.
@@ -69,16 +70,35 @@
       });
     }
 
-    window.addEventListener('message', function (ev) {
-      // Bara meddelanden från portalsidan själv, aldrig från andra sidor eller ramar.
-      if (ev.source !== window || ev.origin !== location.origin) return;
+    // Tampermonkey kör skriptet i en separat miljö där "window" inte alltid är samma objekt som meddelandets
+    // avsändare. Därför godtas både window och unsafeWindow (sidans egen). Ramar och andra sidor avvisas fortfarande.
+    var page = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
+    var lastAt = 0;
+    function onMessage(ev) {
       var d = ev.data;
-      if (!d || d.source !== 'mbp-portal' || d.type !== 'postnord-fill') return;
-      var p = clean(d.payload);
-      if (!p) return;
+      if (!d || d.source !== 'mbp-portal' || d.type !== 'postnord-fill') return;      // inte vårt meddelande
+      if (Date.now() - lastAt < 300) return;                                          // samma meddelande via båda lyssnarna
+      lastAt = Date.now();
+      var why = null;
+      if (ev.source !== window && ev.source !== page) why = 'avsändaren är inte portalsidan själv';
+      else if (ev.origin !== location.origin) why = 'fel ursprung (' + ev.origin + ')';
+      var p = why ? null : clean(d.payload);
+      if (!why && !p) why = 'uppgifterna var ogiltiga eller tomma';
+      if (why) {
+        log('meddelandet avvisades: ' + why);
+        if (DEBUG) { var tr = showToast(['Fyllningsskriptet avvisade uppgifterna: ' + why], 'left'); setTimeout(tr.remove, 9000); }
+        return;
+      }
       GM_setValue(KEY, JSON.stringify({ exp: Date.now() + TTL_MS, p: p }));
-      if (DEBUG) { var t = showToast(['Fyllningsskriptet tog emot uppgifterna ✓ (öppnar PostNord …)'], 'left'); setTimeout(t.remove, 4000); }
-    }, false);
+      var back = GM_getValue(KEY, '');
+      log('sparade uppgifter (' + back.length + ' tecken)');
+      if (DEBUG) {
+        var t = showToast([back ? 'Fyllningsskriptet tog emot uppgifterna ✓ (sparade ' + back.length + ' tecken)' : 'Fyllningsskriptet tog emot uppgifterna men kunde INTE spara dem'], 'left');
+        setTimeout(t.remove, 5000);
+      }
+    }
+    window.addEventListener('message', onMessage, false);
+    if (page !== window) page.addEventListener('message', onMessage, false);
   }
 
   function clean(src) {
@@ -141,7 +161,9 @@
         clearInterval(poll);
         if (!running && DEBUG && window.top === window) {
           ready(function () {
-            var t = showToast(['Fyllningsskriptet är aktivt, men inga uppgifter väntar. Klicka PostNord i portalen först.']);
+            var stored = GM_getValue(KEY, '');
+            var t = showToast(['Fyllningsskriptet är aktivt, men inga uppgifter väntar. Klicka PostNord i portalen först.',
+                               'Lagret: ' + (stored ? 'finns något men ogiltigt/utgånget (' + stored.length + ' tecken)' : 'tomt') + '. Sida: ' + location.pathname.slice(0, 60)]);
             setTimeout(t.remove, 7000);
           });
         }
