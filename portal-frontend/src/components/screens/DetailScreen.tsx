@@ -14,6 +14,7 @@ import { statusLabel } from '../../lib/brands'
 import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS } from '../../types'
 import { pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy } from '../../lib/utils'
+import { splitAddress } from '../../lib/address'
 import giddirLogo from '../../assets/giddir-logo.svg'
 import geneplanetIcon from '../../assets/geneplanet-icon.svg'
 
@@ -179,17 +180,14 @@ function PostNordButton({ shipTo, href, at, by, saving, onMark, onUnmark, onOpen
     return () => document.removeEventListener('mousedown', h)
   }, [])
 
-  // "c/o …" i adressrad 2 hör till fältet C/o hos PostNord, övrigt till Adressrad 2
-  const a2 = shipTo.address2 || ''
-  const isCo = /^c\/?o\b/i.test(a2.trim())
-  const co = isCo ? a2.replace(/^c\/?o\b\.?\s*/i, '') : ''
-  const address2 = isCo ? '' : a2
+  // Delar upp adressen i PostNords fält: "lgh 1102" efter gatan flyttas till Adressrad 2, "c/o …" till C/o
+  const { address1, co, address2 } = splitAddress(shipTo.address1, shipTo.address2)
   const postcode = shipTo.postcode.replace(/\s+/g, '')
   const phone = toE164Se(shipTo.phone)
   const rows: { label: string; value: string }[] = [
     { label: 'För- och efternamn', value: shipTo.name },
     { label: 'C/o', value: co },
-    { label: 'Adressrad 1', value: shipTo.address1 },
+    { label: 'Adressrad 1', value: address1 },
     { label: 'Adressrad 2', value: address2 },
     { label: 'Postnummer', value: postcode },
     { label: 'Postort', value: shipTo.city },
@@ -204,7 +202,7 @@ function PostNordButton({ shipTo, href, at, by, saving, onMark, onUnmark, onOpen
     if (installed) {
       window.postMessage({
         source: 'mbp-portal', type: 'postnord-fill',
-        payload: { name: shipTo.name, co, address1: shipTo.address1, address2, postcode, city: shipTo.city, phone, email: shipTo.email },
+        payload: { name: shipTo.name, co, address1, address2, postcode, city: shipTo.city, phone, email: shipTo.email },
       }, window.location.origin)
     } else {
       setOpen(true)
