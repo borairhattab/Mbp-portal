@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Sidebar, View } from './components/layout/Sidebar'
 import { BottomNav } from './components/layout/BottomNav'
@@ -51,6 +51,11 @@ export default function App() {
   const [inactiveWarn, setInactiveWarn] = useState(false)
   const mainRef = useRef<HTMLElement | null>(null)
   const pendingScroll = useRef<number | null>(null)
+  // Scrollposition: en order öppnas alltid överst (annars ärvde den listans position), och går man
+  // tillbaka från en order återställs listans position. Byte via menyn startar överst.
+  const lastScroll = useRef(0)
+  const prevView = useRef<View | null>(null)
+  const viewScroll = useRef<Partial<Record<View, number>>>({})
 
   useEffect(() => {
     authApi.me()
@@ -143,10 +148,22 @@ export default function App() {
     writeNav({ view, selectedId: view === 'detail' ? selectedId : null, scroll: 0 })
   }, [user, view, selectedId])
 
+  useLayoutEffect(() => {
+    const el = mainRef.current
+    const prev = prevView.current
+    prevView.current = view
+    if (!el) return
+    // lastScroll är värdet före bytet (webbläsaren hinner klämma scrollTop när innehållet byts)
+    if (prev && prev !== 'detail') viewScroll.current[prev] = lastScroll.current
+    const target = prev === 'detail' && view !== 'detail' ? (viewScroll.current[view] ?? 0) : 0
+    el.scrollTop = target
+    lastScroll.current = target
+  }, [view, selectedId])
+
   // Spara scrollposition i huvudytan
   const onMainScroll = useCallback(() => {
     const el = mainRef.current
-    if (el) writeNav({ scroll: el.scrollTop })
+    if (el) { lastScroll.current = el.scrollTop; writeNav({ scroll: el.scrollTop }) }
   }, [])
 
   // Återställ scrollposition när innehållet har laddats efter refresh
