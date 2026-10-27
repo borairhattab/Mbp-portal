@@ -1,4 +1,6 @@
 const BASE = (import.meta.env.VITE_API_BASE as string) || ''
+/** Sajtens adress (utan avslutande snedstreck). Tom = samma domän som portalen, så länkar fungerar även om .env.local saknas vid bygget. */
+export const SITE_BASE = BASE
 const WP   = `${BASE}/wp-json/mbp/v1`
 
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {

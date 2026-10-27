@@ -12,7 +12,7 @@ import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { userTitle } from '../../lib/userLabel'
 import { statusLabel } from '../../lib/brands'
 import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS } from '../../types'
-import { pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi } from '../../lib/api'
+import { pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, SITE_BASE } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy } from '../../lib/utils'
 import { splitAddress } from '../../lib/address'
 import giddirLogo from '../../assets/giddir-logo.svg'
@@ -918,7 +918,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 Skicka provtagningstid-förfrågan
               </MenuItem>
             )}
-            <MenuItem icon="external" onClick={() => window.open(`${import.meta.env.VITE_API_BASE}/wp-admin/post.php?post=${order.id}&action=edit`, '_blank')}>
+            <MenuItem icon="external" onClick={() => window.open(`${SITE_BASE}/wp-admin/post.php?post=${order.id}&action=edit`, '_blank')}>
               Öppna i WooCommerce
             </MenuItem>
             <MenuItem icon="copy" onClick={() => { navigator.clipboard.writeText('#' + order.number); flash('Ordernummer kopierat') }}>
@@ -2247,7 +2247,7 @@ html, body { margin: 0; padding: 0; font-family: -apple-system, 'Helvetica Neue'
 
 const NIPT_EMAIL_SIGNATURE = '\n\nMed vänliga hälsningar,\nNiptonline.se'
 
-const INFO_BLANKETT_URL = `${import.meta.env.VITE_API_BASE}/wp-content/uploads/2026/09/Information-till-provtagare-niptonline.pdf`
+const INFO_BLANKETT_URL = `${SITE_BASE}/wp-content/uploads/2026/09/Information-till-provtagare-niptonline.pdf`
 
 const HD_YESNO_LABELS: Record<string, string> = { ja: 'Ja', nej: 'Nej', vet_ej: 'Vet ej' }
 
