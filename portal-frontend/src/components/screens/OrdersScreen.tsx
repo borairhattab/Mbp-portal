@@ -316,6 +316,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                           #{o.number}
                         </span>
                         {o.flaggad && <Icon name="flag" size={13} style={{ color: 'var(--danger)', marginLeft: 6 }} />}
+                        {o.fromAds && <div style={{ marginTop: 4 }}><AdsBadge show small /></div>}
                       </td>
                       <td style={{ padding: rowPad }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -383,7 +384,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                         </td>
                       )}
                       <td style={{ padding: rowPad }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AdsBadge show={!!o.fromAds} small /><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} /></span>
+                        <StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} />
                       </td>
                       <td style={{ padding: rowPad }}>
                         <Icon name="chevRight" size={16} style={{ color: 'var(--ink-faint)' }} />
