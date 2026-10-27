@@ -63,6 +63,8 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
   const brandOrders = useMemo(() => orders.filter(o => brandOf(o) === brand), [orders, brand])
   // Kampanj/sökord visas bara för ägare på niptonline-fliken (servern skickar fälten bara till ägare).
   const showAds = currentUser.role === 'agare' && brand === 'niptonline'
+  // Kolumnen "Provtagning" (har patienten rapporterat sin provtagning?) finns bara på niptonline-fliken.
+  const showSampling = brand === 'niptonline'
 
   const filtered = useMemo(() => {
     let list = brandOrders
@@ -258,7 +260,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--line)' }}>
-                    {['Order', 'Kund', 'Produkt', ...(showAds ? ['Kampanj / sökord'] : []), 'Datum', 'Belopp', 'Status', ''].map(h => (
+                    {['Order', 'Kund', 'Produkt', ...(showAds ? ['Kampanj / sökord'] : []), 'Datum', 'Belopp', ...(showSampling ? ['Provtagning'] : []), 'Status', ''].map(h => (
                       <th key={h} style={{
                         textAlign: 'left', padding: '12px 16px',
                         fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)',
@@ -330,6 +332,22 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                       <td style={{ padding: rowPad, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
                         {kr(o.total)}
                       </td>
+                      {showSampling && (
+                        <td style={{ padding: rowPad, whiteSpace: 'nowrap' }}>
+                          {o.samplingStatus === 'submitted' ? (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--green-fg)' }}
+                              title={o.samplingSubmittedAt ? `Rapporterad ${fmtDate(o.samplingSubmittedAt)}` : 'Provtagning rapporterad'}>
+                              Lämnat prov
+                              <span aria-hidden="true" style={{
+                                width: 18, height: 18, borderRadius: '50%', background: 'var(--green-bg)', color: 'var(--green-fg)',
+                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                              }}><Icon name="check" size={12} /></span>
+                            </span>
+                          ) : (
+                            <span style={{ color: 'var(--ink-faint)' }} aria-label="Provtagning inte rapporterad" title="Provtagning inte rapporterad">—</span>
+                          )}
+                        </td>
+                      )}
                       <td style={{ padding: rowPad }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AdsBadge show={!!o.fromAds} small /><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} /></span>
                       </td>
@@ -379,6 +397,11 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                     <span style={{ fontSize: 12.5, color: 'var(--ink-soft)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 }}>
                       {o.unseenEventTypes.length > 0 ? EVENT_TYPE_LABELS[o.unseenEventTypes[0]] : (o.items[0]?.name ?? '—')}
                     </span>
+                    {showSampling && o.samplingStatus === 'submitted' && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: 'var(--green-fg)', whiteSpace: 'nowrap' }}>
+                        <Icon name="check" size={13} />Lämnat prov
+                      </span>
+                    )}
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AdsBadge show={!!o.fromAds} small /><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} /></span>
                   </div>
                 </button>
