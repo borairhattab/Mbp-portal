@@ -145,6 +145,149 @@ function SplitLink({ logo, logoHeight, linkTitle, linkLabel, href, markText, don
   )
 }
 
+/** Adressen till din sparade fraktmall hos PostNord (kräver inloggning hos PostNord). Kan åsidosättas vid bygge. */
+const POSTNORD_TEMPLATE_URL: string =
+  (import.meta.env.VITE_POSTNORD_TEMPLATE_URL as string | undefined) ||
+  'https://portal.postnord.com/shippingtoolpro/templates/use/tXQDhHKt4a3cqSckv24gi6tE0G9z9cPk'
+
+/** Mobilnummer i PostNords format (+46…): tar bort mellanslag/bindestreck, 0 först blir +46. */
+function toE164Se(raw: string): string {
+  const d = (raw || '').replace(/[^\d+]/g, '')
+  if (!d) return ''
+  if (d.startsWith('+')) return d
+  if (d.startsWith('00')) return '+' + d.slice(2)
+  if (d.startsWith('0')) return '+46' + d.slice(1)
+  return '+46' + d
+}
+
+/**
+ * PostNord-hjälpen: knappen öppnar din fraktmall, pilen öppnar en panel med uppgifterna i exakt
+ * samma ordning som PostNords formulär (klicka på en rad = kopiera). Därunder markeras "Fraktsedel skapad",
+ * vilket ger en grön bock i hörnet på knappen.
+ */
+function PostNordButton({ shipTo, href, at, by, saving, onMark, onUnmark, onOpened }: {
+  shipTo: NonNullable<Order['customer']['shipTo']>; href: string
+  at: string | null; by: string | null; saving: boolean; onMark: () => void; onUnmark: () => void
+  onOpened: (autofill: boolean) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState<string | null>(null)
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('mousedown', h)
+    return () => document.removeEventListener('mousedown', h)
+  }, [])
+
+  // "c/o …" i adressrad 2 hör till fältet C/o hos PostNord, övrigt till Adressrad 2
+  const a2 = shipTo.address2 || ''
+  const isCo = /^c\/?o\b/i.test(a2.trim())
+  const co = isCo ? a2.replace(/^c\/?o\b\.?\s*/i, '') : ''
+  const address2 = isCo ? '' : a2
+  const postcode = shipTo.postcode.replace(/\s+/g, '')
+  const phone = toE164Se(shipTo.phone)
+  const rows: { label: string; value: string }[] = [
+    { label: 'För- och efternamn', value: shipTo.name },
+    { label: 'C/o', value: co },
+    { label: 'Adressrad 1', value: shipTo.address1 },
+    { label: 'Adressrad 2', value: address2 },
+    { label: 'Postnummer', value: postcode },
+    { label: 'Postort', value: shipTo.city },
+    { label: 'Mobiltelefon', value: phone },
+    { label: 'E-post', value: shipTo.email },
+  ].filter(r => r.value)
+
+  // Öppna mallen. Är fyllningsskriptet installerat skickas uppgifterna dit först (stannar i webbläsaren);
+  // annars visas kopieringspanelen som reservväg.
+  const openTemplate = () => {
+    const installed = !!document.documentElement.getAttribute('data-mbp-postnord-script')
+    if (installed) {
+      window.postMessage({
+        source: 'mbp-portal', type: 'postnord-fill',
+        payload: { name: shipTo.name, co, address1: shipTo.address1, address2, postcode, city: shipTo.city, phone, email: shipTo.email },
+      }, window.location.origin)
+    } else {
+      setOpen(true)
+    }
+    window.open(href, '_blank', 'noopener,noreferrer')
+    onOpened(installed)
+  }
+
+  const copy = async (label: string, value: string) => {
+    try { await navigator.clipboard.writeText(value) } catch {
+      const ta = document.createElement('textarea'); ta.value = value; document.body.appendChild(ta); ta.select()
+      document.execCommand('copy'); document.body.removeChild(ta)
+    }
+    setCopied(label); setTimeout(() => setCopied(c => (c === label ? null : c)), 1400)
+  }
+  const info = at ? `Fraktsedel skapad ${fmtDateTime(at)}${by ? ` · ${by}` : ''}` : ''
+
+  return (
+    <CornerCheck on={!!at} label={info}>
+      <span ref={ref} style={{ display: 'inline-flex', position: 'relative' }}>
+        <Button
+          variant="secondary"
+          title={at ? `Öppna PostNord · ${info}` : 'Öppna PostNord'}
+          aria-label={at ? 'PostNord (fraktsedel skapad)' : 'PostNord'}
+          onClick={openTemplate}
+          style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0, borderRight: 'none' }}
+        >
+          <Icon name="package" size={16} />
+          <span style={{ color: '#0E5A8A', fontWeight: 700, letterSpacing: '-.01em' }}>PostNord</span>
+        </Button>
+        <Button
+          variant="secondary" title="Uppgifter att kopiera" aria-label="PostNord – uppgifter att kopiera"
+          aria-expanded={open} onClick={() => setOpen(v => !v)}
+          style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, padding: '0 8px', borderLeft: '1px solid var(--line)' }}
+        >
+          <Icon name="chevDown" size={14} />
+        </Button>
+        {open && (
+          <div role="dialog" aria-label="Uppgifter till PostNord" style={{
+            position: 'absolute', top: 'calc(100% + 6px)', left: 0, width: 420, zIndex: 200,
+            background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, padding: 6,
+            boxShadow: '0 8px 24px -8px rgba(20,40,45,.18)',
+          }}>
+            <div style={{ padding: '8px 10px 6px', fontSize: 12, color: 'var(--ink-faint)', lineHeight: 1.4 }}>
+              {document.documentElement.getAttribute('data-mbp-postnord-script')
+                ? 'Uppgifterna fylls i automatiskt när du klickar PostNord. Här kan du kopiera enstaka fält.'
+                : 'Klicka på en rad för att kopiera (samma ordning som i PostNords formulär). Med fyllningsskriptet installerat fylls allt i automatiskt.'}
+            </div>
+            {rows.map(r => (
+              <button key={r.label} onClick={() => copy(r.label, r.value)} style={{
+                width: '100%', display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
+                padding: '8px 10px', border: 'none', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit',
+                background: copied === r.label ? 'var(--green-bg)' : 'none',
+              }}
+                onMouseEnter={e => { if (copied !== r.label) (e.currentTarget as HTMLElement).style.background = 'var(--surface-2)' }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = copied === r.label ? 'var(--green-bg)' : 'none' }}
+              >
+                <span style={{ width: 118, flexShrink: 0, fontSize: 11.5, fontWeight: 600, color: 'var(--ink-faint)' }}>{r.label}</span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600, color: 'var(--ink)', overflowWrap: 'break-word', wordBreak: 'normal' }}>{r.value}</span>
+                <Icon name={copied === r.label ? 'check' : 'copy'} size={15} style={{ color: copied === r.label ? 'var(--green-fg)' : 'var(--ink-faint)', flexShrink: 0 }} />
+              </button>
+            ))}
+            <div style={{ height: 1, background: 'var(--line)', margin: '6px 8px' }} />
+            {at ? (
+              <div style={{ padding: '4px 10px 6px' }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--green-fg)' }}>
+                  <Icon name="check" size={13} style={{ verticalAlign: '-2px', marginRight: 5 }} />Fraktsedel skapad
+                </div>
+                <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', marginBottom: 6 }}>{fmtDateTime(at)}{by ? ` · ${by}` : ''}</div>
+                <MenuItem icon="x" onClick={() => { onUnmark() }}>Ångra markering</MenuItem>
+              </div>
+            ) : (
+              <MenuItem icon="check" onClick={() => { onMark(); setOpen(false) }}>
+                {saving ? 'Sparar…' : 'Markera: Fraktsedel skapad'}
+              </MenuItem>
+            )}
+          </div>
+        )}
+      </span>
+    </CornerCheck>
+  )
+}
+
 export function DetailScreen({ order, users, currentUser, onBack, onStatusChange, onToggleGiddir, onAddNote, onSendEmail, onAssign, flash, focusSection }: Props) {
   const [pnr, setPnr]                   = useState<string | null>(null)
   const [pnrLoading, setPnrLoading]     = useState(false)
@@ -166,6 +309,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   // "Överförd till Dr.Portal" (Geneplanets läkarportal) – samma slags manuella markering
   const [drOverride, setDrOverride]         = useState<{ at: string | null; by: string | null } | undefined>(undefined)
   const [drSaving, setDrSaving]             = useState(false)
+  const [pnOverride, setPnOverride]         = useState<{ at: string | null; by: string | null } | undefined>(undefined)
+  const [pnSaving, setPnSaving]             = useState(false)
   // Meddelande med "Ångra" i några sekunder efter en markering
   const [undoBar, setUndoBar] = useState<{ msg: string; undo: () => void } | null>(null)
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -414,6 +559,21 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     }
   }
 
+  const handlePostnord = async (sent: boolean) => {
+    if (!order) return
+    setPnSaving(true)
+    try {
+      const res = await ordersApi.setPostnord(order.id, sent)
+      setPnOverride({ at: res.postnordAt, by: res.postnordBy })
+      onStatusChange(order.id, order.status)
+      if (sent) showUndo('Fraktsedel markerad som skapad hos PostNord', () => handlePostnord(false)); else { setUndoBar(null); flash('Markeringen ångrad') }
+    } catch (e: any) {
+      flash(e.message ?? 'Kunde inte spara markeringen')
+    } finally {
+      setPnSaving(false)
+    }
+  }
+
   // Samma PDF som patienterna får under "Viktiga dokument" i patientportalen.
   const handleOpenInfoBlankett = () => {
     window.open(INFO_BLANKETT_URL, '_blank', 'noopener')
@@ -524,7 +684,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   // Nollställ Provkit-ID-fältet när en annan order öppnas i samma vy
   useEffect(() => {
     setKitIdOverride(undefined); setKitIdInput(''); setKitIdEditing(false)
-    setRemissOverride(undefined); setDrOverride(undefined)
+    setRemissOverride(undefined); setDrOverride(undefined); setPnOverride(undefined)
   }, [order?.id])
 
   useEffect(() => {
@@ -570,6 +730,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const remissBy       = remissOverride !== undefined ? remissOverride.by : (order.remissGiddirBy ?? null)
   const drAt           = drOverride !== undefined ? drOverride.at : (order.drPortalAt ?? null)
   const drBy           = drOverride !== undefined ? drOverride.by : (order.drPortalBy ?? null)
+  const pnAt           = pnOverride !== undefined ? pnOverride.at : (order.postnordAt ?? null)
+  const pnBy           = pnOverride !== undefined ? pnOverride.by : (order.postnordBy ?? null)
   const samplingStatus = samplingStatusOverride ?? order.samplingStatus
   const samplingSentAt = samplingSentAtOverride ?? order.samplingSentAt
 
@@ -699,6 +861,16 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               markText="Markera: Överförd till Dr.Portal" doneText="Överförd till Dr.Portal"
               at={drAt} by={drBy} saving={drSaving}
               onMark={() => handleDrPortal(true)} onUnmark={() => handleDrPortal(false)}
+            />
+          )}
+
+          {isNiptBrand && !order.giddir && !order.redacted && order.customer.shipTo && (
+            <PostNordButton
+              shipTo={order.customer.shipTo}
+              href={POSTNORD_TEMPLATE_URL}
+              onOpened={(autofill) => flash(autofill ? 'PostNord-mallen öppnas och fylls i' : 'PostNord-mallen öppnas. Kopiera uppgifterna från pilen')}
+              at={pnAt} by={pnBy} saving={pnSaving}
+              onMark={() => handlePostnord(true)} onUnmark={() => handlePostnord(false)}
             />
           )}
 

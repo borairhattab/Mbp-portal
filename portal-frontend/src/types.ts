@@ -169,6 +169,11 @@ export interface Order {
     email: string
     phone: string
     address: string
+    /** Leveransuppgifter uppdelade i PostNords fält (namn, adressrader, postnr, ort, mobil, e-post). */
+    shipTo?: {
+      name: string; address1: string; address2: string; postcode: string; city: string
+      country: string; phone: string; email: string
+    }
   }
   items: OrderItem[]
   subtotal: number
@@ -205,6 +210,9 @@ export interface Order {
   /** Patienten manuellt markerad som överförd till Geneplanets Dr.Portal (tid + vem). */
   drPortalAt?: string | null
   drPortalBy?: string | null
+  /** Fraktsedel skapad hos PostNord (manuell markering: tid + vem). */
+  postnordAt?: string | null
+  postnordBy?: string | null
   /** Ordern har ett sparat Google Ads-klick-ID (gclid). Frånvaro betyder inte säkert 'inte från Ads' – gclid sparas bara om besökaren godkänt marknadsföring. */
   fromAds?: boolean
   /** Första/sista annonsklicket (kampanj, sökord, landningssida). Servern skickar det bara till ägare; annars null/saknas. */

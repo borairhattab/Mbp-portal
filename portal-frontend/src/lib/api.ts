@@ -92,6 +92,9 @@ export const ordersApi = {
   setRemissGiddir: (id: number, sent: boolean) =>
     post<{ remissGiddirAt: string | null; remissGiddirBy: string | null }>(`/orders/${id}/remiss-giddir`, { sent }),
 
+  setPostnord: (id: number, sent: boolean) =>
+    post<{ postnordAt: string | null; postnordBy: string | null }>(`/orders/${id}/postnord`, { sent }),
+
   setDrPortal: (id: number, sent: boolean) =>
     post<{ drPortalAt: string | null; drPortalBy: string | null }>(`/orders/${id}/dr-portal`, { sent }),
 
