@@ -5,7 +5,7 @@ Status: byggt och testat (se längst ned), **ej deployat**.
 ## Vad det gör
 Knappen **PostNord** i orderns sidhuvud (bara niptonline-ordrar som inte flyttats till journal):
 - öppnar din sparade fraktmall hos PostNord, och
-- om fyllningsskriptet är installerat fylls Mottagare-fälten i automatiskt (För- och efternamn, C/o, Adressrad 1 och 2, Postnummer, Postort, Mobiltelefon, E-post). Skriptet trycker **aldrig** Spara.
+- om fyllningsskriptet är installerat fylls Mottagare-fälten i automatiskt (För- och efternamn, C/o, Adressrad 1 och 2, Postnummer, Postort, Portkod, Mobiltelefon, E-post). Skriptet trycker **aldrig** Spara.
 - pilen bredvid öppnar en panel med uppgifterna att kopiera (reservväg) och "Markera: Fraktsedel skapad" (grön bock i hörnet, "Ångra markering").
 
 Backend: `customer.shipTo` (leveransnamn och -adress uppdelade; faktureringsuppgifter om leveransadress saknas) och `POST /orders/{id}/postnord` ({sent: bool}, idempotent, privat ordernotering, logg `POSTNORD-SATT/-BORTTAGEN`, ordermeta `_mbp_postnord_at/_by`).
@@ -29,3 +29,12 @@ Portalen skickar uppgifterna med `window.postMessage` inom samma sida. Skriptet 
 
 ## Deploy (när du säger till)
 `orders.php` på MBP-servern (först), sedan portalens JS och `index.html`. Skriptet installerar du själv i din webbläsare.
+
+## Uppdelning av adressen (portalens `lib/address.ts`)
+Kassan har ett enda fält "C/o eller portkod" (adressrad 2), och kunder skriver ofta lägenhetsnummer i gatuadressen. Portalen delar därför upp adressen innan den skickas till PostNord:
+- `Storgatan 12 lgh 1102` → Adressrad 1 `Storgatan 12`, Adressrad 2 `lgh 1102` (lgh/lägenhet/apt/vån + siffra)
+- `c/o Svensson` → C/o
+- `Portkod 1234`, `kod: 1234#`, `dörrkod 55`, `Port 1234` eller bara en kod (`1234`, `1234#`) → Portkod. `Port 4` (entré) och annan text → Adressrad 2.
+- flera delar åtskilda med komma/semikolon klassas var för sig (`c/o Berg, portkod 1234`).
+Adresser utan nyckelord (t.ex. `Storgatan 12, 1102`) lämnas orörda. En enskild kod i adressrad 2 tolkas som portkod. 31 testfall.
+Skriptet måste vara version 1.0.4 eller senare för att fylla i fältet Portkod.

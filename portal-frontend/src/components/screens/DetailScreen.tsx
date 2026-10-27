@@ -180,8 +180,8 @@ function PostNordButton({ shipTo, href, at, by, saving, onMark, onUnmark, onOpen
     return () => document.removeEventListener('mousedown', h)
   }, [])
 
-  // Delar upp adressen i PostNords fält: "lgh 1102" efter gatan flyttas till Adressrad 2, "c/o …" till C/o
-  const { address1, co, address2 } = splitAddress(shipTo.address1, shipTo.address2)
+  // Delar upp adressen i PostNords fält: "lgh 1102" → Adressrad 2, "c/o …" → C/o, "portkod 1234" → Portkod
+  const { address1, co, address2, portkod } = splitAddress(shipTo.address1, shipTo.address2)
   const postcode = shipTo.postcode.replace(/\s+/g, '')
   const phone = toE164Se(shipTo.phone)
   const rows: { label: string; value: string }[] = [
@@ -191,6 +191,7 @@ function PostNordButton({ shipTo, href, at, by, saving, onMark, onUnmark, onOpen
     { label: 'Adressrad 2', value: address2 },
     { label: 'Postnummer', value: postcode },
     { label: 'Postort', value: shipTo.city },
+    { label: 'Portkod', value: portkod },
     { label: 'Mobiltelefon', value: phone },
     { label: 'E-post', value: shipTo.email },
   ].filter(r => r.value)
@@ -202,7 +203,7 @@ function PostNordButton({ shipTo, href, at, by, saving, onMark, onUnmark, onOpen
     if (installed) {
       window.postMessage({
         source: 'mbp-portal', type: 'postnord-fill',
-        payload: { name: shipTo.name, co, address1, address2, postcode, city: shipTo.city, phone, email: shipTo.email },
+        payload: { name: shipTo.name, co, address1, address2, postcode, city: shipTo.city, portkod, phone, email: shipTo.email },
       }, window.location.origin)
     } else {
       setOpen(true)

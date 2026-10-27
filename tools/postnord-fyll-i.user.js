@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Portal → PostNord fraktmall (fyll i)
 // @namespace    https://minablodprover.se/
-// @version      1.0.3
+// @version      1.0.4
 // @description  Fyller i din PostNord-fraktmall med patientens leveransuppgifter från orderportalen. Sparar eller skickar aldrig något: du kontrollerar och trycker själv Spara.
 // @match        https://minablodprover.se/portal/*
 // @match        https://www.minablodprover.se/portal/*
@@ -34,7 +34,7 @@
   var TTL_MS = 5 * 60 * 1000;          // sparade uppgifter gäller i 5 minuter
   var WAIT_FORM_MS = 90 * 1000;        // så länge vi väntar på att formuläret ska visas (t.ex. efter inloggning)
   var PHONE_FORMAT = 'e164';           // 'e164' = +46701234567, 'national' = 0701234567
-  var VERSION = '1.0.3';
+  var VERSION = '1.0.4';
   var DEBUG = true;                    // true = små statusrutor som visar var det eventuellt går fel. Sätt false när allt fungerar.
 
   // Fältens rubriker i PostNords formulär (utan "(valfritt)"), och vilket värde i uppgifterna de ska ha.
@@ -45,6 +45,7 @@
     { label: 'Adressrad 2',        key: 'address2' },
     { label: 'Postnummer',         key: 'postcode' },
     { label: 'Postort',            key: 'city' },
+    { label: 'Portkod',            key: 'portkod' },
     { label: 'Mobiltelefon',       key: 'phone' },
     { label: 'E-post',             key: 'email' }
   ];
@@ -104,7 +105,7 @@
   function clean(src) {
     if (!src || typeof src !== 'object') return null;
     var out = {};
-    ['name', 'co', 'address1', 'address2', 'postcode', 'city', 'phone', 'email'].forEach(function (k) {
+    ['name', 'co', 'address1', 'address2', 'postcode', 'city', 'portkod', 'phone', 'email'].forEach(function (k) {
       var v = src[k];
       out[k] = (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
     });
