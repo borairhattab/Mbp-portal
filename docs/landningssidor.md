@@ -23,7 +23,7 @@ Status: **byggt och verifierat lokalt/via serverns `php`, INTE deployat.** Versi
 6. Startsidans kort är oförändrade stora (510 px på mobil); ingen trimning gjord.
 7. Twin-korten fick egna kompaktrader (se `niptonline_packages()`).
 8. Stadssidornas prosa ("Så gör du i X") ligger kvar under kliniklistan som lokal SEO-text. De 5 stegen fanns inte som komponent.
-9. Orderbekräftelsen (`mbp-portal-api/.../niptonline-order-email.php:51`, "Inom 1 arbetsdag … vid leverans") är **inte ändrad**.
+9. Orderbekräftelsen (`mbp-portal-api/.../niptonline-order-email.php:51`) ändrades 2026-10-28 från "Inom 1 arbetsdag, ingen underskrift krävs vid leverans." till "Skickas inom 24 timmar." (ägarbeslut).
 
 ## FAQ: inga utkast kvar
 - "Är NIPT gratis i [stad]?" är **struken** (ägarbeslut 2026-10-25: villkoren skiljer sig mellan regioner och är för svåra att hålla aktuella).

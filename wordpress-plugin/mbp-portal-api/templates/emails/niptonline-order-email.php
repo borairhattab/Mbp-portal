@@ -48,7 +48,7 @@ $sans  = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Aria
 
 /* --- Byggstenar per mejltyp --- */
 $STEP = array(
-	'kit'   => array( 'Provkitet skickas hem', 'Inom 1 arbetsdag, ingen underskrift krävs vid leverans.' ),
+	'kit'   => array( 'Provkitet skickas hem', 'Skickas inom 24 timmar.' ),
 	'link'  => array( 'Du får din processlänk', 'I ett separat mejl så snart kitet är på väg.' ),
 	'hd'    => array( 'Fyll i hälsodeklarationen', 'Ett kort formulär på din personliga sida – tar några minuter.' ),
 	'leave' => array( 'Lämna provet', 'På valfri klinik ur vår karta – drop-in eller tidsbokning.' ),
