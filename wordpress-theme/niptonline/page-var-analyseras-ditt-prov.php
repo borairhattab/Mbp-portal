@@ -19,7 +19,7 @@
 
   <!-- FAKTA -->
   <section style="padding:0 0 64px;">
-    <div class="wrap" style="max-width:980px;"><div class="reveal"><?php niptonline_lab_block(); ?></div></div>
+    <div class="wrap" style="max-width:980px;"><div class="reveal"><?php niptonline_lab_block( false ); ?></div></div>
   </section>
 
   <!-- VAD ACKREDITERING INNEBÄR -->

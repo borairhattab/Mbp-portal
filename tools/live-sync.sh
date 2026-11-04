@@ -20,7 +20,8 @@ NK="ssh -i $HOME/.ssh/niptonline_portal -o BatchMode=yes"
 MK="ssh -i $HOME/.ssh/mbp_portal -o BatchMode=yes"
 N="niptonline.se@ssh.simply.com"
 NW="/var/www/niptonline.se/public_html/wp-content"
-M="minablodprover.se@linux187.unoeuro.com"
+NR="/var/www/niptonline.se/public_html"   # webbroten (utanför wp-content)
+M="minablodprover.se@ssh.simply.com"
 MW="public_html/wp-content"
 
 # Skräp som aldrig ska jämföras: macOS-filer, backuper, byggda äldre portalbuilds hanteras separat.
@@ -81,7 +82,15 @@ fi
 
 # Uppladdade filer (inte kod) som ska vara identiska med live: namn | ssh-kommando | host | fjärrsökväg | lokal fil
 FILES=(
-  "info-blankett till provtagare (PDF)|$MK|$M|public_html/wp-content/uploads/2026/09/Information-till-provtagare-niptonline.pdf|docs/blanketter/Information-till-provtagare-niptonline.pdf"
+  "info-blankett till provtagare (PDF, på niptonline.se, används av patient och personal)|$NK|$N|$NW/uploads/2026/10/Information-till-provtagare-niptonline.pdf|docs/blanketter/Information-till-provtagare-niptonline.pdf"
+  # Webbrotsfiler på niptonline.se (SEO/favicon 2026-11-04). Google-filen får aldrig tas bort (Search Console).
+  "niptonline webbrot: google-verifieringsfil|$NK|$N|$NR/google6b3f5b8974bd45f1.html|wordpress-root/niptonline/google6b3f5b8974bd45f1.html"
+  "niptonline webbrot: favicon.ico|$NK|$N|$NR/favicon.ico|wordpress-root/niptonline/favicon.ico"
+  "niptonline ikon 48px|$NK|$N|$NW/uploads/2026/09/nip-v2-48x48.png|wordpress-root/niptonline/uploads-2026-09/nip-v2-48x48.png"
+  "niptonline ikon 96px|$NK|$N|$NW/uploads/2026/09/nip-v2-96x96.png|wordpress-root/niptonline/uploads-2026-09/nip-v2-96x96.png"
+  "niptonline ikon 180px|$NK|$N|$NW/uploads/2026/09/nip-v2-180x180.png|wordpress-root/niptonline/uploads-2026-09/nip-v2-180x180.png"
+  "niptonline ikon 192px|$NK|$N|$NW/uploads/2026/09/nip-v2-192x192.png|wordpress-root/niptonline/uploads-2026-09/nip-v2-192x192.png"
+  "niptonline ikon 270px|$NK|$N|$NW/uploads/2026/09/nip-v2-270x270.png|wordpress-root/niptonline/uploads-2026-09/nip-v2-270x270.png"
 )
 for f in "${FILES[@]}"; do
   IFS='|' read -r name ssh_cmd host remote local <<< "$f"
@@ -94,7 +103,8 @@ for f in "${FILES[@]}"; do
     if [ "$MODE" = "pull" ] && [ -n "$live_sum" ]; then
       mkdir -p "$(dirname "$local")/_backups/$DATE"
       [ -f "$local" ] && cp -p "$local" "$(dirname "$local")/_backups/$DATE/$(basename "$local")"
-      scp -q -i "$HOME/.ssh/mbp_portal" "$host:$remote" "$local" && echo "        -> hämtat"
+      key="$(echo "$ssh_cmd" | sed -E 's/.*-i ([^ ]+).*/\1/')"
+      scp -q -i "$key" "$host:$remote" "$local" && echo "        -> hämtat"
     fi
   fi
 done

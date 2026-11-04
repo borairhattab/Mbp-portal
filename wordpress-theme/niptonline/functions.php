@@ -2,7 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 define( 'NIPT_THEME_URL', get_template_directory_uri() );
-define( 'NIPT_THEME_VERSION', '1.38.0' );
+define( 'NIPT_THEME_VERSION', '1.38.2' );
 
 require get_template_directory() . '/faktakollen-data.php';
 require get_template_directory() . '/niptonline-clinics.php';
@@ -233,12 +233,12 @@ function niptonline_packages( $lang = 'sv' ) {
  * Title + meta description per sida.
  *
  * Nycklarna är sidornas slugs. '_front' = startsidan. Sidor som saknas här
- * faller tillbaka på sidtiteln + " | niptonline.se" och ingen description.
+ * faller tillbaka på sidtiteln + " | Niptonline.se" och ingen description.
  */
 function niptonline_seo_meta() {
     return [
         '_front' => [
-            'title' => 'NIPT i hela Sverige – Swedac-ackrediterad analys',
+            'title' => 'NiptOnline – NIPT i hela Sverige | Swedac-ackrediterad analys',
             'desc'  => 'Provkit skickas inom 24 timmar. Provtagning på över 150 ställen i landet, analys i Göteborg. Svar 6–10 arbetsdagar. Från 3 990 kr — provtagning och frakt ingår.',
         ],
         'nipt-pris' => [
@@ -418,7 +418,7 @@ function niptonline_seo_meta() {
             'desc'  => 'Svar på de vanligaste frågorna om NIPT: träffsäkerhet, fetal fraktion, tvillingar, pris, KUB-jämförelse och vad som händer vid förhöjd sannolikhet.',
         ],
         'om-oss' => [
-            'title' => 'Om niptonline.se – digital fosterdiagnostik',
+            'title' => 'Om NiptOnline – digital fosterdiagnostik',
             'desc'  => 'Vi gör NIPT tillgängligt i hela Sverige genom en helt digital modell — utan väntelista och utan resa till en storstadsklinik.',
         ],
         'faktakollen' => [
@@ -465,16 +465,16 @@ function niptonline_is_noindex() {
 add_filter( 'pre_get_document_title', 'niptonline_document_title', 20 );
 function niptonline_document_title( $title ) {
     if ( $seo = niptonline_current_seo() ) {
-        return $seo['title'] . ( is_front_page() ? '' : ' | Niptonline.se' );
+        return $seo['title'] . ( is_front_page() ? '' : ' | NiptOnline' );
     }
     // Faktakollens syndromsidor: beskrivande suffix i stället för bara sidnamnet.
     if ( is_page() && get_post_parent( get_queried_object_id() ) ) {
         $parent = get_post_parent( get_queried_object_id() );
         if ( $parent && $parent->post_name === 'faktakollen' ) {
-            return get_the_title() . ': symtom, orsak och vad NIPT visar | niptonline.se';
+            return get_the_title() . ': symtom, orsak och vad NIPT visar | NiptOnline';
         }
     }
-    if ( is_page() ) return get_the_title() . ' | niptonline.se';
+    if ( is_page() ) return get_the_title() . ' | NiptOnline';
     return $title;
 }
 
@@ -508,7 +508,7 @@ function niptonline_head_meta() {
     $og_locale = is_page( 'en' ) ? 'en_US' : ( is_page( 'ar' ) ? 'ar_AR' : 'sv_SE' );
 
     echo '<meta property="og:type" content="website">' . "\n";
-    echo '<meta property="og:site_name" content="Niptonline.se">' . "\n";
+    echo '<meta property="og:site_name" content="NiptOnline">' . "\n";
     echo '<meta property="og:locale" content="' . esc_attr( $og_locale ) . '">' . "\n";
     echo '<meta property="og:title" content="' . esc_attr( $title ) . '">' . "\n";
     if ( $desc ) echo '<meta property="og:description" content="' . esc_attr( $desc ) . '">' . "\n";
@@ -533,6 +533,22 @@ function niptonline_hreflang() {
     echo '<link rel="alternate" hreflang="x-default" href="' . esc_url( home_url( '/' ) ) . '">' . "\n";
 }
 
+/* ---------- Favicon / webbplatsikon ----------
+ * WP:s egna site_icon-taggar märker 150 px- och 300 px-filerna som 32x32 resp. 192x192.
+ * Google kräver kvadratiska ikoner i multiplar av 48 px, så vi skriver ut explicita taggar
+ * (filer i uploads/2026/09/, skapade ur nip-v2.png). Filter ersätter WP:s taggar → inga dubbletter. */
+add_filter( 'site_icon_meta_tags', 'niptonline_site_icon_tags' );
+function niptonline_site_icon_tags( $tags ) {
+    $b = home_url( '/wp-content/uploads/2026/09/nip-v2' );
+    return [
+        '<link rel="icon" href="' . $b . '-48x48.png" sizes="48x48" type="image/png" />',
+        '<link rel="icon" href="' . $b . '-96x96.png" sizes="96x96" type="image/png" />',
+        '<link rel="icon" href="' . $b . '-192x192.png" sizes="192x192" type="image/png" />',
+        '<link rel="apple-touch-icon" href="' . $b . '-180x180.png" />',
+        '<meta name="msapplication-TileImage" content="' . $b . '-270x270.png" />',
+    ];
+}
+
 /* ---------- Strukturerad data ---------- */
 add_action( 'wp_head', 'niptonline_schema', 2 );
 function niptonline_schema() {
@@ -541,7 +557,7 @@ function niptonline_schema() {
     $org = [
         '@type'       => 'Organization',
         '@id'         => home_url( '/#organization' ),
-        'name'        => 'Niptonline.se',
+        'name'        => 'NiptOnline',
         'legalName'   => 'Galenius Health AB',
         'url'         => home_url( '/' ),
         'logo'        => NIPT_THEME_URL . '/assets/images/niptonline-logo.png',
@@ -550,15 +566,21 @@ function niptonline_schema() {
         'areaServed'  => [ '@type' => 'Country', 'name' => 'Sverige' ],
     ];
 
-    $graph = [ $org, [
-        '@type'     => 'WebSite',
-        '@id'       => home_url( '/#website' ),
-        'url'       => home_url( '/' ),
-        'name'      => 'Niptonline.se',
-        'alternateName' => 'Niptonline',
-        'publisher' => [ '@id' => home_url( '/#organization' ) ],
-        'inLanguage'=> 'sv-SE',
-    ] ];
+    // WebSite-noden hör bara hemma på startsidan (Googles krav för webbplatsnamn).
+    $graph = [ $org ];
+    if ( is_front_page() ) {
+        $graph[] = [
+            '@type'         => 'WebSite',
+            '@id'           => home_url( '/#website' ),
+            'url'           => home_url( '/' ),
+            // Webbplatsnamn i Google: "NiptOnline". Domänen i gemener ("niptonline.se")
+            // får INTE ligga i alternateName – då väljer Google den stavningen.
+            'name'          => 'NiptOnline',
+            'alternateName' => [ 'NIPT Online' ],
+            'publisher'     => [ '@id' => home_url( '/#organization' ) ],
+            'inLanguage'    => 'sv-SE',
+        ];
+    }
 
     // Produktdata på de sidor där paketen faktiskt presenteras.
     if ( is_front_page() || is_page( [ 'nipt-pris', 'jamfor-provpaket' ] ) ) {
@@ -570,7 +592,7 @@ function niptonline_schema() {
                 'name'        => $p['name'],
                 'description' => $p['desc'],
                 'image'       => NIPT_THEME_URL . '/assets/images/nipt-icon-round.png',
-                'brand'       => [ '@type' => 'Brand', 'name' => 'Niptonline.se' ],
+                'brand'       => [ '@type' => 'Brand', 'name' => 'NiptOnline' ],
                 'category'    => 'Fosterdiagnostik',
                 'offers'      => [
                     '@type'               => 'Offer',
@@ -905,8 +927,11 @@ function niptonline_comparison_table() {
     <?php
 }
 
-/** Kort "Var analyseras ditt prov"-block med länk till den fulla sidan. */
-function niptonline_lab_block() {
+/**
+ * Kort "Var analyseras ditt prov"-block med länk till den fulla sidan.
+ * $link=false på själva sidan, annars länkar "Läs mer" till sig själv.
+ */
+function niptonline_lab_block( $link = true ) {
     ?>
     <div class="nipt-lab">
       <div>
@@ -914,7 +939,7 @@ function niptonline_lab_block() {
         <h2 class="heading-lg" style="font-size:30px;line-height:1.22;margin-bottom:16px;">Analysen sker i Sverige, på ett ackrediterat laboratorium</h2>
         <p style="font-size:15px;line-height:1.7;margin-bottom:14px;">Ditt prov analyseras i Göteborg hos vår samarbetspartner Life Genomics — ett laboratorium ackrediterat av Swedac enligt ISO 15189. Ackrediteringen innebär att verksamheten granskas löpande av en oberoende myndighet, att varje analys är spårbar och att kvalitetskraven är definierade och kontrollerade.</p>
         <p style="font-size:15px;line-height:1.7;margin-bottom:18px;">Det finns aktörer på den svenska marknaden som skickar prover utomlands för analys. Din NIPT-analys görs i Göteborg.</p>
-        <a href="<?php echo esc_url( home_url( '/var-analyseras-ditt-prov/' ) ); ?>" class="text-link">Läs mer om analysen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <?php if ( $link ) : ?><a href="<?php echo esc_url( home_url( '/var-analyseras-ditt-prov/' ) ); ?>" class="text-link">Läs mer om analysen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><?php endif; ?>
       </div>
       <div class="nipt-lab-facts">
         <dl>

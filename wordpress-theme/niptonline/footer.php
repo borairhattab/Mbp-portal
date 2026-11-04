@@ -8,7 +8,7 @@ function niptonline_page_href( $slug ) {
   <footer dir="ltr" style="background:var(--ink);padding:64px 0 32px;text-align:left;">
     <div class="wrap footer-grid" style="display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:40px;">
       <div>
-        <img src="<?php echo NIPT_THEME_URL; ?>/assets/images/niptonline-logo.png" alt="niptonline.se" style="height:58px;width:auto;display:block;margin-bottom:16px;">
+        <img src="<?php echo NIPT_THEME_URL; ?>/assets/images/niptonline-logo.png" alt="NiptOnline" style="height:58px;width:auto;display:block;margin-bottom:16px;">
         <p style="font-size:13px;line-height:1.6;color:rgba(255,255,255,0.55);max-width:280px;">Trygg och tillgänglig NIPT-testning för gravida i hela Sverige, analyserad hos vår samarbetspartner Life Genomics i Göteborg.</p>
       </div>
 

@@ -66,7 +66,7 @@ html.has-nipt-pkg .nipt-cart-link{display:inline-flex}
   ?>
   <header dir="ltr" style="border-bottom:1px solid var(--mist);">
     <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;height:92px;">
-      <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/niptonline-logo.png" alt="niptonline.se" style="height:62px;width:auto;display:block;"></a>
+      <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/niptonline-logo.png" alt="NiptOnline" style="height:62px;width:auto;display:block;"></a>
       <div class="nipt-mobile-actions">
         <div class="nipt-actions-stack">
           <div class="nipt-actions-row">
