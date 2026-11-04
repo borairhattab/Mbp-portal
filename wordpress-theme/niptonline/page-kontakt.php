@@ -50,7 +50,7 @@
           <dt>Organisationsnummer</dt><dd>559522-9054</dd>
           <dt>Tillsyn</dt><dd>Registrerad vårdgivare hos Inspektionen för vård och omsorg (IVO)</dd>
           <dt>E-post</dt><dd><a href="mailto:info@niptonline.se" style="color:var(--rose-deep);">info@niptonline.se</a></dd>
-          <dt>Dataskyddsombud</dt><dd><a href="mailto:dpo@minablodprover.se" style="color:var(--rose-deep);">dpo@minablodprover.se</a></dd>
+          <dt>Dataskyddsombud</dt><dd><a href="mailto:dpo@niptonline.se" style="color:var(--rose-deep);">dpo@niptonline.se</a></dd>
           <dt>Analys utförs av</dt><dd>Life Genomics, Göteborg — ackrediterat av Swedac enligt ISO 15189</dd>
         </dl>
       </div>
