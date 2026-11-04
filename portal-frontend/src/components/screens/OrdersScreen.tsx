@@ -109,6 +109,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
         o.customer.email.toLowerCase().includes(q) ||
         String(o.number).includes(q) ||
         (o.kitId ?? '').toLowerCase().includes(q) ||
+        (o.customer.shipTo?.city ?? '').toLowerCase().includes(q) ||
         o.items.some(i => i.name.toLowerCase().includes(q))
       )
     }
@@ -222,7 +223,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
           <Icon name="search" size={17} />
         </span>
         <input
-          placeholder="Sök på namn, e-post, ordernummer, Provkit-ID eller produkt…"
+          placeholder="Sök på namn, e-post, ordernummer, Provkit-ID, stad eller produkt…"
           value={search}
           onChange={e => setSearch(e.target.value)}
           style={{ width: '100%', height: 44, padding: '0 16px 0 44px' }}
