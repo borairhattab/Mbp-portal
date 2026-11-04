@@ -10,6 +10,12 @@ if ( ! defined( 'ABSPATH' ) ) exit;
    ============================================================= */
 
 function mbp_hd_schema(): array {
+    // Gränser som både formuläret (min/max-attribut) och servern (validering) använder.
+    $today      = wp_date( 'Y-m-d' );
+    $edd_min    = wp_date( 'Y-m-d', time() - 14 * DAY_IN_SECONDS );
+    $edd_max    = wp_date( 'Y-m-d', time() + 300 * DAY_IN_SECONDS );
+    $us_min     = wp_date( 'Y-m-d', time() - 400 * DAY_IN_SECONDS );
+
     return [
         'patient' => [
             'title'  => 'Information om dig',
@@ -23,17 +29,17 @@ function mbp_hd_schema(): array {
         'additional' => [
             'title'  => 'Ytterligare information om dig',
             'fields' => [
-                [ 'key' => 'height_cm',    'label' => 'Längd (cm)',     'type' => 'number', 'required' => false ],
-                [ 'key' => 'weight_kg',    'label' => 'Vikt (kg)',      'type' => 'number', 'required' => false ],
+                [ 'key' => 'height_cm',    'label' => 'Längd (cm)',     'type' => 'number', 'required' => false, 'min' => 100, 'max' => 230 ],
+                [ 'key' => 'weight_kg',    'label' => 'Vikt (kg)',      'type' => 'number', 'required' => false, 'min' => 30, 'max' => 250 ],
                 [ 'key' => 'personnummer', 'label' => 'Personnummer',   'type' => 'text',   'required' => true, 'validate' => 'personnummer' ],
             ],
         ],
         'pregnancy' => [
             'title'  => 'Aktuell graviditet',
             'fields' => [
-                [ 'key' => 'edd',                   'label' => 'Beräknat förlossningsdatum', 'type' => 'date',   'required' => true ],
-                [ 'key' => 'ga_weeks',              'label' => 'Graviditetslängd – veckor', 'type' => 'number', 'required' => true ],
-                [ 'key' => 'ga_days',               'label' => 'Graviditetslängd – dagar',  'type' => 'number', 'required' => true ],
+                [ 'key' => 'edd',                   'label' => 'Beräknat förlossningsdatum', 'type' => 'date',   'required' => true, 'min' => $edd_min, 'max' => $edd_max ],
+                [ 'key' => 'ga_weeks',              'label' => 'Graviditetslängd – veckor', 'type' => 'number', 'required' => true, 'integer' => true, 'min' => 4, 'max' => 42 ],
+                [ 'key' => 'ga_days',               'label' => 'Graviditetslängd – dagar',  'type' => 'number', 'required' => true, 'integer' => true, 'min' => 0, 'max' => 6 ],
                 [ 'key' => 'fetus_count',           'label' => 'Antal foster', 'type' => 'radio', 'options' => [ '1', '2' ], 'required' => true ],
                 [ 'key' => 'ivf',                   'label' => 'IVF', 'type' => 'yesno', 'required' => true,
                     'yes_followup' => [ 'key' => 'ivf_egg_source', 'label' => 'Äggkälla', 'options' => [ 'Eget ägg', 'Donatorägg' ] ],
@@ -41,7 +47,7 @@ function mbp_hd_schema(): array {
                 [ 'key' => 'heparin',               'label' => 'Genomgår du behandling med heparin eller heparinanalog (t.ex. heparin, enoxaparin,..)?', 'type' => 'yesno', 'required' => true,
                     'yes_warning' => 'Det är mycket viktigt att inte ta sprutan 24 timmar innan provtagningen.',
                 ],
-                [ 'key' => 'last_ultrasound_date',  'label' => 'Datum för senaste ultraljudsundersökning', 'type' => 'date', 'required' => false ],
+                [ 'key' => 'last_ultrasound_date',  'label' => 'Datum för senaste ultraljudsundersökning', 'type' => 'date', 'required' => false, 'min' => $us_min, 'max' => $today ],
                 [ 'key' => 'previous_screening',    'label' => 'Tidigare screeningtest', 'type' => 'select', 'options' => [ 'Inget test utfört', 'KUB', 'Viabilitetsultraljud' ], 'required' => true ],
                 [ 'key' => 'reveal_fetal_sex',      'label' => 'Vill du veta fostrets kön?', 'type' => 'radio', 'options' => [ 'Ja', 'Nej' ], 'required' => true ],
             ],
@@ -49,8 +55,8 @@ function mbp_hd_schema(): array {
         'medical' => [
             'title'  => 'Medicinska uppgifter',
             'fields' => [
-                [ 'key' => 'gravida',                     'label' => 'Antal tidigare graviditeter inkl. nuvarande', 'type' => 'number', 'required' => true, 'default' => 1 ],
-                [ 'key' => 'para',                        'label' => 'Antal tidigare födslar',       'type' => 'number', 'required' => true, 'default' => 0 ],
+                [ 'key' => 'gravida',                     'label' => 'Antal tidigare graviditeter inkl. nuvarande', 'type' => 'number', 'required' => true, 'default' => 1, 'integer' => true, 'min' => 1, 'max' => 25 ],
+                [ 'key' => 'para',                        'label' => 'Antal tidigare födslar',       'type' => 'number', 'required' => true, 'default' => 0, 'integer' => true, 'min' => 0, 'max' => 25 ],
                 [ 'key' => 'genetic_affected_pregnancy',  'label' => 'Tidigare graviditeter som påverkats av genetisk sjukdom', 'type' => 'yesno', 'required' => true ],
                 [ 'key' => 'family_genetic_history',      'label' => 'Familjehistoria av genetiska sjukdomar', 'type' => 'yesno', 'required' => true ],
                 [ 'key' => 'chromosomal_carrier',         'label' => 'Är du bärare av en kromosomavvikelse (t.ex. translokation, inversion, deletion osv.)?', 'type' => 'yesno', 'required' => true,
@@ -103,6 +109,31 @@ function mbp_hd_validate_personnummer( string $pnr ): bool {
         $sum += $d;
     }
     return $sum % 10 === 0;
+}
+
+/**
+ * Personnumrets datumdel måste vara ett riktigt datum som inte ligger i framtiden
+ * (Luhn-kontrollen ensam godkänner t.ex. 261207-xxxx som blir ett födelsedatum i framtiden).
+ * Samordningsnummer (dag + 60) godkänns. Tiosiffrigt: sekel gissas så att datumet inte hamnar i framtiden.
+ */
+function mbp_hd_personnummer_date_ok( string $pnr ): bool {
+    $d = preg_replace( '/[^0-9]/', '', $pnr );
+    if ( strlen( $d ) === 12 ) {
+        $y = (int) substr( $d, 0, 4 );
+        $m = (int) substr( $d, 4, 2 );
+        $day = (int) substr( $d, 6, 2 );
+    } elseif ( strlen( $d ) === 10 ) {
+        $yy  = (int) substr( $d, 0, 2 );
+        $cur = (int) wp_date( 'y' );
+        $y   = ( $yy > $cur ? 1900 : 2000 ) + $yy;
+        $m   = (int) substr( $d, 2, 2 );
+        $day = (int) substr( $d, 4, 2 );
+    } else {
+        return false;
+    }
+    if ( $day > 60 ) $day -= 60;
+    if ( ! checkdate( $m, $day, $y ) ) return false;
+    return sprintf( '%04d-%02d-%02d', $y, $m, $day ) <= wp_date( 'Y-m-d' );
 }
 
 /**
@@ -171,13 +202,31 @@ function mbp_hd_validate_answers( array $answers ) {
                     if ( ! is_numeric( $raw ) ) {
                         return new WP_Error( 'mbp_hd_bad_value', sprintf( '"%s" måste vara ett tal.', $field['label'] ), [ 'status' => 400 ] );
                     }
-                    $clean[ $key ] = $raw + 0;
+                    $num = $raw + 0;
+                    if ( ! empty( $field['integer'] ) && floor( $num ) != $num ) {
+                        return new WP_Error( 'mbp_hd_bad_value', sprintf( '"%s" måste vara ett heltal.', $field['label'] ), [ 'status' => 400 ] );
+                    }
+                    if ( isset( $field['min'], $field['max'] ) && ( $num < $field['min'] || $num > $field['max'] ) ) {
+                        return new WP_Error(
+                            'mbp_hd_bad_value',
+                            sprintf( '"%s" måste vara mellan %s och %s.', $field['label'], $field['min'], $field['max'] ),
+                            [ 'status' => 400 ]
+                        );
+                    }
+                    $clean[ $key ] = $num;
                     break;
 
                 case 'date':
                     $val = sanitize_text_field( (string) $raw );
-                    if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $val ) ) {
-                        return new WP_Error( 'mbp_hd_bad_value', sprintf( '"%s" måste vara ett datum (ÅÅÅÅ-MM-DD).', $field['label'] ), [ 'status' => 400 ] );
+                    if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $val, $dm ) || ! checkdate( (int) $dm[2], (int) $dm[3], (int) $dm[1] ) ) {
+                        return new WP_Error( 'mbp_hd_bad_value', sprintf( '"%s" måste vara ett giltigt datum (ÅÅÅÅ-MM-DD).', $field['label'] ), [ 'status' => 400 ] );
+                    }
+                    if ( isset( $field['min'], $field['max'] ) && ( $val < $field['min'] || $val > $field['max'] ) ) {
+                        return new WP_Error(
+                            'mbp_hd_bad_value',
+                            sprintf( '"%s" ligger utanför det som går att ange (kontrollera årtalet). Tillåtet: %s till %s.', $field['label'], $field['min'], $field['max'] ),
+                            [ 'status' => 400 ]
+                        );
                     }
                     $clean[ $key ] = $val;
                     break;
@@ -192,7 +241,7 @@ function mbp_hd_validate_answers( array $answers ) {
 
                 default: // text, tel
                     $val = sanitize_text_field( (string) $raw );
-                    if ( ( $field['validate'] ?? '' ) === 'personnummer' && ! mbp_hd_validate_personnummer( $val ) ) {
+                    if ( ( $field['validate'] ?? '' ) === 'personnummer' && ( ! mbp_hd_validate_personnummer( $val ) || ! mbp_hd_personnummer_date_ok( $val ) ) ) {
                         return new WP_Error( 'mbp_hd_bad_value', 'Ogiltigt personnummer.', [ 'status' => 400 ] );
                     }
                     $clean[ $key ] = $val;

@@ -2,10 +2,22 @@
 
 ## Information till provtagare (niptonline)
 
-- **Live-fil:** `https://minablodprover.se/wp-content/uploads/2026/09/Information-till-provtagare-niptonline.pdf` (på MBP-servern: `public_html/wp-content/uploads/2026/09/Information-till-provtagare-niptonline.pdf`).
+- **Live-fil:** `https://niptonline.se/wp-content/uploads/2026/10/Information-till-provtagare-niptonline.pdf` (på niptonline-servern: `/var/www/niptonline.se/public_html/wp-content/uploads/2026/10/…`).
 - **Hur den når personalen:** portalens menyval "Öppna info-blankett (PDF)" i orderns tre-prickars-meny. Länken är hårdkodad i `portal-frontend/src/components/screens/DetailScreen.tsx` (`INFO_BLANKETT_URL`). Byts filen ut på samma sökväg behöver portalen inte byggas om.
 - **Lokal kopia:** `Information-till-provtagare-niptonline.pdf` i den här mappen. Den jämförs mot live av `tools/live-sync.sh check` (samma checksumma ska gälla).
 - **Källa:** `provtagare-kalla/index.html` (A4, 794×1122 px) med ikonerna som PNG bredvid. Den är samma sida som Claude-artifacten "Instruktion till provtagare" (https://claude.ai/artifact/JHsa8cXvmA26J8uUBsXtDJ), där texten kan redigeras visuellt.
+
+## ⚠️ Regel: allt patienten ser ska ligga på niptonline.se
+
+Patienten ska bara se niptonlines varumärke. En PDF som öppnas i webbläsaren visar domänen i adressfältet och domänens favicon i fliken, så en fil på minablodprover.se avslöjar MBP. Filer som ska synas i patientportalen ligger därför **bara i niptonline.se:s WordPress** och länkas med niptonline.se-URL.
+
+**Info-blanketten har en enda fil:** `https://niptonline.se/wp-content/uploads/2026/10/Information-till-provtagare-niptonline.pdf` (niptonline-mediabibliotek, ID 96). Både patientens "Provtagningsinstruktioner" och personalens "Öppna info-blankett (PDF)" går dit.
+
+- **Patientlistan** är WP-optionen `mbp_nipt_patient_documents` på MBP-servern: `[{"label":"…","url":"https://niptonline.se/…pdf"}]` (hanteras under Inställningar → NIPT-dokument). Koden (`mbp_nipt_document_url_is_allowed()` i `admin-nipt-documents.php`) släpper bara igenom `https://niptonline.se` eller `www.niptonline.se`, både vid sparande och vid visning. En URL på annan domän sparas inte, döljs för patienten och loggas.
+- **Personalens länk** är hårdkodad i `DetailScreen.tsx` (`INFO_BLANKETT_URL`).
+- **Nytt patientdokument:** ladda upp PDF:en i niptonline.se:s mediabibliotek (`wp media import`), lägg URL:en under NIPT-dokument på MBP.
+- **Gammal MBP-kopia** (`minablodprover.se/…/2026/09/…`, ID 3717 och 3640) används inte längre och kan raderas när deployen är verifierad. Den jämförs inte längre av `live-sync.sh`.
+- Införd med `tools/deploy-patientdokument.sh` (preflight / deploy / rollback).
 
 ### Så regenereras PDF:en från källan
 
@@ -21,11 +33,14 @@ Sidan hämtar typsnitten Fraunces och Inter från Google Fonts, så det krävs i
 ### Byta ut live-filen
 
 1. Redigera texten (i `index.html` eller i artifacten) och generera PDF:en enligt ovan. Titta på den.
-2. Backa upp live-filen på servern till `~/mbp-backups/`, ladda upp den nya på samma sökväg, kontrollera att `md5sum` på servern matchar den lokala filen.
+2. Backa upp live-filen på niptonline-servern (till `~/niptonline-asset-backups/`), ladda upp den nya på **samma sökväg** (`/var/www/niptonline.se/public_html/wp-content/uploads/2026/10/…`), kontrollera att `md5sum` på servern matchar den lokala filen. Portal och patientlista behöver inte ändras. Cachar webbläsaren kan en gammal version visas en stund hos användaren (hård-ladda om).
 3. `tools/live-sync.sh check` ska säga "ALLT I SYNK".
 
 ### Ändringslogg
 
+- **2026-10-29 (patientkopia):** patientens länk flyttad till niptonline.se (media-ID 96, `uploads/2026/10/`), så att varken adressfält eller favicon visar minablodprover.se. Pluginet `admin-nipt-documents.php` utökat med `mbp_nipt_patient_document_urls`; tidigare version på MBP-servern som `~/mbp-backups/admin-nipt-documents.php.bak-20261029-111312`.
+- **2026-10-29 (senare):** loggan förstorad (46 → 56 px, mindre luft under) och "Obs!"-texten med hängande indrag så att radbrytningen börjar under "Detta". Tidigare version (med info-kortet) sparad på servern som `~/mbp-backups/Information-till-provtagare-niptonline.pdf.bak-20261029-093156`.
+- **2026-10-29:** nytt info-kort under ingressen: "Obs! Detta är enbart en instruktion för hur provet ska tas och packas. Remissen är skickad till er digitalt genom Giddir." med beställarkoderna Unilabs 4004382 (vänster) och Synlab 50993030 (höger), etiketterna i fetstil. Sidan komprimerades något (marginaler, stegavstånd, bilder i sidopanelen) för att rymmas på en A4-sida. Tidigare version sparad på servern som `~/mbp-backups/Information-till-provtagare-niptonline.pdf.bak-20261029-010840`.
 - **2026-10-25:** steg 1 "ETT" i versaler och understruket; steg 7 "Lägg lådan i medföljande fraktpåse med fraktetikett på och posta." med "Detta steg kan göras av patienten." på egen rad; ikonen för steg 7 bytt från kuvert till fraktpåse, texten "Lådan i fraktpåsen". Tidigare version sparad på servern som `~/mbp-backups/Information-till-provtagare-niptonline.pdf.bak-20261025-022933`.
 - **2026-09-24:** första versionen (uppladdad som `2026/09/Information-till-provtagare-niptonline.pdf`, mediabibliotek-ID 3717).
 
