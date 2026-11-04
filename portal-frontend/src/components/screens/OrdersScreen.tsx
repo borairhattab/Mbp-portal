@@ -73,10 +73,13 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
   const visibleFilters = FILTERS.filter(f => (f.key !== 'sampled' && f.key !== 'delivered') || showSampling)
   // Kolumnen "Provsvar levererat" (dagar sedan + enkätstatus) visas bara när det filtret är valt.
   const showDelivered = showSampling && activeFilter === 'delivered'
+  // Beloppskolumnen visas bara under "Alla" (annars blir tabellen för bred).
+  const showTotal = activeFilter === 'all'
   // Sorterar du på en kolumn som saknas på den här fliken (Provtagning/Provsvar levererat) används standardläget.
   const sort: SortState =
     (sortState.key === 'sampling' && !showSampling) ||
-    (sortState.key === 'delivered' && !showDelivered) ? DEFAULT_SORT : sortState
+    (sortState.key === 'delivered' && !showDelivered) ||
+    (sortState.key === 'total' && !showTotal) ? DEFAULT_SORT : sortState
   const toggleSort = (key: SortKey) =>
     setSort(sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: FIRST_DIR[key] })
 
@@ -274,7 +277,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
         ) : (
           <>
             {/* Desktop-tabell */}
-            <div className="hide-mobile">
+            <div className="hide-mobile" style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--line)' }}>
@@ -283,7 +286,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                       { label: 'Kund',    key: 'name' },
                       { label: 'Produkt', key: 'product' },
                       { label: 'Datum',   key: 'date' },
-                      { label: 'Belopp',  key: 'total' },
+                      ...(showTotal ? [{ label: 'Belopp', key: 'total' }] : []),
                       ...(showSampling ? [{ label: 'Provtagning', key: 'sampling' }] : []),
                       ...(showDelivered ? [{ label: 'Provsvar levererat', key: 'delivered' }] : []),
                       { label: 'Status',  key: 'status' },
@@ -362,7 +365,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                           </div>
                         </div>
                       </td>
-                      <td style={{ padding: rowPad, maxWidth: 200 }}>
+                      <td style={{ padding: rowPad, maxWidth: showDelivered ? 120 : 200 }}>
                         <div style={{ fontSize: 13, color: 'var(--ink-soft)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {o.items[0]?.name ?? '—'}
                         </div>
@@ -370,9 +373,11 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                       <td style={{ padding: rowPad, fontSize: 13, color: 'var(--ink-faint)', whiteSpace: 'nowrap' }}>
                         {fmtDate(o.created)}
                       </td>
-                      <td style={{ padding: rowPad, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
-                        {kr(o.total)}
-                      </td>
+                      {showTotal && (
+                        <td style={{ padding: rowPad, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                          {kr(o.total)}
+                        </td>
+                      )}
                       {showSampling && (
                         <td style={{ padding: rowPad, whiteSpace: 'nowrap' }}>
                           {o.samplingStatus === 'submitted' ? (
