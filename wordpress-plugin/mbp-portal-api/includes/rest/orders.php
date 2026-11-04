@@ -178,8 +178,12 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'samplingComment'     => $order->get_meta( '_mbp_sampling_comment' ) ?: null,
         'samplingSubmittedAt' => $order->get_meta( '_mbp_sampling_submitted_at' ) ?: null,
         'niptProcessSentAt'   => $order->get_meta( '_mbp_nipt_token_sent_at' ) ?: null,
+        'niptLastSeenAt'      => $order->get_meta( '_mbp_nipt_last_seen_at' ) ?: null,
         'niptResultDeliveredAt' => $order->get_meta( '_mbp_nipt_result_delivered_at' ) ?: null,
         'niptClosedAt'    => $order->get_meta( '_mbp_nipt_closed_at' ) ?: null,
+        // Patientenkät: skickad (personal) och besvarad (markör, aldrig själva svaret).
+        'niptSurveySentAt' => $order->get_meta( '_mbp_nipt_survey_sent_at' ) ?: null,
+        'niptSurveyDone'   => (bool) $order->get_meta( '_mbp_nipt_survey_done_at' ),
         'messageThreadStatus' => $order->get_meta( '_mbp_message_thread_status' ) ?: 'open',
         'unseenEventTypes' => mbp_portal_get_unseen_event_types_for_order( $order->get_id() ),
         'created'         => $date_created ? $date_created->date( 'c' ) : '',

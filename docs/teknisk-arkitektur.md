@@ -41,7 +41,7 @@ Kärnidén: **en** WooCommerce-installation och **en** portal för båda varumä
 | Mu-plugins | `mbp-pnr-report` (rapportsidan), `mbp-ads-conversions`, `mbp-log-test`, `noindex-integritetspolicy` | `niptonline-umami-session-utm`, `noindex-integritetspolicy` |
 | Övriga plugins | WooPayments 10.7.1, WooCommerce Stripe Gateway 10.9.0, Complianz, iubenda, Easy WP SMTP, Jetpack, Code Snippets, GTM Server Side, Google Listings & Ads, WPForms, Loco Translate m.fl. | Complianz, Easy WP SMTP, W3 Total Cache, SVG Support |
 | Betalning | **WooPayments** (kort + Klarna) | **Stripe** (eget konto, egen integration – se 4) |
-| Hosting | Simply.com (SSH `linux187.unoeuro.com`, WP i `public_html`) | Simply.com (SSH `ssh.simply.com`, WP i `/var/www/niptonline.se/public_html`) |
+| Hosting | Simply.com (SSH `ssh.simply.com`, WP i `public_html`) | Simply.com (SSH `ssh.simply.com`, WP i `/var/www/niptonline.se/public_html`) |
 | PHP/WP (CLI) | PHP 8.5, WordPress 7.1.3 | PHP 8.5, WordPress 7.1.3 |
 
 Båda sajterna ligger hos Simply.com men som **separata webbhotell** med egna användare och SSH-nycklar. Hostens brandvägg svarar `454/455` på automatiska anrop utifrån (t.ex. curl), så verifiering görs från servern själv eller i webbläsare.

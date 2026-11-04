@@ -221,8 +221,11 @@ export interface Order {
   adCampaign?: string | null
   adTerm?: string | null
   niptProcessSentAt: string | null
+  niptLastSeenAt?: string | null
   niptResultDeliveredAt: string | null
   niptClosedAt: string | null
+  niptSurveySentAt?: string | null
+  niptSurveyDone?: boolean
   messageThreadStatus: MessageThreadStatus
   unseenEventTypes: OrderEventType[]
   created: string
@@ -300,3 +303,38 @@ export const EMAIL_TEMPLATES = [
     body: '',
   },
 ]
+
+/* ---------- Patientenkät ---------- */
+export type SurveyReviewStatus = 'pending' | 'approved' | 'rejected'
+
+export interface SurveyQuestionStat {
+  key: string
+  section: string
+  type: 'rating' | 'nps' | 'radio' | 'multi' | 'text'
+  label: string
+  count: number
+  avg?: number | null
+  score?: number | null
+  dist?: Record<string, number>
+  counts?: Record<string, number>
+  items?: { date: string; text: string }[]
+  comments?: { date: string; score: number; text: string }[]
+}
+
+export interface SurveyReview {
+  id: number
+  date: string
+  status: SurveyReviewStatus
+  age: number
+  text: string
+}
+
+export interface SurveySummary {
+  responses: number
+  delivered: number
+  answered: number
+  firstDate: string | null
+  lastDate: string | null
+  questions: SurveyQuestionStat[]
+  reviews: SurveyReview[]
+}

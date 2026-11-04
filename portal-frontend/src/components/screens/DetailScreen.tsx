@@ -13,7 +13,7 @@ import { userTitle } from '../../lib/userLabel'
 import { statusLabel } from '../../lib/brands'
 import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS } from '../../types'
 import { pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, SITE_BASE } from '../../lib/api'
-import { kr, fmtDate, fmtDateTime, groupBy } from '../../lib/utils'
+import { kr, fmtDate, fmtDateTime, groupBy, daysAgoLabel } from '../../lib/utils'
 import { splitAddress } from '../../lib/address'
 import giddirLogo from '../../assets/giddir-logo.svg'
 import geneplanetIcon from '../../assets/geneplanet-icon.svg'
@@ -147,6 +147,8 @@ function SplitLink({ logo, logoHeight, linkTitle, linkLabel, href, markText, don
 }
 
 /** Adressen till din sparade fraktmall hos PostNord (kräver inloggning hos PostNord). Kan åsidosättas vid bygge. */
+const DOCTORS_PORTAL_ADD_URL = 'https://doctors.geneplanet.com/patients/add'
+
 const POSTNORD_TEMPLATE_URL: string =
   (import.meta.env.VITE_POSTNORD_TEMPLATE_URL as string | undefined) ||
   'https://portal.postnord.com/shippingtoolpro/templates/use/tXQDhHKt4a3cqSckv24gi6tE0G9z9cPk'
@@ -349,6 +351,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [niptResultOpen, setNiptResultOpen]             = useState(false)
   const [niptResultLoading, setNiptResultLoading]       = useState(false)
   const [niptResultDeliveredAtOverride, setNiptResultDeliveredAtOverride] = useState<string | null>(null)
+  const [niptSurveyOpen, setNiptSurveyOpen]             = useState(false)
+  const [niptSurveyLoading, setNiptSurveyLoading]       = useState(false)
+  const [niptSurveySentAtOverride, setNiptSurveySentAtOverride] = useState<string | null>(null)
   const [niptCloseOpen, setNiptCloseOpen]               = useState(false)
   const [niptCloseLoading, setNiptCloseLoading]         = useState(false)
   const [niptClosedAtOverride, setNiptClosedAtOverride] = useState<string | null>(null)
@@ -494,6 +499,30 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     }
   }
 
+  // Öppnar Doctors Portal (Lägg till patient). Är fyllningsskriptet installerat skickas patientens uppgifter dit först
+  // (stannar i webbläsaren, aldrig via adressfältet eller någon server); annars görs ingenting.
+  const handleFillDoctorsPortal = () => {
+    if (!hdAnswers) return
+    if (!document.documentElement.getAttribute('data-mbp-doctors-script')) {
+      flash('Fyllningsskriptet för Doctors Portal är inte installerat (tools/doctors-portal-fyll-i.user.js)')
+      return
+    }
+    const a = hdAnswers.answers
+    window.postMessage({
+      source: 'mbp-portal', type: 'doctors-fill',
+      payload: {
+        first_name: a.first_name, last_name: a.last_name, phone: a.phone, email: a.email,
+        height_cm: a.height_cm, weight_kg: a.weight_kg, personnummer: a.personnummer,
+        edd: a.edd, last_ultrasound_date: a.last_ultrasound_date,
+        gravida: a.gravida, para: a.para,
+        // Provtagningstiden kommer från patientens rapportering av provtagning (inte hälsodeklarationen)
+        sampling_date: samplingStatus === 'submitted' ? order?.samplingDate : null,
+        sampling_time: samplingStatus === 'submitted' ? order?.samplingTime : null,
+      },
+    }, window.location.origin)
+    window.open(DOCTORS_PORTAL_ADD_URL, '_blank', 'noopener,noreferrer')
+  }
+
   const handleDeleteHd = async () => {
     if (!order) return
     setHdDeleteLoading(true)
@@ -624,6 +653,21 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     }
   }
 
+  const handleSendSurvey = async () => {
+    if (!order) return
+    setNiptSurveyLoading(true)
+    try {
+      const res = await niptProcessApi.sendSurvey(order.id)
+      setNiptSurveySentAtOverride(res.sentAt)
+      setNiptSurveyOpen(false)
+      flash('Enkäten är skickad till patienten')
+    } catch (e: any) {
+      flash('Kunde inte skicka enkäten: ' + (e.message ?? 'okänt fel'))
+    } finally {
+      setNiptSurveyLoading(false)
+    }
+  }
+
   const handleCloseNiptProcess = async () => {
     if (!order) return
     setNiptCloseLoading(true)
@@ -737,6 +781,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const niptProcessSentAt   = niptSentAtOverride ?? order.niptProcessSentAt
   const niptResultDeliveredAt = niptResultDeliveredAtOverride ?? order.niptResultDeliveredAt
   const niptClosedAt = niptClosedAtOverride ?? order.niptClosedAt
+  const niptSurveySentAt = niptSurveySentAtOverride ?? order.niptSurveySentAt ?? null
+  const niptSurveyDone = !!order.niptSurveyDone
 
   const assignee = users.find(u => u.id === order.assignee) ?? null
 
@@ -1546,6 +1592,13 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   </button>
                   )}
                 </div>
+                {niptProcessSentAt && (
+                  <div style={{ fontSize: 13, color: 'var(--ink-soft)', paddingLeft: 23, marginTop: 4 }}>
+                    {order.niptLastSeenAt
+                      ? <>Patienten senast inne {fmtDateTime(order.niptLastSeenAt)} · {daysAgoLabel(order.niptLastSeenAt)}</>
+                      : <span style={{ color: 'var(--ink-faint)' }}>Inget besök registrerat (mäts sedan 28 okt 2026)</span>}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1639,7 +1692,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 {niptResultDeliveredAt ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Icon name="checkCircle" size={15} style={{ color: 'var(--green-fg)' }} />
-                    <span style={{ fontSize: 13, color: 'var(--ink-soft)' }}>Rapporterat {fmtDateTime(niptResultDeliveredAt)}</span>
+                    <span style={{ fontSize: 13, color: 'var(--ink-soft)' }}>
+                      Rapporterat {fmtDateTime(niptResultDeliveredAt)} · {daysAgoLabel(niptResultDeliveredAt)}
+                    </span>
                   </div>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -1653,6 +1708,48 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                       }}
                     >
                       <Icon name="checkCircle" size={13} /> Markera som rapporterat
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Enkät (endast NIPT, niptonline) */}
+            {isNiptOrder && isNiptBrand && (
+              <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)', marginBottom: 8 }}>
+                  ENKÄT
+                </div>
+                {niptSurveyDone ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Icon name="checkCircle" size={15} style={{ color: 'var(--green-fg)' }} />
+                    <span style={{ fontSize: 13, color: 'var(--ink-soft)' }}>
+                      Besvarad{niptSurveySentAt ? ` · skickades ${fmtDateTime(niptSurveySentAt)}` : ''}
+                    </span>
+                  </div>
+                ) : !niptResultDeliveredAt ? (
+                  <span style={{ fontSize: 13, color: 'var(--ink-faint)' }}>Kan skickas när provsvaret är rapporterat</span>
+                ) : niptClosedAt ? (
+                  <span style={{ fontSize: 13, color: 'var(--ink-faint)' }}>
+                    {niptSurveySentAt ? `Skickad ${fmtDateTime(niptSurveySentAt)}, ej besvarad · ` : 'Ej skickad · '}
+                    ärendet är avslutat, så patientens länk är inte längre aktiv
+                  </span>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 13, color: niptSurveySentAt ? 'var(--amber-fg)' : 'var(--ink-faint)', fontWeight: niptSurveySentAt ? 600 : 400 }}>
+                      {niptSurveySentAt
+                        ? `Skickad ${fmtDateTime(niptSurveySentAt)} (${daysAgoLabel(niptSurveySentAt)}) · ej besvarad`
+                        : 'Inte skickad ännu'}
+                    </span>
+                    <button
+                      onClick={() => setNiptSurveyOpen(true)}
+                      style={{
+                        background: 'var(--teal-50)', border: 'none', borderRadius: 8,
+                        color: 'var(--teal-700)', fontSize: 12.5, fontWeight: 600,
+                        cursor: 'pointer', padding: '5px 10px', display: 'flex', alignItems: 'center', gap: 5,
+                      }}
+                    >
+                      <Icon name="send" size={13} /> {niptSurveySentAt ? 'Skicka igen' : 'Skicka enkät'}
                     </button>
                   </div>
                 )}
@@ -1884,6 +1981,13 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           <>
             <Button variant="secondary" onClick={() => setHdModalOpen(false)}>Stäng</Button>
             <Button
+              variant="secondary" icon="external"
+              onClick={handleFillDoctorsPortal}
+              title="Öppnar Doctors Portal och fyller i patientens uppgifter (kräver Tampermonkey-skriptet). Ja/nej-frågorna fyller du i själv."
+            >
+              Fyll i Doctors Portal
+            </Button>
+            <Button
               variant="danger" icon="trash"
               onClick={() => { setHdModalOpen(false); setHdDeleteOpen(true) }}
             >
@@ -1989,6 +2093,26 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         }
       />
 
+      {/* Enkät – skicka-modal */}
+      <ConfirmModal
+        open={niptSurveyOpen}
+        onClose={() => setNiptSurveyOpen(false)}
+        onConfirm={handleSendSurvey}
+        title={niptSurveySentAt ? 'Skicka enkäten igen' : 'Skicka enkät till patienten'}
+        confirmLabel="Skicka"
+        loading={niptSurveyLoading}
+        body={
+          <div>
+            <p style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 12 }}>
+              Ett mejl med en knapp till enkäten skickas till <strong>{order.customer.email}</strong>. Knappen går till patientens egen sida och öppnar enkäten direkt. Svaren är anonyma och kopplas inte till ordern.
+            </p>
+            <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6 }}>
+              Bedöm själv om det är lämpligt att skicka just nu, till exempel efter ett avvikande svar.
+            </p>
+          </div>
+        }
+      />
+
       {/* Avsluta ärende-modal */}
       <ConfirmModal
         open={niptCloseOpen}
@@ -2004,7 +2128,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               Patientens processlänk för order <strong>#{order.number}</strong> spärras permanent och meddelandetråden stängs. Patienten kan inte längre nå sin sida eller skicka meddelanden — de hänvisas till kundtjänst om de behöver hjälp.
             </p>
             <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6 }}>
-              Använd det här efter att provsvaret är rapporterat. Går inte att ångra, men en ny länk kan skickas manuellt igen om det behövs.
+              Använd det här efter att provsvaret är rapporterat och enkäten är besvarad (eller inte ska skickas). Går inte att ångra, men en ny länk kan skickas manuellt igen om det behövs.
             </p>
           </div>
         }
@@ -2247,7 +2371,8 @@ html, body { margin: 0; padding: 0; font-family: -apple-system, 'Helvetica Neue'
 
 const NIPT_EMAIL_SIGNATURE = '\n\nMed vänliga hälsningar,\nNiptonline.se'
 
-const INFO_BLANKETT_URL = `${SITE_BASE}/wp-content/uploads/2026/09/Information-till-provtagare-niptonline.pdf`
+// Samma fil och samma URL som patienten ser (niptonline.se), oberoende av SITE_BASE.
+const INFO_BLANKETT_URL = 'https://niptonline.se/wp-content/uploads/2026/10/Information-till-provtagare-niptonline.pdf'
 
 const HD_YESNO_LABELS: Record<string, string> = { ja: 'Ja', nej: 'Nej', vet_ej: 'Vet ej' }
 

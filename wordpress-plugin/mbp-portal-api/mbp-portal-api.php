@@ -44,6 +44,7 @@ require_once MBP_PORTAL_DIR . 'includes/rest/health-declaration.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/sampling-time.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/order-events.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/messages.php';
+require_once MBP_PORTAL_DIR . 'includes/rest/survey.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/deviations.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/niptonline-order-status.php';
 require_once MBP_PORTAL_DIR . 'includes/niptonline-attribution.php';
@@ -69,6 +70,7 @@ function mbp_portal_register_all_routes() {
     mbp_portal_register_nipt_process_routes();
     mbp_portal_register_order_events_routes();
     mbp_portal_register_message_routes();
+    mbp_portal_register_survey_routes();
     mbp_portal_register_deviation_routes();
     mbp_portal_register_niptonline_order_status_routes();
     mbp_portal_register_niptonline_shop_routes();

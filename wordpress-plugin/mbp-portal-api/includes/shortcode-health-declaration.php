@@ -212,6 +212,19 @@ function mbp_hd_render_assets(): void {
             } else {
                 const inputType = [ 'text', 'tel', 'email', 'date', 'number' ].includes( field.type ) ? field.type : 'text';
                 const input = el( 'input', { type: inputType } );
+                if ( field.min !== undefined && field.min !== null ) input.setAttribute( 'min', String( field.min ) );
+                if ( field.max !== undefined && field.max !== null ) input.setAttribute( 'max', String( field.max ) );
+                if ( inputType === 'number' ) {
+                    input.setAttribute( 'inputmode', field.integer ? 'numeric' : 'decimal' );
+                    input.setAttribute( 'step', field.integer ? '1' : 'any' );
+                    if ( field.max !== undefined && field.max !== null ) {
+                        // Stoppar överskjutande siffror (t.ex. 93 i dagar-fältet) innan de ens hamnar i svaret.
+                        const maxLen = String( field.max ).length;
+                        input.addEventListener( 'input', () => {
+                            if ( /^[0-9]+$/.test( input.value ) && input.value.length > maxLen ) input.value = input.value.slice( 0, maxLen );
+                        } );
+                    }
+                }
                 if ( holder.value ) input.value = holder.value;
                 if ( field.locked && values && values[ field.key ] ) {
                     input.value = values[ field.key ];

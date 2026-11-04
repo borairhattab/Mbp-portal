@@ -25,6 +25,8 @@ function niptco_nipt_proxy_allow(): array {
 		'nipt-process/messages'          => 'GET',
 		'nipt-process/messages/send'     => 'POST',
 		'nipt-process/messages/mark-read' => 'POST',
+		'nipt-process/survey'            => 'GET',
+		'nipt-process/survey/submit'     => 'POST',
 		'hd/form'                        => 'GET',
 		'hd/submit'                      => 'POST',
 		'sampling-time/form'             => 'GET',

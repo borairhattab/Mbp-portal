@@ -188,7 +188,7 @@ function mbp_nipt_render_assets(): void {
         /* Stegindikator */
         .mbp-nipt-steps {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(5, 1fr);
             align-items: start;
             margin: 28px 0 36px;
             list-style: none;
@@ -340,6 +340,9 @@ function mbp_nipt_render_assets(): void {
         .mbp-nipt-choice-group { display: flex; gap: 8px; flex-wrap: wrap; }
         .mbp-nipt-choice { padding: 9px 16px; border-radius: 9px; border: 1.5px solid #d5e0e2; background: #fff; cursor: pointer; font-size: 14px; font-weight: 600; color: #445459; min-height: 44px; }
         .mbp-nipt-choice.selected { border-color: var(--nipt-primary); background: var(--nipt-primary-soft); color: var(--nipt-primary-dark); }
+        .mbp-nipt-scale .mbp-nipt-choice { min-width: 44px; padding: 9px 0; text-align: center; }
+        .mbp-nipt-scale-hint { font-size: 12.5px; color: var(--nipt-text-muted); margin-top: 2px; }
+        .mbp-nipt-survey-h { font-size: 16px; margin: 26px 0 12px; color: #21243b; }
         .mbp-nipt-warning { margin-top: 8px; padding: 10px 12px; border-radius: 9px; background: var(--nipt-warning-soft); border: 1px solid #f0d9a8; color: #8a5a00; font-size: 13px; line-height: 1.5; }
         .mbp-nipt-consent {
             display: flex; gap: 10px; align-items: flex-start; padding: 15px 16px; border-radius: 10px;
@@ -417,7 +420,19 @@ function mbp_nipt_render_assets(): void {
             { id: 'hd',       label: 'Hälsodeklaration' },
             { id: 'sampling', label: 'Provtagning' },
             { id: 'result',   label: 'Provsvar' },
+            { id: 'survey',   label: 'Din åsikt' },
         ];
+
+        // Sätts när enkäten precis skickats in, så tacket överlever omladdningen av sidan.
+        let surveyThanks = false;
+        // Länken i enkätmejlet har ?survey=1 och öppnar enkäten direkt (en gång per sidladdning).
+        let surveyAutoOpen = qs( 'survey' ) === '1';
+
+        function actionLabel( formId ) {
+            if ( formId === 'hd' ) return 'Fyll i hälsodeklarationen';
+            if ( formId === 'survey' ) return 'Svara på enkäten';
+            return 'Rapportera provtagning';
+        }
 
         function computeProcess( data ) {
             const hdDone = data.hd.status === 'submitted' || data.hd.status === 'deleted';
@@ -442,6 +457,17 @@ function mbp_nipt_render_assets(): void {
                 state: resultDone ? 'completed' : ( samplingDone ? 'active' : 'locked' ),
                 sub: resultDone ? 'Klart' : ( samplingDone ? 'Analyseras' : 'Ej tillgängligt än' ),
             };
+            const surveyDone = !! ( data.survey && data.survey.done );
+            steps.survey = {
+                state: surveyDone ? 'completed' : ( resultDone ? 'active' : 'locked' ),
+                sub: surveyDone ? 'Tack!' : ( resultDone ? 'Valfritt' : 'Ej tillgängligt än' ),
+            };
+            const surveyInvite = ( resultDone && ! surveyDone ) ? {
+                kind: 'action', icon: 'survey', formId: 'survey',
+                title: 'Din åsikt gör oss bättre',
+                text: 'Kvaliteten på vår tjänst är helt beroende av våra patienters upplevelser och vi strävar ständigt efter att bli bättre. Därför skulle vi uppskatta om du kunde svara på ett par snabba frågor. Alla frågor är valfria och dina svar är anonyma.',
+                buttonLabel: 'Svara på enkäten',
+            } : null;
 
             let nextAction;
             if ( resultDone ) {
@@ -498,8 +524,9 @@ function mbp_nipt_render_assets(): void {
             if ( ! hdDone ) upcoming.push( 'Fyll i hälsodeklarationen' );
             if ( ! samplingDone ) upcoming.push( 'Rapportera din provtagning' );
             if ( ! resultDone ) upcoming.push( 'Få ditt provsvar' );
+            if ( ! surveyDone ) upcoming.push( 'Din åsikt gör oss bättre (valfritt)' );
 
-            return { steps, nextAction, timeline, upcoming };
+            return { steps, nextAction, surveyInvite, timeline, upcoming };
         }
 
         /* =========================================================
@@ -529,6 +556,7 @@ function mbp_nipt_render_assets(): void {
                 hd:       '<path d="M14 3v4a1 1 0 001 1h4"/><path d="M17 21H7a2 2 0 01-2-2V5a2 2 0 012-2h7l5 5v11a2 2 0 01-2 2z"/><path d="M9 13h6M9 17h6"/>',
                 sampling: '<path d="M12 2v6M8 8h8l1.5 12a2 2 0 01-2 2h-7a2 2 0 01-2-2L8 8z"/>',
                 result:   '<path d="M20 6L9 17l-5-5"/>',
+                survey:   '<path d="M21 15a2 2 0 01-2 2H8l-5 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><path d="M8 9h8M8 13h5"/>',
             };
             const svg = document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
             svg.setAttribute( 'width', '38' ); svg.setAttribute( 'height', '38' );
@@ -872,6 +900,19 @@ function mbp_nipt_render_assets(): void {
             } else {
                 const inputType = [ 'text', 'tel', 'email', 'date', 'number' ].includes( field.type ) ? field.type : 'text';
                 const input = el( 'input', { type: inputType, id: 'mbp-nipt-hd-' + field.key } );
+                if ( field.min !== undefined && field.min !== null ) input.setAttribute( 'min', String( field.min ) );
+                if ( field.max !== undefined && field.max !== null ) input.setAttribute( 'max', String( field.max ) );
+                if ( inputType === 'number' ) {
+                    input.setAttribute( 'inputmode', field.integer ? 'numeric' : 'decimal' );
+                    input.setAttribute( 'step', field.integer ? '1' : 'any' );
+                    if ( field.max !== undefined && field.max !== null ) {
+                        // Stoppar överskjutande siffror (t.ex. 93 i dagar-fältet) innan de ens hamnar i svaret.
+                        const maxLen = String( field.max ).length;
+                        input.addEventListener( 'input', () => {
+                            if ( /^[0-9]+$/.test( input.value ) && input.value.length > maxLen ) input.value = input.value.slice( 0, maxLen );
+                        } );
+                    }
+                }
                 if ( holder.value ) input.value = holder.value;
                 if ( field.locked && prefill && prefill[ field.key ] ) {
                     input.value = prefill[ field.key ];
@@ -962,6 +1003,203 @@ function mbp_nipt_render_assets(): void {
                     errorBox.style.display = 'block';
                     submitBtn.disabled = false;
                     submitBtn.textContent = 'Skicka in hälsodeklaration';
+                }
+            } );
+
+            section.appendChild( form );
+            container.appendChild( section );
+            section.focus();
+        }
+
+        /* =========================================================
+           ENKÄT – inbäddat formulär (frågorna kommer från servern)
+           ========================================================= */
+
+        function renderSurveyForm( container, token, schema, onDone ) {
+            container.innerHTML = '';
+            const section = el( 'section', { class: 'mbp-nipt-form-section', id: 'mbp-nipt-survey-form', tabindex: '-1' } );
+            section.appendChild( el( 'h2', { text: 'Din åsikt gör oss bättre' } ) );
+            const form = el( 'form', {} );
+            const get = {};              // key -> () => värde (eller undefined)
+            let lastSection = '';
+            let consentBox = null, ageWrap = null;
+
+            schema.forEach( ( q ) => {
+                if ( q.section !== lastSection ) {
+                    form.appendChild( el( 'h3', { class: 'mbp-nipt-survey-h', text: q.section } ) );
+                    lastSection = q.section;
+                }
+
+                if ( q.type === 'consent' ) {
+                    form.appendChild( el( 'p', {
+                        class: 'mbp-nipt-scale-hint',
+                        style: 'margin:18px 0 10px',
+                        text: 'Skriv inga namn eller hälsouppgifter i fritextsvaren.',
+                    } ) );
+                    const wrap = el( 'div', { class: 'mbp-nipt-consent' } );
+                    consentBox = el( 'input', { type: 'checkbox', id: 'mbp-nipt-survey-publish' } );
+                    wrap.appendChild( consentBox );
+                    wrap.appendChild( el( 'label', { for: 'mbp-nipt-survey-publish', text: q.label } ) );
+                    form.appendChild( wrap );
+                    if ( q.note ) {
+                        form.appendChild( el( 'p', {
+                            class: 'mbp-nipt-scale-hint',
+                            style: 'font-style:italic;margin:6px 0 16px 30px',
+                            text: q.note,
+                        } ) );
+                    }
+                    get[ q.key ] = () => consentBox.checked;
+                    consentBox.addEventListener( 'change', () => { if ( ageWrap ) ageWrap.style.display = consentBox.checked ? 'flex' : 'none'; } );
+                    return;
+                }
+
+                const wrap = el( 'div', { class: 'mbp-nipt-field' } );
+                wrap.appendChild( el( 'label', { text: q.label } ) );
+
+                if ( q.type === 'rating' || q.type === 'nps' ) {
+                    const holder = { value: '' };
+                    const from = q.type === 'nps' ? 0 : 1;
+                    const to   = q.type === 'nps' ? 10 : 5;
+                    const opts = [];
+                    for ( let i = from; i <= to; i++ ) opts.push( [ i, String( i ) ] );
+                    // Betyg 1–2 på en betygsfråga öppnar ett fritextfält (se moreWrap nedan).
+                    let moreWrap = null, moreInput = null;
+                    const onPick = q.type === 'rating' ? ( v ) => {
+                        const low = Number( v ) <= 2;
+                        moreWrap.style.display = low ? 'flex' : 'none';
+                        if ( ! low ) moreInput.value = '';
+                    } : null;
+                    const group = renderChoiceGroup( wrap, opts, holder, onPick );
+                    group.classList.add( 'mbp-nipt-scale' );
+                    wrap.appendChild( el( 'div', {
+                        class: 'mbp-nipt-scale-hint',
+                        text: q.type === 'nps'
+                            ? '0 = inte alls troligt · 10 = mycket troligt'
+                            : '1 = ' + ( q.low || 'mycket missnöjd' ) + ' · 5 = ' + ( q.high || 'mycket nöjd' ),
+                    } ) );
+                    if ( q.type === 'rating' ) {
+                        moreWrap = el( 'div', { class: 'mbp-nipt-field', style: 'display:none;margin:12px 0 0' } );
+                        moreWrap.appendChild( el( 'label', { text: 'Berätta gärna mer – vad kunde vi gjort bättre?' } ) );
+                        moreInput = el( 'textarea', { rows: '3', maxlength: '1500' } );
+                        moreWrap.appendChild( moreInput );
+                        wrap.appendChild( moreWrap );
+                        get[ q.key + '_more' ] = () => ( moreInput.value.trim() ? moreInput.value.trim() : undefined );
+                    }
+                    get[ q.key ] = () => ( holder.value === '' ? undefined : holder.value );
+                } else if ( q.type === 'radio' ) {
+                    const holder = { value: '' };
+                    renderChoiceGroup( wrap, q.options, holder );
+                    get[ q.key ] = () => ( holder.value === '' ? undefined : holder.value );
+                } else if ( q.type === 'multi' ) {
+                    const picked = new Set();
+                    const buttons = {};
+                    // "Annat" öppnar ett fritextfält (se moreWrap nedan); stängs och rensas när valet tas bort.
+                    let moreWrap = null, moreInput = null;
+                    const syncOther = () => {
+                        if ( ! q.other || ! moreWrap ) return;
+                        const on = picked.has( q.other );
+                        moreWrap.style.display = on ? 'flex' : 'none';
+                        if ( ! on ) moreInput.value = '';
+                    };
+                    const group = el( 'div', { class: 'mbp-nipt-choice-group' } );
+                    q.options.forEach( ( opt ) => {
+                        const btn = el( 'button', { type: 'button', class: 'mbp-nipt-choice', text: opt } );
+                        buttons[ opt ] = btn;
+                        btn.addEventListener( 'click', () => {
+                            if ( picked.has( opt ) ) {
+                                picked.delete( opt );
+                                btn.classList.remove( 'selected' );
+                                syncOther();
+                                return;
+                            }
+                            if ( q.exclusive === opt ) {
+                                picked.forEach( ( p ) => buttons[ p ].classList.remove( 'selected' ) );
+                                picked.clear();
+                            } else if ( q.exclusive && picked.has( q.exclusive ) ) {
+                                picked.delete( q.exclusive );
+                                buttons[ q.exclusive ].classList.remove( 'selected' );
+                            }
+                            picked.add( opt );
+                            btn.classList.add( 'selected' );
+                            syncOther();
+                        } );
+                        group.appendChild( btn );
+                    } );
+                    wrap.appendChild( group );
+                    if ( q.other ) {
+                        moreWrap = el( 'div', { class: 'mbp-nipt-field', style: 'display:none;margin:12px 0 0' } );
+                        moreWrap.appendChild( el( 'label', { text: 'Berätta gärna vad som var otydligt' } ) );
+                        moreInput = el( 'textarea', { rows: '3', maxlength: '1500' } );
+                        moreWrap.appendChild( moreInput );
+                        wrap.appendChild( moreWrap );
+                        get[ q.key + '_more' ] = () => ( moreInput.value.trim() ? moreInput.value.trim() : undefined );
+                    }
+                    get[ q.key ] = () => ( picked.size ? Array.from( picked ) : undefined );
+                } else if ( q.type === 'text' ) {
+                    const ta = el( 'textarea', { rows: '3', maxlength: '1500' } );
+                    wrap.appendChild( ta );
+                    get[ q.key ] = () => ( ta.value.trim() ? ta.value.trim() : undefined );
+                } else if ( q.type === 'age' ) {
+                    const input = el( 'input', { type: 'number', min: String( q.min ), max: String( q.max ), inputmode: 'numeric', style: 'max-width:120px' } );
+                    wrap.appendChild( input );
+                    wrap.style.display = 'none';
+                    ageWrap = wrap;
+                    get[ q.key ] = () => ( input.value ? input.value : undefined );
+                }
+
+                form.appendChild( wrap );
+            } );
+
+            const errorBox = el( 'div', { class: 'mbp-nipt-form-error', style: 'display:none', role: 'alert' } );
+            form.appendChild( errorBox );
+            const submitBtn = el( 'button', { type: 'submit', class: 'mbp-nipt-btn-primary', text: 'Skicka in' } );
+            form.appendChild( submitBtn );
+
+            form.addEventListener( 'submit', async ( e ) => {
+                e.preventDefault();
+                errorBox.style.display = 'none';
+
+                const answers = {};
+                Object.keys( get ).forEach( ( key ) => {
+                    const v = get[ key ]();
+                    if ( v !== undefined && v !== false ) answers[ key ] = v;
+                } );
+
+                const fail = ( msg ) => { errorBox.textContent = msg; errorBox.style.display = 'block'; };
+
+                if ( answers.publish && ( ! answers.age || ! answers.best ) ) {
+                    fail( 'Om vi får visa ditt omdöme behöver du fylla i din ålder och svara på "Vad var bäst?".' );
+                    return;
+                }
+                const hasAnswer = Object.keys( answers ).some( ( k ) => k !== 'publish' && k !== 'age' );
+                if ( ! hasAnswer ) {
+                    fail( 'Svara på minst en fråga innan du skickar in.' );
+                    return;
+                }
+
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Skickar…';
+                try {
+                    const res = await fetch( API + '/nipt-process/survey/submit', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify( { token: token, answers } ),
+                    } );
+                    const data = await res.json().catch( () => ( {} ) );
+                    if ( ! res.ok ) {
+                        // 409 = redan besvarad: ladda om så att steget visas som klart.
+                        if ( res.status === 409 ) { onDone(); return; }
+                        fail( data.message || 'Något gick fel. Försök igen.' );
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Skicka in';
+                        return;
+                    }
+                    surveyThanks = true;
+                    onDone();
+                } catch ( err ) {
+                    fail( 'Kunde inte skicka in enkäten. Kontrollera din internetanslutning och försök igen.' );
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Skicka in';
                 }
             } );
 
@@ -1188,19 +1426,22 @@ function mbp_nipt_render_assets(): void {
             const onAction = ( formId, triggerBtn ) => {
                 triggerBtn.disabled = true;
                 triggerBtn.textContent = 'Laddar…';
-                const endpoint = formId === 'hd' ? '/hd/form' : '/sampling-time/form';
+                const endpoint = formId === 'hd' ? '/hd/form' : ( formId === 'survey' ? '/nipt-process/survey' : '/sampling-time/form' );
                 fetch( API + endpoint + '?token=' + encodeURIComponent( token ), { cache: 'no-store' } )
                     .then( r => r.json().then( d => ( { ok: r.ok, d } ) ) )
                     .then( ( { ok, d } ) => {
                         if ( ! ok || ! d.valid ) {
                             triggerBtn.disabled = false;
-                            triggerBtn.textContent = formId === 'hd' ? 'Fyll i hälsodeklarationen' : 'Rapportera provtagning';
+                            triggerBtn.textContent = actionLabel( formId );
                             formHost.innerHTML = '';
                             formHost.appendChild( el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-error', text: d.message || 'Kunde inte ladda formuläret. Försök igen.' } ) );
                             return;
                         }
                         triggerBtn.textContent = 'Formuläret visas nedan ↓';
-                        if ( formId === 'hd' ) {
+                        if ( formId === 'survey' ) {
+                            if ( ! d.available ) { loadAndRender( root, token ); return; }
+                            renderSurveyForm( formHost, token, d.schema, () => loadAndRender( root, token ).then( scrollToProgress ) );
+                        } else if ( formId === 'hd' ) {
                             renderHdForm( formHost, token, { email: d.email }, d.schema, () => loadAndRender( root, token ).then( scrollToProgress ) );
                         } else {
                             renderSamplingForm( formHost, token, { date: d.date, time: d.time, comment: d.comment }, () => loadAndRender( root, token ).then( scrollToProgress ) );
@@ -1208,13 +1449,26 @@ function mbp_nipt_render_assets(): void {
                     } )
                     .catch( () => {
                         triggerBtn.disabled = false;
-                        triggerBtn.textContent = formId === 'hd' ? 'Fyll i hälsodeklarationen' : 'Rapportera provtagning';
+                        triggerBtn.textContent = actionLabel( formId );
                         formHost.innerHTML = '';
                         formHost.appendChild( el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-error', text: 'Kunde inte ladda formuläret. Kontrollera din internetanslutning och försök igen.' } ) );
                     } );
             };
 
+            if ( surveyThanks ) {
+                surveyThanks = false;
+                panelProcess.appendChild( el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-success', role: 'status', text: 'Tack för dina svar! De hjälper oss att förbättra tjänsten.' } ) );
+            }
             panelProcess.appendChild( renderNextAction( process, onAction ) );
+            if ( process.surveyInvite ) {
+                const inviteCard = renderNextAction( { nextAction: process.surveyInvite }, onAction );
+                panelProcess.appendChild( inviteCard );
+                if ( surveyAutoOpen ) {
+                    surveyAutoOpen = false;
+                    const inviteBtn = inviteCard.querySelector( 'button' );
+                    if ( inviteBtn ) setTimeout( () => inviteBtn.click(), 0 );
+                }
+            }
             panelProcess.appendChild( formHost );
 
             const infoGrid = el( 'section', { class: 'mbp-nipt-info-grid' } );

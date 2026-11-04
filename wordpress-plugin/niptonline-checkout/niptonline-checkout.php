@@ -16,6 +16,7 @@ require_once NIPTCO_DIR . 'includes/rest-checkout.php';
 require_once NIPTCO_DIR . 'includes/rest-nipt-proxy.php';
 require_once NIPTCO_DIR . 'includes/nipt-process.php';
 require_once NIPTCO_DIR . 'includes/pkg-stats.php';
+require_once NIPTCO_DIR . 'includes/reviews.php';
 
 /**
  * niptonline.se:s egna Stripe-publika nyckel (fristående konto, testläge).

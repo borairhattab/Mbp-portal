@@ -9,6 +9,7 @@ import { DetailScreen } from './components/screens/DetailScreen'
 import { SettingsScreen } from './components/screens/SettingsScreen'
 import { PaketScreen } from './components/screens/PaketScreen'
 import { DeviationsScreen } from './components/screens/DeviationsScreen'
+import { SurveyScreen } from './components/screens/SurveyScreen'
 import { Toast } from './components/ui/Toast'
 import { Avatar } from './components/ui/Avatar'
 import { Icon } from './components/ui/Icon'
@@ -21,7 +22,7 @@ import { useInactivityLogout } from './hooks/useInactivityLogout'
 // Webbläsarens refresh ska landa på samma ställe: aktuell vy, öppnad order och
 // scrollposition sparas i sessionStorage (gäller bara den här fliken och rensas vid utloggning).
 const NAV_KEY = 'mbp_portal_nav'
-const VALID_VIEWS = ['dashboard', 'orders', 'detail', 'products', 'deviations', 'settings']
+const VALID_VIEWS = ['dashboard', 'orders', 'detail', 'products', 'deviations', 'survey', 'settings']
 type SavedNav = { view: string; selectedId: number | null; scroll?: number }
 function readNav(): SavedNav | null {
   try {
@@ -211,6 +212,13 @@ export default function App() {
   useEffect(() => {
     if (deepLinkedRef.current || !user || ordersLoading) return
     const params = new URLSearchParams(window.location.search)
+    // Djuplänk från enkätmejlet: /portal/?view=survey (bara ägare ser fliken).
+    if (params.get('view') === 'survey' && user.role === 'agare') {
+      deepLinkedRef.current = true
+      handleNav('survey' as View)
+      window.history.replaceState(history.state, '', window.location.pathname)
+      return
+    }
     const oid = parseInt(params.get('order') || '', 10)
     if (!oid) { deepLinkedRef.current = true; return }
     if (orders.some(o => o.id === oid)) {
@@ -404,6 +412,9 @@ export default function App() {
         {view === 'deviations' && (
           <DeviationsScreen currentUser={user} flash={flash} onOpenOrder={openOrder} />
         )}
+        {view === 'survey' && user.role === 'agare' && (
+          <SurveyScreen flash={flash} />
+        )}
         {view === 'settings' && (
           <SettingsScreen currentUser={user} flash={flash} onLogout={logout} />
         )}
@@ -411,7 +422,7 @@ export default function App() {
       </main>
 
       <div className="hide-desktop">
-        <BottomNav view={view} onNav={handleNav} newCount={newOrderCount} deviationCount={unhandledDeviations?.count ?? 0} />
+        <BottomNav view={view} onNav={handleNav} newCount={newOrderCount} deviationCount={unhandledDeviations?.count ?? 0} isOwner={user.role === 'agare'} />
       </div>
 
       <Toast message={toast} />

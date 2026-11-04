@@ -6,8 +6,9 @@ import { AdsBadge } from '../ui/AdsBadge'
 import { Avatar } from '../ui/Avatar'
 import { Menu, MenuItem } from '../ui/Menu'
 import { Order, OrderStatus, PortalUser, STATUSES, EVENT_TYPE_LABELS, Brand } from '../../types'
-import { kr, fmtDate } from '../../lib/utils'
+import { kr, fmtDate, daysAgoLabel, surveyState } from '../../lib/utils'
 import { BRANDS, brandOf } from '../../lib/brands'
+import geneplanetIcon from '../../assets/geneplanet-icon.svg'
 import { SortKey, SortState, DEFAULT_SORT, FIRST_DIR, compareOrders } from '../../lib/orderSort'
 
 function loadBrand(): Brand {
@@ -32,7 +33,8 @@ const FILTERS: { key: string; label: string }[] = [
   { key: 'all',              label: 'Alla' },
   { key: 'behandlas',        label: 'Behandlas' },
   { key: 'fardighbehandlad', label: 'Färdigbehandlad' },
-  { key: 'sampled',          label: 'Lämnat prov' },        // bara niptonline: patienten har rapporterat sin provtagning
+  { key: 'sampled',          label: 'Lämnat prov' },        // bara niptonline: provtagning rapporterad, provsvar inte levererat än
+  { key: 'delivered',        label: 'Provsvar levererat' }, // bara niptonline: provsvaret är markerat som levererat
   { key: 'journal',          label: 'Flyttad till journal' },
   { key: 'aterbetald',       label: 'Återbetald' },
   { key: 'avbruten',         label: 'Avbrutna' },
@@ -64,16 +66,17 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
   }), [orders])
 
   const brandOrders = useMemo(() => orders.filter(o => brandOf(o) === brand), [orders, brand])
-  // Kampanj/sökord visas bara för ägare på niptonline-fliken (servern skickar fälten bara till ägare).
-  const showAds = currentUser.role === 'agare' && brand === 'niptonline'
   // Kolumnen "Provtagning" (har patienten rapporterat sin provtagning?) finns bara på niptonline-fliken.
   const showSampling = brand === 'niptonline'
   // "Lämnat prov"-filtret finns bara på niptonline-fliken; byter du flik faller listan tillbaka till "Alla".
-  const activeFilter = filter === 'sampled' && !showSampling ? 'all' : filter
-  const visibleFilters = FILTERS.filter(f => f.key !== 'sampled' || showSampling)
-  // Sorterar du på en kolumn som saknas på den här fliken (Kampanj/Provtagning) används standardläget.
+  const activeFilter = (filter === 'sampled' || filter === 'delivered') && !showSampling ? 'all' : filter
+  const visibleFilters = FILTERS.filter(f => (f.key !== 'sampled' && f.key !== 'delivered') || showSampling)
+  // Kolumnen "Provsvar levererat" (dagar sedan + enkätstatus) visas bara när det filtret är valt.
+  const showDelivered = showSampling && activeFilter === 'delivered'
+  // Sorterar du på en kolumn som saknas på den här fliken (Provtagning/Provsvar levererat) används standardläget.
   const sort: SortState =
-    (sortState.key === 'campaign' && !showAds) || (sortState.key === 'sampling' && !showSampling) ? DEFAULT_SORT : sortState
+    (sortState.key === 'sampling' && !showSampling) ||
+    (sortState.key === 'delivered' && !showDelivered) ? DEFAULT_SORT : sortState
   const toggleSort = (key: SortKey) =>
     setSort(sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: FIRST_DIR[key] })
 
@@ -86,7 +89,9 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
 
     if (activeFilter !== 'all') {
       if (activeFilter === 'sampled') {
-        list = list.filter(o => o.samplingStatus === 'submitted')
+        list = list.filter(isAwaitingResult)
+      } else if (activeFilter === 'delivered') {
+        list = list.filter(o => !!o.niptResultDeliveredAt)
       } else if (activeFilter === 'journal') {
         list = list.filter(o => o.giddir)
       } else {
@@ -111,7 +116,8 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: brandOrders.length }
     for (const f of FILTERS.slice(1)) {
-      if (f.key === 'sampled') c[f.key] = brandOrders.filter(o => o.samplingStatus === 'submitted').length
+      if (f.key === 'sampled') c[f.key] = brandOrders.filter(isAwaitingResult).length
+      else if (f.key === 'delivered') c[f.key] = brandOrders.filter(o => !!o.niptResultDeliveredAt).length
       else if (f.key === 'journal') c[f.key] = brandOrders.filter(o => o.giddir).length
       else c[f.key] = brandOrders.filter(o => o.status === f.key && !o.giddir).length
     }
@@ -225,7 +231,11 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
         {visibleFilters.map(f => (
           <button
             key={f.key}
-            onClick={() => setFilter(f.key)}
+            onClick={() => {
+              setFilter(f.key)
+              // Äldst levererat först: de som väntat längst på en enkät hamnar överst.
+              if (f.key === 'delivered') setSort({ key: 'delivered', dir: FIRST_DIR.delivered })
+            }}
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
               padding: '7px 14px', borderRadius: 999,
@@ -272,10 +282,10 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                       { label: 'Order',   key: 'number' },
                       { label: 'Kund',    key: 'name' },
                       { label: 'Produkt', key: 'product' },
-                      ...(showAds ? [{ label: 'Kampanj / sökord', key: 'campaign' }] : []),
                       { label: 'Datum',   key: 'date' },
                       { label: 'Belopp',  key: 'total' },
                       ...(showSampling ? [{ label: 'Provtagning', key: 'sampling' }] : []),
+                      ...(showDelivered ? [{ label: 'Provsvar levererat', key: 'delivered' }] : []),
                       { label: 'Status',  key: 'status' },
                       { label: '',        key: null },
                     ] as { label: string; key: SortKey | null }[]).map((c, i) => {
@@ -357,17 +367,6 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                           {o.items[0]?.name ?? '—'}
                         </div>
                       </td>
-                      {showAds && (
-                        <td style={{ padding: rowPad, maxWidth: 180, fontSize: 12.5, color: 'var(--ink-soft)' }}>
-                          {o.adCampaign || o.adTerm ? (
-                            <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                              title={`Kampanj ${o.adCampaign ?? '—'} · sökord ${o.adTerm ?? '—'}`}>
-                              <span style={{ fontFamily: 'var(--font-mono)' }}>{o.adCampaign ?? '—'}</span>
-                              {o.adTerm ? <> · {o.adTerm}</> : null}
-                            </div>
-                          ) : <span style={{ color: 'var(--ink-faint)' }}>—</span>}
-                        </td>
-                      )}
                       <td style={{ padding: rowPad, fontSize: 13, color: 'var(--ink-faint)', whiteSpace: 'nowrap' }}>
                         {fmtDate(o.created)}
                       </td>
@@ -377,6 +376,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                       {showSampling && (
                         <td style={{ padding: rowPad, whiteSpace: 'nowrap' }}>
                           {o.samplingStatus === 'submitted' ? (
+                            <>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--green-fg)' }}
                               title={o.samplingSubmittedAt ? `Rapporterad ${fmtDate(o.samplingSubmittedAt)}` : 'Provtagning rapporterad'}>
                               Lämnat prov
@@ -385,9 +385,20 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                               }}><Icon name="check" size={12} /></span>
                             </span>
+                            <div style={{ marginTop: 5 }}><DrPortalMark o={o} /></div>
+                            </>
                           ) : (
                             <span style={{ color: 'var(--ink-faint)' }} aria-label="Provtagning inte rapporterad" title="Provtagning inte rapporterad">—</span>
                           )}
+                        </td>
+                      )}
+                      {showDelivered && (
+                        <td style={{ padding: rowPad, whiteSpace: 'nowrap' }}>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}
+                            title={o.niptResultDeliveredAt ? `Levererat ${fmtDate(o.niptResultDeliveredAt)}` : undefined}>
+                            {daysAgoLabel(o.niptResultDeliveredAt)}
+                          </div>
+                          <div style={{ marginTop: 4 }}><SurveyBadge o={o} /></div>
                         </td>
                       )}
                       <td style={{ padding: rowPad }}>
@@ -439,9 +450,14 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                     <span style={{ fontSize: 12.5, color: 'var(--ink-soft)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 }}>
                       {o.unseenEventTypes.length > 0 ? EVENT_TYPE_LABELS[o.unseenEventTypes[0]] : (o.items[0]?.name ?? '—')}
                     </span>
-                    {showSampling && o.samplingStatus === 'submitted' && (
+                    {showDelivered && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--ink-soft)', whiteSpace: 'nowrap' }}>
+                        Levererat {daysAgoLabel(o.niptResultDeliveredAt)} <SurveyBadge o={o} />
+                      </span>
+                    )}
+                    {showSampling && !showDelivered && o.samplingStatus === 'submitted' && (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: 'var(--green-fg)', whiteSpace: 'nowrap' }}>
-                        <Icon name="check" size={13} />Lämnat prov
+                        <Icon name="check" size={13} />Lämnat prov <DrPortalMark o={o} />
                       </span>
                     )}
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AdsBadge show={!!o.fromAds} small /><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} /></span>
@@ -454,4 +470,39 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
       </Card>
     </div>
   )
+}
+
+/** Lämnat prov men provsvaret är inte levererat än (det som "Lämnat prov"-filtret visar). */
+function isAwaitingResult(o: Order): boolean {
+  return o.samplingStatus === 'submitted' && !o.niptResultDeliveredAt
+}
+
+/** Geneplanet-loggan: full färg om patienten är överförd till Dr.Portal, annars nedtonad och grå. */
+function DrPortalMark({ o }: { o: Order }) {
+  const done = !!o.drPortalAt
+  const title = done
+    ? `Överförd till Dr.Portal ${fmtDate(o.drPortalAt!)}${o.drPortalBy ? ' av ' + o.drPortalBy : ''}`
+    : 'Inte överförd till Dr.Portal'
+  return (
+    <img
+      src={geneplanetIcon} alt={title} title={title} height={14}
+      style={{ display: 'block', height: 14, width: 'auto', opacity: done ? 1 : 0.3, filter: done ? 'none' : 'grayscale(1)' }}
+    />
+  )
+}
+
+/** Enkätens läge för en order med levererat provsvar. */
+function SurveyBadge({ o }: { o: Order }) {
+  const st = surveyState(o)
+  const base = { display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, fontWeight: 700, padding: '2px 9px', borderRadius: 999 } as const
+  if (st === 'answered') {
+    return <span style={{ ...base, background: 'var(--green-bg)', color: 'var(--green-fg)' }}><Icon name="check" size={12} />Enkät besvarad</span>
+  }
+  if (o.niptClosedAt) {
+    return <span style={{ ...base, background: 'var(--surface-2)', color: 'var(--ink-faint)' }}>Ärendet avslutat</span>
+  }
+  if (st === 'sent') {
+    return <span style={{ ...base, background: 'var(--amber-bg)', color: 'var(--amber-fg)' }} title={o.niptSurveySentAt ? `Skickad ${fmtDate(o.niptSurveySentAt)}` : undefined}>Enkät skickad {daysAgoLabel(o.niptSurveySentAt)}</span>
+  }
+  return <span style={{ ...base, background: 'var(--surface-2)', color: 'var(--ink-soft)' }}>Enkät ej skickad</span>
 }

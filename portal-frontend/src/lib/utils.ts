@@ -71,3 +71,34 @@ export const KATEGORIER = [
 ]
 
 export const MATERIAL_OPTIONS = ['Serum', 'Plasma', 'Blod', 'Urin', 'Feces', 'Likvor']
+
+/** Servern skickar lokal tid utan zon ("2026-10-14 14:00:00"); mellanslaget byts så att Safari också kan tolka den. */
+function parseServerDate(iso: string): Date {
+  return new Date(iso.includes('T') ? iso : iso.replace(' ', 'T'))
+}
+
+/** Hela kalenderdygn sedan datumet (0 = idag). null om datumet saknas/är ogiltigt. */
+export function daysSince(iso: string | null | undefined): number | null {
+  if (!iso) return null
+  const d = parseServerDate(iso)
+  if (isNaN(d.getTime())) return null
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  return Math.max(0, Math.round((startOf(new Date()) - startOf(d)) / 86_400_000))
+}
+
+/** "idag", "igår", "5 dagar sedan". */
+export function daysAgoLabel(iso: string | null | undefined): string {
+  const n = daysSince(iso)
+  if (n === null) return ''
+  if (n === 0) return 'idag'
+  if (n === 1) return 'igår'
+  return `${n} dagar sedan`
+}
+
+export type SurveyState = 'answered' | 'sent' | 'not_sent'
+
+/** Enkätens läge för en levererad niptonline-order: besvarad, skickad eller inte skickad. */
+export function surveyState(o: { niptSurveyDone?: boolean; niptSurveySentAt?: string | null }): SurveyState {
+  if (o.niptSurveyDone) return 'answered'
+  return o.niptSurveySentAt ? 'sent' : 'not_sent'
+}

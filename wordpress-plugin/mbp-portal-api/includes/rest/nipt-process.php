@@ -326,6 +326,14 @@ function mbp_portal_nipt_process_get_status( WP_REST_Request $req ): WP_REST_Res
         return rest_ensure_response( [ 'valid' => true, 'closed' => true ] );
     }
 
+    // Senast inne (bara senaste tidpunkten, ingen historik). Skrivs högst en gång i timmen
+    // och bara när patientens sida frågar efter status, så mejlskannrar som hämtar HTML räknas inte.
+    $last_seen = $order->get_meta( '_mbp_nipt_last_seen_at' );
+    if ( ! $last_seen || ( current_time( 'timestamp' ) - (int) strtotime( (string) $last_seen ) ) >= HOUR_IN_SECONDS ) {
+        $order->update_meta_data( '_mbp_nipt_last_seen_at', current_time( 'mysql' ) );
+        $order->save_meta_data();
+    }
+
     $wc_status = $order->get_status();
     $cancelled = in_array( $wc_status, [ 'refunded', 'cancelled', 'failed' ], true );
 
@@ -357,6 +365,9 @@ function mbp_portal_nipt_process_get_status( WP_REST_Request $req ): WP_REST_Res
         ],
         'result'        => [
             'deliveredAt' => $result_delivered_at,
+        ],
+        'survey'        => [
+            'done' => (bool) $order->get_meta( '_mbp_nipt_survey_done_at' ),
         ],
         'documents'     => mbp_nipt_get_documents(),
     ] );

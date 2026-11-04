@@ -144,6 +144,9 @@ export const niptProcessApi = {
 
   close: (orderId: number) =>
     post<{ ok: boolean; closedAt: string }>(`/orders/${orderId}/nipt-process/close`),
+
+  sendSurvey: (orderId: number) =>
+    post<{ ok: boolean; sentAt: string }>(`/orders/${orderId}/survey/send`),
 }
 
 /* ---------- Aktivitetsmärkning ---------- */
@@ -190,6 +193,14 @@ export const deviationsApi = {
   }) => post<import('../types').DeviationDetail>(`/deviations/${id}/assess`, data),
 
   unhandledCount: () => get<{ count: number }>('/deviations/unhandled-count'),
+}
+
+/* ---------- Patientenkät (bara ägare) ---------- */
+export const surveyApi = {
+  summary: () => get<import('../types').SurveySummary>('/survey/summary'),
+
+  setReviewStatus: (id: number, status: import('../types').SurveyReviewStatus) =>
+    post<{ ok: boolean; status: string }>(`/survey/${id}/review`, { status }),
 }
 
 /* ---------- Hälsodeklaration ---------- */

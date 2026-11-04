@@ -1,15 +1,19 @@
 import { Icon, IconName } from '../ui/Icon'
 import { PortalUser } from '../../types'
 
-export type View = 'dashboard' | 'orders' | 'detail' | 'products' | 'deviations' | 'settings'
+export type View = 'dashboard' | 'orders' | 'detail' | 'products' | 'deviations' | 'survey' | 'settings'
 
-const NAV: { key: View; label: string; icon: IconName }[] = [
+const NAV: { key: View; label: string; icon: IconName; ownerOnly?: boolean }[] = [
   { key: 'dashboard',   label: 'Översikt',      icon: 'grid'     },
   { key: 'orders',      label: 'Beställningar', icon: 'receipt'  },
   { key: 'products',    label: 'Provpaket',     icon: 'package'  },
   { key: 'deviations',  label: 'Avvikelser',    icon: 'alert'    },
+  { key: 'survey',      label: 'Enkät',         icon: 'trend', ownerOnly: true },
   { key: 'settings',    label: 'Inställningar', icon: 'settings' },
 ]
+
+/** Menyval som rollen får se (servern skyddar dessutom varje ägarroute). */
+export const navFor = (isOwner: boolean) => NAV.filter(n => !n.ownerOnly || isOwner)
 
 interface Props {
   view: View
@@ -39,7 +43,7 @@ export function Sidebar({ view, onNav, newCount, deviationCount = 0, user, onLog
       </div>
 
       <nav style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {NAV.map(n => {
+        {navFor(user.role === 'agare').map(n => {
           const active = view === n.key || (view === 'detail' && n.key === 'orders')
           const badge  = n.key === 'orders' ? newCount : n.key === 'deviations' ? deviationCount : 0
           return (

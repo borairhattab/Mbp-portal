@@ -37,7 +37,7 @@ Sparas **inte**: besökarens faktiska sökfras, IP, enhets-id, full URL med quer
 | 5 | **Ny** `wordpress-plugin/mbp-portal-api/includes/niptonline-attribution.php` (+ en `require_once`-rad i `mbp-portal-api.php`) | `mbp_portal_attr_sanitize()` (vitlista av fältnamn, teckenregler, längdgränser, `ts` kontrolleras, JSON max 4 kB som skyddsnät, släpper allt som inte är ett objekt), raderingskrok och gallringsjobb, se 7. |
 | 6 | `wordpress-plugin/mbp-portal-api/includes/rest/niptonline-shop.php` (`create-payment`) | Läser `attr_first`/`attr_last`, kör dem genom sanitizern och sparar som `_mbp_attr_first` / `_mbp_attr_last` (JSON). **Bara ordermeta läggs till**, ingenting annat i betalflödet ändras. `_mbp_gclid` sparas som idag. |
 | 7 | `wordpress-plugin/mbp-portal-api/includes/rest/orders.php` | `mbp_portal_format_order`: nytt fält `attribution: {first, last}` för niptonline-ordrar. Orderlistan får `adCampaign` och `adTerm`. `fromAds` ger samma resultat som förut för alla befintliga ordrar (kontrollerat mot 42 riktiga ordrar) och blir dessutom sant för ordrar med sparad attribution eller flaggan `_mbp_from_ads` (iOS-klick utan gclid, och ordrar vars gclid gallrats). Ordrar utan nya fält ger `attribution: null`. |
-| 8 | `portal-frontend/src/types.ts`, `components/screens/DetailScreen.tsx`, `components/screens/OrdersScreen.tsx` | Detaljvyn: kort "Annonsattribution" med första och sista klicket. Orderlistan: kolumn "Kampanj / sökord" för annonsordrar. Bygg och upload av portalen. |
+| 8 | `portal-frontend/src/types.ts`, `components/screens/DetailScreen.tsx`, `components/screens/OrdersScreen.tsx` | Detaljvyn: kort "Annonsattribution" med första och sista klicket. Orderlistan: kolumn "Kampanj / sökord" för annonsordrar (**borttagen 2026-10-28**, tog plats från statusbadgen; kampanj och sökord visas kvar i ordern och ska sammanställas i Marknadsföringsfliken). Bygg och upload av portalen. |
 | 9 | `docs/teknisk-arkitektur.md`, `wordpress-theme/niptonline/page-integritetspolicy.php` | Dokumentation. Policytexten läggs in **först efter jurist/DPO-granskning** (se 5). |
 
 Rörs inte: `niptonline-umami-session-utm.php`, Umami-spårningen, Stripe-flödet, `rest-checkout.php`, `mbp-ads-conversions.php` (CSV till Google: gclid + tid + 1 kr, utan attribution).
@@ -94,7 +94,7 @@ Totalt 34 JS-tester och 48 PHP-tester gröna. Portalen bygger utan typfel.
 **B. Mörk deploy — GENOMFÖRD 2026-10-25** (backup: `~/mbp-backups/attr-deploy-20261025-111039/` på MBP, `theme-backups/attr-deploy-20261025-111039/` på niptonline.se)
 Det som läggs ut: serverkoden (`niptonline-attribution.php` m.fl.), `site.js`/`checkout.js` med funktionen avstängd, och den nya portalen. Efter deployen:
 - För besökare är allt som förut. `ATTR_ENABLED = false`, så `site.js` sparar inget. Kassan skickar `null`.
-- Ägare ser en tom kolumn "Kampanj / sökord" på niptonline-fliken.
+- ~~Ägare ser en tom kolumn "Kampanj / sökord" på niptonline-fliken.~~ Kolumnen är borttagen 2026-10-28; kortet "Annonsattribution" i ordern finns kvar.
 - Den dagliga gallringen startar. Den raderar `_mbp_gclid` på ordrar äldre än 90 dagar (och sätter `_mbp_from_ads`). Idag finns inga sådana (äldsta gclid-order är från 2026-10-17), så inget händer förrän 2027-01-15.
 
 **C. Test med dig vid datorn**

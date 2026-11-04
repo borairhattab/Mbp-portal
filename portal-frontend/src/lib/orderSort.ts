@@ -2,7 +2,7 @@ import { Order } from '../types'
 import { brandOf, niptProgressStage } from './brands'
 
 /** Sortering av beställningslistan: vilken kolumn och åt vilket håll. */
-export type SortKey = 'number' | 'name' | 'product' | 'campaign' | 'date' | 'total' | 'sampling' | 'status'
+export type SortKey = 'number' | 'name' | 'product' | 'date' | 'total' | 'sampling' | 'delivered' | 'status'
 export type SortDir = 'asc' | 'desc'
 export interface SortState { key: SortKey; dir: SortDir }
 
@@ -10,8 +10,8 @@ export const DEFAULT_SORT: SortState = { key: 'date', dir: 'desc' }
 
 /** Riktning vid första klicket på en kolumn (nyast/högst/rapporterat först, text A–Ö). */
 export const FIRST_DIR: Record<SortKey, SortDir> = {
-  number: 'desc', name: 'asc', product: 'asc', campaign: 'asc',
-  date: 'desc', total: 'desc', sampling: 'desc', status: 'asc',
+  number: 'desc', name: 'asc', product: 'asc',
+  date: 'desc', total: 'desc', sampling: 'desc', delivered: 'asc', status: 'asc',
 }
 
 const collator = new Intl.Collator('sv', { sensitivity: 'base', numeric: true })
@@ -40,13 +40,13 @@ function valueOf(o: Order, key: SortKey): number | string | null {
     case 'number':   return Number(o.number) || o.id
     case 'name':     return o.customer.name || null
     case 'product':  return o.items[0]?.name || null
-    case 'campaign': {
-      const v = `${o.adCampaign ?? ''} ${o.adTerm ?? ''}`.trim()
-      return v || null
-    }
     case 'date':     return time(o)
     case 'total':    return o.total
     case 'sampling': return o.samplingStatus === 'submitted' ? 1 : 0
+    case 'delivered': {
+      const t = o.niptResultDeliveredAt ? new Date(o.niptResultDeliveredAt.replace(' ', 'T')).getTime() : NaN
+      return isNaN(t) ? null : t
+    }
     case 'status':   return statusRank(o)
   }
 }

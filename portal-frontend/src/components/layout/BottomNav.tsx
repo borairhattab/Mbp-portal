@@ -1,14 +1,15 @@
 import { Icon } from '../ui/Icon'
-import { View, NAV } from './Sidebar'
+import { View, navFor } from './Sidebar'
 
 interface Props {
   view: View
   onNav: (v: View) => void
   newCount: number
   deviationCount?: number
+  isOwner?: boolean
 }
 
-export function BottomNav({ view, onNav, newCount, deviationCount = 0 }: Props) {
+export function BottomNav({ view, onNav, newCount, deviationCount = 0, isOwner = false }: Props) {
   return (
     <nav style={{
       position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50,
@@ -16,7 +17,7 @@ export function BottomNav({ view, onNav, newCount, deviationCount = 0 }: Props) 
       display: 'flex', padding: 'calc(8px) 8px calc(8px + env(safe-area-inset-bottom))',
       boxShadow: '0 -4px 20px -12px rgba(20,40,45,.3)',
     }}>
-      {NAV.map(n => {
+      {navFor(isOwner).map(n => {
         const active = view === n.key || (view === 'detail' && n.key === 'orders')
         const badge  = n.key === 'orders' ? newCount : n.key === 'deviations' ? deviationCount : 0
         return (
