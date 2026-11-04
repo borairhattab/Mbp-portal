@@ -166,6 +166,9 @@ export interface Order {
   giddirAt: string | null
   customer: {
     name: string
+    /** Förnamn/efternamn var för sig (saknas hos äldre svar; då delas `name`). */
+    firstName?: string
+    lastName?: string
     email: string
     phone: string
     address: string

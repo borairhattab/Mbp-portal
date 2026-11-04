@@ -768,6 +768,13 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const isNiptOrder    = order.items.some(item => item.name.toLowerCase().includes('nipt'))
   // niptonline-ordrar skickar alla patientmejl från menyn "Mejla patient" i sidhuvudet
   const isNiptBrand    = order.brand === 'niptonline'
+  // Förnamn/efternamn för kopiering. Saknar svaret de separata fälten delas hela namnet vid sista mellanslaget.
+  const { firstName, lastName } = (() => {
+    const c = order.customer
+    if (c.firstName !== undefined || c.lastName !== undefined) return { firstName: c.firstName ?? '', lastName: c.lastName ?? '' }
+    const i = c.name.lastIndexOf(' ')
+    return i < 0 ? { firstName: c.name, lastName: '' } : { firstName: c.name.slice(0, i), lastName: c.name.slice(i + 1) }
+  })()
   const kitId          = kitIdOverride !== undefined ? kitIdOverride : (order.kitId ?? null)
   const remissAt       = remissOverride !== undefined ? remissOverride.at : (order.remissGiddirAt ?? null)
   const remissBy       = remissOverride !== undefined ? remissOverride.by : (order.remissGiddirBy ?? null)
@@ -1468,7 +1475,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           <Card>
             <h2 style={{ marginBottom: 14 }}>Kunduppgifter</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <InfoRow icon="user"  label="Namn"     value={order.customer.name} />
+              <InfoRow icon="user"  label="Förnamn"  value={firstName} copy />
+              <InfoRow icon="user"  label="Efternamn" value={lastName} copy />
               <InfoRow icon="mail"  label="E-post"   value={order.customer.email}  copy />
               <InfoRow icon="phone" label="Telefon"  value={order.customer.phone}  copy />
               <InfoRow icon="pin"   label="Adress"   value={order.customer.address} copy wrap />

@@ -143,7 +143,10 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'redacted'        => $giddir,
         'giddirAt'        => $giddir_at ?: null,
         'customer'        => [
-            'name'    => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ),
+            'name'      => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ),
+            // Förnamn och efternamn var för sig (för kopiering i patientkortet).
+            'firstName' => trim( (string) $order->get_billing_first_name() ),
+            'lastName'  => trim( (string) $order->get_billing_last_name() ),
             'email'   => $order->get_billing_email(),
             'phone'   => $order->get_billing_phone(),
             'address' => mbp_portal_format_address( $order ),
