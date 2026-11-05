@@ -144,7 +144,7 @@ function mbp_portal_list_deviations( WP_REST_Request $req ): WP_REST_Response {
         $out[] = array_merge(
             [
                 'id'          => (int) $row['id'],
-                'createdAt'   => date( 'c', strtotime( $row['created_at'] ) ),
+                'createdAt'   => mbp_portal_wp_datetime_to_iso( $row['created_at'] ),
                 'eventDate'   => $row['event_date'],
                 'reporter'    => mbp_portal_deviation_reporter_summary( (int) $row['reporter_user_id'] ),
                 'severity'    => $row['severity'],
@@ -176,7 +176,7 @@ function mbp_portal_format_deviation_detail( array $row ): array {
     return array_merge(
         [
             'id'                 => (int) $row['id'],
-            'createdAt'          => date( 'c', strtotime( $row['created_at'] ) ),
+            'createdAt'          => mbp_portal_wp_datetime_to_iso( $row['created_at'] ),
             'eventDate'          => $row['event_date'],
             'reporter'           => mbp_portal_deviation_reporter_summary( (int) $row['reporter_user_id'] ),
             'whatHappened'       => $report['whatHappened'] ?? '',
@@ -194,7 +194,7 @@ function mbp_portal_format_deviation_detail( array $row ): array {
                 'followupNotes'      => $assessment['followupNotes'] ?? '',
             ] : null,
             'assessedBy'         => $row['assessed_by'] ? mbp_portal_deviation_reporter_summary( (int) $row['assessed_by'] ) : null,
-            'assessedAt'         => $row['assessed_at'] ? date( 'c', strtotime( $row['assessed_at'] ) ) : null,
+            'assessedAt'         => $row['assessed_at'] ? mbp_portal_wp_datetime_to_iso( $row['assessed_at'] ) : null,
         ],
         mbp_portal_deviation_order_summary( $row['order_id'] ? (int) $row['order_id'] : null )
     );

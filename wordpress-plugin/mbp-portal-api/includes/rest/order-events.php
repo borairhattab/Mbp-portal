@@ -42,7 +42,7 @@ function mbp_portal_get_unseen_order_events( WP_REST_Request $req ): WP_REST_Res
             'orderNumber'  => $order->get_order_number(),
             'customerName' => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ),
             'type'         => $row['type'],
-            'createdAt'    => date( 'c', strtotime( $row['created_at'] ) ),
+            'createdAt'    => mbp_portal_wp_datetime_to_iso( $row['created_at'] ),
         ];
     }
 

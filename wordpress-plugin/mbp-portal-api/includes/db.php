@@ -232,6 +232,16 @@ function mbp_portal_mark_order_events_seen( int $order_id, int $seen_by ): void 
     );
 }
 
+/**
+ * DATETIME-värden sparas med current_time('mysql') = WP-tid (Europe/Stockholm).
+ * PHP:s standardzon i WordPress är UTC, så date('c', strtotime($x)) skulle
+ * stämpla lokal tid som UTC och visa tiden 1–2 h fel i webbläsaren. Tolka
+ * därför alltid värdet i WP:s tidszon.
+ */
+function mbp_portal_wp_datetime_to_iso( string $mysql_datetime ): string {
+    return ( new DateTime( $mysql_datetime, wp_timezone() ) )->format( 'c' );
+}
+
 /* ---------- Meddelanden (patient ↔ läkare) ---------- */
 
 function mbp_portal_create_messages_table(): void {

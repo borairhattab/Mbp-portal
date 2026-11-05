@@ -97,10 +97,10 @@ function mbp_portal_format_messages( int $order_id ): array {
             'id'        => (int) $row['id'],
             'sender'    => $row['sender'],
             'text'      => $text,
-            'createdAt' => date( 'c', strtotime( $row['created_at'] ) ),
-            // Sparas med current_time() (WP-tid), därför tolkas den i WP:s tidszon.
+            // Sparas med current_time() (WP-tid), därför tolkas de i WP:s tidszon.
+            'createdAt' => mbp_portal_wp_datetime_to_iso( $row['created_at'] ),
             'readAt'    => $row['read_by_patient_at']
-                ? ( new DateTime( $row['read_by_patient_at'], wp_timezone() ) )->format( 'c' )
+                ? mbp_portal_wp_datetime_to_iso( $row['read_by_patient_at'] )
                 : null,
         ];
     }
