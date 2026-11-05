@@ -66,7 +66,14 @@ function mbp_nipt_render_shortcode( $atts ): string {
         </header>
         <main class="mbp-nipt-container">
             <div id="mbp-nipt-root">
-                <p class="mbp-nipt-loading">Laddar din process…</p>
+                <div class="mbp-nipt-loading" role="status" aria-live="polite">
+                    <div class="mbp-nipt-helix" aria-hidden="true">
+                        <?php for ( $i = 0; $i < 12; $i++ ) : ?>
+                            <div class="mbp-nipt-helix-col" style="--i:<?php echo (int) $i; ?>"><s></s><i></i><u></u></div>
+                        <?php endfor; ?>
+                    </div>
+                    <p class="mbp-nipt-loading-text">Ett ögonblick, vi hämtar dina uppgifter</p>
+                </div>
             </div>
         </main>
     </div>
@@ -152,6 +159,32 @@ function mbp_nipt_render_assets(): void {
             text-align: center;
             color: var(--nipt-text-muted);
             font-size: 15.5px;
+        }
+
+        /* Laddningsanimation: DNA-spiral. Ligger i den serverrenderade HTML:en,
+           så den syns direkt – innan JS hunnit hämta något. */
+        .mbp-nipt-loading { padding-top: 90px; }
+        .mbp-nipt-loading-text { margin: 22px 0 0; color: var(--nipt-text); font-weight: 500; font-size: 15.5px; }
+        .mbp-nipt-helix { display: flex; justify-content: center; gap: 7px; height: 64px; }
+        .mbp-nipt-helix-col { position: relative; width: 9px; height: 64px; }
+        .mbp-nipt-helix-col i, .mbp-nipt-helix-col u {
+            position: absolute; left: 0; top: 27px; width: 9px; height: 9px; border-radius: 50%;
+            animation: mbp-nipt-sway 1.5s ease-in-out infinite alternate;
+            animation-delay: calc(var(--i) * -.11s);
+        }
+        .mbp-nipt-helix-col i { background: var(--nipt-primary); }
+        .mbp-nipt-helix-col u { background: var(--nipt-text); animation-direction: alternate-reverse; }
+        .mbp-nipt-helix-col s {
+            position: absolute; left: 4px; top: 4px; bottom: 4px; width: 1px; background: var(--nipt-border-strong);
+            transform-origin: center; animation: mbp-nipt-rung 1.5s ease-in-out infinite;
+            animation-delay: calc(var(--i) * -.11s);
+        }
+        @keyframes mbp-nipt-sway { from { transform: translateY(-22px) scale(.8); } to { transform: translateY(22px) scale(1.15); } }
+        @keyframes mbp-nipt-rung { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0); } }
+        @media (prefers-reduced-motion: reduce) {
+            .mbp-nipt-helix-col i, .mbp-nipt-helix-col u, .mbp-nipt-helix-col s { animation: none; }
+            .mbp-nipt-helix-col i { transform: translateY(-10px); }
+            .mbp-nipt-helix-col u { transform: translateY(10px); }
         }
         .mbp-nipt-fatal h1 { color: var(--nipt-heading); font-size: 22px; margin: 0 0 10px; }
         .mbp-nipt-fatal p { max-width: 480px; margin: 0 auto 20px; line-height: 1.6; }
