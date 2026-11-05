@@ -4,16 +4,18 @@ import { Brand, Order } from '../types'
 export const BRAND_META: Record<Brand, { label: string; accent: string; soft: string; softText: string }> = {
   minablodprover: { label: 'Mina Blodprover', accent: 'var(--teal)', soft: 'var(--teal-50)', softText: 'var(--teal-700)' },
   niptonline:     { label: 'niptonline.se',   accent: '#b5677a',     soft: '#f9e9ec',        softText: '#9c5a6c' },
+  provitalia:     { label: 'Provitalia',      accent: '#3f6fb5',     soft: '#e6eefa',        softText: '#2f5a99' },
 }
 
 /** Ordnad lista (för att rendera flikar/segment i en bestämd ordning). */
 export const BRANDS: { key: Brand; label: string; accent: string; soft: string; softText: string }[] = [
   { key: 'minablodprover', ...BRAND_META.minablodprover },
   { key: 'niptonline',     ...BRAND_META.niptonline },
+  { key: 'provitalia',     ...BRAND_META.provitalia },
 ]
 
 /** Omärkta ordrar (lagda innan _mbp_brand fanns) räknas som minablodprover. */
-export const brandOf = (o: Order): Brand => (o.brand === 'niptonline' ? 'niptonline' : 'minablodprover')
+export const brandOf = (o: Order): Brand => (o.brand === 'niptonline' || o.brand === 'provitalia' ? o.brand : 'minablodprover')
 
 /**
  * Visningstext för orderstatus. Enbart UI – själva statusvärdet (och vad åtgärden gör) är oförändrat.

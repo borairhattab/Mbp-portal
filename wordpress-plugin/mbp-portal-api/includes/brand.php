@@ -56,6 +56,27 @@ function mbp_portal_request_from_niptonline(): bool {
 }
 
 /**
+ * Ordens varumärke som portalen visar: 'niptonline', 'provitalia' eller
+ * 'minablodprover' (även för omärkta ordrar).
+ */
+function mbp_portal_order_brand( WC_Order $order ): string {
+    $brand = $order->get_meta( '_mbp_brand' );
+    return in_array( $brand, [ 'niptonline', 'provitalia' ], true ) ? $brand : 'minablodprover';
+}
+
+/**
+ * True för ordrar från partnern Provitalia (_mbp_brand = provitalia). Tar emot
+ * vad som helst (t.ex. WC-mejlens $object, som kan vara null eller en
+ * användare) så att den går att använda direkt i mejlfilter.
+ *
+ * Provitalia-ordrar får aldrig leda till kontakt med patienten från oss –
+ * all patientkommunikation går via Provitalia. Se includes/provitalia.php.
+ */
+function mbp_portal_is_provitalia_order( $order ): bool {
+    return $order instanceof WC_Order && $order->get_meta( '_mbp_brand' ) === 'provitalia';
+}
+
+/**
  * Sätter _mbp_brand på ordern vid checkout, om den inte redan är märkt.
  * Idempotent och additiv – ändrar inget befintligt beteende, gör bara
  * varumärket explicit och sökbart (behövs av personalportalens

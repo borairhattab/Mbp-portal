@@ -145,15 +145,17 @@ add_action('admin_init', function () {
  * Rapporterna gäller bara MBP. Niptonline-ordrar (_mbp_brand = niptonline)
  * delar WooCommerce men ska varken visas eller exporteras här: de är
  * graviditetsrelaterade och har egen integritetsprincip (adminmejlet
- * innehåller bara ordernummer). MBP-ordrar saknar _mbp_brand helt, därför
- * "NOT EXISTS OR !=" – ett enkelt "!=" ger 0 träffar med HPOS.
+ * innehåller bara ordernummer). Samma gäller Provitalia-ordrar
+ * (_mbp_brand = provitalia): partnerns patienter hanteras i portalens
+ * egen flik. MBP-ordrar saknar _mbp_brand helt, därför "NOT EXISTS OR
+ * NOT IN" – ett enkelt "!=" ger 0 träffar med HPOS.
  */
 if (!function_exists('mbp_reports_exclude_niptonline_meta')) {
     function mbp_reports_exclude_niptonline_meta() {
         return [
             'relation' => 'OR',
             ['key' => '_mbp_brand', 'compare' => 'NOT EXISTS'],
-            ['key' => '_mbp_brand', 'value' => 'niptonline', 'compare' => '!='],
+            ['key' => '_mbp_brand', 'value' => ['niptonline', 'provitalia'], 'compare' => 'NOT IN'],
         ];
     }
 }

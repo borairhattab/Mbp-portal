@@ -104,6 +104,7 @@ export function DashboardScreen({ orders, onOpen, onGoOrders, userName }: Props)
     all:            orders.length,
     minablodprover: orders.filter(o => brandOf(o) === 'minablodprover').length,
     niptonline:     orders.filter(o => brandOf(o) === 'niptonline').length,
+    provitalia:     orders.filter(o => brandOf(o) === 'provitalia').length,
   }), [orders])
   const scoped = useMemo(
     () => (brand === 'all' ? orders : orders.filter(o => brandOf(o) === brand)),

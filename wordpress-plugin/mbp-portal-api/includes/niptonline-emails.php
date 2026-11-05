@@ -444,6 +444,11 @@ function mbp_portal_send_patient_mail(
 	string $subject_mbp,
 	string $subject_nipt = ''
 ): bool {
+	// Ingen portalfunktion får mejla en Provitalia-patient – all kontakt går via Provitalia.
+	if ( mbp_portal_is_provitalia_order( $order ) ) {
+		return false;
+	}
+
 	$mailer  = WC()->mailer();
 	$is_nipt = $order->get_meta( '_mbp_brand' ) === 'niptonline';
 

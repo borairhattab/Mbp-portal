@@ -24,6 +24,7 @@ require_once MBP_PORTAL_DIR . 'includes/auth.php';
 require_once MBP_PORTAL_DIR . 'includes/cors.php';
 require_once MBP_PORTAL_DIR . 'includes/emails.php';
 require_once MBP_PORTAL_DIR . 'includes/niptonline-emails.php';
+require_once MBP_PORTAL_DIR . 'includes/provitalia.php';
 require_once MBP_PORTAL_DIR . 'includes/hd-schema.php';
 require_once MBP_PORTAL_DIR . 'includes/hd-crypto.php';
 require_once MBP_PORTAL_DIR . 'includes/message-crypto.php';

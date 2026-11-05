@@ -1,5 +1,5 @@
 export type Role   = 'agare' | 'lakare'
-export type Brand  = 'minablodprover' | 'niptonline'
+export type Brand  = 'minablodprover' | 'niptonline' | 'provitalia'
 export type UserStatus = 'active' | 'invited' | 'inactive'
 export type OrderStatus = 'behandlas' | 'fardighbehandlad' | 'journal' | 'aterbetald' | 'avbruten'
 export type NoteKind = 'intern' | 'kund'

@@ -14,7 +14,7 @@ import { SortKey, SortState, DEFAULT_SORT, FIRST_DIR, compareOrders } from '../.
 function loadBrand(): Brand {
   try {
     const v = localStorage.getItem('mbp_orders_brand')
-    if (v === 'minablodprover' || v === 'niptonline') return v
+    if (v === 'minablodprover' || v === 'niptonline' || v === 'provitalia') return v
   } catch { /* private mode m.m. */ }
   return 'minablodprover'
 }
@@ -63,6 +63,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
   const brandCounts = useMemo(() => ({
     minablodprover: orders.filter(o => brandOf(o) === 'minablodprover').length,
     niptonline:     orders.filter(o => brandOf(o) === 'niptonline').length,
+    provitalia:     orders.filter(o => brandOf(o) === 'provitalia').length,
   }), [orders])
 
   const brandOrders = useMemo(() => orders.filter(o => brandOf(o) === brand), [orders, brand])

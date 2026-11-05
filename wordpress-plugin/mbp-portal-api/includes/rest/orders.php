@@ -137,7 +137,7 @@ function mbp_portal_format_order( WC_Order $order ): array {
     return [
         'id'              => $order->get_id(),
         'number'          => $order->get_order_number(),
-        'brand'           => ( $order->get_meta( '_mbp_brand' ) === 'niptonline' ) ? 'niptonline' : 'minablodprover',
+        'brand'           => mbp_portal_order_brand( $order ),
         'status'          => $status,
         'giddir'          => $giddir,
         'redacted'        => $giddir,
@@ -495,7 +495,8 @@ function mbp_portal_add_order_note( WP_REST_Request $req ): WP_REST_Response|WP_
     }
 
     $text          = sanitize_textarea_field( $req->get_param( 'text' ) ?? '' );
-    $customer_note = (bool) $req->get_param( 'customer_note' );
+    // En kundanteckning mejlas till kunden av WooCommerce – aldrig för Provitalia-ordrar.
+    $customer_note = (bool) $req->get_param( 'customer_note' ) && ! mbp_portal_is_provitalia_order( $order );
 
     if ( ! $text ) {
         return new WP_Error( 'mbp_bad_request', 'Anteckningstext saknas.', [ 'status' => 400 ] );
@@ -518,6 +519,11 @@ function mbp_portal_send_customer_email( WP_REST_Request $req ): WP_REST_Respons
     $order = wc_get_order( (int) $req['id'] );
     if ( ! $order ) {
         return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+
+    // Provitalia-ordrar: all patientkommunikation går via Provitalia.
+    if ( mbp_portal_is_provitalia_order( $order ) ) {
+        return new WP_Error( 'mbp_provitalia_no_patient_mail', 'Provitalia-patienter kontaktas aldrig från portalen. All kommunikation går via Provitalia.', [ 'status' => 403 ] );
     }
 
     $subject  = sanitize_text_field( $req->get_param( 'subject' ) ?? '' );

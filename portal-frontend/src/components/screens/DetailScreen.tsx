@@ -768,6 +768,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const isNiptOrder    = order.items.some(item => item.name.toLowerCase().includes('nipt'))
   // niptonline-ordrar skickar alla patientmejl från menyn "Mejla patient" i sidhuvudet
   const isNiptBrand    = order.brand === 'niptonline'
+  // Provitalia-patienter kontaktas aldrig från portalen – all kommunikation går via Provitalia.
+  const isProvitaliaBrand = order.brand === 'provitalia'
   // Förnamn/efternamn för kopiering. Saknar svaret de separata fälten delas hela namnet vid sista mellanslaget.
   const { firstName, lastName } = (() => {
     const c = order.customer
@@ -890,7 +892,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 Eget meddelande
               </MenuItem>
             </Menu>
-          ) : (
+          ) : isProvitaliaBrand ? null : (
             <Button variant="secondary" icon="mail" onClick={() => setEmailOpen(true)}>
               Mejla kund
             </Button>
