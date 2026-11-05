@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon, IconName } from './Icon'
 
 interface MenuItemProps {
@@ -44,24 +45,50 @@ interface MenuProps {
 
 export function Menu({ trigger, children, width = 200, align = 'right' }: MenuProps) {
   const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const ref = useRef<HTMLDivElement>(null)       // utlösaren
+  const menuRef = useRef<HTMLDivElement>(null)   // själva menyn (ritas i document.body)
+
+  // Menyn ritas via en portal med fast position, så att tabell- och kortbehållare med
+  // overflow (t.ex. .table-scroll) inte klipper den när det bara finns någon enstaka rad.
+  useLayoutEffect(() => {
+    if (!open || !ref.current) { setPos(null); return }
+    const t = ref.current.getBoundingClientRect()
+    const menuH = menuRef.current?.offsetHeight ?? 0
+    let left = align === 'right' ? t.right - width : t.left
+    left = Math.max(8, Math.min(left, window.innerWidth - width - 8))
+    let top = t.bottom + 6
+    if (menuH && top + menuH > window.innerHeight - 8) top = Math.max(8, t.top - menuH - 6) // flippa uppåt
+    setPos({ top, left })
+  }, [open, align, width])
 
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    if (!open) return
+    const outside = (e: MouseEvent) => {
+      const n = e.target as Node
+      if (ref.current?.contains(n) || menuRef.current?.contains(n)) return
+      setOpen(false)
     }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
+    const close = () => setOpen(false)
+    document.addEventListener('mousedown', outside)
+    window.addEventListener('resize', close)
+    window.addEventListener('scroll', close, true)
+    return () => {
+      document.removeEventListener('mousedown', outside)
+      window.removeEventListener('resize', close)
+      window.removeEventListener('scroll', close, true)
+    }
+  }, [open])
 
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
       <div onClick={() => setOpen(v => !v)}>{trigger}</div>
-      {open && (
+      {open && createPortal(
         <div
+          ref={menuRef}
           style={{
-            position: 'absolute', top: 'calc(100% + 6px)',
-            [align === 'right' ? 'right' : 'left']: 0,
+            position: 'fixed', top: pos?.top ?? 0, left: pos?.left ?? 0,
+            visibility: pos ? 'visible' : 'hidden',
             width, background: 'var(--surface)',
             borderRadius: 12, border: '1px solid var(--line)',
             boxShadow: '0 8px 24px -8px rgba(20,40,45,.18)',
@@ -71,7 +98,8 @@ export function Menu({ trigger, children, width = 200, align = 'right' }: MenuPr
           onClick={() => setOpen(false)}
         >
           {children}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
