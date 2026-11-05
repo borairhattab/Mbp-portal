@@ -138,8 +138,11 @@ function mbp_partner_authenticate( WP_REST_Request $req ) {
         return new WP_Error( 'invalid_api_key', 'Ogiltig eller spärrad API-nyckel.', [ 'status' => 401 ] );
     }
 
-    $allow = mbp_partner_parse_allowlist( (string) $row['ip_allowlist'] );
-    if ( ! mbp_partner_ip_allowed( $ip, $allow ) ) {
+    $raw_allow = trim( (string) $row['ip_allowlist'] );
+    $allow     = mbp_partner_parse_allowlist( $raw_allow );
+    // En lista som finns men inte går att tolka ska neka alla (säkerhetsregler misslyckas stängt),
+    // inte tolkas som "ingen begränsning".
+    if ( ( $raw_allow !== '' && ! $allow ) || ! mbp_partner_ip_allowed( $ip, $allow ) ) {
         return new WP_Error( 'ip_not_allowed', 'Anropet kommer från en IP-adress som inte är tillåten för nyckeln.', [ 'status' => 403 ] );
     }
 

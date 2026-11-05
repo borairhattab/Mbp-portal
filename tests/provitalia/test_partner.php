@@ -155,6 +155,9 @@ $r = mbp_partner_authenticate( new WP_REST_Request( [ 'authorization' => 'Bearer
 t( 'spärrad nyckel -> 401', $r instanceof WP_Error && $r->status() === 401 );
 $r = mbp_partner_authenticate( new WP_REST_Request( [ 'authorization' => 'Bearer mbpk_locked' ] ) );
 t( 'nyckel med IP-lista från fel IP -> 403', $r instanceof WP_Error && $r->status() === 403 );
+$wpdb->keys[ mbp_partner_hash_key( 'mbpk_broken' ) ] = [ 'id' => 8, 'label' => 'trasig lista', 'revoked_at' => null, 'ip_allowlist' => "skräp\n10.0.0.0/33" ];
+$r = mbp_partner_authenticate( new WP_REST_Request( [ 'authorization' => 'Bearer mbpk_broken' ] ) );
+t( 'IP-lista som inte går att tolka nekar alla (stängt, inte öppet) -> 403', $r instanceof WP_Error && $r->status() === 403, $r );
 $_SERVER['REMOTE_ADDR'] = '203.0.113.5';
 $_SERVER['HTTP_X_FORWARDED_FOR'] = '1.1.1.1';
 $r = mbp_partner_authenticate( new WP_REST_Request( [ 'authorization' => 'Bearer mbpk_locked' ] ) );
