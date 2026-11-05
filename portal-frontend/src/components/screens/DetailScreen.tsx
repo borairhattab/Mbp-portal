@@ -960,7 +960,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               </button>
             }
           >
-            {!isProvitaliaBrand && (
+            {isNiptBrand && (
               <MenuItem icon="receipt" onClick={handleOpenInfoBlankett}>
                 Öppna info-blankett (PDF)
               </MenuItem>
