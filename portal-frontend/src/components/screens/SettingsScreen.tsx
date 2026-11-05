@@ -8,11 +8,11 @@ import { Modal, ConfirmModal } from '../ui/Modal'
 import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { OtpInput } from '../ui/OtpInput'
 import { PortalUser, Role, AccessLogEntry, CatalogEntry } from '../../types'
-import { usersApi, logsApi, catalogApi, authApi, adsApi } from '../../lib/api'
+import { usersApi, logsApi, catalogApi, authApi, adsApi, partnerKeysApi, PartnerKey } from '../../lib/api'
 import { userTitle } from '../../lib/userLabel'
 import { fmtDateTime, KATEGORIER, MATERIAL_OPTIONS } from '../../lib/utils'
 
-type Tab = 'anvandare' | 'sakerhet' | 'atkomstlogg' | 'provkatalog' | 'ads'
+type Tab = 'anvandare' | 'sakerhet' | 'atkomstlogg' | 'provkatalog' | 'ads' | 'partner'
 
 interface Props {
   currentUser: PortalUser
@@ -23,10 +23,10 @@ interface Props {
 export function SettingsScreen({ currentUser, flash, onLogout }: Props) {
   // Aktiv flik sparas i sessionStorage så att refresh landar på samma flik.
   const [tab, setTabState] = useState<Tab>(() => {
-    const ownerTabs: Tab[] = ['anvandare', 'provkatalog', 'ads']
+    const ownerTabs: Tab[] = ['anvandare', 'provkatalog', 'ads', 'partner']
     try {
       const saved = sessionStorage.getItem('mbp_settings_tab') as Tab | null
-      if (saved && ['anvandare', 'sakerhet', 'atkomstlogg', 'provkatalog', 'ads'].includes(saved)
+      if (saved && ['anvandare', 'sakerhet', 'atkomstlogg', 'provkatalog', 'ads', 'partner'].includes(saved)
           && (currentUser.role === 'agare' || !ownerTabs.includes(saved))) return saved
     } catch { /* ignore */ }
     return currentUser.role === 'agare' ? 'anvandare' : 'sakerhet'
@@ -42,6 +42,7 @@ export function SettingsScreen({ currentUser, flash, onLogout }: Props) {
     { key: 'atkomstlogg', label: 'Åtkomstlogg' },
     { key: 'provkatalog', label: 'Provkatalog',    ownerOnly: true },
     { key: 'ads',         label: 'Google Ads',     ownerOnly: true },
+    { key: 'partner',     label: 'Partner-API',    ownerOnly: true },
   ]
 
   return (
@@ -74,6 +75,7 @@ export function SettingsScreen({ currentUser, flash, onLogout }: Props) {
       {tab === 'atkomstlogg' && <LogTab />}
       {tab === 'provkatalog' && currentUser.role === 'agare' && <CatalogTab flash={flash} />}
       {tab === 'ads' && currentUser.role === 'agare' && <AdsTab flash={flash} />}
+      {tab === 'partner' && currentUser.role === 'agare' && <PartnerTab flash={flash} />}
 
       {/* Logga ut — visas bara på mobil */}
       {onLogout && (
@@ -153,6 +155,191 @@ function AdsTab({ flash }: { flash: (msg: string) => void }) {
         3. Ladda upp inom 90 dagar efter klicket. Redan exporterade köp tas inte med igen.
       </div>
     </Card>
+  )
+}
+
+/* ===== Partner-API (Provitalia): API-nycklar ===== */
+function PartnerTab({ flash }: { flash: (msg: string) => void }) {
+  const qc = useQueryClient()
+  const { data: keys = [], isLoading } = useQuery({ queryKey: ['partnerKeys'], queryFn: partnerKeysApi.list })
+
+  const [createOpen, setCreateOpen] = useState(false)
+  const [label, setLabel]           = useState('')
+  const [allow, setAllow]           = useState('')
+  const [busy, setBusy]             = useState(false)
+  const [newKey, setNewKey]         = useState<string | null>(null)
+  const [revoke, setRevoke]         = useState<PartnerKey | null>(null)
+  const [edit, setEdit]             = useState<PartnerKey | null>(null)
+  const [editAllow, setEditAllow]   = useState('')
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ['partnerKeys'] })
+
+  const create = async () => {
+    if (!label.trim()) return
+    setBusy(true)
+    try {
+      const res = await partnerKeysApi.create(label.trim(), allow)
+      setCreateOpen(false); setLabel(''); setAllow('')
+      setNewKey(res.key)
+      refresh()
+    } catch (e: any) { flash(e.message ?? 'Kunde inte skapa nyckeln') } finally { setBusy(false) }
+  }
+
+  const doRevoke = async () => {
+    if (!revoke) return
+    setBusy(true)
+    try {
+      await partnerKeysApi.revoke(revoke.id)
+      setRevoke(null); refresh(); flash('Nyckeln är spärrad')
+    } catch (e: any) { flash(e.message ?? 'Kunde inte spärra') } finally { setBusy(false) }
+  }
+
+  const saveAllow = async () => {
+    if (!edit) return
+    setBusy(true)
+    try {
+      await partnerKeysApi.update(edit.id, editAllow)
+      setEdit(null); refresh(); flash('IP-begränsningen är sparad')
+    } catch (e: any) { flash(e.message ?? 'Kunde inte spara') } finally { setBusy(false) }
+  }
+
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); flash('Kopierat') } catch { flash('Kunde inte kopiera, markera och kopiera för hand') }
+  }
+
+  const lbl = { fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', display: 'block', marginBottom: 6 } as const
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginBottom: 20, flexWrap: 'wrap' }}>
+        <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6, maxWidth: 640, margin: 0 }}>
+          API-nycklar som Provitalia använder för att skicka beställningar till oss. Nyckeln visas <strong>bara en gång</strong> när
+          den skapas, så kopiera den direkt och skicka den säkert till Provitalias utvecklare. Spärrar du en nyckel slutar den fungera direkt.
+        </p>
+        <Button variant="primary" icon="plus" onClick={() => setCreateOpen(true)}>Skapa nyckel</Button>
+      </div>
+
+      <Card padding={0}>
+        <div className="table-scroll">
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                {['Beteckning', 'Nyckel', 'IP-begränsning', 'Skapad', 'Senast använd', 'Status', ''].map(h => (
+                  <th key={h} style={{ textAlign: 'left', padding: '12px 16px', fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)', borderBottom: '1px solid var(--line)' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {keys.map(k => (
+                <tr key={k.id} style={{ borderBottom: '1px solid var(--line)', opacity: k.active ? 1 : 0.6 }}>
+                  <td style={{ padding: '14px 16px', fontSize: 13.5, fontWeight: 600 }}>{k.label}</td>
+                  <td style={{ padding: '14px 16px', fontSize: 13 }}><span className="mono">{k.prefix}…</span></td>
+                  <td style={{ padding: '14px 16px', fontSize: 12.5, color: k.ip_allowlist ? 'var(--ink)' : 'var(--ink-faint)', whiteSpace: 'pre-line' }}>
+                    {k.ip_allowlist || 'Ingen (alla IP-adresser)'}
+                  </td>
+                  <td style={{ padding: '14px 16px', fontSize: 13, color: 'var(--ink-faint)' }}>
+                    {fmtDateTime(k.created_at)}{k.created_by ? <div style={{ fontSize: 12 }}>{k.created_by}</div> : null}
+                  </td>
+                  <td style={{ padding: '14px 16px', fontSize: 13, color: 'var(--ink-faint)' }}>
+                    {k.last_used_at ? <>{fmtDateTime(k.last_used_at)}<div style={{ fontSize: 12 }}>{k.last_used_ip}</div></> : 'Aldrig'}
+                  </td>
+                  <td style={{ padding: '14px 16px' }}>
+                    <span style={{
+                      fontSize: 12.5, fontWeight: 600, padding: '3px 10px', borderRadius: 999,
+                      background: k.active ? 'var(--green-bg)' : 'var(--slate-bg)',
+                      color: k.active ? 'var(--green-fg)' : 'var(--slate-fg)',
+                    }}>{k.active ? 'Aktiv' : 'Spärrad'}</span>
+                  </td>
+                  <td style={{ padding: '14px 16px' }}>
+                    {k.active && (
+                      <Menu trigger={
+                        <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-soft)', padding: 4, borderRadius: 8, display: 'flex' }}>
+                          <Icon name="dots" size={16} />
+                        </button>
+                      }>
+                        <MenuItem icon="edit" onClick={() => { setEdit(k); setEditAllow(k.ip_allowlist) }}>Ändra IP-begränsning</MenuItem>
+                        <MenuDivider />
+                        <MenuItem icon="trash" danger onClick={() => setRevoke(k)}>Spärra nyckeln</MenuItem>
+                      </Menu>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {!isLoading && keys.length === 0 && (
+                <tr><td colSpan={7} style={{ padding: '28px 16px', textAlign: 'center', fontSize: 13.5, color: 'var(--ink-faint)' }}>
+                  Inga nycklar ännu. Skapa en när Provitalia ska börja skicka beställningar.
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Skapa API-nyckel"
+        footer={<>
+          <Button variant="secondary" onClick={() => setCreateOpen(false)}>Avbryt</Button>
+          <Button variant="primary" loading={busy} disabled={!label.trim()} onClick={create}>Skapa nyckel</Button>
+        </>}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div>
+            <label style={lbl}>Beteckning</label>
+            <input value={label} onChange={e => setLabel(e.target.value)} maxLength={100} placeholder="t.ex. Provitalia produktion" style={{ width: '100%', height: 42, padding: '0 12px' }} />
+          </div>
+          <div>
+            <label style={lbl}>Tillåtna IP-adresser (valfritt)</label>
+            <textarea value={allow} onChange={e => setAllow(e.target.value)} rows={3} placeholder="En per rad, t.ex. 203.0.113.5 eller 198.51.100.0/24" style={{ width: '100%', padding: '10px 12px', fontFamily: 'inherit' }} />
+            <p style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 6 }}>
+              Lämna tomt tills du vet Provitalias serveradresser. Du kan lägga till dem senare. Med en lista nekas alla andra adresser.
+            </p>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={newKey !== null}
+        onClose={() => setNewKey(null)}
+        title="Din nya API-nyckel"
+        footer={<Button variant="primary" onClick={() => setNewKey(null)}>Jag har kopierat nyckeln</Button>}
+      >
+        <p style={{ fontSize: 13.5, lineHeight: 1.6, marginBottom: 12 }}>
+          <strong>Spara nyckeln nu.</strong> Den visas inte igen. Tappar du bort den får du spärra den och skapa en ny.
+        </p>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input readOnly value={newKey ?? ''} onFocus={e => e.currentTarget.select()} className="mono" style={{ flex: 1, height: 42, padding: '0 12px', fontSize: 13 }} />
+          <Button variant="secondary" icon="copy" onClick={() => newKey && copy(newKey)}>Kopiera</Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={!!edit}
+        onClose={() => setEdit(null)}
+        title={`IP-begränsning – ${edit?.label ?? ''}`}
+        footer={<>
+          <Button variant="secondary" onClick={() => setEdit(null)}>Avbryt</Button>
+          <Button variant="primary" loading={busy} onClick={saveAllow}>Spara</Button>
+        </>}
+      >
+        <textarea value={editAllow} onChange={e => setEditAllow(e.target.value)} rows={4} placeholder="En per rad. Tomt = alla adresser tillåtna." style={{ width: '100%', padding: '10px 12px', fontFamily: 'inherit' }} />
+        <p style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 6 }}>
+          Adresser (t.ex. 203.0.113.5) eller IPv4-nät (t.ex. 198.51.100.0/24). Ändras direkt.
+        </p>
+      </Modal>
+
+      <ConfirmModal
+        open={!!revoke}
+        onClose={() => setRevoke(null)}
+        onConfirm={doRevoke}
+        title="Spärra nyckeln"
+        confirmLabel="Spärra"
+        danger
+        loading={busy}
+        body={<>Nyckeln <strong>{revoke?.label}</strong> slutar fungera direkt och kan inte aktiveras igen. Provitalia kan då inte skicka eller hämta något tills de fått en ny nyckel.</>}
+      />
+    </div>
   )
 }
 

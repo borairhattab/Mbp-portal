@@ -246,6 +246,28 @@ export const adsApi = {
   exportCsv: () => post<{ count: number; filename: string; csv: string }>('/ads/conversions'),
 }
 
+/* ---------- Partner-API (Provitalia): nycklar ---------- */
+export interface PartnerKey {
+  id: number
+  label: string
+  prefix: string
+  ip_allowlist: string
+  created_at: string
+  created_by: string | null
+  last_used_at: string | null
+  last_used_ip: string | null
+  revoked_at: string | null
+  active: boolean
+}
+export const partnerKeysApi = {
+  list:   () => get<PartnerKey[]>('/partner-keys'),
+  /** Hela nyckeln finns bara i det här svaret. */
+  create: (label: string, ip_allowlist: string) =>
+    post<{ key: string; record: PartnerKey }>('/partner-keys', { label, ip_allowlist }),
+  update: (id: number, ip_allowlist: string) => patch<PartnerKey>(`/partner-keys/${id}`, { ip_allowlist }),
+  revoke: (id: number) => post<PartnerKey>(`/partner-keys/${id}/revoke`),
+}
+
 /* ---------- Catalog ---------- */
 export const catalogApi = {
   list:   (search?: string) =>
