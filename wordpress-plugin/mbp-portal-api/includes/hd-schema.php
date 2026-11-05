@@ -38,8 +38,8 @@ function mbp_hd_schema(): array {
             'title'  => 'Aktuell graviditet',
             'fields' => [
                 [ 'key' => 'edd',                   'label' => 'Beräknat förlossningsdatum', 'type' => 'date',   'required' => true, 'min' => $edd_min, 'max' => $edd_max ],
-                [ 'key' => 'ga_weeks',              'label' => 'Graviditetslängd – veckor', 'type' => 'number', 'required' => true, 'integer' => true, 'min' => 4, 'max' => 42 ],
-                [ 'key' => 'ga_days',               'label' => 'Graviditetslängd – dagar',  'type' => 'number', 'required' => true, 'integer' => true, 'min' => 0, 'max' => 6 ],
+                [ 'key' => 'ga_weeks',              'label' => 'Graviditetslängd – vecka', 'hint' => 'T.ex. vecka 10 + 3: fyll i 10 här.', 'type' => 'number', 'required' => true, 'integer' => true, 'min' => 4, 'max' => 42 ],
+                [ 'key' => 'ga_days',               'label' => 'Graviditetslängd – dag', 'hint' => 'T.ex. vecka 10 + 3: fyll i 3 här.', 'type' => 'number', 'required' => true, 'integer' => true, 'min' => 0, 'max' => 6 ],
                 [ 'key' => 'fetus_count',           'label' => 'Antal foster', 'type' => 'radio', 'options' => [ '1', '2' ], 'required' => true ],
                 [ 'key' => 'ivf',                   'label' => 'IVF', 'type' => 'yesno', 'required' => true,
                     'yes_followup' => [ 'key' => 'ivf_egg_source', 'label' => 'Äggkälla', 'options' => [ 'Eget ägg', 'Donatorägg' ] ],

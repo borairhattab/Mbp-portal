@@ -142,6 +142,7 @@ function mbp_hd_render_assets(): void {
         function renderField( field, values ) {
             const wrap = el( 'div', { class: 'mbp-hd-field' } );
             wrap.appendChild( el( 'label', { text: field.label + ( field.required ? ' *' : '' ) } ) );
+            if ( field.hint ) wrap.appendChild( el( 'div', { style: 'font-size:12.5px;color:#64748b;margin:-2px 0 6px;', text: field.hint } ) );
 
             const holder = { value: field.default !== undefined ? String( field.default ) : '' };
 
