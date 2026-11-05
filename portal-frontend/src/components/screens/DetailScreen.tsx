@@ -960,15 +960,17 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               </button>
             }
           >
-            <MenuItem icon="receipt" onClick={handleOpenInfoBlankett}>
-              Öppna info-blankett (PDF)
-            </MenuItem>
+            {!isProvitaliaBrand && (
+              <MenuItem icon="receipt" onClick={handleOpenInfoBlankett}>
+                Öppna info-blankett (PDF)
+              </MenuItem>
+            )}
             {!order.giddir && order.status !== 'aterbetald' && order.status !== 'avbruten' && (
               <MenuItem icon="journal" onClick={() => setGiddirOpen(true)}>
                 Markera som flyttad till journal
               </MenuItem>
             )}
-            {isNiptOrder && !isNiptBrand && (
+            {isNiptOrder && !isNiptBrand && !isProvitaliaBrand && (
               <MenuItem icon="clock" onClick={() => setSamplingSendOpen(true)}>
                 Skicka provtagningstid-förfrågan
               </MenuItem>
