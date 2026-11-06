@@ -196,6 +196,8 @@ function mbp_portal_format_order( WC_Order $order ): array {
         // Manuell markering: remissen är skickad i Giddir (Giddir pratar inte med portalen).
         'remissGiddirAt'  => (string) $order->get_meta( '_mbp_remiss_giddir_at' ) ?: null,
         'remissGiddirBy'  => (string) $order->get_meta( '_mbp_remiss_giddir_by' ) ?: null,
+        // Provitalia: partnerns order-id, paketnyckel, steg och webhook-händelser (null för andra ordrar).
+        'provitalia'      => mbp_pv_order_view( $order ),
         // Manuell markering: patienten är överförd till Geneplanets Dr.Portal.
         'drPortalAt'      => (string) $order->get_meta( '_mbp_dr_portal_at' ) ?: null,
         'drPortalBy'      => (string) $order->get_meta( '_mbp_dr_portal_by' ) ?: null,
@@ -685,8 +687,20 @@ function mbp_portal_set_remiss_giddir( WP_REST_Request $req ): WP_REST_Response|
         return [
             'remissGiddirAt' => (string) $o->get_meta( '_mbp_remiss_giddir_at' ) ?: null,
             'remissGiddirBy' => (string) $o->get_meta( '_mbp_remiss_giddir_by' ) ?: null,
+            'provitalia'     => mbp_pv_order_view( $o ),
         ];
     };
+    $is_pv = mbp_portal_is_provitalia_order( $order );
+
+    // Provitalia: när notisen redan kommit fram till Provitalia går markeringen inte att ångra
+    // (deras patient har då fått besked att gå och provta).
+    if ( $is_pv && ! $sent && $had !== '' ) {
+        foreach ( mbp_pv_wh_events( $order ) as $ev ) {
+            if ( $ev['event'] === 'referral_sent' && $ev['status'] === 'delivered' ) {
+                return new WP_Error( 'mbp_provitalia_notified', 'Provitalia har redan fått beskedet om remissen och markeringen kan inte ångras.', [ 'status' => 409 ] );
+            }
+        }
+    }
 
     if ( ( $sent && $had !== '' ) || ( ! $sent && $had === '' ) ) {
         return rest_ensure_response( $state( $order ) );
@@ -701,6 +715,15 @@ function mbp_portal_set_remiss_giddir( WP_REST_Request $req ): WP_REST_Response|
         $order->delete_meta_data( '_mbp_remiss_giddir_by' );
     }
     $order->save();
+
+    if ( $is_pv ) {
+        if ( $sent ) {
+            mbp_pv_wh_enqueue( $order, 'referral_sent' ); // notis till Provitalia (skickas direkt, annars köas den)
+        } else {
+            // ångrad innan notisen kommit fram: ta bort den väntande händelsen så den inte skickas senare
+            mbp_pv_wh_save_events( $order, array_values( array_filter( mbp_pv_wh_events( $order ), static fn( $e ) => $e['event'] !== 'referral_sent' ) ) );
+        }
+    }
 
     $order->add_order_note( sprintf(
         $sent ? 'Remiss markerad som skickad i Giddir av %s.' : 'Markeringen "Remiss skickad i Giddir" borttagen av %s.',

@@ -123,6 +123,12 @@ function mbp_portal_giddir_move( WP_REST_Request $req ): WP_REST_Response|WP_Err
         return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
     }
 
+    // Provitalia-ordrar: personnumret (och övriga patientuppgifter) ligger kvar tills Provitalia
+    // har kvitterat att de hämtat provsvaret. Aldrig via "flytta till journal".
+    if ( mbp_portal_is_provitalia_order( $order ) ) {
+        return new WP_Error( 'mbp_provitalia_keep_pnr', 'Provitalia-ordrar raderas först när Provitalia har kvitterat hämtat provsvar.', [ 'status' => 403 ] );
+    }
+
     $enc = $order->get_meta( '_mbp_pnr_enc' );
     if ( ! $enc ) {
         return rest_ensure_response( [
