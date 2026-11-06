@@ -378,8 +378,8 @@ Vi kontaktar aldrig patienten. Ni ansvarar för all kommunikation:
 
 1. Visa `patient_instruction` för patienten när beställningen är gjord (fasta m.m.).
 2. När webhooken `referral_sent` kommer (eller `status` är `referral_sent`) kan patienten gå och lämna prov. Skicka inte patienten före dess: vi skickar remissen manuellt och meddelar er när det är gjort.
-3. Provtagningsställena kan kräva legitimation vid provtagningen, så be patienten ta med giltig legitimation (ta även med det i `patient_instruction` om det ska stå där).
-4. Provtagningsställen, öppettider och bokningsregler finns i kartan nedan. Reglerna för tidsbokning skiljer sig mellan ställena, så hänvisa patienten till kartan.
+3. **Legitimation krävs alltid** vid provtagningen. Tala om för patienten att ta med giltig legitimation.
+4. Vissa provtagningsställen tar emot utan tidsbokning (drop-in), andra kräver tidsbokning. Det framgår för varje ställe i kartan nedan, så hänvisa patienten dit för att hitta ett ställe och se om bokning behövs.
 5. Patientens provsvar får ni som PDF (avsnitt 3.4). Vi tolkar eller kommenterar inte svaret till patienten.
 
 ## 7. Karta över provtagningsställen
@@ -393,7 +393,7 @@ Mina Blodprover använder kartan Provio med de anslutna provtagningsställena. S
 
 - Kartan innehåller Google Maps och ska laddas först när besökaren har godkänt cookies för marknadsföring (kräver en samtyckeslösning på er sida).
 - På mobil sätter `embed.js` iframens höjd till 600 px, vilket blir för lite när ett ställe fälls ut. Sätt `#provio-map iframe { height: 960px !important; }` för skärmar under 768 px.
-- *Att bekräfta:* vi stämmer av med Provio att kartan får användas på er domän, och återkommer.
+- Kartan fungerar på er domän utan särskild registrering. Provio får, för sin statistik, veta vilken sida (adress och sökväg) kartan visas på.
 
 ## 8. Personuppgifter och radering
 
@@ -420,6 +420,8 @@ Mina Blodprover använder kartan Provio med de anslutna provtagningsställena. S
 | `GET /partner/orders/{partner_order_id}` | Status | 200 |
 | `GET /partner/orders/{partner_order_id}/result` | Hämta provsvar (PDF) | 200 |
 | `POST /partner/orders/{partner_order_id}/result/ack` | Kvittera hämtat provsvar | 200 |
+
+Frågor om integrationen: galeniushealth@outlook.com
 
 Maskinläsbar beskrivning: `provitalia-api.openapi.yaml` (OpenAPI 3.1) följer med dokumentet.
 
