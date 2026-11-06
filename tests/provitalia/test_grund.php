@@ -167,5 +167,12 @@ $pp2 = new WC_Product( 2 );
 t( 'Provitalia-paket kan inte köpas', apply_filters( 'woocommerce_is_purchasable', true, $pp1 ) === false );
 t( 'vanlig produkt påverkas inte', apply_filters( 'woocommerce_is_purchasable', true, $pp2 ) === true && apply_filters( 'woocommerce_is_purchasable', false, $pp2 ) === false );
 
+echo "Sitemap\n";
+$sm = apply_filters( 'wp_sitemaps_posts_query_args', [ 'post_type' => 'product', 'meta_query' => [ [ 'key' => 'x', 'value' => '1' ] ] ], 'product' );
+t( 'produkter: partnerpaket utesluts ur sitemap (OR-villkor) och befintligt villkor bevaras', count( $sm['meta_query'] ) === 2 && $sm['meta_query'][0]['key'] === 'x' && $sm['meta_query'][1]['relation'] === 'OR'
+    && $sm['meta_query'][1][0] === [ 'key' => '_mbp_partner', 'compare' => 'NOT EXISTS' ] && $sm['meta_query'][1][1] === [ 'key' => '_mbp_partner', 'value' => 'provitalia', 'compare' => '!=' ], $sm );
+$other = [ 'post_type' => 'page' ];
+t( 'andra posttyper rörs inte', apply_filters( 'wp_sitemaps_posts_query_args', $other, 'page' ) === $other );
+
 echo "\nResultat: $pass ok, $fail fel\n";
 exit( $fail ? 1 : 0 );

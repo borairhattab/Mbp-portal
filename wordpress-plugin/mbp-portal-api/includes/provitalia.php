@@ -191,6 +191,21 @@ function mbp_portal_provitalia_not_purchasable( $purchasable, $product ) {
 }
 
 /**
+ * Partnerpaket ska inte ligga i WordPress egen sitemap (wp-sitemap.xml). Sidan är 404 för besökare,
+ * så en sitemap-post vore ett fel i Search Console och avslöjar att paketet finns.
+ */
+add_filter( 'wp_sitemaps_posts_query_args', 'mbp_portal_provitalia_sitemap_args', 10, 2 );
+function mbp_portal_provitalia_sitemap_args( $args, $post_type ) {
+    if ( $post_type !== 'product' ) return $args;
+    $args['meta_query'] = array_merge( (array) ( $args['meta_query'] ?? [] ), [ [
+        'relation' => 'OR',
+        [ 'key' => '_mbp_partner', 'compare' => 'NOT EXISTS' ],
+        [ 'key' => '_mbp_partner', 'value' => 'provitalia', 'compare' => '!=' ],
+    ] ] );
+    return $args;
+}
+
+/**
  * Produktsidan för ett partnerpaket finns inte för besökare (404). Inloggade
  * med produktbehörighet kan förhandsgranska.
  */
