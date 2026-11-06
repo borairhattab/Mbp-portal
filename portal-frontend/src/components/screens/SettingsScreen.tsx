@@ -8,7 +8,7 @@ import { Modal, ConfirmModal } from '../ui/Modal'
 import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { OtpInput } from '../ui/OtpInput'
 import { PortalUser, Role, AccessLogEntry, CatalogEntry } from '../../types'
-import { usersApi, logsApi, catalogApi, authApi, adsApi, partnerKeysApi, partnerWebhookApi, PartnerKey } from '../../lib/api'
+import { usersApi, logsApi, catalogApi, authApi, adsApi, partnerKeysApi, partnerWebhookApi, provitaliaApi, PartnerKey } from '../../lib/api'
 import { userTitle } from '../../lib/userLabel'
 import { fmtDateTime, KATEGORIER, MATERIAL_OPTIONS } from '../../lib/utils'
 
@@ -276,6 +276,7 @@ function PartnerTab({ flash }: { flash: (msg: string) => void }) {
       </Card>
 
       <WebhookCard flash={flash} />
+      <AutoDeleteCard flash={flash} />
 
       <Modal
         open={createOpen}
@@ -435,6 +436,49 @@ function WebhookCard({ flash }: { flash: (msg: string) => void }) {
         danger
         body={<>Den gamla hemligheten slutar gälla direkt. Provitalia måste uppdatera sin mottagare med den nya, annars avvisar de våra besked tills det är gjort.</>}
       />
+    </Card>
+  )
+}
+
+/* Automatisk radering av Provitalia-uppgifter (AV som standard; annars raderar du själv i orderlistan) */
+function AutoDeleteCard({ flash }: { flash: (msg: string) => void }) {
+  const qc = useQueryClient()
+  const { data } = useQuery({ queryKey: ['partnerAutoDelete'], queryFn: provitaliaApi.autoDelete })
+  const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [days, setDays] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const curEnabled = enabled ?? data?.enabled ?? false
+  const curDays = days ?? String(data?.patient_days ?? 30)
+  const dirty = (enabled !== null && enabled !== data?.enabled) || (days !== null && Number(days) !== data?.patient_days)
+
+  const save = async () => {
+    setBusy(true)
+    try {
+      await provitaliaApi.setAutoDelete(curEnabled, Number(curDays))
+      setEnabled(null); setDays(null)
+      qc.invalidateQueries({ queryKey: ['partnerAutoDelete'] })
+      flash(curEnabled ? 'Automatisk radering är påslagen' : 'Automatisk radering är avstängd')
+    } catch (e: any) { flash(e.message ?? 'Kunde inte spara') } finally { setBusy(false) }
+  }
+
+  return (
+    <Card style={{ marginTop: 20 }}>
+      <h2 style={{ marginBottom: 6 }}>Automatisk radering</h2>
+      <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6, maxWidth: 680, marginBottom: 14 }}>
+        Som standard raderas <strong>ingenting</strong> automatiskt. När Provitalia har kvitterat att de hämtat provsvaret visas ordern som
+        "Redo att raderas", och du raderar själv, en eller flera ordrar åt gången, i orderlistan. Slår du på automatisk radering raderas PDF-filen
+        {' '}10 dagar efter kvittensen och patientuppgifterna (namn, e-post, telefon, adress och personnummer) efter antalet dagar nedan. Ordernummer, paket och belopp finns alltid kvar.
+      </p>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 600, marginBottom: 14, cursor: 'pointer' }}>
+        <input type="checkbox" checked={curEnabled} onChange={e => setEnabled(e.target.checked)} />
+        Radera automatiskt efter kvittens
+      </label>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 16, opacity: curEnabled ? 1 : 0.5 }}>
+        <span style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>Radera patientuppgifter</span>
+        <input type="number" min={1} max={3650} value={curDays} onChange={e => setDays(e.target.value)} disabled={!curEnabled} style={{ width: 90, height: 38, padding: '0 10px' }} />
+        <span style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>dagar efter kvittens</span>
+      </div>
+      <Button variant="primary" loading={busy} disabled={!dirty} onClick={save}>Spara</Button>
     </Card>
   )
 }

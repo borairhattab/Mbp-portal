@@ -272,6 +272,30 @@ export const partnerKeysApi = {
   revoke: (id: number) => post<PartnerKey>(`/partner-keys/${id}/revoke`),
 }
 
+/* ---------- Provitalia: provsvar (PDF) och radering ---------- */
+export interface BulkDeleteResult { results: { id: number; ok: boolean; error?: string }[]; deleted: number; skipped: number }
+export interface AutoDelete { enabled: boolean; patient_days: number }
+export const provitaliaApi = {
+  /** Laddar upp (eller byter) provsvarets PDF. multipart, därför inte via req(). */
+  uploadResult: async (id: number, file: File): Promise<{ provitalia: import('../types').ProvitaliaInfo }> => {
+    const fd = new FormData()
+    fd.append('file', file)
+    const res = await fetch(`${WP}/orders/${id}/provitalia/result`, { method: 'POST', credentials: 'include', body: fd })
+    const data = await res.json().catch(() => ({}))
+    if (res.status === 401) throw new Error('Unauthorized')
+    if (!res.ok) throw new ApiError((data as { message?: string }).message ?? `HTTP ${res.status}`, res.status, data)
+    return data as { provitalia: import('../types').ProvitaliaInfo }
+  },
+  /** Adress som öppnar PDF:en i en ny flik (inloggningen följer med via cookien). */
+  resultUrl: (id: number) => `${WP}/orders/${id}/provitalia/result`,
+  deleteOne:  (id: number, what: 'patient' | 'pdf') =>
+    post<{ ok: boolean; provitalia: import('../types').ProvitaliaInfo }>(`/orders/${id}/provitalia/delete`, { what }),
+  deleteBulk: (order_ids: number[], what: 'patient' | 'pdf') =>
+    post<BulkDeleteResult>('/provitalia/delete-bulk', { order_ids, what }),
+  autoDelete:    () => get<AutoDelete>('/partner-autodelete'),
+  setAutoDelete: (enabled: boolean, patient_days: number) => req<AutoDelete>('PUT', '/partner-autodelete', { enabled, patient_days }),
+}
+
 /* ---------- Partner-API: webhook-inställningar ---------- */
 export interface PartnerWebhook { url: string; hasSecret: boolean; secretPrefix: string }
 export const partnerWebhookApi = {

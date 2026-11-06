@@ -10,9 +10,9 @@ import { CopyButton } from '../ui/CopyButton'
 import { Modal, ConfirmModal } from '../ui/Modal'
 import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { userTitle } from '../../lib/userLabel'
-import { statusLabel } from '../../lib/brands'
+import { statusLabel, provStageKey } from '../../lib/brands'
 import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ProvitaliaInfo, PartnerEvent } from '../../types'
-import { pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, SITE_BASE } from '../../lib/api'
+import { pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, provitaliaApi, SITE_BASE } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy, daysAgoLabel } from '../../lib/utils'
 import { splitAddress } from '../../lib/address'
 import giddirLogo from '../../assets/giddir-logo.svg'
@@ -308,6 +308,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [remissOverride, setRemissOverride] = useState<{ at: string | null; by: string | null } | undefined>(undefined)
   const [pvOverride, setPvOverride] = useState<ProvitaliaInfo | null | undefined>(undefined)
   const [pvResending, setPvResending] = useState(false)
+  const [pvUploading, setPvUploading] = useState(false)
+  const [pvConfirm, setPvConfirm] = useState<'patient' | 'pdf' | null>(null)
+  const [pvDeleting, setPvDeleting] = useState(false)
   const [remissSaving, setRemissSaving]     = useState(false)
   // "Överförd till Dr.Portal" (Geneplanets läkarportal) – samma slags manuella markering
   const [drOverride, setDrOverride]         = useState<{ at: string | null; by: string | null } | undefined>(undefined)
@@ -598,6 +601,34 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     } catch (e: any) { flash(e.message ?? 'Kunde inte skicka igen') } finally { setPvResending(false) }
   }
 
+  const handleUploadResult = async (file: File) => {
+    if (!order) return
+    if (!(file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) { flash('Välj en PDF-fil'); return }
+    if (file.size > 10 * 1024 * 1024) { flash('Filen är för stor (högst 10 MB)'); return }
+    setPvUploading(true)
+    try {
+      const res = await provitaliaApi.uploadResult(order.id, file)
+      setPvOverride(res.provitalia)
+      onStatusChange(order.id, order.status)
+      const ev = [...res.provitalia.events].reverse().find(e => e.event === 'result_ready')
+      flash(ev?.status === 'delivered' ? 'Provsvar uppladdat. Provitalia är notifierad.'
+          : ev?.status === 'waiting'   ? 'Provsvar uppladdat. Notisen skickas när webhook-adressen är inlagd (Inställningar, Partner-API).'
+          : 'Provsvar uppladdat. Notisen kom inte fram än, nytt försök görs automatiskt.')
+    } catch (e: any) { flash(e.message ?? 'Kunde inte ladda upp filen') } finally { setPvUploading(false) }
+  }
+
+  const handleDeleteOne = async () => {
+    if (!order || !pvConfirm) return
+    setPvDeleting(true)
+    try {
+      const res = await provitaliaApi.deleteOne(order.id, pvConfirm)
+      setPvOverride(res.provitalia)
+      onStatusChange(order.id, order.status)
+      flash(pvConfirm === 'patient' ? 'Patientuppgifterna är raderade' : 'PDF:en är raderad')
+      setPvConfirm(null)
+    } catch (e: any) { flash(e.message ?? 'Kunde inte radera') } finally { setPvDeleting(false) }
+  }
+
   const handleDrPortal = async (sent: boolean) => {
     if (!order) return
     setDrSaving(true)
@@ -807,6 +838,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const remissAt       = remissOverride !== undefined ? remissOverride.at : (order.remissGiddirAt ?? null)
   const remissBy       = remissOverride !== undefined ? remissOverride.by : (order.remissGiddirBy ?? null)
   const pv             = pvOverride !== undefined ? pvOverride : (order.provitalia ?? null)
+  const displayName    = order.customer.name || (pv?.patientDeletedAt ? 'Patientuppgifter raderade' : '—')
   const drAt           = drOverride !== undefined ? drOverride.at : (order.drPortalAt ?? null)
   const drBy           = drOverride !== undefined ? drOverride.by : (order.drPortalBy ?? null)
   const pnAt           = pnOverride !== undefined ? pnOverride.at : (order.postnordAt ?? null)
@@ -860,16 +892,16 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         marginBottom: 24, justifyContent: 'space-between',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-          <Avatar name={order.customer.name} size={52} />
+          <Avatar name={displayName} size={52} />
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <h1 style={{ fontSize: 22 }}>{order.customer.name}</h1>
+              <h1 style={{ fontSize: 22 }}>{displayName}</h1>
               <span style={{
                 fontFamily: 'var(--font-mono)', fontSize: 12.5, fontWeight: 600,
                 padding: '3px 10px', borderRadius: 999,
                 background: 'var(--surface-2)', color: 'var(--ink-soft)',
               }}>#{order.number}</span>
-              <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={pv?.stage} />
+              <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={provStageKey(pv)} />
               <AdsBadge show={!!order.fromAds} />
               {order.giddir && (
                 <span style={{
@@ -1260,8 +1292,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
 
       {/* Provitalia-ärendet: steg och notis till Provitalia */}
       {isProvitaliaBrand && pv && (
-        <ProvitaliaCard pv={pv} createdAt={order.created} remissAt={remissAt} remissBy={remissBy}
-          resending={pvResending} onResend={handleResendPartnerEvent} flash={flash} />
+        <ProvitaliaCard pv={pv} orderId={order.id} createdAt={order.created} remissAt={remissAt} remissBy={remissBy}
+          resending={pvResending} onResend={handleResendPartnerEvent} uploading={pvUploading} onUpload={handleUploadResult}
+          onDelete={setPvConfirm} flash={flash} />
       )}
 
       {/* Tvåkolumns-layout */}
@@ -1511,6 +1544,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           {/* Kunduppgifter */}
           <Card>
             <h2 style={{ marginBottom: 14 }}>Kunduppgifter</h2>
+            {pv?.patientDeletedAt && (
+              <div style={{ fontSize: 12.5, color: 'var(--green-fg)', background: 'var(--green-bg)', borderRadius: 10, padding: '9px 12px', marginBottom: 12, lineHeight: 1.5 }}>
+                Patientuppgifterna raderades {fmtDateTime(pv.patientDeletedAt)}{pv.patientDeletedBy ? ` (${pv.patientDeletedBy})` : ''}.
+              </div>
+            )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <InfoRow icon="user"  label="Förnamn"  value={firstName} copy />
               <InfoRow icon="user"  label="Efternamn" value={lastName} copy />
@@ -1533,7 +1571,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)', marginBottom: 8 }}>
                 PERSONNUMMER
               </div>
-              {order.giddir ? (
+              {order.giddir || pv?.patientDeletedAt ? (
                 <div style={{
                   display: 'flex', alignItems: 'center', gap: 8,
                   padding: '10px 12px', borderRadius: 10,
@@ -2228,6 +2266,20 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         }
       />
 
+      {/* Provitalia: bekräfta radering */}
+      <ConfirmModal
+        open={pvConfirm !== null}
+        onClose={() => !pvDeleting && setPvConfirm(null)}
+        onConfirm={handleDeleteOne}
+        title={pvConfirm === 'pdf' ? 'Radera provsvarets PDF' : 'Radera patientuppgifter'}
+        confirmLabel="Radera permanent"
+        danger
+        loading={pvDeleting}
+        body={pvConfirm === 'pdf'
+          ? <>PDF:en raderas från servern. Provitalia kan då inte hämta den igen. Det går inte att ångra.</>
+          : <>Namn, e-post, telefon, adress och personnummer raderas permanent. Ordernummer, paket och belopp finns kvar. Det går inte att ångra.</>}
+      />
+
       {/* Återbetalnings-modal */}
       <Modal
         open={refundOpen}
@@ -2445,14 +2497,22 @@ function formatHdAnswersText(schema: Record<string, any>, answers: Record<string
   return lines.join('\n').trim()
 }
 
-const EV_LABEL: Record<string, string> = { referral_sent: 'Notis till Provitalia: remiss skickad' }
+const EV_LABEL: Record<string, string> = {
+  referral_sent: 'Notis till Provitalia: remiss skickad',
+  result_ready:  'Notis till Provitalia: provsvar klart',
+}
 
-/** Provitalia-ärendets steg. Steg efter "Remiss skickad" (svar uppladdat, hämtat, fakturerat) byggs i steg 4–5. */
-function ProvitaliaCard({ pv, createdAt, remissAt, remissBy, resending, onResend, flash }: {
-  pv: ProvitaliaInfo; createdAt: string; remissAt: string | null; remissBy: string | null
-  resending: boolean; onResend: (eventId: string) => void; flash: (m: string) => void
+/** Provitalia-ärendets steg: remiss, provsvar (PDF), kvittens från Provitalia och radering. */
+function ProvitaliaCard({ pv, orderId, createdAt, remissAt, remissBy, resending, onResend, uploading, onUpload, onDelete, flash }: {
+  pv: ProvitaliaInfo; orderId: number; createdAt: string; remissAt: string | null; remissBy: string | null
+  resending: boolean; onResend: (eventId: string) => void
+  uploading: boolean; onUpload: (file: File) => void; onDelete: (what: 'patient' | 'pdf') => void
+  flash: (m: string) => void
 }) {
-  const ev: PartnerEvent | undefined = pv.events.find(e => e.event === 'referral_sent')
+  const fileRef = useRef<HTMLInputElement>(null)
+  const r = pv.result
+  const ackedAt = r?.ackedAt ?? null
+
   const step = (done: boolean, title: string, sub?: React.ReactNode, right?: React.ReactNode, warn?: boolean) => (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '10px 0' }}>
       <div style={{
@@ -2468,15 +2528,27 @@ function ProvitaliaCard({ pv, createdAt, remissAt, remissBy, resending, onResend
         <div style={{ fontSize: 14, fontWeight: 600, color: done || warn ? 'var(--ink)' : 'var(--ink-soft)' }}>{title}</div>
         {sub && <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 2, lineHeight: 1.5 }}>{sub}</div>}
       </div>
-      {right}
+      {right && <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>{right}</div>}
     </div>
   )
 
-  const evText = !ev ? undefined
-    : ev.status === 'delivered' ? `Levererad ${fmtDateTime(ev.deliveredAt ?? '')}`
-    : ev.status === 'waiting'   ? 'Väntar: webhook-adress eller hemlighet är inte inlagd (Inställningar, Partner-API). Skickas automatiskt när den är inlagd.'
-    : ev.status === 'pending'   ? `Kom inte fram (${ev.lastError || 'fel'}). Försök ${ev.attempts} av 7 gjorda, nytt försök görs automatiskt.`
-    : `Kom inte fram efter ${ev.attempts} försök (${ev.lastError || 'fel'}). Kontrollera med Provitalia och skicka igen.`
+  // Webhook-raden för en händelse (referral_sent / result_ready)
+  const eventStep = (name: string) => {
+    const ev: PartnerEvent | undefined = [...pv.events].reverse().find(e => e.event === name)
+    if (!ev) return null
+    const text = ev.status === 'delivered' ? `Levererad ${fmtDateTime(ev.deliveredAt ?? '')}`
+      : ev.status === 'waiting' ? 'Väntar: webhook-adress eller hemlighet är inte inlagd (Inställningar, Partner-API). Skickas automatiskt när den är inlagd.'
+      : ev.status === 'pending' ? `Kom inte fram (${ev.lastError || 'fel'}). Försök ${ev.attempts} av 7 gjorda, nytt försök görs automatiskt.`
+      : `Kom inte fram efter ${ev.attempts} försök (${ev.lastError || 'fel'}). Kontrollera med Provitalia och skicka igen.`
+    const bad = ev.status === 'pending' || ev.status === 'failed' || ev.status === 'waiting'
+    return step(ev.status === 'delivered', EV_LABEL[name] ?? name, text,
+      ev.status === 'pending' || ev.status === 'failed'
+        ? <Button variant="secondary" size="sm" loading={resending} onClick={() => onResend(ev.id)}>Skicka igen</Button> : undefined, bad)
+  }
+
+  const kb = (n: number) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} kB`
+  const pdfThere = !!r && !r.purgedAt
+  const canReplace = !!r && !ackedAt && !pv.patientDeletedAt
 
   return (
     <Card style={{ marginBottom: 20 }}>
@@ -2488,17 +2560,53 @@ function ProvitaliaCard({ pv, createdAt, remissAt, remissBy, resending, onResend
           <span>Paket: <span className="mono" style={{ color: 'var(--ink-soft)' }}>{pv.packageKey}</span></span>
         </div>
       </div>
+
+      {r?.noAckWarning && (
+        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 14px', borderRadius: 10, marginBottom: 6, background: 'var(--amber-bg)', color: 'var(--amber-fg)', fontSize: 13, lineHeight: 1.5 }}>
+          <Icon name="alert" size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+          <span>Provsvaret laddades upp {fmtDateTime(r.uploadedAt ?? '')} men Provitalia har inte kvitterat att de hämtat det. Kontrollera med Provitalia. Inget raderas automatiskt.</span>
+        </div>
+      )}
+
+      <input ref={fileRef} type="file" accept="application/pdf,.pdf" style={{ display: 'none' }}
+        onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f) }} />
+
       <div style={{ borderTop: '1px solid var(--line)' }}>
         {step(true, 'Beställning mottagen', fmtDateTime(createdAt))}
         {step(!!remissAt, 'Remiss skickad i Giddir',
           remissAt ? `${fmtDateTime(remissAt)}${remissBy ? ` av ${remissBy}` : ''}` : 'Skicka remissen i Giddir och tryck sedan på "Markera: Remiss skickad" ovan. Då får Provitalia besked att patienten kan gå och provta.')}
-        {remissAt && ev && step(ev.status === 'delivered', EV_LABEL[ev.event] ?? ev.event, evText,
-          ev.status === 'pending' || ev.status === 'failed'
-            ? <Button variant="secondary" size="sm" loading={resending} onClick={() => onResend(ev.id)}>Skicka igen</Button> : undefined,
-          ev.status === 'pending' || ev.status === 'failed' || ev.status === 'waiting')}
+        {remissAt && eventStep('referral_sent')}
+
+        {remissAt && step(!!r, 'Provsvar uppladdat',
+          r ? `${fmtDateTime(r.uploadedAt ?? '')}${r.uploadedBy ? ` av ${r.uploadedBy}` : ''} · ${kb(r.size)}${r.purgedAt ? ' · PDF raderad' : ''}`
+            : 'När svaret kommit i Giddir: ladda ner PDF:en där och ladda upp den här. Då får Provitalia besked att hämta den.',
+          <>
+            {pdfThere && <Button variant="secondary" size="sm" icon="eye" onClick={() => window.open(provitaliaApi.resultUrl(orderId), '_blank', 'noopener')}>Visa PDF</Button>}
+            {(!r || canReplace) && !pv.patientDeletedAt && (
+              <Button variant={r ? 'secondary' : 'primary'} size="sm" icon="file" loading={uploading} onClick={() => fileRef.current?.click()}>
+                {r ? 'Byt fil' : 'Ladda upp provsvar (PDF)'}
+              </Button>
+            )}
+          </>)}
+        {r && eventStep('result_ready')}
+
+        {r && step(!!ackedAt, 'Hämtat av Provitalia',
+          ackedAt ? `Kvitterat ${fmtDateTime(ackedAt)}`
+            : r.fetchedAt ? `Hämtad ${fmtDateTime(r.fetchedAt)}, väntar på kvittens från Provitalia`
+            : 'Väntar på att Provitalia hämtar filen', undefined, r.noAckWarning)}
+
+        {ackedAt && step(!!pv.patientDeletedAt, pv.patientDeletedAt ? 'Patientuppgifter raderade' : 'Patientuppgifter kan raderas',
+          pv.patientDeletedAt ? `${fmtDateTime(pv.patientDeletedAt)}${pv.patientDeletedBy ? ` (${pv.patientDeletedBy})` : ''}`
+            : 'Namn, e-post, telefon, adress och personnummer finns kvar tills du raderar dem. Ordernummer, paket och belopp finns kvar efter radering.',
+          !pv.patientDeletedAt && r?.canDeletePatient ? <Button variant="danger" size="sm" icon="trash" onClick={() => onDelete('patient')}>Radera patientuppgifter</Button> : undefined,
+          !pv.patientDeletedAt)}
+
+        {ackedAt && r && step(!!r.purgedAt, r.purgedAt ? 'PDF raderad' : 'PDF finns kvar på servern',
+          r.purgedAt ? fmtDateTime(r.purgedAt) : `Provitalia kan hämta den igen. Raderas tidigast ${fmtDate(r.deleteAfter ?? '')} om du vill ge dem tid.`,
+          !r.purgedAt && r.canDeletePdf ? <Button variant="secondary" size="sm" icon="trash" onClick={() => onDelete('pdf')}>Radera PDF</Button> : undefined)}
       </div>
       <div style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 8, lineHeight: 1.5 }}>
-        Patienten kontaktas aldrig från portalen. All kommunikation går via Provitalia. Patientuppgifterna, personnumret inräknat, ligger kvar tills Provitalia har kvitterat att de hämtat provsvaret.
+        Patienten kontaktas aldrig från portalen. All kommunikation går via Provitalia. Inget raderas innan Provitalia har kvitterat, och raderingen gör du själv (eller flera ordrar åt gången i orderlistan).
       </div>
     </Card>
   )

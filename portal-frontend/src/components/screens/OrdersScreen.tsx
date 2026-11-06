@@ -5,9 +5,12 @@ import { StatusChip } from '../ui/StatusChip'
 import { AdsBadge } from '../ui/AdsBadge'
 import { Avatar } from '../ui/Avatar'
 import { Menu, MenuItem } from '../ui/Menu'
+import { Button } from '../ui/Button'
+import { ConfirmModal } from '../ui/Modal'
 import { Order, OrderStatus, PortalUser, STATUSES, EVENT_TYPE_LABELS, Brand } from '../../types'
 import { kr, fmtDate, daysAgoLabel, surveyState } from '../../lib/utils'
-import { BRANDS, brandOf } from '../../lib/brands'
+import { BRANDS, brandOf, provStageKey } from '../../lib/brands'
+import { provitaliaApi } from '../../lib/api'
 import geneplanetIcon from '../../assets/geneplanet-icon.svg'
 import { SortKey, SortState, DEFAULT_SORT, FIRST_DIR, compareOrders } from '../../lib/orderSort'
 
@@ -27,6 +30,9 @@ interface Props {
   onAssign: (orderId: number, userId: number | null) => void
   density?: 'luftigt' | 'kompakt'
   loading?: boolean
+  /** Hämtar om orderlistan (efter radering). */
+  onRefresh?: () => void
+  flash?: (msg: string) => void
 }
 
 const FILTERS: { key: string; label: string }[] = [
@@ -40,6 +46,20 @@ const FILTERS: { key: string; label: string }[] = [
   { key: 'avbruten',         label: 'Avbrutna' },
 ]
 
+// Provitalia-flikens egna filter: efter ärendets steg (inte WooCommerce-status).
+const PV_FILTERS: { key: string; label: string }[] = [
+  { key: 'all',        label: 'Alla' },
+  { key: 'pv_ny',      label: 'Nya' },
+  { key: 'pv_remiss',  label: 'Remiss skickad' },
+  { key: 'pv_svar',    label: 'Svar uppladdat' },
+  { key: 'pv_ready',   label: 'Redo att raderas' },
+  { key: 'pv_deleted', label: 'Raderade' },
+]
+const PV_STAGE_OF: Record<string, string> = { pv_ny: 'ny', pv_remiss: 'remiss_skickad', pv_svar: 'svar_uppladdat', pv_ready: 'hamtat', pv_deleted: 'raderad' }
+/** Rader som går att markera för radering: kvitterade ordrar med patientuppgifter eller PDF kvar. */
+const canSelect = (o: Order) => !!(o.provitalia?.result?.canDeletePatient || o.provitalia?.result?.canDeletePdf)
+const nameOf = (o: Order) => o.customer.name || (o.provitalia?.patientDeletedAt ? 'Patientuppgifter raderade' : '—')
+
 // Snabbval i "Sortera"-menyn (kolumnrubrikerna ger resten). Delar samma sorteringsläge som rubrikerna.
 const SORT_OPTIONS: { label: string; state: SortState }[] = [
   { label: 'Nyast',        state: { key: 'date',  dir: 'desc' } },
@@ -48,14 +68,19 @@ const SORT_OPTIONS: { label: string; state: SortState }[] = [
   { label: 'Namn A–Ö',     state: { key: 'name',  dir: 'asc' } },
 ]
 
-export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, density = 'luftigt', loading }: Props) {
+export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, density = 'luftigt', loading, onRefresh, flash }: Props) {
   const [search, setSearch]   = useState('')
   const [filter, setFilter]   = useState('all')
   const [sortState, setSort] = useState<SortState>(DEFAULT_SORT)
   const [myOrders, setMyOrders] = useState(false)
   const [brand, setBrandState] = useState<Brand>(loadBrand)
 
+  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [confirm, setConfirm] = useState<'patient' | 'pdf' | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
   const setBrand = (b: Brand) => {
+    setSelected(new Set())
     setBrandState(b)
     try { localStorage.setItem('mbp_orders_brand', b) } catch { /* ignore */ }
   }
@@ -70,8 +95,11 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
   // Kolumnen "Provtagning" (har patienten rapporterat sin provtagning?) finns bara på niptonline-fliken.
   const showSampling = brand === 'niptonline'
   // "Lämnat prov"-filtret finns bara på niptonline-fliken; byter du flik faller listan tillbaka till "Alla".
-  const activeFilter = (filter === 'sampled' || filter === 'delivered') && !showSampling ? 'all' : filter
-  const visibleFilters = FILTERS.filter(f => (f.key !== 'sampled' && f.key !== 'delivered') || showSampling)
+  const isPv = brand === 'provitalia'
+  const activeFilter = isPv
+    ? (PV_FILTERS.some(f => f.key === filter) ? filter : 'all')
+    : (filter.startsWith('pv_') || ((filter === 'sampled' || filter === 'delivered') && !showSampling) ? 'all' : filter)
+  const visibleFilters = isPv ? PV_FILTERS : FILTERS.filter(f => (f.key !== 'sampled' && f.key !== 'delivered') || showSampling)
   // Kolumnen "Provsvar levererat" (dagar sedan + enkätstatus) visas bara när det filtret är valt.
   const showDelivered = showSampling && activeFilter === 'delivered'
   // Beloppskolumnen visas bara under "Alla" (annars blir tabellen för bred).
@@ -92,7 +120,9 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
     }
 
     if (activeFilter !== 'all') {
-      if (activeFilter === 'sampled') {
+      if (activeFilter.startsWith('pv_')) {
+        list = list.filter(o => o.provitalia?.stage === PV_STAGE_OF[activeFilter])
+      } else if (activeFilter === 'sampled') {
         list = list.filter(isAwaitingResult)
       } else if (activeFilter === 'delivered') {
         list = list.filter(o => !!o.niptResultDeliveredAt)
@@ -120,6 +150,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: brandOrders.length }
+    for (const k of Object.keys(PV_STAGE_OF)) c[k] = brandOrders.filter(o => o.provitalia?.stage === PV_STAGE_OF[k]).length
     for (const f of FILTERS.slice(1)) {
       if (f.key === 'sampled') c[f.key] = brandOrders.filter(isAwaitingResult).length
       else if (f.key === 'delivered') c[f.key] = brandOrders.filter(o => !!o.niptResultDeliveredAt).length
@@ -133,6 +164,28 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
   const avatarSize = density === 'kompakt' ? 28 : 34
 
   const activeBrand = BRANDS.find(b => b.key === brand)!
+
+  // Flerval (bara Provitalia-fliken): markera kvitterade ordrar och radera flera åt gången.
+  const selectable = isPv ? filtered.filter(canSelect) : []
+  const allChecked = selectable.length > 0 && selectable.every(o => selected.has(o.id))
+  const selectedOrders = filtered.filter(o => selected.has(o.id))
+  const nPatient = selectedOrders.filter(o => o.provitalia?.result?.canDeletePatient).length
+  const nPdf = selectedOrders.filter(o => o.provitalia?.result?.canDeletePdf).length
+  const readyCount = isPv ? filtered.filter(o => o.provitalia?.result?.canDeletePatient).length : 0
+  const toggleOne = (id: number) => setSelected(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const toggleAll = () => setSelected(allChecked ? new Set() : new Set(selectable.map(o => o.id)))
+  const selectReady = () => setSelected(new Set(filtered.filter(o => o.provitalia?.result?.canDeletePatient).map(o => o.id)))
+
+  const runDelete = async () => {
+    if (!confirm) return
+    const eligible = selectedOrders.filter(o => confirm === 'patient' ? o.provitalia?.result?.canDeletePatient : o.provitalia?.result?.canDeletePdf)
+    setDeleting(true)
+    try {
+      const r = await provitaliaApi.deleteBulk(eligible.map(o => o.id), confirm)
+      flash?.(`${r.deleted} ${confirm === 'patient' ? 'ordrar: patientuppgifter raderade' : 'PDF-filer raderade'}${r.skipped ? `, ${r.skipped} hoppades över` : ''}`)
+      setSelected(new Set()); setConfirm(null); onRefresh?.()
+    } catch (e: any) { flash?.(e.message ?? 'Kunde inte radera') } finally { setDeleting(false) }
+  }
 
   return (
     <div style={{ animation: 'fadeUp .35s ease' }}>
@@ -237,6 +290,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
           <button
             key={f.key}
             onClick={() => {
+              setSelected(new Set())
               setFilter(f.key)
               // Äldst levererat först: de som väntat längst på en enkät hamnar överst.
               if (f.key === 'delivered') setSort({ key: 'delivered', dir: FIRST_DIR.delivered })
@@ -263,6 +317,36 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
         ))}
       </div>
 
+      {/* Provitalia: radering av flera ordrar åt gången */}
+      {isPv && (readyCount > 0 || selected.size > 0) && (
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14,
+          padding: '12px 16px', borderRadius: 12,
+          background: selected.size > 0 ? 'var(--teal-50)' : 'var(--amber-bg)',
+          border: '1px solid ' + (selected.size > 0 ? 'var(--teal-100)' : 'transparent'),
+        }}>
+          {selected.size === 0 ? (
+            <>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--amber-fg)' }}>
+                {readyCount} {readyCount === 1 ? 'order är' : 'ordrar är'} redo att raderas (Provitalia har hämtat provsvaret)
+              </span>
+              <Button variant="secondary" size="sm" onClick={selectReady}>Markera alla</Button>
+            </>
+          ) : (
+            <>
+              <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--teal-700)' }}>{selected.size} markerade</span>
+              <Button variant="danger" size="sm" icon="trash" disabled={nPatient === 0} onClick={() => setConfirm('patient')}>
+                Radera patientuppgifter ({nPatient})
+              </Button>
+              <Button variant="secondary" size="sm" icon="trash" disabled={nPdf === 0} onClick={() => setConfirm('pdf')}>
+                Radera PDF ({nPdf})
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setSelected(new Set())}>Avmarkera</Button>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Tabell (desktop) / Kort (mobil) */}
       <Card padding={0}>
         {loading ? (
@@ -283,6 +367,12 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                    {isPv && (
+                      <th style={{ width: 36, padding: '12px 0 12px 16px' }}>
+                        <input type="checkbox" aria-label="Markera alla som går att radera" checked={allChecked} disabled={selectable.length === 0} onChange={toggleAll}
+                          title={selectable.length === 0 ? 'Inga ordrar är redo att raderas' : 'Markera alla som går att radera'} />
+                      </th>
+                    )}
                     {([
                       { label: 'Order',   key: 'number' },
                       { label: 'Kund',    key: 'name' },
@@ -333,6 +423,12 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                       onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-2)')}
                       onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                     >
+                      {isPv && (
+                        <td style={{ width: 36, padding: rowPad, paddingRight: 0 }} onClick={e => e.stopPropagation()}>
+                          <input type="checkbox" aria-label={`Markera order ${o.number}`} checked={selected.has(o.id)} disabled={!canSelect(o)} onChange={() => toggleOne(o.id)}
+                            title={canSelect(o) ? undefined : 'Kan raderas när Provitalia har kvitterat hämtat provsvar'} />
+                        </td>
+                      )}
                       <td style={{ padding: rowPad }}>
                         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--teal-700)', fontWeight: 600 }}>
                           #{o.number}
@@ -343,7 +439,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                       <td style={{ padding: rowPad }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                           <div style={{ position: 'relative', flexShrink: 0 }}>
-                            <Avatar name={o.customer.name} size={avatarSize} />
+                            <Avatar name={nameOf(o)} size={avatarSize} />
                             {o.unseenEventTypes.length > 0 && (
                               <span style={{
                                 position: 'absolute', top: -2, right: -2, width: 11, height: 11,
@@ -352,7 +448,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                             )}
                           </div>
                           <div>
-                            <div style={{ fontSize: 13.5, fontWeight: 600 }}>{o.customer.name}</div>
+                            <div style={{ fontSize: 13.5, fontWeight: 600 }}>{nameOf(o)}</div>
                             <div style={{ fontSize: 12, color: 'var(--ink-faint)' }}>{o.customer.email}</div>
                             {o.unseenEventTypes.length > 0 && (
                               <div style={{
@@ -409,7 +505,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                         </td>
                       )}
                       <td style={{ padding: rowPad }}>
-                        <StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} provStage={o.provitalia?.stage} />
+                        <StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} provStage={provStageKey(o.provitalia)} />
                       </td>
                       <td style={{ padding: rowPad }}>
                         <Icon name="chevRight" size={16} style={{ color: 'var(--ink-faint)' }} />
@@ -437,7 +533,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
                     <div style={{ position: 'relative', flexShrink: 0 }}>
-                      <Avatar name={o.customer.name} size={38} />
+                      <Avatar name={nameOf(o)} size={38} />
                       {o.unseenEventTypes.length > 0 && (
                         <span style={{
                           position: 'absolute', top: -2, right: -2, width: 11, height: 11,
@@ -446,7 +542,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                       )}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 700 }}>{o.customer.name}</div>
+                      <div style={{ fontSize: 14, fontWeight: 700 }}>{nameOf(o)}</div>
                       <div style={{ fontSize: 12, color: 'var(--ink-faint)' }}>
                         #{o.number} · {fmtDate(o.created)}
                       </div>
@@ -467,7 +563,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                         <Icon name="check" size={13} />Lämnat prov <DrPortalMark o={o} />
                       </span>
                     )}
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AdsBadge show={!!o.fromAds} small /><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} provStage={o.provitalia?.stage} /></span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AdsBadge show={!!o.fromAds} small /><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} provStage={provStageKey(o.provitalia)} /></span>
                   </div>
                 </button>
               ))}
@@ -475,6 +571,25 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
           </>
         )}
       </Card>
+
+      <ConfirmModal
+        open={confirm !== null}
+        onClose={() => !deleting && setConfirm(null)}
+        onConfirm={runDelete}
+        title={confirm === 'pdf' ? `Radera ${nPdf} PDF-filer` : `Radera patientuppgifter för ${nPatient} ordrar`}
+        confirmLabel="Radera permanent"
+        danger
+        loading={deleting}
+        body={confirm === 'pdf' ? (
+          <>PDF-filerna för {nPdf} {nPdf === 1 ? 'order' : 'ordrar'} raderas från servern. Provitalia kan då inte hämta dem igen. Det går inte att ångra.
+            {nPdf < selected.size && <p style={{ marginTop: 10, fontSize: 13, color: 'var(--ink-soft)' }}>{selected.size - nPdf} markerade ordrar saknar PDF eller är redan raderade och hoppas över.</p>}</>
+        ) : (
+          <>Namn, e-post, telefon, adress och personnummer raderas permanent för {nPatient} {nPatient === 1 ? 'order' : 'ordrar'}
+            {' '}({selectedOrders.filter(o => o.provitalia?.result?.canDeletePatient).slice(0, 12).map(o => '#' + o.number).join(', ')}{nPatient > 12 ? ' …' : ''}).
+            Ordernummer, paket och belopp finns kvar. Det går inte att ångra.
+            {nPatient < selected.size && <p style={{ marginTop: 10, fontSize: 13, color: 'var(--ink-soft)' }}>{selected.size - nPatient} markerade ordrar hoppas över (redan raderade).</p>}</>
+        )}
+      />
     </div>
   )
 }

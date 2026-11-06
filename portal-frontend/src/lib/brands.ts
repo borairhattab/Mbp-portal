@@ -47,8 +47,16 @@ export const niptProgressLabel = (p: { hdStatus?: string; samplingStatus?: strin
 export const statusLabel = (status: import('../types').OrderStatus, brand: Brand | undefined, fallback: string): string =>
   brand === 'niptonline' && status === 'fardighbehandlad' ? 'Provkit skickat' : fallback
 
-/** Provitalia-ärendets steg (visas som statuschip i stället för WooCommerce-status). Byggs ut i steg 4. */
+/** Provitalia-ärendets steg (visas som statuschip i stället för WooCommerce-status). */
 export const PROVITALIA_STAGE: Record<string, { label: string; bg: string; fg: string }> = {
-  ny:             { label: 'Ny',             bg: 'var(--blue-bg)',   fg: 'var(--blue-fg)' },
-  remiss_skickad: { label: 'Remiss skickad', bg: 'var(--violet-bg)', fg: 'var(--violet-fg)' },
+  ny:              { label: 'Ny',                  bg: 'var(--blue-bg)',   fg: 'var(--blue-fg)' },
+  remiss_skickad:  { label: 'Remiss skickad',      bg: 'var(--violet-bg)', fg: 'var(--violet-fg)' },
+  svar_uppladdat:  { label: 'Svar uppladdat',      bg: 'var(--plum-bg)',   fg: 'var(--plum-fg)' },
+  svar_ej_hamtat:  { label: 'Svar ej hämtat',      bg: 'var(--amber-bg)',  fg: 'var(--amber-fg)' },
+  hamtat:          { label: 'Redo att raderas',    bg: 'var(--green-bg)',  fg: 'var(--green-fg)' },
+  raderad:         { label: 'Raderad',             bg: 'var(--slate-bg)',  fg: 'var(--slate-fg)' },
 }
+
+/** Nyckel för statuschippet: samma som steget, men "Svar ej hämtat" när Provitalia dröjt med kvittensen. */
+export const provStageKey = (pv: import('../types').ProvitaliaInfo | null | undefined): string | undefined =>
+  !pv ? undefined : pv.stage === 'svar_uppladdat' && pv.result?.noAckWarning ? 'svar_ej_hamtat' : pv.stage

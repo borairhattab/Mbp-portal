@@ -384,6 +384,8 @@ export default function App() {
               } catch (e: any) { flash(e.message) }
             }}
             loading={ordersLoading}
+            onRefresh={() => qc.invalidateQueries({ queryKey: ['orders'] })}
+            flash={flash}
           />
         )}
         {(view as string) === 'detail' && (

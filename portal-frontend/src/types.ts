@@ -346,7 +346,7 @@ export interface SurveySummary {
 
 
 /* ---------- Provitalia ---------- */
-export type ProvitaliaStage = 'ny' | 'remiss_skickad'
+export type ProvitaliaStage = 'ny' | 'remiss_skickad' | 'svar_uppladdat' | 'hamtat' | 'raderad'
 export type WebhookStatus = 'waiting' | 'pending' | 'delivered' | 'failed'
 export interface PartnerEvent {
   id: string
@@ -359,9 +359,26 @@ export interface PartnerEvent {
   lastError: string
   deliveredAt: string | null
 }
+/** Provsvarets PDF och vad som får raderas. */
+export interface ProvitaliaResult {
+  uploadedAt: string | null
+  uploadedBy: string | null
+  size: number
+  sha256: string | null
+  fetchedAt: string | null
+  ackedAt: string | null
+  purgedAt: string | null
+  deleteAfter: string | null
+  noAckWarning: boolean
+  canDeletePatient: boolean
+  canDeletePdf: boolean
+}
 export interface ProvitaliaInfo {
   partnerOrderId: string
   packageKey: string
   stage: ProvitaliaStage
   events: PartnerEvent[]
+  result: ProvitaliaResult | null
+  patientDeletedAt: string | null
+  patientDeletedBy: string | null
 }
