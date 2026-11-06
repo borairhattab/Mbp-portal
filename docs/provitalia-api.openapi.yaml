@@ -1,0 +1,278 @@
+openapi: 3.1.0
+info:
+  title: Provitalia × Mina Blodprover API
+  version: "1.0.0"
+  description: |
+    Beställning av blodprover och hämtning av provsvar. Mänsklig dokumentation: provitalia-api.md.
+    Webhooks (från Mina Blodprover till Provitalia) beskrivs under `webhooks`.
+servers:
+  - url: https://minablodprover.se/wp-json/mbp/v1
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
+paths:
+  /partner/packages:
+    get:
+      operationId: listPackages
+      summary: Lista paket
+      responses:
+        "200":
+          description: Paketlista
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [packages]
+                properties:
+                  packages:
+                    type: array
+                    items: { $ref: "#/components/schemas/Package" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /partner/orders:
+    post:
+      operationId: createOrder
+      summary: Skapa beställning (idempotent på partner_order_id)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateOrder" }
+      responses:
+        "201":
+          description: Ny order skapad
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedOrder" }
+        "200":
+          description: Ordern fanns redan (samma partner_order_id och paket). Patientuppgifterna i anropet ignoreras.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedOrder" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /partner/orders/{partner_order_id}:
+    parameters:
+      - $ref: "#/components/parameters/PartnerOrderId"
+    get:
+      operationId: getOrder
+      summary: Status för en order
+      responses:
+        "200":
+          description: Orderstatus
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /partner/orders/{partner_order_id}/result:
+    parameters:
+      - $ref: "#/components/parameters/PartnerOrderId"
+    get:
+      operationId: getResult
+      summary: Hämta provsvaret som PDF (kan hämtas flera gånger)
+      responses:
+        "200":
+          description: PDF-filen
+          headers:
+            X-MBP-Result-Sha256:
+              description: SHA-256 (hex, gemener) av filen
+              schema: { type: string }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Error" }
+        "404":
+          description: Ordern finns inte (order_not_found) eller provsvaret är inte uppladdat (result_not_ready)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "410":
+          description: Provsvaret är raderat från vår server (result_purged)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+  /partner/orders/{partner_order_id}/result/ack:
+    parameters:
+      - $ref: "#/components/parameters/PartnerOrderId"
+    post:
+      operationId: ackResult
+      summary: Kvittera att provsvaret är hämtat och sparat (idempotent). Kräver minst ett lyckat GET på result.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sha256:
+                  type: string
+                  description: SHA-256 (hex) av den mottagna filen. Valfri, rekommenderas.
+      responses:
+        "200":
+          description: Kvitterat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [partner_order_id, status, acked_at, result_available_until]
+                properties:
+                  partner_order_id: { type: string }
+                  status: { type: string, const: completed }
+                  acked_at: { type: string, format: date-time }
+                  result_available_until: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Error" }
+        "404":
+          description: order_not_found eller result_not_ready
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: not_fetched. Hämta provsvaret (GET) först.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: sha256_mismatch. Hämta filen igen.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+webhooks:
+  minaBlodproverEvent:
+    post:
+      summary: Händelse från Mina Blodprover till er webhook-adress (https)
+      description: |
+        Signerad med HMAC-SHA256. Headers: X-MBP-Event, X-MBP-Event-Id, X-MBP-Timestamp (unix-sekunder),
+        X-MBP-Signature = "sha256=" + hex(HMAC-SHA256(hemlighet, "<X-MBP-Timestamp>.<rå kropp>")).
+        Verifiera alltid signaturen på den råa kroppen och avvisa timestamp äldre än 5 minuter.
+        Svara 2xx inom 8 s. Omförsök efter 1 min, 5 min, 30 min, 2 h, 12 h, 24 h (7 försök). Minst-en-gång: avduplicera på event_id.
+      parameters:
+        - { name: X-MBP-Event, in: header, schema: { type: string, enum: [referral_sent, result_ready, ping] } }
+        - { name: X-MBP-Event-Id, in: header, schema: { type: string } }
+        - { name: X-MBP-Timestamp, in: header, schema: { type: string } }
+        - { name: X-MBP-Signature, in: header, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebhookEvent" }
+      responses:
+        "200": { description: Mottagen }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, description: "API-nyckel (mbpk_…)" }
+    apiKeyAuth: { type: apiKey, in: header, name: X-Api-Key }
+  parameters:
+    PartnerOrderId:
+      name: partner_order_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9._:-]{1,64}$" }
+  responses:
+    Error:
+      description: Fel (se code)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ValidationError:
+      description: validation_failed eller unknown_package
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      required: [code, message, data]
+      properties:
+        code:
+          type: string
+          enum: [invalid_api_key, ip_not_allowed, order_not_found, result_not_ready, partner_order_id_conflict, not_fetched, result_purged, validation_failed, unknown_package, sha256_mismatch, rate_limited, enc_failed, order_failed, result_unreadable, busy]
+        message: { type: string, description: Svensk text för människor }
+        data:
+          type: object
+          properties:
+            status: { type: integer }
+            errors:
+              type: object
+              description: Fältnamn (t.ex. patient.personnummer) till felmeddelande. Bara vid validation_failed och unknown_package.
+              additionalProperties: { type: string }
+    Package:
+      type: object
+      required: [package, name, patient_instruction, tests]
+      properties:
+        package: { type: string, pattern: "^[a-z0-9][a-z0-9_-]{1,39}$" }
+        name: { type: string }
+        patient_instruction: { type: string, description: Text att visa för patienten inför provtagningen }
+        tests:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string }
+              name: { type: string }
+              material: { type: string }
+              category: { type: string }
+    CreateOrder:
+      type: object
+      required: [partner_order_id, package, patient]
+      properties:
+        partner_order_id: { type: string, pattern: "^[A-Za-z0-9._:-]{1,64}$" }
+        package: { type: string }
+        patient:
+          type: object
+          required: [first_name, last_name, personnummer, email, phone]
+          properties:
+            first_name: { type: string, maxLength: 60 }
+            last_name: { type: string, maxLength: 60 }
+            personnummer:
+              type: string
+              description: "Person- eller samordningsnummer, helst 12 siffror (ÅÅÅÅMMDD-XXXX eller ÅÅÅÅMMDDXXXX). Luhn och datum kontrolleras."
+              examples: ["19900101-1239"]
+            email: { type: string, format: email }
+            phone: { type: string, description: "7–15 siffror, valfritt inledande +" }
+    CreatedOrder:
+      allOf:
+        - { $ref: "#/components/schemas/OrderBase" }
+        - type: object
+          required: [duplicate]
+          properties:
+            duplicate: { type: boolean }
+    OrderBase:
+      type: object
+      required: [partner_order_id, order_number, package, status, created_at]
+      properties:
+        partner_order_id: { type: string }
+        order_number: { type: string, description: Mina Blodprovers ordernummer }
+        package: { type: string }
+        status: { $ref: "#/components/schemas/Status" }
+        created_at: { type: string, format: date-time }
+    Order:
+      allOf:
+        - { $ref: "#/components/schemas/OrderBase" }
+        - type: object
+          properties:
+            result:
+              type: object
+              description: Finns när provsvaret är uppladdat och inte raderat.
+              properties:
+                uploaded_at: { type: string, format: date-time }
+                size: { type: integer }
+                sha256: { type: string }
+    Status:
+      type: string
+      enum: [received, referral_sent, result_ready, completed, cancelled]
+    WebhookEvent:
+      type: object
+      required: [event, event_id, occurred_at]
+      properties:
+        event: { type: string, enum: [referral_sent, result_ready, ping] }
+        event_id: { type: string, examples: ["evt_0123456789abcdef"] }
+        occurred_at: { type: string, format: date-time }
+        partner_order_id: { type: string, description: Saknas för ping }
