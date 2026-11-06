@@ -8,7 +8,7 @@ import { Modal, ConfirmModal } from '../ui/Modal'
 import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { OtpInput } from '../ui/OtpInput'
 import { PortalUser, Role, AccessLogEntry, CatalogEntry } from '../../types'
-import { usersApi, logsApi, catalogApi, authApi, adsApi, partnerKeysApi, PartnerKey } from '../../lib/api'
+import { usersApi, logsApi, catalogApi, authApi, adsApi, partnerKeysApi, partnerWebhookApi, PartnerKey } from '../../lib/api'
 import { userTitle } from '../../lib/userLabel'
 import { fmtDateTime, KATEGORIER, MATERIAL_OPTIONS } from '../../lib/utils'
 
@@ -275,6 +275,8 @@ function PartnerTab({ flash }: { flash: (msg: string) => void }) {
         </div>
       </Card>
 
+      <WebhookCard flash={flash} />
+
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
@@ -340,6 +342,100 @@ function PartnerTab({ flash }: { flash: (msg: string) => void }) {
         body={<>Nyckeln <strong>{revoke?.label}</strong> slutar fungera direkt och kan inte aktiveras igen. Provitalia kan då inte skicka eller hämta något tills de fått en ny nyckel.</>}
       />
     </div>
+  )
+}
+
+/* Webhook-inställningar: dit vi skickar besked till Provitalia (t.ex. "remiss skickad") */
+function WebhookCard({ flash }: { flash: (msg: string) => void }) {
+  const qc = useQueryClient()
+  const { data, isLoading } = useQuery({ queryKey: ['partnerWebhook'], queryFn: partnerWebhookApi.get })
+  const [url, setUrl]           = useState('')
+  const [dirty, setDirty]       = useState(false)
+  const [busy, setBusy]         = useState<string | null>(null)
+  const [secret, setSecret]     = useState<string | null>(null)
+  const [confirmSecret, setConfirmSecret] = useState(false)
+  const [testRes, setTestRes]   = useState<{ ok: boolean; http: number | null; error: string } | null>(null)
+
+  const shownUrl = dirty ? url : (data?.url ?? '')
+  const refresh = () => qc.invalidateQueries({ queryKey: ['partnerWebhook'] })
+
+  const saveUrl = async () => {
+    setBusy('url')
+    try { await partnerWebhookApi.setUrl(url.trim()); setDirty(false); setTestRes(null); refresh(); flash(url.trim() ? 'Webhook-adressen är sparad' : 'Webhook-adressen är borttagen') }
+    catch (e: any) { flash(e.message ?? 'Kunde inte spara') } finally { setBusy(null) }
+  }
+  const makeSecret = async () => {
+    setBusy('secret'); setConfirmSecret(false)
+    try { const r = await partnerWebhookApi.secret(); setSecret(r.secret); refresh() }
+    catch (e: any) { flash(e.message ?? 'Kunde inte skapa hemligheten') } finally { setBusy(null) }
+  }
+  const runTest = async () => {
+    setBusy('test'); setTestRes(null)
+    try { setTestRes(await partnerWebhookApi.test()) }
+    catch (e: any) { flash(e.message ?? 'Kunde inte skicka testet') } finally { setBusy(null) }
+  }
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); flash('Kopierat') } catch { flash('Kunde inte kopiera, markera och kopiera för hand') }
+  }
+
+  return (
+    <Card style={{ marginTop: 20 }}>
+      <h2 style={{ marginBottom: 6 }}>Webhook till Provitalia</h2>
+      <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6, maxWidth: 680, marginBottom: 16 }}>
+        När du markerar "Remiss skickad" skickar systemet ett automatiskt besked till den här adressen hos Provitalia, så att de kan
+        säga till patienten att gå och provta. Beskedet innehåller bara order-id och händelse, inga personuppgifter, och signeras med hemligheten nedan.
+        Adressen får du av Provitalias utvecklare. Tills den är inlagd väntar beskeden och skickas automatiskt när den finns.
+      </p>
+
+      <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', display: 'block', marginBottom: 6 }}>Webhook-adress (https)</label>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
+        <input value={shownUrl} onChange={e => { setUrl(e.target.value); setDirty(true) }} placeholder="https://…"
+          style={{ flex: 1, minWidth: 260, height: 42, padding: '0 12px' }} disabled={isLoading} />
+        <Button variant="primary" loading={busy === 'url'} disabled={!dirty} onClick={saveUrl}>Spara</Button>
+      </div>
+
+      <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', display: 'block', marginBottom: 6 }}>Signeringshemlighet</label>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 18 }}>
+        <span className="mono" style={{ fontSize: 13, color: 'var(--ink-soft)' }}>{data?.hasSecret ? `${data.secretPrefix}…` : 'Ingen hemlighet skapad'}</span>
+        <Button variant="secondary" loading={busy === 'secret'} onClick={() => data?.hasSecret ? setConfirmSecret(true) : makeSecret()}>
+          {data?.hasSecret ? 'Byt hemlighet' : 'Skapa hemlighet'}
+        </Button>
+      </div>
+
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Button variant="secondary" icon="send" loading={busy === 'test'} disabled={!data?.url || !data?.hasSecret} onClick={runTest}>Skicka testanrop</Button>
+        {testRes && (
+          <span style={{ fontSize: 13, fontWeight: 600, color: testRes.ok ? 'var(--green-fg)' : 'var(--danger)' }}>
+            {testRes.ok ? `Mottagaren svarade ${testRes.http}. Det fungerar.` : `Misslyckades: ${testRes.error || 'inget svar'}`}
+          </span>
+        )}
+      </div>
+
+      <Modal
+        open={secret !== null}
+        onClose={() => setSecret(null)}
+        title="Din webhook-hemlighet"
+        footer={<Button variant="primary" onClick={() => setSecret(null)}>Jag har kopierat hemligheten</Button>}
+      >
+        <p style={{ fontSize: 13.5, lineHeight: 1.6, marginBottom: 12 }}>
+          <strong>Spara hemligheten nu.</strong> Den visas inte igen. Ge den säkert till Provitalias utvecklare, som använder den för att kontrollera att beskeden kommer från oss.
+        </p>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input readOnly value={secret ?? ''} onFocus={e => e.currentTarget.select()} className="mono" style={{ flex: 1, height: 42, padding: '0 12px', fontSize: 13 }} />
+          <Button variant="secondary" icon="copy" onClick={() => secret && copy(secret)}>Kopiera</Button>
+        </div>
+      </Modal>
+
+      <ConfirmModal
+        open={confirmSecret}
+        onClose={() => setConfirmSecret(false)}
+        onConfirm={makeSecret}
+        title="Byta hemlighet"
+        confirmLabel="Byt hemlighet"
+        danger
+        body={<>Den gamla hemligheten slutar gälla direkt. Provitalia måste uppdatera sin mottagare med den nya, annars avvisar de våra besked tills det är gjort.</>}
+      />
+    </Card>
   )
 }
 

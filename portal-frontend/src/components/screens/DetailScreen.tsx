@@ -11,7 +11,7 @@ import { Modal, ConfirmModal } from '../ui/Modal'
 import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { userTitle } from '../../lib/userLabel'
 import { statusLabel } from '../../lib/brands'
-import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS } from '../../types'
+import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ProvitaliaInfo, PartnerEvent } from '../../types'
 import { pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, SITE_BASE } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy, daysAgoLabel } from '../../lib/utils'
 import { splitAddress } from '../../lib/address'
@@ -306,6 +306,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [kitIdSaving, setKitIdSaving]     = useState(false)
   // "Remiss skickad i Giddir": lokal kopia så att markeringen syns direkt (listan hämtas om i bakgrunden)
   const [remissOverride, setRemissOverride] = useState<{ at: string | null; by: string | null } | undefined>(undefined)
+  const [pvOverride, setPvOverride] = useState<ProvitaliaInfo | null | undefined>(undefined)
+  const [pvResending, setPvResending] = useState(false)
   const [remissSaving, setRemissSaving]     = useState(false)
   // "Överförd till Dr.Portal" (Geneplanets läkarportal) – samma slags manuella markering
   const [drOverride, setDrOverride]         = useState<{ at: string | null; by: string | null } | undefined>(undefined)
@@ -563,13 +565,37 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     try {
       const res = await ordersApi.setRemissGiddir(order.id, sent)
       setRemissOverride({ at: res.remissGiddirAt, by: res.remissGiddirBy })
+      if (res.provitalia !== undefined) setPvOverride(res.provitalia)
       onStatusChange(order.id, order.status) // hämtar om orderlistan så markeringen finns kvar när ordern öppnas igen
-      if (sent) showUndo('Remiss markerad som skickad i Giddir', () => handleRemissGiddir(false)); else { setUndoBar(null); flash('Markeringen ångrad') }
+      if (order.brand === 'provitalia') {
+        // Provitalia-ordrar: säg tydligt hur det gick med notisen till Provitalia
+        setUndoBar(null)
+        if (!sent) { flash('Markeringen ångrad') } else {
+          const ev = res.provitalia?.events.find(e => e.event === 'referral_sent')
+          flash(ev?.status === 'delivered' ? 'Remiss markerad. Provitalia är notifierad.'
+              : ev?.status === 'waiting'   ? 'Remiss markerad. Notisen skickas när webhook-adressen är inlagd (Inställningar, Partner-API).'
+              : 'Remiss markerad. Notisen till Provitalia kom inte fram än, nytt försök görs automatiskt.')
+        }
+      } else if (sent) showUndo('Remiss markerad som skickad i Giddir', () => handleRemissGiddir(false)); else { setUndoBar(null); flash('Markeringen ångrad') }
     } catch (e: any) {
       flash(e.message ?? 'Kunde inte spara markeringen')
     } finally {
       setRemissSaving(false)
     }
+  }
+
+  const handleResendPartnerEvent = async (eventId: string) => {
+    if (!order) return
+    setPvResending(true)
+    try {
+      const ev = await ordersApi.resendPartnerEvent(order.id, eventId)
+      const cur = pvOverride !== undefined ? pvOverride : (order.provitalia ?? null)
+      if (cur) setPvOverride({ ...cur, events: cur.events.map(e => e.id === ev.id ? ev : e) })
+      onStatusChange(order.id, order.status)
+      flash(ev.status === 'delivered' ? 'Notisen kom fram till Provitalia'
+          : ev.status === 'waiting'   ? 'Webhook-adress saknas (Inställningar, Partner-API)'
+          : 'Notisen kom inte fram, nytt försök görs automatiskt')
+    } catch (e: any) { flash(e.message ?? 'Kunde inte skicka igen') } finally { setPvResending(false) }
   }
 
   const handleDrPortal = async (sent: boolean) => {
@@ -727,7 +753,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   // Nollställ Provkit-ID-fältet när en annan order öppnas i samma vy
   useEffect(() => {
     setKitIdOverride(undefined); setKitIdInput(''); setKitIdEditing(false)
-    setRemissOverride(undefined); setDrOverride(undefined); setPnOverride(undefined)
+    setRemissOverride(undefined); setDrOverride(undefined); setPnOverride(undefined); setPvOverride(undefined)
   }, [order?.id])
 
   useEffect(() => {
@@ -780,6 +806,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const kitId          = kitIdOverride !== undefined ? kitIdOverride : (order.kitId ?? null)
   const remissAt       = remissOverride !== undefined ? remissOverride.at : (order.remissGiddirAt ?? null)
   const remissBy       = remissOverride !== undefined ? remissOverride.by : (order.remissGiddirBy ?? null)
+  const pv             = pvOverride !== undefined ? pvOverride : (order.provitalia ?? null)
   const drAt           = drOverride !== undefined ? drOverride.at : (order.drPortalAt ?? null)
   const drBy           = drOverride !== undefined ? drOverride.by : (order.drPortalBy ?? null)
   const pnAt           = pnOverride !== undefined ? pnOverride.at : (order.postnordAt ?? null)
@@ -842,7 +869,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 padding: '3px 10px', borderRadius: 999,
                 background: 'var(--surface-2)', color: 'var(--ink-soft)',
               }}>#{order.number}</span>
-              <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} />
+              <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={pv?.stage} />
               <AdsBadge show={!!order.fromAds} />
               {order.giddir && (
                 <span style={{
@@ -928,7 +955,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             />
           )}
 
-          <Menu trigger={
+          {!isProvitaliaBrand && <Menu trigger={
             <Button variant="primary" icon="edit" iconRight="chevDown" loading={statusLoading}>
               Ändra status
             </Button>
@@ -946,7 +973,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             <MenuItem icon="refund" danger onClick={openRefundModal} disabled={refundRemaining <= 0}>
               {refundRemaining <= 0 ? 'Fullt återbetald' : 'Återbetala'}
             </MenuItem>
-          </Menu>
+          </Menu>}
 
           <Menu
             trigger={
@@ -965,7 +992,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 Öppna info-blankett (PDF)
               </MenuItem>
             )}
-            {!order.giddir && order.status !== 'aterbetald' && order.status !== 'avbruten' && (
+            {!isProvitaliaBrand && !order.giddir && order.status !== 'aterbetald' && order.status !== 'avbruten' && (
               <MenuItem icon="journal" onClick={() => setGiddirOpen(true)}>
                 Markera som flyttad till journal
               </MenuItem>
@@ -1230,6 +1257,12 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           </Card>
         )
       })()}
+
+      {/* Provitalia-ärendet: steg och notis till Provitalia */}
+      {isProvitaliaBrand && pv && (
+        <ProvitaliaCard pv={pv} createdAt={order.created} remissAt={remissAt} remissBy={remissBy}
+          resending={pvResending} onResend={handleResendPartnerEvent} flash={flash} />
+      )}
 
       {/* Tvåkolumns-layout */}
       <div className="detail-grid">
@@ -1869,8 +1902,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             )}
           </Card>)}
 
-          {/* Betalning */}
-          <Card>
+          {/* Betalning (Provitalia faktureras i efterhand, ingen betalning i portalen) */}
+          {!isProvitaliaBrand && <Card>
             <h2 style={{ marginBottom: 14 }}>Betalning</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <InfoRow icon="card" label="Metod" value={order.payment.method || '—'} />
@@ -1886,7 +1919,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               </div>
               <InfoRow icon="card" label="Belopp" value={kr(order.total)} />
             </div>
-          </Card>
+          </Card>}
 
           {/* Annonsattribution (servern skickar den bara till ägare) */}
           {order.attribution && <AttributionCard attribution={order.attribution} />}
@@ -2410,6 +2443,65 @@ function formatHdAnswersText(schema: Record<string, any>, answers: Record<string
     lines.push('')
   })
   return lines.join('\n').trim()
+}
+
+const EV_LABEL: Record<string, string> = { referral_sent: 'Notis till Provitalia: remiss skickad' }
+
+/** Provitalia-ärendets steg. Steg efter "Remiss skickad" (svar uppladdat, hämtat, fakturerat) byggs i steg 4–5. */
+function ProvitaliaCard({ pv, createdAt, remissAt, remissBy, resending, onResend, flash }: {
+  pv: ProvitaliaInfo; createdAt: string; remissAt: string | null; remissBy: string | null
+  resending: boolean; onResend: (eventId: string) => void; flash: (m: string) => void
+}) {
+  const ev: PartnerEvent | undefined = pv.events.find(e => e.event === 'referral_sent')
+  const step = (done: boolean, title: string, sub?: React.ReactNode, right?: React.ReactNode, warn?: boolean) => (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '10px 0' }}>
+      <div style={{
+        width: 22, height: 22, borderRadius: '50%', flexShrink: 0, marginTop: 1,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: done ? 'var(--green-bg)' : warn ? 'var(--amber-bg)' : 'var(--surface-2)',
+        color: done ? 'var(--green-fg)' : warn ? 'var(--amber-fg)' : 'var(--ink-faint)',
+        border: '1.5px solid ' + (done ? 'var(--green-fg)' : warn ? 'var(--amber-fg)' : 'var(--line)'),
+      }}>
+        {done ? <Icon name="check" size={12} /> : warn ? <Icon name="alert" size={12} /> : null}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: done || warn ? 'var(--ink)' : 'var(--ink-soft)' }}>{title}</div>
+        {sub && <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 2, lineHeight: 1.5 }}>{sub}</div>}
+      </div>
+      {right}
+    </div>
+  )
+
+  const evText = !ev ? undefined
+    : ev.status === 'delivered' ? `Levererad ${fmtDateTime(ev.deliveredAt ?? '')}`
+    : ev.status === 'waiting'   ? 'Väntar: webhook-adress eller hemlighet är inte inlagd (Inställningar, Partner-API). Skickas automatiskt när den är inlagd.'
+    : ev.status === 'pending'   ? `Kom inte fram (${ev.lastError || 'fel'}). Försök ${ev.attempts} av 7 gjorda, nytt försök görs automatiskt.`
+    : `Kom inte fram efter ${ev.attempts} försök (${ev.lastError || 'fel'}). Kontrollera med Provitalia och skicka igen.`
+
+  return (
+    <Card style={{ marginBottom: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}>
+        <h2>Provitalia-ärende</h2>
+        <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>Order-id hos Provitalia: <span className="mono" style={{ color: 'var(--ink-soft)' }}>{pv.partnerOrderId}</span>
+            <CopyButton value={pv.partnerOrderId} /></span>
+          <span>Paket: <span className="mono" style={{ color: 'var(--ink-soft)' }}>{pv.packageKey}</span></span>
+        </div>
+      </div>
+      <div style={{ borderTop: '1px solid var(--line)' }}>
+        {step(true, 'Beställning mottagen', fmtDateTime(createdAt))}
+        {step(!!remissAt, 'Remiss skickad i Giddir',
+          remissAt ? `${fmtDateTime(remissAt)}${remissBy ? ` av ${remissBy}` : ''}` : 'Skicka remissen i Giddir och tryck sedan på "Markera: Remiss skickad" ovan. Då får Provitalia besked att patienten kan gå och provta.')}
+        {remissAt && ev && step(ev.status === 'delivered', EV_LABEL[ev.event] ?? ev.event, evText,
+          ev.status === 'pending' || ev.status === 'failed'
+            ? <Button variant="secondary" size="sm" loading={resending} onClick={() => onResend(ev.id)}>Skicka igen</Button> : undefined,
+          ev.status === 'pending' || ev.status === 'failed' || ev.status === 'waiting')}
+      </div>
+      <div style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 8, lineHeight: 1.5 }}>
+        Patienten kontaktas aldrig från portalen. All kommunikation går via Provitalia. Patientuppgifterna, personnumret inräknat, ligger kvar tills Provitalia har kvitterat att de hämtat provsvaret.
+      </div>
+    </Card>
+  )
 }
 
 function InfoRow({ icon, label, value, copy, wrap }: { icon: any; label: string; value: string; copy?: boolean; wrap?: boolean }) {

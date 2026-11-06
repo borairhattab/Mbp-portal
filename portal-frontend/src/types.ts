@@ -207,6 +207,8 @@ export interface Order {
   samplingSubmittedAt: string | null
   /** Provkit-ID (numret på kitet som skickats hem till patienten) – identifierar patienten hos labbet. */
   kitId?: string | null
+  /** Provitalia-order: partnerns order-id, paketnyckel, steg och webhook-händelser (null/saknas för andra ordrar). */
+  provitalia?: ProvitaliaInfo | null
   /** Remissen är manuellt markerad som skickad i Giddir (tidpunkt + vem). Giddir pratar inte med portalen. */
   remissGiddirAt?: string | null
   remissGiddirBy?: string | null
@@ -340,4 +342,26 @@ export interface SurveySummary {
   lastDate: string | null
   questions: SurveyQuestionStat[]
   reviews: SurveyReview[]
+}
+
+
+/* ---------- Provitalia ---------- */
+export type ProvitaliaStage = 'ny' | 'remiss_skickad'
+export type WebhookStatus = 'waiting' | 'pending' | 'delivered' | 'failed'
+export interface PartnerEvent {
+  id: string
+  event: string
+  status: WebhookStatus
+  attempts: number
+  createdAt: string
+  lastAttemptAt: string | null
+  lastHttp: number | null
+  lastError: string
+  deliveredAt: string | null
+}
+export interface ProvitaliaInfo {
+  partnerOrderId: string
+  packageKey: string
+  stage: ProvitaliaStage
+  events: PartnerEvent[]
 }

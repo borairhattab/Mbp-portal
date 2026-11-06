@@ -46,3 +46,9 @@ export const niptProgressLabel = (p: { hdStatus?: string; samplingStatus?: strin
 
 export const statusLabel = (status: import('../types').OrderStatus, brand: Brand | undefined, fallback: string): string =>
   brand === 'niptonline' && status === 'fardighbehandlad' ? 'Provkit skickat' : fallback
+
+/** Provitalia-ärendets steg (visas som statuschip i stället för WooCommerce-status). Byggs ut i steg 4. */
+export const PROVITALIA_STAGE: Record<string, { label: string; bg: string; fg: string }> = {
+  ny:             { label: 'Ny',             bg: 'var(--blue-bg)',   fg: 'var(--blue-fg)' },
+  remiss_skickad: { label: 'Remiss skickad', bg: 'var(--violet-bg)', fg: 'var(--violet-fg)' },
+}

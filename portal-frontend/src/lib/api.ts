@@ -92,7 +92,11 @@ export const ordersApi = {
     post<{ kitId: string | null }>(`/orders/${id}/kit-id`, { kit_id }),
 
   setRemissGiddir: (id: number, sent: boolean) =>
-    post<{ remissGiddirAt: string | null; remissGiddirBy: string | null }>(`/orders/${id}/remiss-giddir`, { sent }),
+    post<{ remissGiddirAt: string | null; remissGiddirBy: string | null; provitalia?: import('../types').ProvitaliaInfo | null }>(`/orders/${id}/remiss-giddir`, { sent }),
+
+  /** Skicka en Provitalia-webhook igen (manuellt). */
+  resendPartnerEvent: (id: number, eventId: string) =>
+    post<import('../types').PartnerEvent>(`/orders/${id}/partner-events/${eventId}/resend`),
 
   setPostnord: (id: number, sent: boolean) =>
     post<{ postnordAt: string | null; postnordBy: string | null }>(`/orders/${id}/postnord`, { sent }),
@@ -266,6 +270,16 @@ export const partnerKeysApi = {
     post<{ key: string; record: PartnerKey }>('/partner-keys', { label, ip_allowlist }),
   update: (id: number, ip_allowlist: string) => patch<PartnerKey>(`/partner-keys/${id}`, { ip_allowlist }),
   revoke: (id: number) => post<PartnerKey>(`/partner-keys/${id}/revoke`),
+}
+
+/* ---------- Partner-API: webhook-inställningar ---------- */
+export interface PartnerWebhook { url: string; hasSecret: boolean; secretPrefix: string }
+export const partnerWebhookApi = {
+  get:    () => get<PartnerWebhook>('/partner-webhook'),
+  setUrl: (url: string) => req<PartnerWebhook>('PUT', '/partner-webhook', { url }),
+  /** Skapar/byter hemligheten. Den visas bara i det här svaret. */
+  secret: () => post<PartnerWebhook & { secret: string }>('/partner-webhook/secret'),
+  test:   () => post<{ ok: boolean; http: number | null; error: string }>('/partner-webhook/test'),
 }
 
 /* ---------- Catalog ---------- */

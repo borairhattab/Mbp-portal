@@ -409,7 +409,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                         </td>
                       )}
                       <td style={{ padding: rowPad }}>
-                        <StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} />
+                        <StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} provStage={o.provitalia?.stage} />
                       </td>
                       <td style={{ padding: rowPad }}>
                         <Icon name="chevRight" size={16} style={{ color: 'var(--ink-faint)' }} />
@@ -467,7 +467,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                         <Icon name="check" size={13} />Lämnat prov <DrPortalMark o={o} />
                       </span>
                     )}
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AdsBadge show={!!o.fromAds} small /><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} /></span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AdsBadge show={!!o.fromAds} small /><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} provStage={o.provitalia?.stage} /></span>
                   </div>
                 </button>
               ))}
