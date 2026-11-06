@@ -5,7 +5,7 @@ import { StatusChip } from '../ui/StatusChip'
 import { AdsBadge } from '../ui/AdsBadge'
 import { Avatar } from '../ui/Avatar'
 import { Order, Brand } from '../../types'
-import { kr, fmtDate, fmtDateLong } from '../../lib/utils'
+import { kr, fmtDate, fmtDateLong, parseTs, monthOf, TZ } from '../../lib/utils'
 import { BRANDS, BRAND_META, brandOf } from '../../lib/brands'
 
 type DashBrand = 'all' | Brand
@@ -64,9 +64,9 @@ function BarChart({ orders }: { orders: Order[] }) {
     for (let i = 6; i >= 0; i--) {
       const d = new Date()
       d.setDate(d.getDate() - i)
-      const dateStr = d.toISOString().slice(0, 10)
+      const dateStr = d.toLocaleDateString('sv-SE', { timeZone: TZ })  // ÅÅÅÅ-MM-DD, svensk dag
       const count = orders.filter(o => o.created.slice(0, 10) === dateStr).length
-      result.push({ label: d.toLocaleDateString('sv-SE', { weekday: 'short' }), count })
+      result.push({ label: d.toLocaleDateString('sv-SE', { timeZone: TZ, weekday: 'short' }), count })
     }
     return result
   }, [orders])
@@ -114,14 +114,14 @@ export function DashboardScreen({ orders, onOpen, onGoOrders, userName }: Props)
   const behandlas       = scoped.filter(o => o.status === 'behandlas')
   const fardiga         = scoped.filter(o => o.status === 'fardighbehandlad')
   const journalOrders   = scoped.filter(o => o.giddir)
-  const currentMonth    = now.getMonth()
+  const currentMonth    = monthOf(now)
   const thisMonthOrders = scoped.filter(o => {
-    const d = new Date(o.created)
-    return d.getMonth() === currentMonth && o.status !== 'aterbetald'
+    const d = parseTs(o.created)
+    return monthOf(d) === currentMonth && o.status !== 'aterbetald'
   })
   const omsattning = thisMonthOrders.reduce((s, o) => s + o.total, 0)
 
-  const senaste = [...scoped].sort((a, b) => new Date(b.created).getTime() - new Date(a.created).getTime()).slice(0, 6)
+  const senaste = [...scoped].sort((a, b) => parseTs(b.created).getTime() - parseTs(a.created).getTime()).slice(0, 6)
 
   return (
     <div style={{ animation: 'fadeUp .35s ease' }}>

@@ -110,7 +110,7 @@ function mbp_portal_format_order( WC_Order $order ): array {
             'author' => $note->added_by,
             'text'   => $note->content,
             'kind'   => $note->customer_note ? 'kund' : 'intern',
-            't'      => $note->date_created->date( 'c' ),
+            't'      => mbp_portal_wc_datetime_to_iso( $note->date_created ),
         ];
     }
 
@@ -162,7 +162,7 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'payment'         => [
             'method' => $order->get_payment_method_title(),
             'status' => $order->is_paid() ? 'betald' : 'vantar',
-            'paidAt' => $order->get_date_paid() ? $order->get_date_paid()->date( 'c' ) : null,
+            'paidAt' => mbp_portal_wc_datetime_to_iso( $order->get_date_paid() ),
         ],
         'ort'             => (string) $order->get_meta( '_billing_provtagningsort' ),
         'pnrMasked'       => $pnr_masked,
@@ -189,7 +189,7 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'niptSurveyDone'   => (bool) $order->get_meta( '_mbp_nipt_survey_done_at' ),
         'messageThreadStatus' => $order->get_meta( '_mbp_message_thread_status' ) ?: 'open',
         'unseenEventTypes' => mbp_portal_get_unseen_event_types_for_order( $order->get_id() ),
-        'created'         => $date_created ? $date_created->date( 'c' ) : '',
+        'created'         => mbp_portal_wc_datetime_to_iso( $date_created ) ?? '',
         'notes'           => $notes,
         'assignee'        => (int) $order->get_meta( '_mbp_portal_assignee' ) ?: null,
         'kitId'           => (string) $order->get_meta( '_mbp_kit_id' ) ?: null,

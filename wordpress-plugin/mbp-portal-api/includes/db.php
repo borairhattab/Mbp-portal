@@ -242,6 +242,16 @@ function mbp_portal_wp_datetime_to_iso( string $mysql_datetime ): string {
     return ( new DateTime( $mysql_datetime, wp_timezone() ) )->format( 'c' );
 }
 
+/**
+ * WooCommerce-datum (WC_DateTime: skapad, betald, orderanteckningar) till ISO 8601 med riktig tidszon.
+ * WC_DateTime::date('c') ger LOKAL tid märkt +00:00, så webbläsaren visade tiden 1–2 h fel.
+ * Utgå i stället från den exakta tidpunkten och skriv ut den i WP:s tidszon (t.ex. +01:00).
+ */
+function mbp_portal_wc_datetime_to_iso( $dt ): ?string {
+    if ( ! $dt instanceof DateTimeInterface ) return null;
+    return ( new DateTimeImmutable( '@' . $dt->getTimestamp() ) )->setTimezone( wp_timezone() )->format( 'c' );
+}
+
 /* ---------- Meddelanden (patient ↔ läkare) ---------- */
 
 function mbp_portal_create_messages_table(): void {

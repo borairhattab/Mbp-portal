@@ -10,7 +10,7 @@ import { OtpInput } from '../ui/OtpInput'
 import { PortalUser, Role, AccessLogEntry, CatalogEntry } from '../../types'
 import { usersApi, logsApi, catalogApi, authApi, adsApi, partnerKeysApi, partnerWebhookApi, provitaliaApi, PartnerKey } from '../../lib/api'
 import { userTitle } from '../../lib/userLabel'
-import { fmtDateTime, KATEGORIER, MATERIAL_OPTIONS } from '../../lib/utils'
+import { fmtDateTime, parseTs, TZ, KATEGORIER, MATERIAL_OPTIONS } from '../../lib/utils'
 
 type Tab = 'anvandare' | 'sakerhet' | 'atkomstlogg' | 'provkatalog' | 'ads' | 'partner'
 
@@ -938,8 +938,8 @@ function LogTab() {
       const filterLabel = filter === 'all' ? 'Alla åtgärder' : filter === 'visningar' ? 'Dekrypteringar' : 'Raderingar'
       const now = new Date().toLocaleString('sv-SE', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
       const rows = all.map(log => {
-        const d = new Date(log.t)
-        const ts = d.toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+        const d = parseTs(log.t)
+        const ts = d.toLocaleString('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
         const role = userTitle(log.user).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         const cls = log.action.includes('RADERING') ? 'red' : 'teal'
         return `<tr><td>${ts}</td><td>${log.user.name}<br><span class="sub">${role}</span></td><td><span class="chip ${cls}">${log.action}</span></td><td>#${log.orderNumber}</td><td class="mono">${log.ip}</td></tr>`

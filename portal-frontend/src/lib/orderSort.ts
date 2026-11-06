@@ -1,4 +1,5 @@
 import { Order } from '../types'
+import { parseTs } from './utils'
 import { brandOf, niptProgressStage } from './brands'
 
 /** Sortering av beställningslistan: vilken kolumn och åt vilket håll. */
@@ -15,7 +16,7 @@ export const FIRST_DIR: Record<SortKey, SortDir> = {
 }
 
 const collator = new Intl.Collator('sv', { sensitivity: 'base', numeric: true })
-const time = (o: Order) => new Date(o.created).getTime() || 0
+const time = (o: Order) => parseTs(o.created).getTime() || 0
 
 /** Ordning i processen: Behandlas → provkit skickat (niptonline: hälsodeklaration → provtagning → provsvar → levererat) → avslutad → journal → återbetald → avbruten. */
 function statusRank(o: Order): number {
@@ -44,7 +45,7 @@ function valueOf(o: Order, key: SortKey): number | string | null {
     case 'total':    return o.total
     case 'sampling': return o.samplingStatus === 'submitted' ? 1 : 0
     case 'delivered': {
-      const t = o.niptResultDeliveredAt ? new Date(o.niptResultDeliveredAt.replace(' ', 'T')).getTime() : NaN
+      const t = o.niptResultDeliveredAt ? parseTs(o.niptResultDeliveredAt).getTime() : NaN
       return isNaN(t) ? null : t
     }
     case 'status':   return statusRank(o)

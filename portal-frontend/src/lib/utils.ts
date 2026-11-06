@@ -2,14 +2,52 @@ export function kr(amount: number): string {
   return new Intl.NumberFormat('sv-SE', { style: 'currency', currency: 'SEK', maximumFractionDigits: 0 }).format(amount)
 }
 
+/** Portalen visar alltid svensk tid, oavsett var webbläsaren står. */
+export const TZ = 'Europe/Stockholm'
+
+const NAIVE = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/
+
+const tzParts = new Intl.DateTimeFormat('en-US', {
+  timeZone: TZ, hourCycle: 'h23',
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+})
+
+/** Skillnaden mellan svensk tid och UTC (ms) vid tidpunkten ts. */
+function stockholmOffset(ts: number): number {
+  const p: Record<string, number> = {}
+  for (const x of tzParts.formatToParts(new Date(ts))) if (x.type !== 'literal') p[x.type] = Number(x.value)
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ts / 1000) * 1000
+}
+
+/**
+ * Tolkar en tidsstämpel från servern. Värden med tidszon (2026-11-06T09:12:10+01:00, ...Z) tolkas som de är.
+ * Värden UTAN tidszon (2026-11-06 09:24:53, så sparar WordPress sina tider) är svensk väggklocka och tolkas så,
+ * inte som webbläsarens tid (och inte som UTC, vilket gav 1-2 timmars fel).
+ */
+export function parseTs(s: string): Date {
+  const m = NAIVE.exec((s || '').trim())
+  if (!m) return new Date(s)
+  const wall = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0))
+  let ts = wall - stockholmOffset(wall)
+  const off2 = stockholmOffset(ts)            // sommartidsgräns: räkna om med rätt förskjutning
+  if (ts + off2 !== wall) ts = wall - off2
+  return new Date(ts)
+}
+
+/** Månad (0–11) i svensk tid. */
+export const monthOf = (d: Date): number => Number(d.toLocaleDateString('sv-SE', { timeZone: TZ, month: 'numeric' })) - 1
+
 export function fmtDate(iso: string): string {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString('sv-SE', { year: 'numeric', month: 'short', day: 'numeric' })
+  const d = parseTs(iso)
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString('sv-SE', { timeZone: TZ, year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 export function fmtDateTime(iso: string): string {
   if (!iso) return ''
-  return new Date(iso).toLocaleString('sv-SE', {
+  const d = parseTs(iso)
+  return isNaN(d.getTime()) ? iso : d.toLocaleString('sv-SE', {
+    timeZone: TZ,
     year: 'numeric', month: 'short', day: 'numeric',
     hour: '2-digit', minute: '2-digit',
   })
@@ -17,8 +55,9 @@ export function fmtDateTime(iso: string): string {
 
 export function fmtDateLong(iso: string): string {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString('sv-SE', {
-    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+  const d = parseTs(iso)
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString('sv-SE', {
+    timeZone: TZ, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   })
 }
 
@@ -46,7 +85,7 @@ export function groupBy<T>(arr: T[], key: (item: T) => string): Record<string, T
 }
 
 export function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
+  const diff = Date.now() - parseTs(iso).getTime()
   const min = Math.floor(diff / 60000)
   if (min < 1)  return 'just nu'
   if (min < 60) return `${min} min sedan`

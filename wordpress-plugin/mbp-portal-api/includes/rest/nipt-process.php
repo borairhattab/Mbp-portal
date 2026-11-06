@@ -345,11 +345,11 @@ function mbp_portal_nipt_process_get_status( WP_REST_Request $req ): WP_REST_Res
         'valid'         => true,
         'closed'        => false,
         'orderNumber'   => $order->get_order_number(),
-        'orderCreated'  => $order->get_date_created() ? $order->get_date_created()->date( 'c' ) : null,
+        'orderCreated'  => mbp_portal_wc_datetime_to_iso( $order->get_date_created() ),
         'firstName'     => $order->get_billing_first_name(),
         'cancelled'     => $cancelled,
         'paid'          => $order->is_paid(),
-        'paidAt'        => $order->get_date_paid() ? $order->get_date_paid()->date( 'c' ) : null,
+        'paidAt'        => mbp_portal_wc_datetime_to_iso( $order->get_date_paid() ),
         'kitShipped'    => $wc_status === 'completed',
         'hd'            => [
             'status'      => $hd_status,

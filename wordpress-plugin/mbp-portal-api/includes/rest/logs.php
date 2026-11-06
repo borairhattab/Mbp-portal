@@ -43,7 +43,7 @@ function mbp_portal_get_logs( WP_REST_Request $req ): WP_REST_Response {
     $formatted = array_map( function ( $row ) {
         return [
             'id'          => (int) $row['id'],
-            't'           => $row['created_at'],
+            't'           => mbp_portal_wp_datetime_to_iso( (string) $row['created_at'] ),
             'action'      => $row['action'],
             'orderNumber' => $row['order_number'],
             'ip'          => $row['ip'],
