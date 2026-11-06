@@ -2604,6 +2604,9 @@ function ProvitaliaCard({ pv, orderId, createdAt, remissAt, remissBy, resending,
         {ackedAt && r && step(!!r.purgedAt, r.purgedAt ? 'PDF raderad' : 'PDF finns kvar på servern',
           r.purgedAt ? fmtDateTime(r.purgedAt) : `Provitalia kan hämta den igen. Raderas tidigast ${fmtDate(r.deleteAfter ?? '')} om du vill ge dem tid.`,
           !r.purgedAt && r.canDeletePdf ? <Button variant="secondary" size="sm" icon="trash" onClick={() => onDelete('pdf')}>Radera PDF</Button> : undefined)}
+
+        {step(!!pv.invoicedAt, pv.invoicedAt ? 'Fakturerad' : 'Inte fakturerad än',
+          pv.invoicedAt ? `${fmtDateTime(pv.invoicedAt)}${pv.invoiceRef ? ` · ${pv.invoiceRef}` : ''}` : 'Faktureras till Provitalia i efterhand (se Fakturering i menyn).')}
       </div>
       <div style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 8, lineHeight: 1.5 }}>
         Patienten kontaktas aldrig från portalen. All kommunikation går via Provitalia. Inget raderas innan Provitalia har kvitterat, och raderingen gör du själv (eller flera ordrar åt gången i orderlistan).

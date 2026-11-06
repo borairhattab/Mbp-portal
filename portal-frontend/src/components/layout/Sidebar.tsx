@@ -1,14 +1,15 @@
 import { Icon, IconName } from '../ui/Icon'
 import { PortalUser } from '../../types'
 
-export type View = 'dashboard' | 'orders' | 'detail' | 'products' | 'deviations' | 'survey' | 'settings'
+export type View = 'dashboard' | 'orders' | 'detail' | 'products' | 'deviations' | 'survey' | 'invoicing' | 'settings'
 
-const NAV: { key: View; label: string; icon: IconName; ownerOnly?: boolean }[] = [
+const NAV: { key: View; label: string; icon: IconName; ownerOnly?: boolean; desktopOnly?: boolean }[] = [
   { key: 'dashboard',   label: 'Översikt',      icon: 'grid'     },
   { key: 'orders',      label: 'Beställningar', icon: 'receipt'  },
   { key: 'products',    label: 'Provpaket',     icon: 'package'  },
   { key: 'deviations',  label: 'Avvikelser',    icon: 'alert'    },
   { key: 'survey',      label: 'Enkät',         icon: 'trend', ownerOnly: true },
+  { key: 'invoicing',   label: 'Fakturering',   icon: 'card', ownerOnly: true, desktopOnly: true },
   { key: 'settings',    label: 'Inställningar', icon: 'settings' },
 ]
 

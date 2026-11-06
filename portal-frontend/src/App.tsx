@@ -10,6 +10,7 @@ import { SettingsScreen } from './components/screens/SettingsScreen'
 import { PaketScreen } from './components/screens/PaketScreen'
 import { DeviationsScreen } from './components/screens/DeviationsScreen'
 import { SurveyScreen } from './components/screens/SurveyScreen'
+import { InvoicingScreen } from './components/screens/InvoicingScreen'
 import { Toast } from './components/ui/Toast'
 import { Avatar } from './components/ui/Avatar'
 import { Icon } from './components/ui/Icon'
@@ -22,7 +23,7 @@ import { useInactivityLogout } from './hooks/useInactivityLogout'
 // Webbläsarens refresh ska landa på samma ställe: aktuell vy, öppnad order och
 // scrollposition sparas i sessionStorage (gäller bara den här fliken och rensas vid utloggning).
 const NAV_KEY = 'mbp_portal_nav'
-const VALID_VIEWS = ['dashboard', 'orders', 'detail', 'products', 'deviations', 'survey', 'settings']
+const VALID_VIEWS = ['dashboard', 'orders', 'detail', 'products', 'deviations', 'survey', 'invoicing', 'settings']
 type SavedNav = { view: string; selectedId: number | null; scroll?: number }
 function readNav(): SavedNav | null {
   try {
@@ -416,6 +417,9 @@ export default function App() {
         )}
         {view === 'survey' && user.role === 'agare' && (
           <SurveyScreen flash={flash} />
+        )}
+        {view === 'invoicing' && user.role === 'agare' && (
+          <InvoicingScreen flash={flash} onOpenOrder={openOrder} />
         )}
         {view === 'settings' && (
           <SettingsScreen currentUser={user} flash={flash} onLogout={logout} />

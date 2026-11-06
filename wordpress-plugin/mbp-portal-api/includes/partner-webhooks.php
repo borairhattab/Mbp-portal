@@ -236,6 +236,8 @@ function mbp_pv_order_view( WC_Order $order ): ?array {
         'result'           => mbp_pv_result_view( $order ),
         'patientDeletedAt' => (string) $order->get_meta( '_mbp_pv_data_deleted_at' ) ?: null,
         'patientDeletedBy' => (string) $order->get_meta( '_mbp_pv_data_deleted_by' ) ?: null,
+        'invoicedAt'       => (string) $order->get_meta( '_mbp_pv_invoiced_at' ) ?: null,
+        'invoiceRef'       => (string) $order->get_meta( '_mbp_pv_invoice_ref' ) ?: null,
     ];
 }
 

@@ -381,4 +381,49 @@ export interface ProvitaliaInfo {
   result: ProvitaliaResult | null
   patientDeletedAt: string | null
   patientDeletedBy: string | null
+  /** Markerad som fakturerad (tid) och ev. fakturareferens. */
+  invoicedAt?: string | null
+  invoiceRef?: string | null
+}
+
+/* ---------- Fakturering (Provitalia) ---------- */
+export interface InvoiceRow {
+  orderId: number
+  orderNumber: string
+  partnerOrderId: string
+  packageKey: string
+  packageName: string
+  createdAt: string | null
+  totalCents: number
+  taxCents: number
+  currency: string
+  /** Partnerstatus: received | referral_sent | result_ready | completed */
+  status: string
+  stage: ProvitaliaStage
+  invoicedAt: string | null
+  invoicedBy: string | null
+  invoiceRef: string | null
+}
+export interface InvoiceTotals {
+  count: number
+  totalCents: number
+  openCount: number
+  openCents: number
+  invoicedCount: number
+  invoicedCents: number
+}
+export interface InvoicePackage extends InvoiceTotals { packageKey: string; packageName: string }
+export interface InvoicingData {
+  month: string
+  rows: InvoiceRow[]
+  byPackage: InvoicePackage[]
+  totals: InvoiceTotals
+  /** Avbrutna ordrar som inte ingår. */
+  cancelled: number
+  earlierOpen: { count: number; totalCents: number; oldestMonth: string | null }
+}
+export interface InvoiceMarkResult {
+  results: { id: number; ok: boolean; error?: string }[]
+  changed: number
+  skipped: number
 }

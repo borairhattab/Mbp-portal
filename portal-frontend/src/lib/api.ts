@@ -296,6 +296,13 @@ export const provitaliaApi = {
   setAutoDelete: (enabled: boolean, patient_days: number) => req<AutoDelete>('PUT', '/partner-autodelete', { enabled, patient_days }),
 }
 
+/* ---------- Provitalia: faktureringsunderlag (bara ägare) ---------- */
+export const invoicingApi = {
+  month: (month: string) => get<import('../types').InvoicingData>(`/provitalia/invoicing?month=${encodeURIComponent(month)}`),
+  mark:  (order_ids: number[], invoiced: boolean, reference: string) =>
+    post<import('../types').InvoiceMarkResult>('/provitalia/invoicing/mark', { order_ids, invoiced, reference }),
+}
+
 /* ---------- Partner-API: webhook-inställningar ---------- */
 export interface PartnerWebhook { url: string; hasSecret: boolean; secretPrefix: string }
 export const partnerWebhookApi = {

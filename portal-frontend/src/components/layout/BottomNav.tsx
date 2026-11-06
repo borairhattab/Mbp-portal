@@ -17,7 +17,7 @@ export function BottomNav({ view, onNav, newCount, deviationCount = 0, isOwner =
       display: 'flex', padding: 'calc(8px) 8px calc(8px + env(safe-area-inset-bottom))',
       boxShadow: '0 -4px 20px -12px rgba(20,40,45,.3)',
     }}>
-      {navFor(isOwner).map(n => {
+      {navFor(isOwner).filter(n => !n.desktopOnly).map(n => {
         const active = view === n.key || (view === 'detail' && n.key === 'orders')
         const badge  = n.key === 'orders' ? newCount : n.key === 'deviations' ? deviationCount : 0
         return (
