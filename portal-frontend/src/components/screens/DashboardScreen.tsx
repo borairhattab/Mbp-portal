@@ -5,7 +5,10 @@ import { StatusChip } from '../ui/StatusChip'
 import { AdsBadge } from '../ui/AdsBadge'
 import { Avatar } from '../ui/Avatar'
 import { Order, Brand } from '../../types'
-import { kr, fmtDate, fmtDateLong, parseTs, monthOf, TZ } from '../../lib/utils'
+import { kr, fmtDate, fmtDateLong, parseTs, TZ } from '../../lib/utils'
+import { Period, defaultPeriod, periodLabel, periodRange, salesSummary, stockholmDay } from '../../lib/period'
+import { krCents } from '../../lib/invoicing'
+import { PeriodSales } from './PeriodSales'
 import { BRANDS, BRAND_META, brandOf } from '../../lib/brands'
 
 type DashBrand = 'all' | Brand
@@ -114,12 +117,10 @@ export function DashboardScreen({ orders, onOpen, onGoOrders, userName }: Props)
   const behandlas       = scoped.filter(o => o.status === 'behandlas')
   const fardiga         = scoped.filter(o => o.status === 'fardighbehandlad')
   const journalOrders   = scoped.filter(o => o.giddir)
-  const currentMonth    = monthOf(now)
-  const thisMonthOrders = scoped.filter(o => {
-    const d = parseTs(o.created)
-    return monthOf(d) === currentMonth && o.status !== 'aterbetald'
-  })
-  const omsattning = thisMonthOrders.reduce((s, o) => s + o.total, 0)
+  // Försäljning för vald period (standard: innevarande månad). Räknar på svensk kalenderdag.
+  const today = stockholmDay(now)
+  const [period, setPeriod] = useState<Period>(() => defaultPeriod(stockholmDay(new Date())))
+  const summary = useMemo(() => salesSummary(scoped, periodRange(period, today)), [scoped, period, today])
 
   const senaste = [...scoped].sort((a, b) => parseTs(b.created).getTime() - parseTs(a.created).getTime()).slice(0, 6)
 
@@ -208,13 +209,15 @@ export function DashboardScreen({ orders, onOpen, onGoOrders, userName }: Props)
           bg="var(--green-bg)" fg="var(--green-fg)"
         />
         <KpiCard
-          label={`Omsättning, ${now.toLocaleDateString('sv-SE', { month: 'long' })}`}
-          value={kr(omsattning)}
-          sub={`${thisMonthOrders.length} beställningar`}
+          label={`Omsättning, ${periodLabel(period, today)}`}
+          value={krCents(summary.revenueCents)}
+          sub={`${summary.orders} ${summary.orders === 1 ? 'beställning' : 'beställningar'} · ${summary.units} ${summary.units === 1 ? 'produkt' : 'produkter'}`}
           icon={<Icon name="trend" size={22} />}
           bg="rgba(27,43,46,.07)" fg="var(--ink)"
         />
       </div>
+
+      <PeriodSales period={period} onPeriod={setPeriod} summary={summary} today={today} />
 
       <div style={{
         display: 'grid',
