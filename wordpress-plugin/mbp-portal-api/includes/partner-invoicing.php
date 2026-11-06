@@ -116,7 +116,8 @@ function mbp_pv_rest_invoicing( WP_REST_Request $req ) {
 
     // Ofakturerat från tidigare månader: så att inget glöms bort.
     $earlier = [ 'count' => 0, 'totalCents' => 0, 'oldestMonth' => null ];
-    foreach ( mbp_pv_invoice_orders( 0, $range[0] - 1 ) as $o ) {
+    // Nedre gräns 2020-01-01 (inte 0: WooCommerce tolkar 0 som "ingen gräns angiven" och ger då tomt resultat).
+    foreach ( mbp_pv_invoice_orders( 1577836800, $range[0] - 1 ) as $o ) {
         if ( $o->get_meta( '_mbp_pv_invoiced_at' ) || mbp_partner_order_status( $o ) === 'cancelled' ) continue;
         $earlier['count']++; $earlier['totalCents'] += mbp_pv_cents( $o->get_total() );
         $c = $o->get_date_created();
