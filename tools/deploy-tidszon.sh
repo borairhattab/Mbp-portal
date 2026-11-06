@@ -81,7 +81,15 @@ mk "mkdir -p $BK && cp -p $PLUG/includes/db.php $BK/ && cp -p $PLUG/includes/res
   || { echo "BACKUP MISSLYCKADES – avbryter"; exit 1; }
 
 die() { bad "$*"; rollback "$BK"; echo; echo "DRIFTSÄTTNINGEN AVBRÖTS OCH ÅTERSTÄLLDES."; exit 1; }
-check_same() { local a; a="$(snap)"; [ "$a" = "$BEFORE" ] || { echo "$a" | sed 's/^/  efter: /'; die "$1: svaren skiljer från utgångsläget"; }; }
+# Tre försök med paus: ett enstaka nätverks-/värdhack (svar 000) ska inte ge återställning, men ett bestående fel ska det.
+check_same() {
+  local a i
+  for i in 1 2 3; do
+    a="$(snap)"; [ "$a" = "$BEFORE" ] && return 0
+    echo "  (försök $i avvek, väntar och provar igen)"; sleep 6
+  done
+  echo "$a" | sed 's/^/  efter: /'; die "$1: svaren skiljer från utgångsläget"
+}
 
 echo "== 1. db.php (ny hjälpfunktion)"
 up "$LP/includes/db.php" "$PLUG/includes/db.php" || die "uppladdning db.php"
