@@ -27,6 +27,7 @@ require_once MBP_PORTAL_DIR . 'includes/niptonline-emails.php';
 require_once MBP_PORTAL_DIR . 'includes/provitalia.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-api.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-webhooks.php';
+require_once MBP_PORTAL_DIR . 'includes/partner-results.php';
 require_once MBP_PORTAL_DIR . 'includes/hd-schema.php';
 require_once MBP_PORTAL_DIR . 'includes/hd-crypto.php';
 require_once MBP_PORTAL_DIR . 'includes/message-crypto.php';
@@ -79,4 +80,5 @@ function mbp_portal_register_all_routes() {
     mbp_portal_register_niptonline_shop_routes();
     mbp_portal_register_partner_routes();
     mbp_portal_register_partner_webhook_routes();
+    mbp_portal_register_partner_result_routes();
 }

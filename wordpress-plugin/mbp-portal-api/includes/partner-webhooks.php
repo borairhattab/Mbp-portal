@@ -225,15 +225,17 @@ function mbp_pv_wh_public( array $ev ): array {
     ];
 }
 
-/** Provitalia-data för portalens orderobjekt (null för andra ordrar). Statuskedjan byggs ut i steg 4. */
+/** Provitalia-data för portalens orderobjekt (null för andra ordrar). */
 function mbp_pv_order_view( WC_Order $order ): ?array {
     if ( ! mbp_portal_is_provitalia_order( $order ) ) return null;
-    $stage = $order->get_meta( '_mbp_remiss_giddir_at' ) ? 'remiss_skickad' : 'ny';
     return [
-        'partnerOrderId' => (string) $order->get_meta( '_mbp_partner_order_id' ),
-        'packageKey'     => (string) $order->get_meta( '_mbp_partner_package_key' ),
-        'stage'          => $stage,
-        'events'         => array_map( 'mbp_pv_wh_public', mbp_pv_wh_events( $order ) ),
+        'partnerOrderId'   => (string) $order->get_meta( '_mbp_partner_order_id' ),
+        'packageKey'       => (string) $order->get_meta( '_mbp_partner_package_key' ),
+        'stage'            => mbp_pv_stage( $order ),
+        'events'           => array_map( 'mbp_pv_wh_public', mbp_pv_wh_events( $order ) ),
+        'result'           => mbp_pv_result_view( $order ),
+        'patientDeletedAt' => (string) $order->get_meta( '_mbp_pv_data_deleted_at' ) ?: null,
+        'patientDeletedBy' => (string) $order->get_meta( '_mbp_pv_data_deleted_by' ) ?: null,
     ];
 }
 

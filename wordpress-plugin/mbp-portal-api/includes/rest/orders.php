@@ -140,7 +140,7 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'brand'           => mbp_portal_order_brand( $order ),
         'status'          => $status,
         'giddir'          => $giddir,
-        'redacted'        => $giddir,
+        'redacted'        => $giddir || (bool) $order->get_meta( '_mbp_pv_data_deleted_at' ), // journal (Giddir) eller Provitalia-radering
         'giddirAt'        => $giddir_at ?: null,
         'customer'        => [
             'name'      => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ),

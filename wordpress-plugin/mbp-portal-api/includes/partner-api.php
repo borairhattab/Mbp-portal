@@ -294,20 +294,30 @@ function mbp_partner_find_order( string $partner_order_id ): ?WC_Order {
     return null;
 }
 
-/** Statusen Provitalia ser. Byggs ut i steg 3–4 (remiss skickad, svar klart, hämtat). */
+/** Statusen Provitalia ser: received -> referral_sent -> result_ready -> completed (kvitterat), eller cancelled. */
 function mbp_partner_order_status( WC_Order $order ): string {
-    return in_array( $order->get_status(), [ 'cancelled', 'failed', 'refunded' ], true ) ? 'cancelled' : 'received';
+    if ( in_array( $order->get_status(), [ 'cancelled', 'failed', 'refunded' ], true ) ) return 'cancelled';
+    if ( $order->get_meta( '_mbp_pv_result_acked_at' ) ) return 'completed';
+    if ( $order->get_meta( '_mbp_pv_result' ) ) return 'result_ready';
+    if ( $order->get_meta( '_mbp_remiss_giddir_at' ) ) return 'referral_sent';
+    return 'received';
 }
 
 function mbp_partner_order_view( WC_Order $order ): array {
     $created = $order->get_date_created();
-    return [
+    $view = [
         'partner_order_id' => (string) $order->get_meta( '_mbp_partner_order_id' ),
         'order_number'     => (string) $order->get_order_number(),
         'package'          => (string) $order->get_meta( '_mbp_partner_package_key' ),
         'status'           => mbp_partner_order_status( $order ),
         'created_at'       => $created ? gmdate( 'c', $created->getTimestamp() ) : null,
     ];
+    $raw = $order->get_meta( '_mbp_pv_result' );
+    $m   = is_array( $raw ) ? $raw : json_decode( (string) $raw, true );
+    if ( is_array( $m ) && ! empty( $m['file'] ) && ! $order->get_meta( '_mbp_pv_result_purged_at' ) ) {
+        $view['result'] = [ 'uploaded_at' => $m['uploaded_at'] ?? null, 'size' => (int) ( $m['size'] ?? 0 ), 'sha256' => $m['sha256'] ?? null ];
+    }
+    return $view;
 }
 
 function mbp_partner_get_order( WP_REST_Request $req ) {

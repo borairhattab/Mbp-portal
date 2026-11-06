@@ -62,7 +62,9 @@ function wc_get_order( $id ) { return $GLOBALS['orders'][ $id ] ?? null; }
 function is_a_order( $o ) { return false; }
 
 require $plugin_dir . '/includes/brand.php';
+define( 'DAY_IN_SECONDS', 86400 );
 require $plugin_dir . '/includes/partner-webhooks.php';
+require $plugin_dir . '/includes/partner-results.php';
 require $plugin_dir . '/includes/rest/orders.php';
 require $plugin_dir . '/includes/rest/pnr.php';
 
