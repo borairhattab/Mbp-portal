@@ -16,6 +16,7 @@ MODE="${1:-check}"
 SSH_KEY="$HOME/.ssh/mbp_portal"
 HOST="minablodprover.se@ssh.simply.com"
 SITE="https://minablodprover.se"
+NIPT="https://niptonline.se"
 API="$SITE/wp-json/mbp/v1"
 PLUG="public_html/wp-content/plugins/mbp-portal-api"
 LP="wordpress-plugin/mbp-portal-api"
@@ -51,10 +52,13 @@ snap() {
   echo "packages_code=$(http $API/niptonline/packages)"
   echo "packages=$(curl -s -m 20 $API/niptonline/packages | md5s)"
   echo "partner_noauth=$(http $API/partner/packages)"
+  # niptonline.se: startsida + hela proxykedjan niptonline.se -> minablodprover.se (ogiltig token ger portalens eget 404-svar)
+  echo "nipt_home=$(http $NIPT/)"
+  echo "nipt_chain=$(curl -s -m 20 -w ' %{http_code}' "$NIPT/wp-json/niptco/v1/nipt/nipt-process/status?token=ogiltig" | grep -o 'mbp_nipt_invalid_link\| [0-9]*$' | tr -d '\n')"
 }
 echo "== Utgångsläge på live (före)"
 BEFORE="$(snap)"; echo "$BEFORE" | sed 's/^/  /'
-echo "$BEFORE" | grep -q "home=200" && echo "$BEFORE" | grep -q "packages_code=200" && echo "$BEFORE" | grep -q "portal=200" && echo "$BEFORE" | grep -q "partner_noauth=401" \
+echo "$BEFORE" | grep -q "home=200" && echo "$BEFORE" | grep -q "packages_code=200" && echo "$BEFORE" | grep -q "portal=200" && echo "$BEFORE" | grep -q "partner_noauth=401" && echo "$BEFORE" | grep -q "nipt_home=200" && echo "$BEFORE" | grep -q "nipt_chain=mbp_nipt_invalid_link 404" \
   && ok "utgångsläget är friskt" || fail_pre "utgångsläget är inte friskt – avbryter"
 
 if [ "$pre_ok" -ne 1 ]; then echo; echo "FÖRKONTROLLERNA MISSLYCKADES – inget har laddats upp."; exit 1; fi
