@@ -167,35 +167,62 @@ t( 'cron kör inte parallellt (lås)', mbp_pv_wh_run_queue() === 0 );
 t( 'cron-schema för 5 minuter och schemalagd händelse är registrerade', isset( apply_cron_schedules()['mbp_5min'] ) && apply_cron_schedules()['mbp_5min']['interval'] === 300 );
 function apply_cron_schedules() { $s = []; foreach ( $GLOBALS['filters']['cron_schedules'] as $cb ) $s = $cb( $s ); return $s; }
 
-echo "Remiss skickad (portalens knapp)\n";
+echo "Remisser skickade (portalens knappar: Giddir, LabPortalen, Remisser skickade)\n";
+function rq( array $p ) { return new WP_REST_Request( $p ); }
+function giddir( int $id, bool $sent = true ) { return mbp_portal_set_remiss_giddir( rq( [ 'id' => $id, 'sent' => $sent ] ) ); }
+function lp( int $id, bool $sent = true ) { return mbp_portal_set_remiss_lp( rq( [ 'id' => $id, 'sent' => $sent ] ) ); }
+function done( int $id, bool $sent = true ) { return mbp_portal_set_remisser_done( rq( [ 'id' => $id, 'sent' => $sent ] ) ); }
 reset_world(); $secret = configure();
-$pv = mk_pv( 200 ); $plain = new WC_Order( 201, [] );
-$r = mbp_portal_set_remiss_giddir( new WP_REST_Request( [ 'id' => 200, 'sent' => true ] ) );
-t( 'markeringen sätts och loggas', $r->data['remissGiddirAt'] !== null && $pv->meta['_mbp_remiss_giddir_at'] !== '' && in_array( 'REMISS-GIDDIR-SATT', $GLOBALS['logs'], true ), $GLOBALS['logs'] );
-t( 'webhooken referral_sent skickades och kom fram', $r->data['provitalia']['events'][0]['event'] === 'referral_sent' && $r->data['provitalia']['events'][0]['status'] === 'delivered', $r->data );
-t( 'steget är remiss_skickad', $r->data['provitalia']['stage'] === 'remiss_skickad' );
+$pv = mk_pv( 200 );
+$r = giddir( 200 );
+t( 'Giddir-markeringen sätts och loggas', $r->data['remissGiddirAt'] !== null && $pv->meta['_mbp_remiss_giddir_at'] !== '' && in_array( 'REMISS-GIDDIR-SATT', $GLOBALS['logs'], true ), $GLOBALS['logs'] );
+t( 'Giddir-markeringen skickar ingen webhook och ändrar inte steget', ! $GLOBALS['http'] && mbp_pv_wh_events( $pv ) === [] && $r->data['provitalia']['stage'] === 'ny', $r->data );
+$r = done( 200 );
+t( 'Remisser skickade med bara Giddir: 409 och ingenting skickas', $r instanceof WP_Error && $r->status() === 409 && $r->code === 'mbp_remisser_missing' && ! $GLOBALS['http'] && ! isset( $pv->meta['_mbp_remisser_done_at'] ), $r );
+$r = lp( 200 );
+t( 'LabPortalen-markeringen sätts och loggas', $r->data['remissLpAt'] !== null && $pv->meta['_mbp_remiss_lp_at'] !== '' && in_array( 'REMISS-LP-SATT', $GLOBALS['logs'], true ) );
+t( 'LabPortalen-markeringen skickar ingen webhook', ! $GLOBALS['http'] && mbp_pv_wh_events( $pv ) === [] );
+$r = done( 200 );
+t( 'Remisser skickade med båda markeringarna: sätts, loggas och noteras', $r instanceof WP_REST_Response && $r->data['remisserDoneAt'] !== null && $r->data['remisserDoneBy'] === 'Ägaren' && $pv->meta['_mbp_remisser_done_at'] !== '' && in_array( 'REMISSER-KLARA-SATT', $GLOBALS['logs'], true ) && (bool) array_filter( $pv->notes, fn( $n ) => strpos( $n, 'Remisser markerade som skickade' ) !== false ), $r instanceof WP_Error ? $r->message : $r->data );
+t( 'webhooken referral_sent skickades och kom fram', $r->data['provitalia']['events'][0]['event'] === 'referral_sent' && $r->data['provitalia']['events'][0]['status'] === 'delivered' && count( $GLOBALS['http'] ) === 1, $r->data );
+t( 'steget är remiss_skickad och partnerstatus referral_sent', $r->data['provitalia']['stage'] === 'remiss_skickad' && mbp_pv_stage( $pv ) === 'remiss_skickad' );
 t( 'personnumret är kvar (raderas inte av remissmarkeringen)', $pv->meta['_mbp_pnr_enc'] === 'ENC' && $pv->meta['_mbp_pnr_masked'] === '19900101-****' && ! isset( $pv->meta['_mbp_giddir_moved_at'] ) );
-$n = count( $GLOBALS['http'] );
-$r = mbp_portal_set_remiss_giddir( new WP_REST_Request( [ 'id' => 200, 'sent' => true ] ) );
-t( 'markera igen: ingen ny webhook', count( $GLOBALS['http'] ) === $n && count( mbp_pv_wh_events( $pv ) ) === 1 );
-$r = mbp_portal_set_remiss_giddir( new WP_REST_Request( [ 'id' => 200, 'sent' => false ] ) );
-t( 'ångra efter levererad notis: 409 och markeringen ligger kvar', $r instanceof WP_Error && $r->status() === 409 && $pv->meta['_mbp_remiss_giddir_at'] !== '' );
+$first = $pv->meta['_mbp_remisser_done_at']; $n = count( $GLOBALS['http'] );
+$r = done( 200 );
+t( 'markera igen: ingen ny webhook, tidpunkten oförändrad', count( $GLOBALS['http'] ) === $n && count( mbp_pv_wh_events( $pv ) ) === 1 && $pv->meta['_mbp_remisser_done_at'] === $first );
+$r = giddir( 200, false );
+t( 'ångra Giddir medan Remisser skickade är satt: 409', $r instanceof WP_Error && $r->status() === 409 && $r->code === 'mbp_remisser_done' && $pv->meta['_mbp_remiss_giddir_at'] !== '' );
+$r = lp( 200, false );
+t( 'ångra LabPortalen medan Remisser skickade är satt: 409', $r instanceof WP_Error && $r->status() === 409 && $r->code === 'mbp_remisser_done' && $pv->meta['_mbp_remiss_lp_at'] !== '' );
+$r = done( 200, false );
+t( 'ångra Remisser skickade efter levererad notis: 409 och markeringen ligger kvar', $r instanceof WP_Error && $r->status() === 409 && $r->code === 'mbp_provitalia_notified' && $pv->meta['_mbp_remisser_done_at'] === $first );
+
 // utan adress: händelsen väntar och går att ångra
 reset_world(); $pv = mk_pv( 300 );
-$r = mbp_portal_set_remiss_giddir( new WP_REST_Request( [ 'id' => 300, 'sent' => true ] ) );
-t( 'utan inställd adress: markeringen sätts och händelsen väntar', $r->data['provitalia']['events'][0]['status'] === 'waiting' && ! $GLOBALS['http'] );
-$r = mbp_portal_set_remiss_giddir( new WP_REST_Request( [ 'id' => 300, 'sent' => false ] ) );
-t( 'ångra innan notisen skickats: markeringen och händelsen tas bort', ! isset( $pv->meta['_mbp_remiss_giddir_at'] ) && mbp_pv_wh_events( $pv ) === [] && get_option( 'mbp_pv_wh_queue' ) === [] );
+giddir( 300 ); lp( 300 );
+$r = done( 300 );
+t( 'utan inställd adress: markeringen sätts och händelsen väntar', $r->data['provitalia']['events'][0]['status'] === 'waiting' && ! $GLOBALS['http'] && get_option( 'mbp_pv_wh_queue' ) === [ 300 ] );
+$r = done( 300, false );
+t( 'ångra innan notisen skickats: markeringen och händelsen tas bort', $r instanceof WP_REST_Response && ! isset( $pv->meta['_mbp_remisser_done_at'] ) && ! isset( $pv->meta['_mbp_remisser_done_by'] ) && mbp_pv_wh_events( $pv ) === [] && get_option( 'mbp_pv_wh_queue' ) === [] && in_array( 'REMISSER-KLARA-BORTTAGEN', $GLOBALS['logs'], true ), $r instanceof WP_Error ? $r->message : $r->data );
+t( 'efter ångra går Giddir- och LabPortalen-markeringarna att ta bort', giddir( 300, false ) instanceof WP_REST_Response && lp( 300, false ) instanceof WP_REST_Response && ! isset( $pv->meta['_mbp_remiss_giddir_at'] ) && ! isset( $pv->meta['_mbp_remiss_lp_at'] ) );
 $secret = configure();
 t( 'ångrad händelse skickas aldrig senare', ! $GLOBALS['http'] );
-// vanliga ordrar (skapas om här, eftersom reset_world() ovan tömde registret)
+$r = done( 300, false );
+t( 'ångra när inget är satt: ingen ändring och inget fel', $r instanceof WP_REST_Response && $r->data['remisserDoneAt'] === null );
+
+// vanliga ordrar: Giddir/LabPortalen fungerar som förut, Remisser skickade gäller bara Provitalia
+reset_world(); $secret = configure();
 $plain = new WC_Order( 201, [] );
-$GLOBALS['http'] = [];
-$r = mbp_portal_set_remiss_giddir( new WP_REST_Request( [ 'id' => 201, 'sent' => true ] ) );
-t( 'vanlig order: markeringen sätts', $r instanceof WP_REST_Response && $r->data['remissGiddirAt'] !== null && $plain->meta['_mbp_remiss_giddir_at'] !== '', $r );
+$r = giddir( 201 );
+t( 'vanlig order: Giddir-markeringen sätts', $r instanceof WP_REST_Response && $r->data['remissGiddirAt'] !== null && $plain->meta['_mbp_remiss_giddir_at'] !== '', $r );
 t( 'vanlig order: ingen webhook och inget provitalia-objekt', ! $GLOBALS['http'] && array_key_exists( 'provitalia', $r->data ) && $r->data['provitalia'] === null && mbp_pv_wh_events( $plain ) === [] );
-$r = mbp_portal_set_remiss_giddir( new WP_REST_Request( [ 'id' => 201, 'sent' => false ] ) );
-t( 'vanlig order: ångra fungerar som förut', $r instanceof WP_REST_Response && ! isset( $plain->meta['_mbp_remiss_giddir_at'] ) );
+$r = lp( 201 );
+t( 'vanlig order: LabPortalen-markeringen sätts', $r instanceof WP_REST_Response && $plain->meta['_mbp_remiss_lp_at'] !== '' );
+$r = done( 201 );
+t( 'vanlig order: Remisser skickade avvisas (400) och sätter inget', $r instanceof WP_Error && $r->status() === 400 && ! isset( $plain->meta['_mbp_remisser_done_at'] ) && ! $GLOBALS['http'] );
+$r = giddir( 201, false );
+t( 'vanlig order: ångra Giddir fungerar som förut', $r instanceof WP_REST_Response && ! isset( $plain->meta['_mbp_remiss_giddir_at'] ) );
+t( 'okänd order: 404', done( 999 ) instanceof WP_Error && done( 999 )->status() === 404 );
 
 echo "Spärr mot radering av personnummer\n";
 reset_world(); $pv = mk_pv( 400 );
@@ -208,7 +235,7 @@ reset_world(); configure(); $pv = mk_pv( 500 ); $plain = new WC_Order( 501, [] )
 t( 'vanlig order: null', mbp_pv_order_view( $plain ) === null );
 $v = mbp_pv_order_view( $pv );
 t( 'ny order: steg ny, partner-id och paketnyckel, inga händelser', $v['stage'] === 'ny' && $v['partnerOrderId'] === 'PV-1001' && $v['packageKey'] === 'obesitas' && $v['events'] === [] );
-mbp_portal_set_remiss_giddir( new WP_REST_Request( [ 'id' => 500, 'sent' => true ] ) );
+giddir( 500 ); lp( 500 ); done( 500 );
 $v = mbp_pv_order_view( $pv );
 t( 'efter remiss: steg remiss_skickad', $v['stage'] === 'remiss_skickad' );
 $j = json_encode( $v );

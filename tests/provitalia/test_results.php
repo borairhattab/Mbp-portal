@@ -192,6 +192,8 @@ reset_world(); configure_hook(); $pv = mk_pv( 400 );
 $st = fn() => [ mbp_pv_stage( $pv ), mbp_partner_order_status( $pv ) ];
 t( 'ny order', $st() === [ 'ny', 'received' ] );
 $pv->update_meta_data( '_mbp_remiss_giddir_at', '2026-11-06 10:00:00' );
+t( 'bara Giddir-markeringen ändrar inte steget', $st() === [ 'ny', 'received' ] );
+$pv->update_meta_data( '_mbp_remisser_done_at', '2026-11-06 10:30:00' ); // "Remisser skickade" (Giddir + LabPortalen)
 t( 'efter remiss', $st() === [ 'remiss_skickad', 'referral_sent' ] );
 upload( $pv, $PDF );
 t( 'efter uppladdning', $st() === [ 'svar_uppladdat', 'result_ready' ] );
