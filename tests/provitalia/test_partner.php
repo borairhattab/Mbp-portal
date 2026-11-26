@@ -24,7 +24,8 @@ function current_time( $t ) { return '2026-11-05 12:00:00'; }
 function is_wp_error( $x ) { return $x instanceof WP_Error; }
 function rest_ensure_response( $d ) { return $d instanceof WP_REST_Response ? $d : new WP_REST_Response( $d ); }
 class WP_Error { function __construct( public $code = '', public $message = '', public $data = [] ) {} function status() { return $this->data['status'] ?? 0; } }
-class WP_REST_Response { function __construct( public $data = null, public $status = 200 ) {} function set_status( $s ) { $this->status = $s; } }
+class WP_REST_Response { public array $headers = []; function __construct( public $data = null, public $status = 200 ) {} function set_status( $s ) { $this->status = $s; } function get_status() { return $this->status; } function header( $k, $v, $replace = true ) { $this->headers[ $k ] = $v; } }
+function add_filter( $tag, $cb, $prio = 10, $args = 1 ) { $GLOBALS['filters'][ $tag ][] = $cb; }
 class WP_REST_Request implements ArrayAccess {
     function __construct( public array $headers = [], public array $body = [], public array $params = [] ) {}
     function get_header( $k ) { return $this->headers[ strtolower( str_replace( '-', '_', $k ) ) ] ?? null; }
@@ -170,10 +171,28 @@ $_SERVER['REMOTE_ADDR'] = '192.0.2.50';
 for ( $i = 0; $i < 10; $i++ ) mbp_partner_authenticate( new WP_REST_Request( [ 'authorization' => 'Bearer fel' . $i ] ) );
 $r = mbp_partner_authenticate( new WP_REST_Request( [ 'authorization' => 'Bearer mbpk_good' ] ) );
 t( 'efter 10 felaktiga nycklar spärras IP:n (429), även med rätt nyckel', $r instanceof WP_Error && $r->status() === 429 );
+$resp = mbp_partner_add_retry_after_header( new WP_REST_Response( [ 'code' => 'rate_limited' ], 429 ) );
+t( 'IP-spärr: Retry-After är hela sekunder, 1 till 900', isset( $resp->headers['Retry-After'] ) && ctype_digit( $resp->headers['Retry-After'] ) && (int) $resp->headers['Retry-After'] >= 1 && (int) $resp->headers['Retry-After'] <= 900, $resp->headers );
+t( 'IP-spärr utan känd tidsstämpel: 900 sekunder', $resp->headers['Retry-After'] === '900' );
+$GLOBALS['options']['_transient_timeout_mbp_pv_fail_' . md5( '192.0.2.50' )] = time() + 120;
+mbp_partner_authenticate( new WP_REST_Request( [ 'authorization' => 'Bearer mbpk_good' ] ) );
+$resp = mbp_partner_add_retry_after_header( new WP_REST_Response( [], 429 ) );
+t( 'IP-spärr med känd tidsstämpel: återstående tid (cirka 120 s)', (int) ( $resp->headers['Retry-After'] ?? 0 ) >= 118 && (int) $resp->headers['Retry-After'] <= 120, $resp->headers );
+unset( $GLOBALS['options']['_transient_timeout_mbp_pv_fail_' . md5( '192.0.2.50' )] );
 $GLOBALS['transients'] = []; $_SERVER['REMOTE_ADDR'] = '198.51.100.9';
 for ( $i = 0; $i < MBP_PARTNER_RATE_PER_MIN; $i++ ) mbp_partner_authenticate( new WP_REST_Request( [ 'authorization' => 'Bearer mbpk_good' ] ) );
 $r = mbp_partner_authenticate( new WP_REST_Request( [ 'authorization' => 'Bearer mbpk_good' ] ) );
 t( 'för många anrop per minut -> 429', $r instanceof WP_Error && $r->status() === 429 );
+$resp = mbp_partner_add_retry_after_header( new WP_REST_Response( [ 'code' => 'rate_limited' ], 429 ) );
+t( 'för många anrop per minut: Retry-After är hela sekunder 1 till 60 (resten av kalenderminuten)', isset( $resp->headers['Retry-After'] ) && ctype_digit( $resp->headers['Retry-After'] ) && (int) $resp->headers['Retry-After'] >= 1 && (int) $resp->headers['Retry-After'] <= 60, $resp->headers );
+t( 'Retry-After sätts bara en gång (nästa svar påverkas inte)', ! isset( mbp_partner_add_retry_after_header( new WP_REST_Response( [], 429 ) )->headers['Retry-After'] ) );
+mbp_partner_authenticate( new WP_REST_Request( [ 'authorization' => 'Bearer mbpk_good' ] ) );
+$resp = mbp_partner_add_retry_after_header( new WP_REST_Response( [ 'ok' => true ], 200 ) );
+t( 'inget Retry-After på andra statuskoder än 429, och flaggan nollställs', ! isset( $resp->headers['Retry-After'] ) && ! isset( $GLOBALS['mbp_partner_retry_after'] ) );
+$GLOBALS['transients'] = [];
+$_SERVER['REMOTE_ADDR'] = '198.51.100.9';
+$resp = mbp_partner_add_retry_after_header( new WP_REST_Response( [ 'code' => 'invalid_api_key' ], 401 ) );
+t( 'en 401 får aldrig Retry-After', ! isset( $resp->headers['Retry-After'] ) );
 
 echo "Validering\n";
 t( 'partner_order_id: giltiga', mbp_partner_valid_partner_order_id( 'PV-2026_11:0001.a' ) );
@@ -303,6 +322,7 @@ $r = mbp_partner_keys_revoke( new WP_REST_Request( [], [], [ 'id' => 99 ] ) );
 t( 'spärra okänd nyckel: 404', $r instanceof WP_Error && $r->status() === 404 );
 $routes = $GLOBALS['routes'] ?? [];
 mbp_portal_register_partner_routes();
+t( 'filtret är registrerat på rest_post_dispatch', ! empty( $GLOBALS['filters']['rest_post_dispatch'] ) );
 $r = $GLOBALS['routes'];
 t( 'alla /partner/-rutter kräver nyckel-autentisering', $r['/partner/packages']['permission_callback'] === 'mbp_partner_authenticate' && $r['/partner/orders']['permission_callback'] === 'mbp_partner_authenticate' );
 t( 'nyckelhantering kräver ägarrollen', $r['/partner-keys'][0]['permission_callback'] === 'mbp_portal_agare_required' && $r['/partner-keys'][1]['permission_callback'] === 'mbp_portal_agare_required' && $r['/partner-keys/(?P<id>\d+)']['permission_callback'] === 'mbp_portal_agare_required' && $r['/partner-keys/(?P<id>\d+)/revoke']['permission_callback'] === 'mbp_portal_agare_required' );

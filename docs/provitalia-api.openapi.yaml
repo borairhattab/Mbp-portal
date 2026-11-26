@@ -29,7 +29,7 @@ paths:
                     items: { $ref: "#/components/schemas/Package" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
-        "429": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
   /partner/orders:
     post:
       operationId: createOrder
@@ -54,7 +54,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/ValidationError" }
-        "429": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   /partner/orders/{partner_order_id}:
@@ -71,7 +71,7 @@ paths:
               schema: { $ref: "#/components/schemas/Order" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
-        "429": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
   /partner/orders/{partner_order_id}/result:
     parameters:
       - $ref: "#/components/parameters/PartnerOrderId"
@@ -178,6 +178,15 @@ components:
   responses:
     Error:
       description: Fel (se code)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    RateLimited:
+      description: rate_limited. Vänta så många sekunder som Retry-After anger.
+      headers:
+        Retry-After:
+          description: Antal hela sekunder att vänta (1 till 60 vid för många anrop per minut, upp till 900 vid för många felaktiga nycklar).
+          schema: { type: integer, minimum: 1, maximum: 900 }
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }

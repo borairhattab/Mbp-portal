@@ -89,7 +89,7 @@ Alla fel har HTTP-statuskod och en JSON-kropp:
 | 500 | `enc_failed`, `order_failed`, `result_unreadable` | Fel hos oss. Försök igen, annars kontakta oss |
 | 503 | `busy` | Ett samtidigt anrop med samma `partner_order_id` pågår. Försök igen strax |
 
-Försök igen vid 429, 500 och 503 (med växande väntetid). Försök **inte** igen oförändrat vid 4xx i övrigt, felet ligger i anropet.
+Försök igen vid 429, 500 och 503 (med växande väntetid). Ett `429` har rubriken `Retry-After` med antal hela sekunder att vänta (1 till 60 vid för många anrop per minut, upp till 900 vid för många felaktiga nycklar). Vänta så länge innan nästa anrop. Försök **inte** igen oförändrat vid 4xx i övrigt, felet ligger i anropet.
 
 ## 3. Endpoints
 

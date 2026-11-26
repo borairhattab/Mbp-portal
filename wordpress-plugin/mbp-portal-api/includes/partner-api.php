@@ -115,6 +115,32 @@ function mbp_partner_remote_ip(): string {
    AUTENTISERING (permission_callback för /partner/*)
    ============================================================= */
 
+/**
+ * Retry-After på 429 (Provitalias krav K21). Autentiseringen ligger i en permission_callback som bara kan
+ * returnera ett WP_Error, så väntetiden sparas här och sätts som rubrik av filtret nedan.
+ */
+function mbp_partner_note_retry_after( int $seconds ): void {
+    $GLOBALS['mbp_partner_retry_after'] = max( 1, $seconds );
+}
+
+/** Sekunder kvar av IP-spärren efter för många felaktiga nycklar (högst 15 minuter). */
+function mbp_partner_fail_block_seconds( string $fail_key ): int {
+    $left = (int) get_option( '_transient_timeout_' . $fail_key ) - time();
+    return $left > 0 ? min( 15 * MINUTE_IN_SECONDS, $left ) : 15 * MINUTE_IN_SECONDS;
+}
+
+/** rest_post_dispatch-filter: lägger Retry-After (hela sekunder) på ett 429-svar från /partner/-autentiseringen. */
+function mbp_partner_add_retry_after_header( $result ) {
+    if ( isset( $GLOBALS['mbp_partner_retry_after'] ) ) {
+        $seconds = (int) $GLOBALS['mbp_partner_retry_after'];
+        unset( $GLOBALS['mbp_partner_retry_after'] );
+        if ( $result instanceof WP_REST_Response && $result->get_status() === 429 && $seconds > 0 ) {
+            $result->header( 'Retry-After', (string) $seconds );
+        }
+    }
+    return $result;
+}
+
 function mbp_partner_authenticate( WP_REST_Request $req ) {
     mbp_partner_ensure_table();
     global $wpdb;
@@ -122,6 +148,7 @@ function mbp_partner_authenticate( WP_REST_Request $req ) {
     $fail_key = 'mbp_pv_fail_' . md5( $ip );
 
     if ( (int) get_transient( $fail_key ) >= MBP_PARTNER_MAX_FAILS ) {
+        mbp_partner_note_retry_after( mbp_partner_fail_block_seconds( $fail_key ) );
         return new WP_Error( 'rate_limited', 'För många felaktiga försök. Vänta en stund.', [ 'status' => 429 ] );
     }
 
@@ -150,6 +177,7 @@ function mbp_partner_authenticate( WP_REST_Request $req ) {
     $n  = (int) get_transient( $rl ) + 1;
     set_transient( $rl, $n, 2 * MINUTE_IN_SECONDS );
     if ( $n > MBP_PARTNER_RATE_PER_MIN ) {
+        mbp_partner_note_retry_after( 60 - ( time() % 60 ) ); // räknefönstret är kalenderminuten (gmdate YmdHi)
         return new WP_Error( 'rate_limited', 'För många anrop per minut.', [ 'status' => 429 ] );
     }
 
@@ -493,6 +521,8 @@ function mbp_partner_keys_revoke( WP_REST_Request $req ) {
    ============================================================= */
 
 function mbp_portal_register_partner_routes(): void {
+    add_filter( 'rest_post_dispatch', 'mbp_partner_add_retry_after_header' );
+
     $ns    = 'mbp/v1';
     $owner = 'mbp_portal_agare_required';
 
