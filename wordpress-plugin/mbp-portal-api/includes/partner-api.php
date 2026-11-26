@@ -327,7 +327,7 @@ function mbp_partner_order_status( WC_Order $order ): string {
     if ( in_array( $order->get_status(), [ 'cancelled', 'failed', 'refunded' ], true ) ) return 'cancelled';
     if ( $order->get_meta( '_mbp_pv_result_acked_at' ) ) return 'completed';
     if ( $order->get_meta( '_mbp_pv_result' ) ) return 'result_ready';
-    if ( $order->get_meta( '_mbp_remiss_giddir_at' ) ) return 'referral_sent';
+    if ( $order->get_meta( '_mbp_remisser_done_at' ) ) return 'referral_sent'; // "Remisser skickade" (Giddir + LabPortalen)
     return 'received';
 }
 

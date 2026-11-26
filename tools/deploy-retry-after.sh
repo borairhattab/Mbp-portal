@@ -20,7 +20,10 @@ API="$SITE/wp-json/mbp/v1"
 PLUG="public_html/wp-content/plugins/mbp-portal-api"
 LP="wordpress-plugin/mbp-portal-api"
 F="includes/partner-api.php"
-BASE_COMMIT="8a4c9ed"   # live före ändringen (main)
+# Live ändrades av andra sessioner mellan 13 och 26 november utan att repot uppdaterades (t.ex. "Remisser skickade"
+# i referral_sent-statusen), så git-historiken är inte längre basen. Filen här är live-filen + Retry-After, och
+# basen kontrolleras mot live-filens md5 så att inget som ändrats efter det skrivs över.
+LIVE_BASE_MD5="cb84b415a6f1e48b03fe105ad3635f36"   # md5 av live-filen när ändringen byggdes (2026-11-26)
 
 mk()  { ssh -i "$SSH_KEY" -o BatchMode=yes "$HOST" "$@"; }
 up()  { scp -q -i "$SSH_KEY" -o BatchMode=yes "$1" "$HOST:$2"; }
@@ -33,11 +36,12 @@ pre_ok=1
 fail_pre() { bad "$*"; pre_ok=0; }
 
 echo "== Förkontroller"
-live="$(mk "cat $PLUG/$F")"; base="$(git show "$BASE_COMMIT:$LP/$F")"
-[ "$live" = "$base" ] && ok "live $F == basversionen ($BASE_COMMIT)" || fail_pre "live $F skiljer från $BASE_COMMIT (ändrad sedan dess?)"
+live_md5="$(mk "md5sum $PLUG/$F" | cut -c1-32)"
+[ "$live_md5" = "$LIVE_BASE_MD5" ] && ok "live $F är den version ändringen byggdes på (md5 $LIVE_BASE_MD5)" || fail_pre "live $F har ändrats sedan ändringen byggdes (md5 $live_md5, väntade $LIVE_BASE_MD5) – bygg om ändringen på den nya live-filen"
 [ -f "$LP/$F" ] || fail_pre "saknas lokalt: $F"
 grep -q "mbp_partner_add_retry_after_header" "$LP/$F" && ok "lokala filen innehåller Retry-After-koden" || fail_pre "lokala filen saknar Retry-After-koden"
-[ "$(git show "$BASE_COMMIT:$LP/$F" | grep -c mbp_partner_add_retry_after_header)" = "0" ] && ok "basversionen saknar koden (rätt utgångsläge)" || fail_pre "basversionen har redan koden"
+[ "$(mk "grep -c mbp_partner_add_retry_after_header $PLUG/$F")" = "0" ] && ok "live saknar koden än (rätt utgångsläge)" || fail_pre "live har redan Retry-After-koden"
+grep -q "_mbp_remisser_done_at" "$LP/$F" && ok "lokala filen har live-raden för \"Remisser skickade\" (skrivs inte över)" || fail_pre "lokala filen saknar live-ändringen _mbp_remisser_done_at"
 [ -z "$(git status --porcelain wordpress-plugin portal-frontend/src)" ] && ok "arbetsytan är committad" || fail_pre "ocommittade ändringar i koden"
 
 snap() {
