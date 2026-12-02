@@ -128,6 +128,7 @@ paths:
                   partner_order_id: { type: string }
                   status: { type: string, const: completed }
                   acked_at: { type: string, format: date-time }
+                  result_version: { type: integer, minimum: 1, description: Vilken filversion kvittensen gäller }
                   result_available_until: { type: string, format: date-time }
         "401": { $ref: "#/components/responses/Error" }
         "404":
@@ -145,6 +146,50 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /partner/orders/{partner_order_id}/correction-request:
+    parameters:
+      - $ref: "#/components/parameters/PartnerOrderId"
+    post:
+      operationId: requestCorrection
+      summary: Begär rättelse av ett kvitterat provsvar på samma order. Avstängt (403 corrections_disabled) tills vi kommit överens om att slå på det.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [request_id, reason]
+              properties:
+                request_id: { type: string, pattern: "^[A-Za-z0-9._:-]{1,64}$", description: Ert id för begäran. Samma id igen ger samma svar }
+                reason: { type: string, enum: [wrong_file, wrong_patient, unreadable, incomplete, other], description: Fast lista, ingen fritext }
+      responses:
+        "201":
+          description: Begäran är skapad
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "200":
+          description: Samma request_id har redan tagits emot (ingen ny begäran)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: corrections_disabled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: order_not_found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: not_correctable (inget kvitterat provsvar), correction_open (en annan begäran är öppen) eller result_purged (patientuppgifterna är raderade, lägg en ny order)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422": { $ref: "#/components/responses/ValidationError" }
 webhooks:
   minaBlodproverEvent:
     post:
@@ -155,7 +200,7 @@ webhooks:
         Verifiera alltid signaturen på den råa kroppen och avvisa timestamp äldre än 5 minuter.
         Svara 2xx inom 8 s. Omförsök efter 1 min, 5 min, 30 min, 2 h, 12 h, 24 h (7 försök). Minst-en-gång: avduplicera på event_id.
       parameters:
-        - { name: X-MBP-Event, in: header, schema: { type: string, enum: [referral_sent, result_ready, ping] } }
+        - { name: X-MBP-Event, in: header, schema: { type: string, enum: [referral_sent, result_ready, result_corrected, correction_declined, ping] } }
         - { name: X-MBP-Event-Id, in: header, schema: { type: string } }
         - { name: X-MBP-Timestamp, in: header, schema: { type: string } }
         - { name: X-MBP-Signature, in: header, schema: { type: string } }
@@ -202,7 +247,7 @@ components:
       properties:
         code:
           type: string
-          enum: [invalid_api_key, ip_not_allowed, order_not_found, result_not_ready, partner_order_id_conflict, not_fetched, result_purged, validation_failed, unknown_package, sha256_mismatch, rate_limited, enc_failed, order_failed, result_unreadable, busy]
+          enum: [invalid_api_key, ip_not_allowed, order_not_found, result_not_ready, partner_order_id_conflict, not_fetched, result_purged, corrections_disabled, not_correctable, correction_open, validation_failed, unknown_package, sha256_mismatch, rate_limited, enc_failed, order_failed, result_unreadable, busy]
         message: { type: string, description: Svensk text för människor }
         data:
           type: object
@@ -274,6 +319,16 @@ components:
                 uploaded_at: { type: string, format: date-time }
                 size: { type: integer }
                 sha256: { type: string }
+                version: { type: integer, minimum: 1, description: Filversion. 1 = första filen, ökar vid varje byte/rättelse }
+                corrected_at: { type: [string, "null"], format: date-time, description: När den senaste versionen laddades upp. null för version 1 }
+            correction:
+              type: object
+              description: Senaste begäran om rättelse. Finns bara om en begäran gjorts.
+              properties:
+                request_id: { type: string }
+                reason: { type: string, enum: [wrong_file, wrong_patient, unreadable, incomplete, other] }
+                requested_at: { type: string, format: date-time }
+                state: { type: string, enum: [open, corrected, declined] }
     Status:
       type: string
       enum: [received, referral_sent, result_ready, completed, cancelled]
@@ -281,7 +336,7 @@ components:
       type: object
       required: [event, event_id, occurred_at]
       properties:
-        event: { type: string, enum: [referral_sent, result_ready, ping] }
+        event: { type: string, enum: [referral_sent, result_ready, result_corrected, correction_declined, ping] }
         event_id: { type: string, examples: ["evt_0123456789abcdef"] }
         occurred_at: { type: string, format: date-time }
         partner_order_id: { type: string, description: Saknas för ping }

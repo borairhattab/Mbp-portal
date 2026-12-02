@@ -29,7 +29,7 @@ Provitalia                                   Mina Blodprover
 Ni behöver bara implementera tre saker:
 
 1. **Skicka beställningar** (`POST /partner/orders`) och hämta paketlistan (`GET /partner/packages`).
-2. **Ta emot webhooks** (`referral_sent`, `result_ready`) och verifiera signaturen (avsnitt 5).
+2. **Ta emot webhooks** (`referral_sent`, `result_ready`, och om rättelse är påslagen `result_corrected` och `correction_declined`) och verifiera signaturen (avsnitt 5).
 3. **Hämta provsvaret och kvittera** (`GET .../result`, `POST .../result/ack`).
 
 Webhooks är en *notis*. De innehåller inga personuppgifter och inget provsvar. Hämta alltid aktuell status med `GET /partner/orders/{id}`. Vi rekommenderar att ni dessutom pollar ordrar som inte är `completed` var 15:e minut som reservlösning om en webhook skulle utebli.
@@ -81,6 +81,9 @@ Alla fel har HTTP-statuskod och en JSON-kropp:
 | 404 | `result_not_ready` | Provsvaret är inte uppladdat än |
 | 409 | `partner_order_id_conflict` | `partner_order_id` finns redan för ett annat paket |
 | 409 | `not_fetched` | Ni försökte kvittera innan ni hämtat provsvaret |
+| 403 | `corrections_disabled` | Rättelse på samma order är inte påslagen (3.6) |
+| 409 | `not_correctable` | Ordern har inget kvitterat provsvar att rätta (3.6) |
+| 409 | `correction_open` | En begäran om rättelse är redan öppen (3.6) |
 | 410 | `result_purged` | Provsvaret är raderat från vår server |
 | 422 | `validation_failed` | Ogiltiga fält, se `data.errors` |
 | 422 | `unknown_package` | Okänd paketnyckel |
@@ -199,7 +202,7 @@ curl -s https://minablodprover.se/wp-json/mbp/v1/partner/orders/PV-2026-000123 \
 }
 ```
 
-`result` finns när provsvaret är uppladdat och inte raderat. `sha256` är kontrollsumman av PDF-filen (hex, gemener).
+`result` finns när provsvaret är uppladdat och inte raderat. `sha256` är kontrollsumman av PDF-filen (hex, gemener). `result.version` är filens version (1 för första filen, 2 efter en rättelse, och så vidare) och `result.corrected_at` är när den senaste versionen laddades upp (`null` för version 1). Har ni begärt rättelse (avsnitt 3.6) finns även `correction` med `request_id`, `reason`, `requested_at` och `state` (`open`, `corrected` eller `declined`).
 
 ### 3.4 `GET /partner/orders/{partner_order_id}/result`
 
@@ -211,7 +214,7 @@ curl -s -D headers.txt -o provsvar.pdf \
   -H "Authorization: Bearer $MBP_API_KEY"
 ```
 
-Svaret är `200` med `Content-Type: application/pdf`, `Content-Disposition: attachment; filename="provsvar-PV-2026-000123.pdf"` och headern `X-MBP-Result-Sha256` (samma kontrollsumma som i `result.sha256`). Filen kan hämtas flera gånger.
+Svaret är `200` med `Content-Type: application/pdf`, `Content-Disposition: attachment; filename="provsvar-PV-2026-000123.pdf"` och headrarna `X-MBP-Result-Sha256` (samma kontrollsumma som i `result.sha256`) och `X-MBP-Result-Version` (samma som `result.version`). Filen kan hämtas flera gånger. Ni får alltid den senaste versionen.
 
 | HTTP | `code` | Betydelse |
 |---|---|---|
@@ -238,11 +241,60 @@ curl -s -X POST https://minablodprover.se/wp-json/mbp/v1/partner/orders/PV-2026-
   "partner_order_id": "PV-2026-000123",
   "status": "completed",
   "acked_at": "2026-11-12T11:30:00+00:00",
+  "result_version": 1,
   "result_available_until": "2026-11-22T11:30:00+00:00"
 }
 ```
 
-Kvittensen är idempotent: ett andra anrop ger samma svar. `409 not_fetched` om ni inte hämtat filen. Efter kvittens kan filen raderas hos oss (planerat tidigast vid `result_available_until`), så spara den hos er först.
+Kvittensen är idempotent: ett andra anrop ger samma svar. `409 not_fetched` om ni inte hämtat filen. Kvittensen gäller den version ni hämtat. Laddar vi upp en rättad fil (avsnitt 3.6) nollställs hämtning och kvittens, och ni hämtar och kvitterar den nya versionen. Efter kvittens kan filen raderas hos oss (planerat tidigast vid `result_available_until`), så spara den hos er först.
+
+### 3.6 Rättelse av ett provsvar: `POST /partner/orders/{partner_order_id}/correction-request`
+
+Om ett provsvar du redan kvitterat är fel kan ni begära rättelse **på samma order**. Det kräver inga personuppgifter och ingen ny order. Funktionen är avstängd hos oss tills vi har kommit överens om att den slås på. Innan dess ger anropet `403 corrections_disabled`.
+
+```bash
+curl -s -X POST https://minablodprover.se/wp-json/mbp/v1/partner/orders/PV-2026-000123/correction-request \
+  -H "Authorization: Bearer $MBP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "request_id": "corr-0001", "reason": "wrong_file" }'
+```
+
+| Fält | Typ | Betydelse |
+|---|---|---|
+| `request_id` | sträng, 1 till 64 tecken ur `A-Z a-z 0-9 . _ : -` | Ert id för begäran. Samma id igen ger samma svar och skapar ingen ny begäran |
+| `reason` | `wrong_file`, `wrong_patient`, `unreadable`, `incomplete` eller `other` | Orsak. Ingen fritext, så att inga personuppgifter eller medicinska uppgifter hamnar i fältet |
+
+Svaret är orderobjektet (som i 3.3) med `correction`:
+
+```json
+{
+  "partner_order_id": "PV-2026-000123",
+  "status": "completed",
+  "correction": { "request_id": "corr-0001", "reason": "wrong_file", "requested_at": "2026-11-20T08:00:00+00:00", "state": "open" }
+}
+```
+
+| HTTP | `code` | Betydelse |
+|---|---|---|
+| 201 | | Begäran är skapad |
+| 200 | | Samma `request_id` har redan tagits emot (ingen ny begäran) |
+| 403 | `corrections_disabled` | Funktionen är inte påslagen |
+| 404 | `order_not_found` | Okänd order |
+| 409 | `not_correctable` | Ordern har inget kvitterat provsvar |
+| 409 | `correction_open` | En annan begäran är redan öppen på ordern |
+| 409 | `result_purged` | Patientuppgifterna är raderade hos oss. Lägg en ny order för rättelsen |
+| 422 | `validation_failed` | Ogiltigt `request_id` eller `reason` (se `data.errors`) |
+
+**Vad som händer hos oss.** Begäran syns för vår personal på ordern, med orsaken, och de får ett mejl. Personalen gör ett av två:
+
+- **Rättar:** laddar upp en ny PDF på samma order. Den nya filen blir en ny version (`result.version` ökar), den gamla filen raderas från vår server (bara version, tid och kontrollsumma sparas), ordern går tillbaka från `completed` till `result_ready` och vi skickar `result_corrected`. `correction.state` blir `corrected`. Ni hämtar filen, kontrollerar `sha256` och kvitterar på nytt (3.4 och 3.5).
+- **Avslår:** filen var rätt. `correction.state` blir `declined`, ordern står kvar som `completed` och vi skickar `correction_declined`.
+
+Vår personal kan också rätta på eget initiativ utan en begäran från er. Då skickas `result_corrected` på samma sätt. Före er kvittens ger ett filbyte ett nytt `result_ready` (som i dag).
+
+**Radering.** Vi raderar inte patientuppgifter eller PDF medan en begäran är öppen. Raderingen räknas från den senaste kvittensen. En begäran går att göra så länge patientuppgifterna finns kvar, tidigast till `result_available_until` i den senaste kvittensen. Efter radering gäller en ny order.
+
+**Orsaken `wrong_patient`.** Om ett provsvar har skickats för fel patient behandlar vi det som en avvikelse. Radera den felaktiga filen hos er och bekräfta det skriftligt till oss.
 
 ## 4. Statusar
 
@@ -253,7 +305,7 @@ Kvittensen är idempotent: ett andra anrop ger samma svar. `409 not_fetched` om 
 | `received` | Beställningen är mottagen | Vänta på `referral_sent` |
 | `referral_sent` | Remissen är skickad, patienten kan lämna prov | Be patienten gå och lämna prov (avsnitt 6) |
 | `result_ready` | Provsvaret är uppladdat | Hämta PDF:en och kvittera |
-| `completed` | Ni har kvitterat | Inget mer |
+| `completed` | Ni har kvitterat | Inget mer. Efter en rättelse (3.6) går ordern tillbaka till `result_ready` tills ni kvitterat den nya versionen |
 | `cancelled` | Ordern är makulerad hos oss | Kontakta oss vid frågor |
 
 ## 5. Webhooks
@@ -266,6 +318,8 @@ Vi anropar en adress hos er när något händer. Adressen och en delad hemlighet
 |---|---|---|
 | `referral_sent` | Remissen har skickats, patienten kan lämna prov | ja |
 | `result_ready` | Provsvaret är uppladdat och kan hämtas | ja |
+| `result_corrected` | En ny version av provsvaret har laddats upp efter er kvittens (3.6). Hämta och kvittera på nytt | ja |
+| `correction_declined` | Vi har avslagit er begäran om rättelse (filen var rätt) | ja |
 | `ping` | Vi har tryckt på "testa" i portalen | nej |
 
 ### Anropet
@@ -420,6 +474,7 @@ Mina Blodprover använder kartan Provio med de anslutna provtagningsställena. S
 | `GET /partner/orders/{partner_order_id}` | Status | 200 |
 | `GET /partner/orders/{partner_order_id}/result` | Hämta provsvar (PDF) | 200 |
 | `POST /partner/orders/{partner_order_id}/result/ack` | Kvittera hämtat provsvar | 200 |
+| `POST /partner/orders/{partner_order_id}/correction-request` | Begär rättelse av kvitterat provsvar (3.6) | 201 ny, 200 dublett |
 
 Frågor om integrationen: galeniushealth@outlook.com
 
