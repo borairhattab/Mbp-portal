@@ -206,6 +206,38 @@ function mbp_portal_get_unseen_events( int $limit = 20 ): array {
 }
 
 /**
+ * De senaste redan sedda ("avbockade") händelserna, nyast först. Klockan fyller på med dem så att den visar
+ * minst de senaste aktiviteterna även när allt är avbockat.
+ */
+function mbp_portal_get_recent_seen_events( int $limit = 5 ): array {
+    global $wpdb;
+    return $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT id, order_id, type, created_at, seen_at FROM {$wpdb->prefix}mbp_portal_order_events
+             WHERE seen_at IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT %d",
+            $limit
+        ),
+        ARRAY_A
+    ) ?: [];
+}
+
+/**
+ * Markerar EN händelse som sedd eller osedd (klockans knapp per rad). Returnerar false om händelsen inte finns.
+ * Den här är per händelse. mbp_portal_mark_order_events_seen() nedan avbockar alla osedda på en order.
+ */
+function mbp_portal_set_event_seen( int $event_id, bool $seen, int $by ): bool {
+    global $wpdb;
+    $table = $wpdb->prefix . 'mbp_portal_order_events';
+    if ( ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE id = %d", $event_id ) ) ) return false;
+    if ( $seen ) {
+        $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET seen_at = %s, seen_by = %d WHERE id = %d AND seen_at IS NULL", current_time( 'mysql' ), $by, $event_id ) );
+    } else {
+        $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET seen_at = NULL, seen_by = NULL WHERE id = %d", $event_id ) );
+    }
+    return true;
+}
+
+/**
  * Osedda händelsetyper för en specifik order, t.ex. ['hd_submitted'] – används
  * av orderlistan för att visa en etikett utan ett extra anrop per order.
  */

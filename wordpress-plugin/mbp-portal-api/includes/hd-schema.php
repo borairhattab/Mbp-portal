@@ -9,11 +9,30 @@ if ( ! defined( 'ABSPATH' ) ) exit;
    byggsteg krävs.
    ============================================================= */
 
+// Graviditetslängd i dagar (vecka*7 + dag): 4+0 = 28 dagar, 42+6 = 300 dagar. Beräknat förlossningsdatum = 280 dagar.
+const MBP_HD_GA_MIN_DAYS = 28;
+const MBP_HD_GA_MAX_DAYS = 300;
+
+/**
+ * Graviditetslängd idag utifrån beräknat förlossningsdatum (ÅÅÅÅ-MM-DD).
+ * Ren datumaritmetik i UTC (inga sommartidsfel): ga = 280 - (edd - idag) dagar.
+ * Samma formel finns i formulärens JS (funktionen hdGaFromEdd, i alla tre formulär: hälsodeklarationssidan,
+ * patientsidan på minablodprover.se och patientsidan på niptonline.se) – ändra dem tillsammans.
+ * Returnerar [ 'days' => total dagar, 'weeks' => vecka, 'd' => dag ].
+ */
+function mbp_hd_ga_from_edd( string $edd, ?string $today = null ): array {
+    $today = $today ?: wp_date( 'Y-m-d' );
+    $diff  = (int) round( ( strtotime( $edd . ' 00:00:00 UTC' ) - strtotime( $today . ' 00:00:00 UTC' ) ) / DAY_IN_SECONDS );
+    $ga    = 280 - $diff;
+    return [ 'days' => $ga, 'weeks' => intdiv( $ga, 7 ), 'd' => $ga % 7 ];
+}
+
 function mbp_hd_schema(): array {
     // Gränser som både formuläret (min/max-attribut) och servern (validering) använder.
     $today      = wp_date( 'Y-m-d' );
-    $edd_min    = wp_date( 'Y-m-d', time() - 14 * DAY_IN_SECONDS );
-    $edd_max    = wp_date( 'Y-m-d', time() + 300 * DAY_IN_SECONDS );
+    // Beräknat förlossningsdatum måste motsvara graviditetsvecka 4+0 till 42+6 idag (se mbp_hd_ga_from_edd()).
+    $edd_min    = wp_date( 'Y-m-d', time() - ( MBP_HD_GA_MAX_DAYS - 280 ) * DAY_IN_SECONDS );
+    $edd_max    = wp_date( 'Y-m-d', time() + ( 280 - MBP_HD_GA_MIN_DAYS ) * DAY_IN_SECONDS );
     $us_min     = wp_date( 'Y-m-d', time() - 400 * DAY_IN_SECONDS );
 
     return [
@@ -29,18 +48,21 @@ function mbp_hd_schema(): array {
         'additional' => [
             'title'  => 'Ytterligare information om dig',
             'fields' => [
-                [ 'key' => 'height_cm',    'label' => 'Längd (cm)',     'type' => 'number', 'required' => false, 'min' => 100, 'max' => 230 ],
-                [ 'key' => 'weight_kg',    'label' => 'Vikt (kg)',      'type' => 'number', 'required' => false, 'min' => 30, 'max' => 250 ],
+                [ 'key' => 'height_cm',    'label' => 'Längd (cm)',     'type' => 'number', 'required' => true, 'min' => 100, 'max' => 230 ],
+                [ 'key' => 'weight_kg',    'label' => 'Vikt (kg)',      'type' => 'number', 'required' => true, 'min' => 30, 'max' => 250 ],
                 [ 'key' => 'personnummer', 'label' => 'Personnummer',   'type' => 'text',   'required' => true, 'validate' => 'personnummer' ],
             ],
         ],
         'pregnancy' => [
             'title'  => 'Aktuell graviditet',
             'fields' => [
-                [ 'key' => 'edd',                   'label' => 'Beräknat förlossningsdatum', 'type' => 'date',   'required' => true, 'min' => $edd_min, 'max' => $edd_max ],
-                [ 'key' => 'ga_weeks',              'label' => 'Graviditetslängd – vecka', 'hint' => 'T.ex. vecka 10 + 3: fyll i 10 här.', 'type' => 'number', 'required' => true, 'integer' => true, 'min' => 4, 'max' => 42 ],
-                [ 'key' => 'ga_days',               'label' => 'Graviditetslängd – dag', 'hint' => 'T.ex. vecka 10 + 3: fyll i 3 här.', 'type' => 'number', 'required' => true, 'integer' => true, 'min' => 0, 'max' => 6 ],
-                [ 'key' => 'fetus_count',           'label' => 'Antal foster', 'type' => 'radio', 'options' => [ '1', '2' ], 'required' => true ],
+                // Patienten anger bara beräknat förlossningsdatum. Formuläret räknar ut graviditetsveckan och
+                // låter patienten bekräfta den (ga_check) – fältet edd_confirmed skickas med och kontrolleras av servern.
+                [ 'key' => 'edd',                   'label' => 'Beräknat förlossningsdatum', 'type' => 'date',   'required' => true, 'min' => $edd_min, 'max' => $edd_max, 'ga_check' => true ],
+                [ 'key' => 'fetus_count',           'label' => 'Antal foster', 'type' => 'radio', 'options' => [ '1', '2' ], 'required' => true,
+                    // Visas och krävs bara vid 2 foster. Fylls INTE i automatiskt i Doctors Portal (korionicitet) – personalen gör det själv.
+                    'value_followup' => [ 'when' => '2', 'key' => 'separate_placentas', 'label' => 'Vet du om fostren har varsin moderkaka?', 'options' => [ 'Ja', 'Nej', 'Vet ej' ] ],
+                ],
                 [ 'key' => 'ivf',                   'label' => 'IVF', 'type' => 'yesno', 'required' => true,
                     'yes_followup' => [ 'key' => 'ivf_egg_source', 'label' => 'Äggkälla', 'options' => [ 'Eget ägg', 'Donatorägg' ] ],
                 ],
@@ -196,6 +218,20 @@ function mbp_hd_validate_answers( array $answers ) {
                         return new WP_Error( 'mbp_hd_bad_value', sprintf( 'Ogiltigt val för "%s".', $field['label'] ), [ 'status' => 400 ] );
                     }
                     $clean[ $key ] = $val;
+
+                    // Följdfråga som bara gäller för ett visst val (t.ex. 2 foster → moderkaka). Krävs då, töms annars.
+                    if ( isset( $field['value_followup'] ) ) {
+                        $vf     = $field['value_followup'];
+                        $vf_raw = (string) ( $answers[ $vf['key'] ] ?? '' );
+                        if ( $val === $vf['when'] ) {
+                            if ( ! in_array( $vf_raw, $vf['options'], true ) ) {
+                                return new WP_Error( 'mbp_hd_missing_field', sprintf( 'Fältet "%s" är obligatoriskt.', $vf['label'] ), [ 'status' => 400 ] );
+                            }
+                            $clean[ $vf['key'] ] = $vf_raw;
+                        } else {
+                            $clean[ $vf['key'] ] = '';
+                        }
+                    }
                     break;
 
                 case 'number':
@@ -221,7 +257,25 @@ function mbp_hd_validate_answers( array $answers ) {
                     if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $val, $dm ) || ! checkdate( (int) $dm[2], (int) $dm[3], (int) $dm[1] ) ) {
                         return new WP_Error( 'mbp_hd_bad_value', sprintf( '"%s" måste vara ett giltigt datum (ÅÅÅÅ-MM-DD).', $field['label'] ), [ 'status' => 400 ] );
                     }
-                    if ( isset( $field['min'], $field['max'] ) && ( $val < $field['min'] || $val > $field['max'] ) ) {
+                    if ( ! empty( $field['ga_check'] ) ) {
+                        // Datumet måste ge graviditetsvecka 4–42 idag, och patienten måste ha bekräftat den beräknade veckan.
+                        $ga = mbp_hd_ga_from_edd( $val );
+                        if ( $ga['days'] < MBP_HD_GA_MIN_DAYS || $ga['days'] > MBP_HD_GA_MAX_DAYS ) {
+                            return new WP_Error(
+                                'mbp_hd_bad_value',
+                                '"Beräknat förlossningsdatum" ger en graviditetslängd utanför vecka 4–42. Kontrollera datumet (särskilt årtalet).',
+                                [ 'status' => 400 ]
+                            );
+                        }
+                        if ( ( $answers[ $key . '_confirmed' ] ?? '' ) !== 'ja' ) {
+                            return new WP_Error(
+                                'mbp_hd_bad_value',
+                                'Bekräfta att den beräknade graviditetsveckan stämmer innan du skickar in.',
+                                [ 'status' => 400 ]
+                            );
+                        }
+                        $clean[ $key . '_confirmed' ] = 'ja';
+                    } elseif ( isset( $field['min'], $field['max'] ) && ( $val < $field['min'] || $val > $field['max'] ) ) {
                         return new WP_Error(
                             'mbp_hd_bad_value',
                             sprintf( '"%s" ligger utanför det som går att ange (kontrollera årtalet). Tillåtet: %s till %s.', $field['label'], $field['min'], $field['max'] ),

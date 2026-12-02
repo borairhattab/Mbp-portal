@@ -124,7 +124,7 @@ function mbp_pv_stage( WC_Order $o ): string {
     if ( $o->get_meta( '_mbp_pv_data_deleted_at' ) ) return 'raderad';
     if ( $o->get_meta( '_mbp_pv_result_acked_at' ) ) return 'hamtat';
     if ( mbp_pv_result_meta( $o ) ) return 'svar_uppladdat';
-    if ( $o->get_meta( '_mbp_remiss_giddir_at' ) ) return 'remiss_skickad';
+    if ( $o->get_meta( '_mbp_remisser_done_at' ) ) return 'remiss_skickad'; // "Remisser skickade" (Giddir + LabPortalen)
     return 'ny';
 }
 

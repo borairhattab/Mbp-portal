@@ -53,9 +53,27 @@ function mbp_portal_register_order_routes(): void {
         'permission_callback' => $auth,
     ] );
 
+    register_rest_route( $ns, '/orders/(?P<id>\d+)/kit-id/replace', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_replace_kit_id',
+        'permission_callback' => $auth,
+    ] );
+
     register_rest_route( $ns, '/orders/(?P<id>\d+)/remiss-giddir', [
         'methods'             => 'POST',
         'callback'            => 'mbp_portal_set_remiss_giddir',
+        'permission_callback' => $auth,
+    ] );
+
+    register_rest_route( $ns, '/orders/(?P<id>\d+)/remisser-skickade', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_set_remisser_done',
+        'permission_callback' => $auth,
+    ] );
+
+    register_rest_route( $ns, '/orders/(?P<id>\d+)/remiss-lp', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_set_remiss_lp',
         'permission_callback' => $auth,
     ] );
 
@@ -159,6 +177,15 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'totalTax'        => (float) $order->get_total_tax(),
         'total'           => (float) $order->get_total(),
         'totalRefunded'   => (float) $order->get_total_refunded(),
+        // Varje återbetalning med anledning (och operatör inom hakparentes) – visas i varningsrutan på orderdetaljen.
+        'refunds'         => array_values( array_map( static function ( $r ) {
+            return [
+                'id'     => $r->get_id(),
+                'amount' => abs( (float) $r->get_amount() ),
+                'reason' => (string) $r->get_reason(),
+                't'      => mbp_portal_wc_datetime_to_iso( $r->get_date_created() ),
+            ];
+        }, $order->get_refunds() ) ),
         'payment'         => [
             'method' => $order->get_payment_method_title(),
             'status' => $order->is_paid() ? 'betald' : 'vantar',
@@ -186,6 +213,7 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'niptClosedAt'    => $order->get_meta( '_mbp_nipt_closed_at' ) ?: null,
         // Patientenkät: skickad (personal) och besvarad (markör, aldrig själva svaret).
         'niptSurveySentAt' => $order->get_meta( '_mbp_nipt_survey_sent_at' ) ?: null,
+        'niptSurveyShownAt' => $order->get_meta( '_mbp_nipt_survey_shown_at' ) ?: null,
         'niptSurveyDone'   => (bool) $order->get_meta( '_mbp_nipt_survey_done_at' ),
         'messageThreadStatus' => $order->get_meta( '_mbp_message_thread_status' ) ?: 'open',
         'unseenEventTypes' => mbp_portal_get_unseen_event_types_for_order( $order->get_id() ),
@@ -193,17 +221,30 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'notes'           => $notes,
         'assignee'        => (int) $order->get_meta( '_mbp_portal_assignee' ) ?: null,
         'kitId'           => (string) $order->get_meta( '_mbp_kit_id' ) ?: null,
+        // Tidigare (förbrukade/ersatta) provkit, nyast först. Kommentaren visas bara i orderns egen vy.
+        'kitIdHistory'    => mbp_portal_kit_history( $order ),
         // Manuell markering: remissen är skickad i Giddir (Giddir pratar inte med portalen).
         'remissGiddirAt'  => (string) $order->get_meta( '_mbp_remiss_giddir_at' ) ?: null,
         'remissGiddirBy'  => (string) $order->get_meta( '_mbp_remiss_giddir_by' ) ?: null,
+        // Manuell markering: remissen är skickad i LabPortalen (Synlab + Unilabs). Pratar inte med portalen.
+        'remissLpAt'      => (string) $order->get_meta( '_mbp_remiss_lp_at' ) ?: null,
+        'remissLpBy'      => (string) $order->get_meta( '_mbp_remiss_lp_by' ) ?: null,
+        // Provitalia: "Remisser skickade" (båda remissystemen klara). Det är den som skickar webhooken referral_sent.
+        'remisserDoneAt'  => (string) $order->get_meta( '_mbp_remisser_done_at' ) ?: null,
+        'remisserDoneBy'  => (string) $order->get_meta( '_mbp_remisser_done_by' ) ?: null,
         // Provitalia: partnerns order-id, paketnyckel, steg och webhook-händelser (null för andra ordrar).
         'provitalia'      => mbp_pv_order_view( $order ),
+        // niptonline: redigerad provsvars-PDF och reveal-kuvert (inga hemligheter, bara status). null för andra ordrar.
+        'niptDelivery'    => mbp_dl_order_view( $order ),
         // Manuell markering: patienten är överförd till Geneplanets Dr.Portal.
         'drPortalAt'      => (string) $order->get_meta( '_mbp_dr_portal_at' ) ?: null,
         'drPortalBy'      => (string) $order->get_meta( '_mbp_dr_portal_by' ) ?: null,
         // Manuell markering: fraktsedel skapad hos PostNord.
         'postnordAt'      => (string) $order->get_meta( '_mbp_postnord_at' ) ?: null,
         'postnordBy'      => (string) $order->get_meta( '_mbp_postnord_by' ) ?: null,
+        // Fraktsedel skapad via PostNord-API: försändelsenummer för utgående kit och retur (null = ej bokad via API).
+        'pnOutId'         => (string) $order->get_meta( '_mbp_pn_out_id' ) ?: null,
+        'pnRetId'         => (string) $order->get_meta( '_mbp_pn_ret_id' ) ?: null,
         // Bara en flagga – själva gclid lämnar aldrig servern till portalen.
         'fromAds'         => mbp_portal_attr_from_ads( $order ),
         // Första/sista annonsklicket: bara för ägare (annars null). Se niptonline-attribution.php.
@@ -211,6 +252,9 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'adCampaign'      => $attr['adCampaign'],
         'adTerm'          => $attr['adTerm'],
         'flaggad'         => (bool) $order->get_meta( '_mbp_portal_flagged' ),
+        'flaggadAv'       => (string) $order->get_meta( '_mbp_portal_flagged_by' ) ?: null,
+        'flaggadAt'       => (string) $order->get_meta( '_mbp_portal_flagged_at' ) ?: null,
+        'flaggadNot'      => (string) $order->get_meta( '_mbp_portal_flagged_note' ) ?: null,
         'packageSnapshot' => $snapshot,
     ];
 }
@@ -374,6 +418,22 @@ function mbp_portal_get_orders( WP_REST_Request $req ): WP_REST_Response|WP_Erro
             if ( is_a( $eo, 'WC_Order_Refund' ) ) continue;
             $formatted[] = mbp_portal_format_order( $eo );
         }
+
+        // Flaggade avbrutna/misslyckade ordrar tas alltid med (oavsett ålder) så att filtret "Flaggade" är komplett.
+        // Portalen slår ihop listan på order-id, så dubbletter mot raderna ovan är ofarliga.
+        $flagged_extra = wc_get_orders( [
+            'type'       => 'shop_order',
+            'limit'      => 50,
+            'orderby'    => 'date',
+            'order'      => 'DESC',
+            'status'     => [ 'wc-failed', 'wc-cancelled' ],
+            'meta_key'   => '_mbp_portal_flagged',
+            'meta_value' => '1',
+        ] );
+        foreach ( (array) $flagged_extra as $fo ) {
+            if ( is_a( $fo, 'WC_Order_Refund' ) ) continue;
+            $formatted[] = mbp_portal_format_order( $fo );
+        }
     }
 
     $response = rest_ensure_response( $formatted );
@@ -404,6 +464,18 @@ function mbp_portal_update_order_status( WP_REST_Request $req ): WP_REST_Respons
         return new WP_Error( 'mbp_bad_request', 'Använd /giddir-endpointen för att flytta till journal.', [ 'status' => 400 ] );
     }
 
+    // niptonline: "Färdigbehandlad" = provkitet är skickat (mejlet "Ditt provkit är på väg"). Provkit-ID måste
+    // vara registrerat först, annars vet vi inte vilket kit patienten fått.
+    if ( $wc_status === 'completed' && $order->get_status() !== 'completed'
+        && $order->get_meta( '_mbp_brand' ) === 'niptonline'
+        && trim( (string) $order->get_meta( '_mbp_kit_id' ) ) === '' ) {
+        return new WP_Error(
+            'mbp_kit_id_missing',
+            'Provkit-ID saknas. Registrera Provkit-ID innan ordern markeras som skickad.',
+            [ 'status' => 409 ]
+        );
+    }
+
     $operator  = mbp_portal_get_current_user();
     $note_text = 'Status ändrad till "' . ucfirst( $new_status ) . '" av ' . $operator['name'] . '.';
     $order->set_status( $wc_status, $note_text );
@@ -424,6 +496,99 @@ function mbp_portal_update_order_status( WP_REST_Request $req ): WP_REST_Respons
  * WooCommerce:s egen admin-AJAX-handler gör – annars skulle ordern visa
  * en "återbetalning" som aldrig faktiskt gick till kunden.
  */
+/*
+ * Håller tillbaka WooCommerce:s återbetalningsmejl tills Stripe bekräftat.
+ *
+ * wc_create_refund() skickar kundmejlet ("Vi har återbetalat …") i samma stund som
+ * återbetalningsposten skapas, alltså INNAN gatewayen anropat Stripe. Misslyckas
+ * Stripe rullas posten tillbaka, men patienten har då redan fått mejlet.
+ *
+ * Lösning: koppla bort WooCommerce:s mejl-callbacks (skicka direkt ELLER köa) under
+ * själva wc_create_refund(), notera vilken händelse som utlöstes, och avfyra
+ * notifieringen manuellt först när process_refund() gett true. Se
+ * mbp_portal_refund_mail_hold_start / _stop / _send.
+ */
+const MBP_PORTAL_REFUND_MAIL_ACTIONS = [ 'woocommerce_order_partially_refunded', 'woocommerce_order_fully_refunded' ];
+
+function mbp_portal_refund_mail_block_enabled(): bool { return false; }
+
+function mbp_portal_refund_mail_hold_start(): stdClass {
+    $h = new stdClass();
+    $h->event   = null;   // [ 'partial'|'full', order_id, refund_id ]
+    $h->removed = [];     // [ [action, callback], … ] som ska återställas
+    $h->blocked = false;  // reservläge: stäng av via woocommerce_email_enabled_*
+
+    $h->cap_partial = static function ( $oid, $rid = 0 ) use ( $h ) { $h->event = [ 'partial', (int) $oid, (int) $rid ]; };
+    $h->cap_full    = static function ( $oid, $rid = 0 ) use ( $h ) { $h->event = [ 'full', (int) $oid, (int) $rid ]; };
+    add_action( 'woocommerce_order_partially_refunded', $h->cap_partial, 5, 2 );
+    add_action( 'woocommerce_order_fully_refunded',     $h->cap_full,    5, 2 );
+
+    foreach ( MBP_PORTAL_REFUND_MAIL_ACTIONS as $action ) {
+        foreach ( [ 'send_transactional_email', 'queue_transactional_email' ] as $method ) {
+            $cb = [ 'WC_Emails', $method ];
+            $prio = has_action( $action, $cb );
+            if ( $prio !== false && remove_action( $action, $cb, $prio ) ) {
+                $h->removed[] = [ $action, $cb, $prio ];
+            }
+        }
+    }
+    if ( ! $h->removed ) {
+        // Hittade inte WooCommerce:s callbacks (ändrad intern struktur?) – stäng i stället av
+        // mejlen via enabled-filtret så att inget går iväg i förtid.
+        add_filter( 'woocommerce_email_enabled_customer_refunded_order',           'mbp_portal_refund_mail_block_enabled', 9999 );
+        add_filter( 'woocommerce_email_enabled_customer_partially_refunded_order', 'mbp_portal_refund_mail_block_enabled', 9999 );
+        $h->blocked = true;
+    }
+    return $h;
+}
+
+/** Återställ allt som hold_start ändrade. Skickar inget; händelsen finns kvar i $h->event. */
+function mbp_portal_refund_mail_hold_stop( stdClass $h ): void {
+    remove_action( 'woocommerce_order_partially_refunded', $h->cap_partial, 5 );
+    remove_action( 'woocommerce_order_fully_refunded',     $h->cap_full,    5 );
+    foreach ( $h->removed as [ $action, $cb, $prio ] ) {
+        add_action( $action, $cb, $prio, 10 );
+    }
+    $h->removed = [];
+    if ( $h->blocked ) {
+        remove_filter( 'woocommerce_email_enabled_customer_refunded_order',           'mbp_portal_refund_mail_block_enabled', 9999 );
+        remove_filter( 'woocommerce_email_enabled_customer_partially_refunded_order', 'mbp_portal_refund_mail_block_enabled', 9999 );
+        $h->blocked = false;
+    }
+}
+
+/** Skicka det tillbakahållna mejlet (anropas först när Stripe bekräftat). Ett mejlfel får inte välta en lyckad återbetalning. */
+function mbp_portal_refund_mail_hold_send( stdClass $h ): void {
+    if ( ! $h->event ) return;
+    [ $kind, $oid, $rid ] = $h->event;
+    $h->event = null; // aldrig två gånger
+    try {
+        do_action( $kind === 'full' ? 'woocommerce_order_fully_refunded_notification' : 'woocommerce_order_partially_refunded_notification', $oid, $rid );
+    } catch ( Throwable $e ) {
+        error_log( 'mbp-portal: återbetalningsmejl för order ' . $oid . ' misslyckades: ' . $e->getMessage() );
+    }
+}
+
+/**
+ * En hel återbetalning sätter ordern till "refunded" direkt i wc_create_refund(), före Stripe-anropet.
+ * Om Stripe sedan nekar tas återbetalningen bort men statusen blir kvar – återställ den här.
+ * Mejl stängs av under återställningen så att kunden inte får t.ex. ett nytt "slutförd"-mejl.
+ */
+function mbp_portal_refund_restore_status( int $order_id, string $prev_status ): void {
+    $o = wc_get_order( $order_id );
+    if ( ! $o || $prev_status === '' || $o->get_status() === $prev_status ) {
+        return;
+    }
+    add_filter( 'pre_wp_mail', '__return_true', 9999 );
+    try {
+        $o->update_status( $prev_status, 'Status återställd: Stripe-återbetalningen misslyckades. ' );
+    } catch ( \Throwable $e ) {
+        error_log( '[mbp-portal] kunde inte återställa orderstatus efter misslyckad återbetalning: ' . $e->getMessage() );
+    } finally {
+        remove_filter( 'pre_wp_mail', '__return_true', 9999 );
+    }
+}
+
 function mbp_portal_refund_order( WP_REST_Request $req ): WP_REST_Response|WP_Error {
     $order = wc_get_order( (int) $req['id'] );
     if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
@@ -457,11 +622,18 @@ function mbp_portal_refund_order( WP_REST_Request $req ): WP_REST_Response|WP_Er
     $operator    = mbp_portal_get_current_user();
     $full_reason = trim( ( $reason !== '' ? $reason . ' ' : '' ) . '[' . $operator['name'] . ']' );
 
-    $wc_refund = wc_create_refund( [
-        'order_id' => $order->get_id(),
-        'amount'   => $amount,
-        'reason'   => $full_reason,
-    ] );
+    // Kundmejlet hålls tillbaka tills Stripe bekräftat (se mbp_portal_refund_mail_hold_start).
+    $prev_status = $order->get_status();
+    $mail_hold   = mbp_portal_refund_mail_hold_start();
+    try {
+        $wc_refund = wc_create_refund( [
+            'order_id' => $order->get_id(),
+            'amount'   => $amount,
+            'reason'   => $full_reason,
+        ] );
+    } finally {
+        mbp_portal_refund_mail_hold_stop( $mail_hold );
+    }
     if ( is_wp_error( $wc_refund ) ) {
         return new WP_Error( 'mbp_refund_failed', 'Kunde inte skapa återbetalningen: ' . $wc_refund->get_error_message(), [ 'status' => 500 ] );
     }
@@ -470,6 +642,7 @@ function mbp_portal_refund_order( WP_REST_Request $req ): WP_REST_Response|WP_Er
     $gateway  = $gateways['stripe'] ?? null;
     if ( ! $gateway ) {
         $wc_refund->delete( true );
+        mbp_portal_refund_restore_status( $order->get_id(), $prev_status );
         return new WP_Error( 'mbp_refund_failed', 'Stripe-gatewayen är inte tillgänglig.', [ 'status' => 500 ] );
     }
 
@@ -482,9 +655,13 @@ function mbp_portal_refund_order( WP_REST_Request $req ): WP_REST_Response|WP_Er
     $result = $gateway->process_refund( $order->get_id(), $amount, $full_reason );
     if ( true !== $result ) {
         $wc_refund->delete( true );
+        mbp_portal_refund_restore_status( $order->get_id(), $prev_status );
         $msg = is_wp_error( $result ) ? $result->get_error_message() : 'Okänt fel från Stripe (inget svar).';
         return new WP_Error( 'mbp_refund_failed', 'Återbetalningen misslyckades: ' . $msg, [ 'status' => 500 ] );
     }
+
+    // Stripe har bekräftat (true) – först nu får patienten sitt återbetalningsmejl.
+    mbp_portal_refund_mail_hold_send( $mail_hold );
 
     $order = wc_get_order( $order->get_id() ); // färsk, efter gatewayens egna uppdateringar
     return rest_ensure_response( mbp_portal_format_order( $order ) );
@@ -622,8 +799,13 @@ function mbp_portal_set_kit_id( WP_REST_Request $req ): WP_REST_Response|WP_Erro
             );
         }
 
+        // Bara aktiva ordrar håller ID:t upptaget. Avbrutna, misslyckade och återbetalda
+        // ordrar släpper det (kitet är då antingen aldrig skickat, returnerat oanvänt eller
+        // förbrukat – ett förbrukat kit-ID dyker ändå aldrig upp igen). ID:t ligger kvar
+        // på den gamla ordern som historik.
         $dupes = wc_get_orders( [
             'type'       => 'shop_order',
+            'status'     => [ 'pending', 'processing', 'on-hold', 'completed' ],
             'limit'      => 1,
             'exclude'    => [ $order->get_id() ],
             'meta_key'   => '_mbp_kit_id',
@@ -652,17 +834,161 @@ function mbp_portal_set_kit_id( WP_REST_Request $req ): WP_REST_Response|WP_Erro
     }
     $order->save();
 
+    // Samma ID kan sitta kvar på en avbruten/återbetald order – notera det så det syns.
+    $inactive_note = '';
+    if ( $kit_id !== '' ) {
+        $inactive = wc_get_orders( [
+            'type'       => 'shop_order',
+            'status'     => [ 'cancelled', 'failed', 'refunded' ],
+            'limit'      => 1,
+            'exclude'    => [ $order->get_id() ],
+            'meta_key'   => '_mbp_kit_id',
+            'meta_value' => $kit_id,
+            'return'     => 'ids',
+        ] );
+        if ( ! empty( $inactive ) ) {
+            $prev = wc_get_order( (int) $inactive[0] );
+            $inactive_note = ' Obs: ID:t fanns tidigare på ' . ( $prev ? wc_get_order_status_name( $prev->get_status() ) : 'inaktiv' )
+                . ' order #' . ( $prev ? $prev->get_order_number() : $inactive[0] ) . '.';
+        }
+    }
+
     $operator = mbp_portal_get_current_user();
     $order->add_order_note( sprintf(
-        'Provkit-ID %s av %s: %s%s.',
+        'Provkit-ID %s av %s: %s%s.%s',
         $kit_id === '' ? 'borttaget' : ( $old === '' ? 'satt' : 'ändrat' ),
         $operator['name'],
         $kit_id === '' ? $old : $kit_id,
-        ( $old !== '' && $kit_id !== '' ) ? ' (var ' . $old . ')' : ''
+        ( $old !== '' && $kit_id !== '' ) ? ' (var ' . $old . ')' : '',
+        $inactive_note
     ), false );
     mbp_portal_write_extended_log( 'KIT-ID-SATT', $order->get_id(), $operator );
 
     return rest_ensure_response( [ 'kitId' => $kit_id !== '' ? $kit_id : null ] );
+}
+
+/** Tidigare provkit på ordern (lista med id, note, replacedAt, replacedBy, samplingDate, samplingTime), nyast först. */
+function mbp_portal_kit_history( WC_Order $order ): array {
+    $raw = (string) $order->get_meta( '_mbp_kit_id_history' );
+    if ( $raw === '' ) return [];
+    $list = json_decode( $raw, true );
+    return is_array( $list ) ? array_values( $list ) : [];
+}
+
+/**
+ * Nytt provkit: patienten har förbrukat sitt kit och får ett nytt. Det aktuella ID:t flyttas till historiken
+ * (med kommentar, vem och när), det nya blir aktuellt, och allt som hörde till det gamla kitet nollställs:
+ *  - fraktsedel (PostNord), remisser (Giddir + LabPortalen, "Remisser skickade") och Dr.Portal-överföring
+ *    så att ordern dyker upp i "Remisser att skicka" igen,
+ *  - patientens provtagningsrapport (datum/tid/kommentar), så att patienten är tillbaka på steget "Provtagning".
+ * Hälsodeklarationen gäller fortfarande. Ingen status ändras och ingen avisering skickas till patienten.
+ * "Ändra" (mbp_portal_set_kit_id) är kvar för rena felskrivningar och sparar ingen historik.
+ */
+function mbp_portal_replace_kit_id( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+    if ( $order->get_meta( '_mbp_brand' ) !== 'niptonline' ) {
+        return new WP_Error( 'mbp_bad_request', 'Nytt provkit kan bara registreras på niptonline-ordrar.', [ 'status' => 400 ] );
+    }
+    if ( $order->get_meta( '_mbp_nipt_closed_at' ) || $order->get_meta( '_mbp_nipt_result_delivered_at' ) ) {
+        return new WP_Error( 'mbp_conflict', 'Ärendet är avslutat eller provsvaret är levererat. Nytt provkit kan inte registreras.', [ 'status' => 409 ] );
+    }
+
+    $old = trim( (string) $order->get_meta( '_mbp_kit_id' ) );
+    if ( $old === '' ) {
+        return new WP_Error( 'mbp_bad_request', 'Ordern har inget Provkit-ID att byta ut. Registrera ID:t på vanligt sätt.', [ 'status' => 400 ] );
+    }
+
+    $new = trim( (string) ( $req->get_param( 'kit_id' ) ?? '' ) );
+    if ( $new === '' || strlen( $new ) > 40 || ! preg_match( '/^[A-Za-z0-9][A-Za-z0-9\-]*$/', $new ) ) {
+        return new WP_Error(
+            'mbp_bad_request',
+            'Provkit-ID får bara innehålla siffror, bokstäver och bindestreck (utan mellanslag), högst 40 tecken.',
+            [ 'status' => 400 ]
+        );
+    }
+    if ( strcasecmp( $new, $old ) === 0 ) {
+        return new WP_Error( 'mbp_bad_request', 'Det nya Provkit-ID:t är samma som det aktuella.', [ 'status' => 400 ] );
+    }
+
+    $note = sanitize_text_field( (string) ( $req->get_param( 'note' ) ?? '' ) );
+    $note = trim( function_exists( 'mb_substr' ) ? mb_substr( $note, 0, 140 ) : substr( $note, 0, 140 ) );
+
+    $history = mbp_portal_kit_history( $order );
+    foreach ( $history as $h ) {
+        if ( isset( $h['id'] ) && strcasecmp( (string) $h['id'], $new ) === 0 ) {
+            return new WP_Error( 'mbp_kit_id_taken', 'Provkit-ID ' . $new . ' har redan använts på den här ordern.', [ 'status' => 409 ] );
+        }
+    }
+
+    // Får inte finnas som aktuellt ID, eller som tidigare ID, på någon annan aktiv order.
+    $active = [ 'pending', 'processing', 'on-hold', 'completed' ];
+    $dupes  = wc_get_orders( [
+        'type' => 'shop_order', 'status' => $active, 'limit' => 1, 'exclude' => [ $order->get_id() ],
+        'meta_key' => '_mbp_kit_id', 'meta_value' => $new, 'return' => 'ids',
+    ] );
+    if ( empty( $dupes ) ) {
+        $dupes = wc_get_orders( [
+            'type' => 'shop_order', 'status' => $active, 'limit' => 1, 'exclude' => [ $order->get_id() ], 'return' => 'ids',
+            'meta_query' => [ [ 'key' => '_mbp_kit_id_history', 'value' => '"id":' . wp_json_encode( $new ), 'compare' => 'LIKE' ] ],
+        ] );
+    }
+    if ( ! empty( $dupes ) ) {
+        $other = wc_get_order( (int) $dupes[0] );
+        return new WP_Error(
+            'mbp_kit_id_taken',
+            'Provkit-ID ' . $new . ' är redan registrerat på order #' . ( $other ? $other->get_order_number() : $dupes[0] ) . '.',
+            [ 'status' => 409 ]
+        );
+    }
+
+    $operator  = mbp_portal_get_current_user();
+    $had_sampl = ( $order->get_meta( '_mbp_sampling_status' ) ?: 'none' ) === 'submitted';
+
+    array_unshift( $history, [
+        'id'           => $old,
+        'note'         => $note !== '' ? $note : null,
+        'replacedAt'   => current_time( 'mysql' ),
+        'replacedBy'   => (string) $operator['name'],
+        // Provtagningen som gjordes med det gamla kitet (bara datum/tid, inte patientens fritext).
+        'samplingDate' => $had_sampl ? ( (string) $order->get_meta( '_mbp_sampling_date' ) ?: null ) : null,
+        'samplingTime' => $had_sampl ? ( (string) $order->get_meta( '_mbp_sampling_time' ) ?: null ) : null,
+    ] );
+
+    $order->update_meta_data( '_mbp_kit_id', $new );
+    $order->update_meta_data( '_mbp_kit_id_history', wp_json_encode( $history, JSON_UNESCAPED_UNICODE ) );
+
+    // Nollställ allt som hörde till det gamla kitet.
+    foreach ( [
+        '_mbp_postnord_at', '_mbp_postnord_by',
+        '_mbp_remiss_giddir_at', '_mbp_remiss_giddir_by',
+        '_mbp_remiss_lp_at', '_mbp_remiss_lp_by',
+        '_mbp_remisser_done_at', '_mbp_remisser_done_by',
+        '_mbp_dr_portal_at', '_mbp_dr_portal_by',
+    ] as $k ) {
+        $order->delete_meta_data( $k );
+    }
+    // Fraktsedeln som bokats via PostNord-API hör till det gamla kitet: arkiveras så nya kan bokas.
+    if ( function_exists( 'mbp_pn_archive_booking' ) ) mbp_pn_archive_booking( $order );
+    if ( $had_sampl ) {
+        foreach ( [ '_mbp_sampling_date', '_mbp_sampling_time', '_mbp_sampling_comment', '_mbp_sampling_submitted_at' ] as $k ) {
+            $order->delete_meta_data( $k );
+        }
+        $order->update_meta_data( '_mbp_sampling_status', 'none' );
+    }
+    $order->save();
+
+    $order->add_order_note( sprintf(
+        'Nytt provkit registrerat av %s: %s (ersätter %s).%s Fraktsedel-, remiss- och Dr.Portal-markeringar nollställda%s.',
+        $operator['name'], $new, $old,
+        $note !== '' ? ' Kommentar: ' . $note . '.' : '',
+        $had_sampl ? ' samt rapporterad provtagning' : ''
+    ), false );
+    mbp_portal_write_extended_log( 'KIT-ID-BYTT', $order->get_id(), $operator );
+
+    return rest_ensure_response( mbp_portal_format_order( $order ) );
 }
 
 /**
@@ -692,14 +1018,10 @@ function mbp_portal_set_remiss_giddir( WP_REST_Request $req ): WP_REST_Response|
     };
     $is_pv = mbp_portal_is_provitalia_order( $order );
 
-    // Provitalia: när notisen redan kommit fram till Provitalia går markeringen inte att ångra
-    // (deras patient har då fått besked att gå och provta).
-    if ( $is_pv && ! $sent && $had !== '' ) {
-        foreach ( mbp_pv_wh_events( $order ) as $ev ) {
-            if ( $ev['event'] === 'referral_sent' && $ev['status'] === 'delivered' ) {
-                return new WP_Error( 'mbp_provitalia_notified', 'Provitalia har redan fått beskedet om remissen och markeringen kan inte ångras.', [ 'status' => 409 ] );
-            }
-        }
+    // Provitalia: webhooken skickas inte av den här markeringen utan av "Remisser skickade". Är den redan satt
+    // går Giddir-markeringen inte att ångra (ångra "Remisser skickade" först).
+    if ( $is_pv && ! $sent && $had !== '' && (string) $order->get_meta( '_mbp_remisser_done_at' ) !== '' ) {
+        return new WP_Error( 'mbp_remisser_done', 'Ångra "Remisser skickade" först.', [ 'status' => 409 ] );
     }
 
     if ( ( $sent && $had !== '' ) || ( ! $sent && $had === '' ) ) {
@@ -716,20 +1038,137 @@ function mbp_portal_set_remiss_giddir( WP_REST_Request $req ): WP_REST_Response|
     }
     $order->save();
 
-    if ( $is_pv ) {
-        if ( $sent ) {
-            mbp_pv_wh_enqueue( $order, 'referral_sent' ); // notis till Provitalia (skickas direkt, annars köas den)
-        } else {
-            // ångrad innan notisen kommit fram: ta bort den väntande händelsen så den inte skickas senare
-            mbp_pv_wh_save_events( $order, array_values( array_filter( mbp_pv_wh_events( $order ), static fn( $e ) => $e['event'] !== 'referral_sent' ) ) );
-        }
-    }
-
     $order->add_order_note( sprintf(
         $sent ? 'Remiss markerad som skickad i Giddir av %s.' : 'Markeringen "Remiss skickad i Giddir" borttagen av %s.',
         $operator['name']
     ), false );
     mbp_portal_write_extended_log( $sent ? 'REMISS-GIDDIR-SATT' : 'REMISS-GIDDIR-BORTTAGEN', $order->get_id(), $operator );
+
+    return rest_ensure_response( $state( $order ) );
+}
+
+/**
+ * "Remiss skickad i LabPortalen": manuell markering på ordern, samma upplägg som Giddir-markeringen
+ * (mbp_portal_set_remiss_giddir) men med egna fält (`_mbp_remiss_lp_at/_by`). LabPortalen kommunicerar inte
+ * med portalen, så personalen bockar av själva när remisserna (Synlab + Unilabs) är skickade.
+ * Idempotent: ett andra "skickad" skriver inte över första tidpunkten. sent=false tar bort markeringen.
+ */
+function mbp_portal_set_remiss_lp( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+
+    $param = $req->get_param( 'sent' );
+    $sent  = null === $param ? true : rest_sanitize_boolean( $param );
+    $had   = (string) $order->get_meta( '_mbp_remiss_lp_at' );
+
+    $state = static function ( WC_Order $o ): array {
+        return [
+            'remissLpAt' => (string) $o->get_meta( '_mbp_remiss_lp_at' ) ?: null,
+            'remissLpBy' => (string) $o->get_meta( '_mbp_remiss_lp_by' ) ?: null,
+        ];
+    };
+
+    // Provitalia: är "Remisser skickade" satt går LabPortalen-markeringen inte att ångra (ångra den först).
+    if ( ! $sent && $had !== '' && mbp_portal_is_provitalia_order( $order ) && (string) $order->get_meta( '_mbp_remisser_done_at' ) !== '' ) {
+        return new WP_Error( 'mbp_remisser_done', 'Ångra "Remisser skickade" först.', [ 'status' => 409 ] );
+    }
+
+    if ( ( $sent && $had !== '' ) || ( ! $sent && $had === '' ) ) {
+        return rest_ensure_response( $state( $order ) );
+    }
+
+    $operator = mbp_portal_get_current_user();
+    if ( $sent ) {
+        $order->update_meta_data( '_mbp_remiss_lp_at', current_time( 'mysql' ) );
+        $order->update_meta_data( '_mbp_remiss_lp_by', (string) $operator['name'] );
+    } else {
+        $order->delete_meta_data( '_mbp_remiss_lp_at' );
+        $order->delete_meta_data( '_mbp_remiss_lp_by' );
+    }
+    $order->save();
+
+    $order->add_order_note( sprintf(
+        $sent ? 'Remiss markerad som skickad i LabPortalen av %s.' : 'Markeringen "Remiss skickad i LabPortalen" borttagen av %s.',
+        $operator['name']
+    ), false );
+    mbp_portal_write_extended_log( $sent ? 'REMISS-LP-SATT' : 'REMISS-LP-BORTTAGEN', $order->get_id(), $operator );
+
+    return rest_ensure_response( $state( $order ) );
+}
+
+/**
+ * "Remisser skickade" (bara Provitalia-ordrar): personalen har skickat remissen i BÅDA remissystemen
+ * (Giddir + LabPortalen). Det är den här markeringen som skickar webhooken `referral_sent` till Provitalia,
+ * och som gör att Provitalias patient får gå och provta. Giddir- och LabPortalen-markeringarna är bara
+ * markeringar och skickar ingenting själva.
+ *
+ * sent=true kräver att båda markeringarna är satta (annars 409). sent=false tar bort markeringen, men när
+ * notisen redan kommit fram till Provitalia går den inte att ångra (409): deras patient har då fått besked.
+ * Ångras den innan notisen kommit fram tas den väntande händelsen bort så att den aldrig skickas senare.
+ * Idempotent: ett andra "skickad" skriver inte över första tidpunkten och skickar ingen ny webhook.
+ */
+function mbp_portal_set_remisser_done( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+    if ( ! mbp_portal_is_provitalia_order( $order ) ) {
+        return new WP_Error( 'mbp_bad_request', '"Remisser skickade" gäller bara Provitalia-ordrar.', [ 'status' => 400 ] );
+    }
+
+    $param = $req->get_param( 'sent' );
+    $sent  = null === $param ? true : rest_sanitize_boolean( $param );
+    $had   = (string) $order->get_meta( '_mbp_remisser_done_at' );
+
+    $state = static function ( WC_Order $o ): array {
+        return [
+            'remisserDoneAt' => (string) $o->get_meta( '_mbp_remisser_done_at' ) ?: null,
+            'remisserDoneBy' => (string) $o->get_meta( '_mbp_remisser_done_by' ) ?: null,
+            'provitalia'     => mbp_pv_order_view( $o ),
+        ];
+    };
+
+    if ( $sent && $had === '' ) {
+        if ( (string) $order->get_meta( '_mbp_remiss_giddir_at' ) === '' || (string) $order->get_meta( '_mbp_remiss_lp_at' ) === '' ) {
+            return new WP_Error( 'mbp_remisser_missing', 'Markera först att remissen är skickad i både Giddir och LabPortalen.', [ 'status' => 409 ] );
+        }
+    }
+    if ( ! $sent && $had !== '' ) {
+        foreach ( mbp_pv_wh_events( $order ) as $ev ) {
+            if ( $ev['event'] === 'referral_sent' && $ev['status'] === 'delivered' ) {
+                return new WP_Error( 'mbp_provitalia_notified', 'Provitalia har redan fått beskedet om remisserna och markeringen kan inte ångras.', [ 'status' => 409 ] );
+            }
+        }
+    }
+
+    if ( ( $sent && $had !== '' ) || ( ! $sent && $had === '' ) ) {
+        return rest_ensure_response( $state( $order ) );
+    }
+
+    $operator = mbp_portal_get_current_user();
+    if ( $sent ) {
+        $order->update_meta_data( '_mbp_remisser_done_at', current_time( 'mysql' ) );
+        $order->update_meta_data( '_mbp_remisser_done_by', (string) $operator['name'] );
+    } else {
+        $order->delete_meta_data( '_mbp_remisser_done_at' );
+        $order->delete_meta_data( '_mbp_remisser_done_by' );
+    }
+    $order->save();
+
+    if ( $sent ) {
+        mbp_pv_wh_enqueue( $order, 'referral_sent' ); // notis till Provitalia (skickas direkt, annars köas den)
+    } else {
+        // ångrad innan notisen kommit fram: ta bort den väntande händelsen så den inte skickas senare
+        mbp_pv_wh_save_events( $order, array_values( array_filter( mbp_pv_wh_events( $order ), static fn( $e ) => $e['event'] !== 'referral_sent' ) ) );
+    }
+
+    $order->add_order_note( sprintf(
+        $sent ? 'Remisser markerade som skickade (Giddir + LabPortalen) av %s.' : 'Markeringen "Remisser skickade" borttagen av %s.',
+        $operator['name']
+    ), false );
+    mbp_portal_write_extended_log( $sent ? 'REMISSER-KLARA-SATT' : 'REMISSER-KLARA-BORTTAGEN', $order->get_id(), $operator );
 
     return rest_ensure_response( $state( $order ) );
 }
@@ -836,9 +1275,47 @@ function mbp_portal_flag_order( WP_REST_Request $req ): WP_REST_Response|WP_Erro
         return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
     }
 
-    $flagged = ! (bool) $order->get_meta( '_mbp_portal_flagged' );
-    $order->update_meta_data( '_mbp_portal_flagged', $flagged ? '1' : '' );
+    // Sätter flaggan uttryckligen ({flagged: true|false}) så att två som klickar samtidigt inte tar bort varandras flagga.
+    // Utan "flagged" i anropet växlas värdet (bakåtkompatibelt med gamla portalbyggen).
+    $param = $req->get_param( 'flagged' );
+    $flagged = $param === null ? ! (bool) $order->get_meta( '_mbp_portal_flagged' ) : rest_sanitize_boolean( $param );
+    $was     = (bool) $order->get_meta( '_mbp_portal_flagged' );
+    $operator = mbp_portal_get_current_user();
+
+    if ( $flagged ) {
+        // Valfri enradig anledning, max 140 tecken. Kan innehålla personuppgifter, så den behandlas som en ordernotering.
+        $note = sanitize_text_field( (string) ( $req->get_param( 'note' ) ?? '' ) );
+        $note = trim( function_exists( 'mb_substr' ) ? mb_substr( $note, 0, 140 ) : substr( $note, 0, 140 ) );
+        $order->update_meta_data( '_mbp_portal_flagged', '1' );
+        $order->update_meta_data( '_mbp_portal_flagged_by', (string) $operator['name'] );
+        $order->update_meta_data( '_mbp_portal_flagged_at', current_time( 'mysql' ) );
+        if ( $note !== '' ) {
+            $order->update_meta_data( '_mbp_portal_flagged_note', $note );
+        } else {
+            $order->delete_meta_data( '_mbp_portal_flagged_note' );
+        }
+    } else {
+        $order->delete_meta_data( '_mbp_portal_flagged' );
+        $order->delete_meta_data( '_mbp_portal_flagged_by' );
+        $order->delete_meta_data( '_mbp_portal_flagged_at' );
+        $order->delete_meta_data( '_mbp_portal_flagged_note' );
+    }
     $order->save();
 
-    return rest_ensure_response( [ 'flaggad' => $flagged ] );
+    if ( $flagged !== $was || $flagged ) {
+        $order->add_order_note(
+            $flagged
+                ? 'Order flaggad av ' . $operator['name'] . ( ! empty( $note ) ? ': ' . $note : '.' )
+                : 'Flagga borttagen av ' . $operator['name'] . '.',
+            false
+        );
+        mbp_portal_write_extended_log( $flagged ? 'ORDER-FLAGGAD' : 'ORDER-FLAGGA-BORTTAGEN', $order->get_id(), $operator );
+    }
+
+    return rest_ensure_response( [
+        'flaggad'    => $flagged,
+        'flaggadAv'  => $flagged ? (string) $operator['name'] : null,
+        'flaggadAt'  => $flagged ? (string) $order->get_meta( '_mbp_portal_flagged_at' ) : null,
+        'flaggadNot' => $flagged ? ( (string) $order->get_meta( '_mbp_portal_flagged_note' ) ?: null ) : null,
+    ] );
 }

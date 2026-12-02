@@ -257,16 +257,24 @@ function mbp_portal_nipt_process_mark_result_delivered( WP_REST_Request $req ): 
         return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
     }
 
+    $operator = mbp_portal_get_current_user();
+
+    // SMS först (kontrollen kräver att ordern ännu inte är markerad), men aldrig så att markeringen blockeras.
+    $sms = null;
+    if ( filter_var( $req->get_param( 'sendSms' ), FILTER_VALIDATE_BOOLEAN ) && function_exists( 'mbp_tel_send_result_sms' ) ) {
+        [ $sms_status, $sms_msg ] = mbp_tel_send_result_sms( $order, $operator );
+        $sms = [ 'status' => $sms_status, 'message' => $sms_msg ];
+    }
+
     $delivered_at = current_time( 'mysql' );
     $order->update_meta_data( '_mbp_nipt_result_delivered_at', $delivered_at );
     $order->save();
 
-    $operator = mbp_portal_get_current_user();
     mbp_portal_write_extended_log( 'NIPT-SVAR-LEVERERAT', $order->get_id(), $operator );
     $order->add_order_note( sprintf( 'Provsvar markerat som rapporterat (via externt system) av %s.', $operator['name'] ), false );
     $order->save();
 
-    return rest_ensure_response( [ 'ok' => true, 'deliveredAt' => $delivered_at ] );
+    return rest_ensure_response( [ 'ok' => true, 'deliveredAt' => $delivered_at, 'sms' => $sms ] );
 }
 
 /**
@@ -326,10 +334,11 @@ function mbp_portal_nipt_process_get_status( WP_REST_Request $req ): WP_REST_Res
         return rest_ensure_response( [ 'valid' => true, 'closed' => true ] );
     }
 
-    // Senast inne (bara senaste tidpunkten, ingen historik). Skrivs högst en gång i timmen
-    // och bara när patientens sida frågar efter status, så mejlskannrar som hämtar HTML räknas inte.
+    // Senast inne (bara senaste tidpunkten, ingen historik). Skrivs högst var tionde minut (listan
+    // "Senast inloggad" i portalen visar klockslaget) och bara när patientens sida frågar efter status,
+    // så mejlskannrar som hämtar HTML räknas inte.
     $last_seen = $order->get_meta( '_mbp_nipt_last_seen_at' );
-    if ( ! $last_seen || ( current_time( 'timestamp' ) - (int) strtotime( (string) $last_seen ) ) >= HOUR_IN_SECONDS ) {
+    if ( ! $last_seen || ( current_time( 'timestamp' ) - (int) strtotime( (string) $last_seen ) ) >= 10 * MINUTE_IN_SECONDS ) {
         $order->update_meta_data( '_mbp_nipt_last_seen_at', current_time( 'mysql' ) );
         $order->save_meta_data();
     }
@@ -347,6 +356,9 @@ function mbp_portal_nipt_process_get_status( WP_REST_Request $req ): WP_REST_Res
         'orderNumber'   => $order->get_order_number(),
         'orderCreated'  => mbp_portal_wc_datetime_to_iso( $order->get_date_created() ),
         'firstName'     => $order->get_billing_first_name(),
+        // Patientens eget postnummer (5 siffror) – används av patientsidan för "provtagningsställen nära dig".
+        // Bara postnumret, inte adressen; skickas bara till den som har den personliga processlänken.
+        'postcode'      => preg_replace( '/\D/', '', (string) ( $order->get_shipping_postcode() ?: $order->get_billing_postcode() ) ),
         'cancelled'     => $cancelled,
         'paid'          => $order->is_paid(),
         'paidAt'        => mbp_portal_wc_datetime_to_iso( $order->get_date_paid() ),
@@ -368,8 +380,11 @@ function mbp_portal_nipt_process_get_status( WP_REST_Request $req ): WP_REST_Res
         ],
         'survey'        => [
             'done' => (bool) $order->get_meta( '_mbp_nipt_survey_done_at' ),
+            // Personalen har skickat enkäten (patientsidan visar steg 5 + enkätkortet först då).
+            'sent' => (bool) ( $order->get_meta( '_mbp_nipt_survey_sent_at' ) ?: $order->get_meta( '_mbp_nipt_survey_shown_at' ) ),
         ],
         'documents'     => mbp_nipt_get_documents(),
+        'delivery'      => mbp_dl_patient_status( $order ),
     ] );
 }
 
@@ -422,4 +437,12 @@ function mbp_nipt_append_process_link_to_completed_email( $order, $sent_to_admin
 
     $order->add_order_note( 'NIPT-processlänk automatiskt inkluderad i mejlet om slutförd beställning.', false );
     $order->save();
+
+    // SMS med kortlänk samtidigt som mejlet (bara niptonline, en gång per order, blockerar aldrig mejlet).
+    if ( function_exists( 'mbp_nipt_send_kit_sms' ) ) {
+        mbp_nipt_send_kit_sms( $order );
+    }
+    if ( function_exists( 'mbp_am_schedule_for_order' ) ) {
+        mbp_am_schedule_for_order( $order );
+    }
 }

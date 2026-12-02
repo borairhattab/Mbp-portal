@@ -28,6 +28,7 @@ require_once MBP_PORTAL_DIR . 'includes/provitalia.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-api.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-webhooks.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-results.php';
+require_once MBP_PORTAL_DIR . 'includes/niptonline-delivery.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-invoicing.php';
 require_once MBP_PORTAL_DIR . 'includes/hd-schema.php';
 require_once MBP_PORTAL_DIR . 'includes/hd-crypto.php';
@@ -49,12 +50,18 @@ require_once MBP_PORTAL_DIR . 'includes/rest/health-declaration.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/sampling-time.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/order-events.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/messages.php';
+require_once MBP_PORTAL_DIR . 'includes/telephony.php';
+require_once MBP_PORTAL_DIR . 'includes/order-alerts.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/survey.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/deviations.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/niptonline-order-status.php';
 require_once MBP_PORTAL_DIR . 'includes/niptonline-attribution.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/niptonline-shop.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/niptonline-resend-link.php';
+require_once MBP_PORTAL_DIR . 'includes/niptonline-shortlink.php';
+require_once MBP_PORTAL_DIR . 'includes/auto-messages.php';
+require_once MBP_PORTAL_DIR . 'includes/rest/staff-nearest-clinics.php';
+require_once MBP_PORTAL_DIR . 'includes/postnord.php';
 
 register_activation_hook( __FILE__, 'mbp_portal_activate' );
 function mbp_portal_activate() {
@@ -75,6 +82,7 @@ function mbp_portal_register_all_routes() {
     mbp_portal_register_nipt_process_routes();
     mbp_portal_register_order_events_routes();
     mbp_portal_register_message_routes();
+    mbp_portal_register_telephony_routes();
     mbp_portal_register_survey_routes();
     mbp_portal_register_deviation_routes();
     mbp_portal_register_niptonline_order_status_routes();
@@ -82,5 +90,6 @@ function mbp_portal_register_all_routes() {
     mbp_portal_register_partner_routes();
     mbp_portal_register_partner_webhook_routes();
     mbp_portal_register_partner_result_routes();
+    mbp_portal_register_nipt_delivery_routes();
     mbp_portal_register_partner_invoicing_routes();
 }
