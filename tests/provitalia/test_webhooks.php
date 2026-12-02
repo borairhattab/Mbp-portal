@@ -65,6 +65,7 @@ require $plugin_dir . '/includes/brand.php';
 define( 'DAY_IN_SECONDS', 86400 );
 require $plugin_dir . '/includes/partner-webhooks.php';
 require $plugin_dir . '/includes/partner-results.php';
+require $plugin_dir . '/includes/partner-corrections.php';
 require $plugin_dir . '/includes/rest/orders.php';
 require $plugin_dir . '/includes/rest/pnr.php';
 

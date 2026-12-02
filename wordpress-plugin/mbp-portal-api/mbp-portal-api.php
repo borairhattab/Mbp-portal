@@ -28,6 +28,7 @@ require_once MBP_PORTAL_DIR . 'includes/provitalia.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-api.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-webhooks.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-results.php';
+require_once MBP_PORTAL_DIR . 'includes/partner-corrections.php';
 require_once MBP_PORTAL_DIR . 'includes/niptonline-delivery.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-invoicing.php';
 require_once MBP_PORTAL_DIR . 'includes/hd-schema.php';
@@ -90,6 +91,7 @@ function mbp_portal_register_all_routes() {
     mbp_portal_register_partner_routes();
     mbp_portal_register_partner_webhook_routes();
     mbp_portal_register_partner_result_routes();
+    mbp_portal_register_partner_correction_routes();
     mbp_portal_register_nipt_delivery_routes();
     mbp_portal_register_partner_invoicing_routes();
 }

@@ -86,6 +86,7 @@ require $plugin_dir . '/includes/brand.php';
 require $plugin_dir . '/includes/partner-api.php';
 require $plugin_dir . '/includes/partner-webhooks.php';
 require $plugin_dir . '/includes/partner-results.php';
+require $plugin_dir . '/includes/partner-corrections.php';
 
 $pass = 0; $fail = 0;
 function t( string $name, bool $cond, $extra = '' ) {

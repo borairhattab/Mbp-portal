@@ -343,8 +343,16 @@ function mbp_partner_order_view( WC_Order $order ): array {
     $raw = $order->get_meta( '_mbp_pv_result' );
     $m   = is_array( $raw ) ? $raw : json_decode( (string) $raw, true );
     if ( is_array( $m ) && ! empty( $m['file'] ) && ! $order->get_meta( '_mbp_pv_result_purged_at' ) ) {
-        $view['result'] = [ 'uploaded_at' => $m['uploaded_at'] ?? null, 'size' => (int) ( $m['size'] ?? 0 ), 'sha256' => $m['sha256'] ?? null ];
+        $ver = max( 1, (int) ( $m['versions'] ?? 1 ) );
+        $view['result'] = [
+            'uploaded_at'  => $m['uploaded_at'] ?? null,
+            'size'         => (int) ( $m['size'] ?? 0 ),
+            'sha256'       => $m['sha256'] ?? null,
+            'version'      => $ver,
+            'corrected_at' => $ver > 1 ? ( $m['uploaded_at'] ?? null ) : null,
+        ];
     }
+    if ( function_exists( 'mbp_pv_corr_latest' ) && ( $c = mbp_pv_corr_latest( $order ) ) ) $view['correction'] = mbp_pv_corr_public( $c );
     return $view;
 }
 

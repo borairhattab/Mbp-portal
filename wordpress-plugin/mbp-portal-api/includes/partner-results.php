@@ -90,13 +90,13 @@ function mbp_pv_ts( $iso ): int { return $iso ? (int) strtotime( (string) $iso )
 
 /** Kan patientuppgifterna raderas nu? (kvitterat och ännu inte raderat) */
 function mbp_pv_can_delete_patient( WC_Order $o ): bool {
-    return mbp_portal_is_provitalia_order( $o ) && (bool) $o->get_meta( '_mbp_pv_result_acked_at' ) && ! $o->get_meta( '_mbp_pv_data_deleted_at' );
+    return mbp_portal_is_provitalia_order( $o ) && (bool) $o->get_meta( '_mbp_pv_result_acked_at' ) && ! $o->get_meta( '_mbp_pv_data_deleted_at' ) && ! mbp_pv_corr_open( $o );
 }
 
 /** Kan PDF:en raderas nu? (kvitterat, finns kvar) */
 function mbp_pv_can_delete_pdf( WC_Order $o ): bool {
     $m = mbp_pv_result_meta( $o );
-    return mbp_portal_is_provitalia_order( $o ) && $m && ! empty( $m['file'] ) && (bool) $o->get_meta( '_mbp_pv_result_acked_at' ) && ! $o->get_meta( '_mbp_pv_result_purged_at' );
+    return mbp_portal_is_provitalia_order( $o ) && $m && ! empty( $m['file'] ) && (bool) $o->get_meta( '_mbp_pv_result_acked_at' ) && ! $o->get_meta( '_mbp_pv_result_purged_at' ) && ! mbp_pv_corr_open( $o );
 }
 
 /** Resultatdelen av portalens orderobjekt (null om inget svar uppladdats). */
@@ -109,6 +109,11 @@ function mbp_pv_result_view( WC_Order $o ): ?array {
         'uploadedBy'      => $m['uploaded_by'] ?? null,
         'size'            => (int) ( $m['size'] ?? 0 ),
         'sha256'          => $m['sha256'] ?? null,
+        'version'         => max( 1, (int) ( $m['versions'] ?? 1 ) ),
+        'history'         => array_map( static fn( $h ) => [
+            'version' => (int) ( $h['version'] ?? 0 ), 'sha256' => $h['sha256'] ?? null, 'size' => (int) ( $h['size'] ?? 0 ),
+            'uploadedAt' => $h['uploaded_at'] ?? null, 'uploadedBy' => $h['uploaded_by'] ?? null, 'ackedAt' => $h['acked_at'] ?? null, 'replacedAt' => $h['replaced_at'] ?? null,
+        ], (array) ( $m['history'] ?? [] ) ),
         'fetchedAt'       => (string) $o->get_meta( '_mbp_pv_result_fetched_at' ) ?: null,
         'ackedAt'         => $acked ?: null,
         'purgedAt'        => (string) $o->get_meta( '_mbp_pv_result_purged_at' ) ?: null,
@@ -154,6 +159,20 @@ function mbp_pv_result_store( WC_Order $order, string $pdf, string $by ) {
     @chmod( $path, 0600 );
 
     $old  = mbp_pv_result_meta( $order );
+    // Historik: bara metadata om äldre versioner, aldrig själva filen (fel patients fil ska inte ligga kvar).
+    $hist = (array) ( $old['history'] ?? [] );
+    if ( $old ) {
+        $hist[] = [
+            'version'     => (int) ( $old['versions'] ?? 1 ),
+            'sha256'      => $old['sha256'] ?? null,
+            'size'        => (int) ( $old['size'] ?? 0 ),
+            'uploaded_at' => $old['uploaded_at'] ?? null,
+            'uploaded_by' => $old['uploaded_by'] ?? null,
+            'acked_at'    => (string) $order->get_meta( '_mbp_pv_result_acked_at' ) ?: null,
+            'replaced_at' => gmdate( 'c' ),
+        ];
+        $hist = array_slice( $hist, -50 );
+    }
     $meta = [
         'file'        => $file,
         'size'        => strlen( $pdf ),
@@ -161,9 +180,11 @@ function mbp_pv_result_store( WC_Order $order, string $pdf, string $by ) {
         'uploaded_at' => gmdate( 'c' ),
         'uploaded_by' => $by,
         'versions'    => (int) ( $old['versions'] ?? 0 ) + 1,
+        'history'     => $hist,
     ];
     $order->update_meta_data( '_mbp_pv_result', wp_json_encode( $meta ) );
     $order->delete_meta_data( '_mbp_pv_result_fetched_at' );   // ny fil: räknas som ohämtad
+    $order->delete_meta_data( '_mbp_pv_result_acked_at' );     // ny version måste kvitteras på nytt (radering räknas från senaste kvittensen)
     $order->delete_meta_data( '_mbp_pv_result_purged_at' );
     $order->save();
     if ( $old && ! empty( $old['file'] ) ) @unlink( mbp_pv_result_dir() . '/' . basename( $old['file'] ) );
@@ -173,8 +194,14 @@ function mbp_pv_result_store( WC_Order $order, string $pdf, string $by ) {
 function mbp_pv_rest_upload_result( WP_REST_Request $req ) {
     $order = wc_get_order( (int) $req['id'] );
     if ( ! $order || ! mbp_portal_is_provitalia_order( $order ) ) return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
-    if ( $order->get_meta( '_mbp_pv_result_acked_at' ) ) return new WP_Error( 'mbp_acked', 'Provitalia har redan kvitterat provsvaret. Filen kan inte bytas.', [ 'status' => 409 ] );
+    if ( $order->get_meta( '_mbp_pv_data_deleted_at' ) && $order->get_meta( '_mbp_pv_result_acked_at' ) ) return new WP_Error( 'mbp_acked', 'Provitalia har redan kvitterat provsvaret. Filen kan inte bytas.', [ 'status' => 409 ] );
     if ( $order->get_meta( '_mbp_pv_data_deleted_at' ) ) return new WP_Error( 'mbp_deleted', 'Patientuppgifterna är raderade.', [ 'status' => 409 ] );
+    // Efter kvittens: bara som rättelse, och bara om ägaren slagit på rättelser (annars som förut: filen kan inte bytas).
+    $was_acked = (bool) $order->get_meta( '_mbp_pv_result_acked_at' );
+    if ( $was_acked ) {
+        if ( ! mbp_pv_corr_enabled() ) return new WP_Error( 'mbp_acked', 'Provitalia har redan kvitterat provsvaret. Filen kan inte bytas.', [ 'status' => 409 ] );
+        if ( ! rest_sanitize_boolean( $req->get_param( 'correction' ) ) ) return new WP_Error( 'mbp_correction_confirm', 'Provitalia har redan kvitterat provsvaret. Bekräfta att det här är en rättelse för att ladda upp en ny fil.', [ 'status' => 409 ] );
+    }
 
     $files = $req->get_file_params();
     $f     = $files['file'] ?? null;
@@ -188,9 +215,14 @@ function mbp_pv_rest_upload_result( WP_REST_Request $req ) {
     $meta = mbp_pv_result_store( $order, $bytes, (string) ( $op['name'] ?? '' ) );
     if ( is_wp_error( $meta ) ) return $meta;
 
-    $order->add_order_note( sprintf( 'Provsvar (PDF, %s) uppladdat av %s.', size_format( $meta['size'] ), $op['name'] ?? '?' ), false );
-    mbp_portal_write_extended_log( 'PROVITALIA-PDF-UPPLADDAD', $order->get_id(), $op );
-    mbp_pv_wh_enqueue( $order, 'result_ready' ); // notis till Provitalia
+    if ( $was_acked ) {
+        mbp_portal_write_extended_log( 'PROVITALIA-PDF-RATTELSE', $order->get_id(), $op );
+        mbp_pv_corr_on_uploaded( $order, $meta, (string) ( $op['name'] ?? '' ) ); // result_corrected till Provitalia
+    } else {
+        $order->add_order_note( sprintf( 'Provsvar (PDF, %s) uppladdat av %s.', size_format( $meta['size'] ), $op['name'] ?? '?' ), false );
+        mbp_portal_write_extended_log( 'PROVITALIA-PDF-UPPLADDAD', $order->get_id(), $op );
+        mbp_pv_wh_enqueue( $order, 'result_ready' ); // notis till Provitalia
+    }
     return rest_ensure_response( [ 'provitalia' => mbp_pv_order_view( $order ) ] );
 }
 
@@ -260,7 +292,7 @@ function mbp_pv_partner_get_result( WP_REST_Request $req ) {
     $order->save();
     if ( $first ) $order->add_order_note( 'Provitalia hämtade provsvaret (PDF) för första gången.', false );
     $m = mbp_pv_result_meta( $order );
-    mbp_pv_send_pdf( $pdf, 'provsvar-' . $pid . '.pdf', [ 'X-MBP-Result-Sha256' => (string) $m['sha256'] ] );
+    mbp_pv_send_pdf( $pdf, 'provsvar-' . $pid . '.pdf', [ 'X-MBP-Result-Sha256' => (string) $m['sha256'], 'X-MBP-Result-Version' => (string) max( 1, (int) ( $m['versions'] ?? 1 ) ) ] );
     return null;
 }
 
@@ -290,6 +322,7 @@ function mbp_pv_partner_ack_result( WP_REST_Request $req ) {
         'partner_order_id' => $pid,
         'status'           => 'completed',
         'acked_at'         => $acked,
+        'result_version'   => max( 1, (int) ( $m['versions'] ?? 1 ) ),
         'result_available_until' => gmdate( 'c', mbp_pv_ts( $acked ) + MBP_PV_PDF_KEEP_DAYS * DAY_IN_SECONDS ),
     ] );
 }
@@ -357,11 +390,11 @@ function mbp_pv_delete_many( array $ids, string $what, array $operator ): array 
         if ( $what === 'patient' ) {
             $ok = mbp_pv_wipe_patient_data( $o, $by );
             if ( $ok ) mbp_portal_write_extended_log( 'PROVITALIA-RADERING', $id, $operator );
-            $out[] = $ok ? [ 'id' => $id, 'ok' => true ] : [ 'id' => $id, 'ok' => false, 'error' => $o->get_meta( '_mbp_pv_data_deleted_at' ) ? 'Redan raderad' : 'Inte kvitterad av Provitalia än' ];
+            $out[] = $ok ? [ 'id' => $id, 'ok' => true ] : [ 'id' => $id, 'ok' => false, 'error' => $o->get_meta( '_mbp_pv_data_deleted_at' ) ? 'Redan raderad' : ( mbp_pv_corr_open( $o ) ? 'Rättelse begärd, väntar på ny fil' : 'Inte kvitterad av Provitalia än' ) ];
         } else {
             $ok = mbp_pv_purge_pdf( $o, $by );
             if ( $ok ) mbp_portal_write_extended_log( 'PROVITALIA-PDF-RADERING', $id, $operator );
-            $out[] = $ok ? [ 'id' => $id, 'ok' => true ] : [ 'id' => $id, 'ok' => false, 'error' => mbp_pv_result_meta( $o ) ? ( $o->get_meta( '_mbp_pv_result_purged_at' ) ? 'Redan raderad' : 'Inte kvitterad av Provitalia än' ) : 'Ingen PDF' ];
+            $out[] = $ok ? [ 'id' => $id, 'ok' => true ] : [ 'id' => $id, 'ok' => false, 'error' => mbp_pv_result_meta( $o ) ? ( $o->get_meta( '_mbp_pv_result_purged_at' ) ? 'Redan raderad' : ( mbp_pv_corr_open( $o ) ? 'Rättelse begärd, väntar på ny fil' : 'Inte kvitterad av Provitalia än' ) ) : 'Ingen PDF' ];
         }
     }
     return $out;
