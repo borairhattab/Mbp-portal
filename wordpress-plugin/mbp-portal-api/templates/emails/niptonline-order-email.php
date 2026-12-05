@@ -65,6 +65,14 @@ if ( in_array( $id, array( 'customer_completed_order' ), true ) ) {
 		&& ! $order->get_meta( '_mbp_nipt_token_sent_at' ) ) {
 		$tok          = mbp_portal_nipt_mint_token( $order );
 		$process_link = untrailingslashit( $base ) . '/nipt-process/?token=' . $tok;
+		// SMS med kortlänk samtidigt som mejlet (en gång per order; blockerar aldrig mejlet).
+		if ( function_exists( 'mbp_nipt_send_kit_sms' ) ) {
+			mbp_nipt_send_kit_sms( $order );
+		}
+		// Schemalägger läkarmeddelande + påminnelse-SMS (om påslagna i Inställningar -> Automatiska utskick).
+		if ( function_exists( 'mbp_am_schedule_for_order' ) ) {
+			mbp_am_schedule_for_order( $order );
+		}
 	}
 }
 
@@ -86,6 +94,7 @@ $cta_url   = $map_url;
 $steps     = array( $STEP['kit'], $STEP['link'], $STEP['leave'], $STEP['res'] );
 $show_sum  = true;
 $notice    = '';
+$is_refund = false; // sätts i switch för customer_(partially_)refunded_order
 
 $is_admin = ( isset( $sent_to_admin ) && $sent_to_admin )
 	|| in_array( $id, array( 'new_order', 'cancelled_order', 'failed_order' ), true );
@@ -142,6 +151,44 @@ switch ( $id ) {
 		$steps     = array();
 		$cta_label = 'Försök igen';
 		$cta_url   = $retry_url;
+		break;
+
+	case 'customer_partially_refunded_order':
+	case 'customer_refunded_order':
+		// Återbetalning (hel eller delvis). Beloppet för DENNA återbetalning tas ur
+		// $email->refund när WooCommerce skickar med den, annars summan återbetalt.
+		// Återbetalningens anledning visas medvetet inte: den innehåller operatörens
+		// namn (se mbp_portal_refund_order) och är intern.
+		$is_refund   = true;
+		$full_refund = ( 'customer_refunded_order' === $id );
+		$this_refund = ( is_object( $email ) && isset( $email->refund ) && $email->refund instanceof WC_Order_Refund )
+			? abs( (float) $email->refund->get_amount() )
+			: (float) $order->get_total_refunded();
+		$amt_txt = html_entity_decode(
+			wp_strip_all_tags( wc_price( $this_refund, array( 'currency' => $order->get_currency() ) ) ),
+			ENT_QUOTES,
+			'UTF-8'
+		);
+		$badge = $full_refund ? 'Återbetalning' : 'Delvis återbetalning';
+		$h1    = trim( 'Hej' . ( $first ? ', ' . $first : '' ) ) . '!';
+		// Sista återbetalningen efter tidigare delbetalningar: säg "återstående", inte "hela".
+		$order_total_txt = html_entity_decode(
+			wp_strip_all_tags( wc_price( (float) $order->get_total(), array( 'currency' => $order->get_currency() ) ) ),
+			ENT_QUOTES,
+			'UTF-8'
+		);
+		if ( $full_refund && $this_refund < (float) $order->get_total() - 0.005 ) {
+			$intro_head = 'Vi har återbetalat de återstående ' . $amt_txt . '. Hela din beställning (' . $order_total_txt . ') är nu återbetald. ';
+		} elseif ( $full_refund ) {
+			$intro_head = 'Vi har återbetalat hela din beställning, ' . $amt_txt . '. ';
+		} else {
+			$intro_head = 'Vi har återbetalat ' . $amt_txt . ' av din beställning. ';
+		}
+		$intro = $intro_head
+			. 'Beloppet går tillbaka till det kort eller betalsätt du betalade med och syns vanligtvis '
+			. 'på ditt konto inom 5–10 bankdagar. Har du frågor är du välkommen att kontakta oss på info@niptonline.se.';
+		$steps     = array();
+		$cta_label = '';
 		break;
 
 	default: // customer_processing_order, customer_invoice
@@ -245,12 +292,38 @@ switch ( $id ) {
                   ?>
                 </td>
               </tr></table>
+              <?php if ( $is_refund ) :
+                $np_cur       = array( 'currency' => $order->get_currency() );
+                $np_refunded  = (float) $order->get_total_refunded();
+                $np_net       = max( 0, (float) $order->get_total() - $np_refunded );
+              ?>
+              <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-top:1px solid <?php echo $C['line']; ?>;margin-top:6px;"><tr>
+                <td class="np-sumcell" style="padding:10px 0 2px;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['body']; ?>;">Ordersumma</td>
+                <td class="np-sumcell" align="right" style="padding:10px 0 2px;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['ink']; ?>;white-space:nowrap;">
+                  <?php // get_formatted_order_total() visar redan överstruket belopp när det finns återbetalningar – använd råsumman. ?>
+                  <?php echo wp_kses_post( wc_price( (float) $order->get_total(), $np_cur ) ); ?>
+                </td>
+              </tr></table>
+              <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr>
+                <td class="np-sumcell" style="padding:6px 0;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['roseDp']; ?>;">Återbetalat</td>
+                <td class="np-sumcell" align="right" style="padding:6px 0;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['roseDp']; ?>;white-space:nowrap;">
+                  &minus;<?php echo wp_kses_post( wc_price( $np_refunded, $np_cur ) ); ?>
+                </td>
+              </tr></table>
+              <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-top:1px solid <?php echo $C['line']; ?>;margin-top:6px;"><tr>
+                <td class="np-sumtot" style="padding:12px 0 2px;font-family:<?php echo $sans; ?>;font-size:16px;font-weight:bold;color:<?php echo $C['ink']; ?>;">Betalt efter återbetalning</td>
+                <td class="np-sumtot" align="right" style="padding:12px 0 2px;font-family:<?php echo $sans; ?>;font-size:16px;font-weight:bold;color:<?php echo $C['ink']; ?>;white-space:nowrap;">
+                  <?php echo wp_kses_post( wc_price( $np_net, $np_cur ) ); ?>
+                </td>
+              </tr></table>
+              <?php else : ?>
               <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-top:1px solid <?php echo $C['line']; ?>;margin-top:6px;"><tr>
                 <td class="np-sumtot" style="padding:12px 0 2px;font-family:<?php echo $sans; ?>;font-size:16px;font-weight:bold;color:<?php echo $C['ink']; ?>;">Totalt</td>
                 <td class="np-sumtot" align="right" style="padding:12px 0 2px;font-family:<?php echo $sans; ?>;font-size:16px;font-weight:bold;color:<?php echo $C['ink']; ?>;white-space:nowrap;">
                   <?php echo wp_kses_post( $order->get_formatted_order_total() ); ?>
                 </td>
               </tr></table>
+              <?php endif; ?>
               <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr>
                 <td style="padding:6px 0 0;font-family:<?php echo $sans; ?>;font-size:12px;color:<?php echo $C['muted']; ?>;">
                   Ordernummer <?php echo esc_html( $onum ); ?>

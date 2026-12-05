@@ -149,27 +149,32 @@ function mbp_portal_send_staff_message( WP_REST_Request $req ): WP_REST_Response
     $order->update_meta_data( '_mbp_message_thread_status', 'open' );
     $order->save();
 
-    // Avisera patienten – utan meddelandeinnehåll i mejlet, men med en
-    // fungerande länk direkt till deras processida (dekrypterad kopia av
-    // den redan aktiva token, se nipt-token-crypto.php).
-    $to_email = $order->get_billing_email();
-    if ( $to_email ) {
-        $link = mbp_portal_nipt_get_current_link( $order );
-        mbp_portal_send_patient_mail(
-            $order, $to_email, 'Nytt meddelande från din läkare',
-            '<p>Hej,</p><p>Du har fått ett nytt meddelande från din läkare om order #' . esc_html( $order->get_order_number() ) . '.</p>',
-            $link ? 'Läs meddelandet' : '',
-            $link ?: '',
-            $link ? '' : '<p>Logga in på din personliga sida (samma länk du fått tidigare via mejl) för att läsa det.</p>',
-            'Meddelande från din läkare på minablodprover.se',
-            'Meddelande från din läkare på niptonline.se'
-        );
-    }
+    mbp_portal_notify_patient_new_message( $order );
 
     return rest_ensure_response( [
         'status'   => mbp_portal_message_thread_status( $order ),
         'messages' => mbp_portal_format_messages( $order->get_id() ),
     ] );
+}
+
+/**
+ * Avisera patienten – utan meddelandeinnehåll i mejlet, men med en fungerande länk direkt till deras
+ * processida (dekrypterad kopia av den redan aktiva token, se nipt-token-crypto.php).
+ * Används både när personal skriver och av det automatiska läkarmeddelandet (auto-messages.php).
+ */
+function mbp_portal_notify_patient_new_message( WC_Order $order ): void {
+    $to_email = $order->get_billing_email();
+    if ( ! $to_email ) return;
+    $link = mbp_portal_nipt_get_current_link( $order );
+    mbp_portal_send_patient_mail(
+        $order, $to_email, 'Nytt meddelande från din läkare',
+        '<p>Hej,</p><p>Du har fått ett nytt meddelande från din läkare om order #' . esc_html( $order->get_order_number() ) . '.</p>',
+        $link ? 'Läs meddelandet' : '',
+        $link ?: '',
+        $link ? '' : '<p>Logga in på din personliga sida (samma länk du fått tidigare via mejl) för att läsa det.</p>',
+        'Meddelande från din läkare på minablodprover.se',
+        'Meddelande från din läkare på niptonline.se'
+    );
 }
 
 function mbp_portal_close_message_thread( WP_REST_Request $req ): WP_REST_Response|WP_Error {

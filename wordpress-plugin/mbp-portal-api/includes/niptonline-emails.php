@@ -125,6 +125,7 @@ function mbp_niptonline_email_template( $template, $template_name, $args ) {
 		'emails/admin-failed-order.php'        => true,
 		'emails/customer-failed-order.php'     => true,
 		'emails/customer-cancelled-order.php'  => true,
+		'emails/customer-refunded-order.php'   => true,
 	);
 	if ( empty( $covered[ $template_name ] ) || ! is_array( $args ) ) {
 		return $template;
@@ -239,7 +240,11 @@ add_filter( 'woocommerce_email_subject_cancelled_order',            'mbp_niptonl
 add_filter( 'woocommerce_email_subject_failed_order',               'mbp_niptonline_email_subject', 20, 2 );
 add_filter( 'woocommerce_email_subject_customer_failed_order',      'mbp_niptonline_email_subject', 20, 2 );
 add_filter( 'woocommerce_email_subject_customer_cancelled_order',   'mbp_niptonline_email_subject', 20, 2 );
-function mbp_niptonline_email_subject( $subject, $order = null ) {
+// WooCommerce kör ALLTID filtret ..._customer_refunded_order (även för delvis återbetalning),
+// så delvis/hel avgörs via $email->partial_refund (3:e argumentet).
+add_filter( 'woocommerce_email_subject_customer_refunded_order',           'mbp_niptonline_email_subject', 20, 3 );
+add_filter( 'woocommerce_email_subject_customer_partially_refunded_order', 'mbp_niptonline_email_subject', 20, 3 );
+function mbp_niptonline_email_subject( $subject, $order = null, $email = null ) {
 	if ( ! ( $order instanceof WC_Order ) || $order->get_meta( '_mbp_brand' ) !== 'niptonline' ) {
 		return $subject;
 	}
@@ -260,6 +265,15 @@ function mbp_niptonline_email_subject( $subject, $order = null ) {
 	if ( strpos( $id, 'failed_order' ) !== false ) {
 		return sprintf( '[niptonline.se] Order #%s – betalning misslyckades', $n );
 	}
+	// partially_refunded_order först – 'refunded_order' är en delsträng av båda.
+	$np_partial = strpos( $id, 'partially_refunded_order' ) !== false
+		|| ( is_object( $email ) && ! empty( $email->partial_refund ) );
+	if ( $np_partial && strpos( $id, 'refunded_order' ) !== false ) {
+		return sprintf( 'Delvis återbetalning – order #%s', $n );
+	}
+	if ( strpos( $id, 'refunded_order' ) !== false ) {
+		return sprintf( 'Din återbetalning – order #%s', $n );
+	}
 	if ( strpos( $id, 'completed_order' ) !== false ) {
 		return sprintf( 'Ditt provkit är på väg – order #%s', $n );
 	}
@@ -267,6 +281,24 @@ function mbp_niptonline_email_subject( $subject, $order = null ) {
 		return sprintf( 'Vi har tagit emot din beställning – order #%s', $n );
 	}
 	return sprintf( 'Din beställning hos niptonline.se (order #%s)', $n );
+}
+
+// Dold kopia (Bcc) av patientens återbetalningsmejl till info@niptonline.se, så att
+// personalen ser exakt vad patienten fick. Bara niptonline-ordrar. Byt mottagare med
+// define( 'MBP_NIPTONLINE_REFUND_BCC', 'adress' ); stäng av med define( …, '' ); i wp-config.php.
+add_filter( 'woocommerce_email_headers', 'mbp_niptonline_refund_mail_bcc', 20, 4 );
+function mbp_niptonline_refund_mail_bcc( $headers, $email_id = '', $order = null, $email = null ) {
+	if ( ! in_array( $email_id, array( 'customer_refunded_order', 'customer_partially_refunded_order' ), true ) ) {
+		return $headers;
+	}
+	if ( ! ( $order instanceof WC_Order ) || $order->get_meta( '_mbp_brand' ) !== 'niptonline' ) {
+		return $headers;
+	}
+	$bcc = defined( 'MBP_NIPTONLINE_REFUND_BCC' ) ? (string) MBP_NIPTONLINE_REFUND_BCC : 'info@niptonline.se';
+	if ( $bcc === '' || ! is_email( $bcc ) || stripos( (string) $headers, 'bcc:' ) !== false ) {
+		return $headers;
+	}
+	return rtrim( (string) $headers, "\r\n" ) . "\r\nBcc: " . $bcc . "\r\n";
 }
 
 // Länken som loggan i huvudet pekar på.

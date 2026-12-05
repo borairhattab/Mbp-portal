@@ -792,6 +792,77 @@ function mbp_nipt_render_assets(): void {
             return group;
         }
 
+        /* Graviditetslängd idag utifrån beräknat förlossningsdatum (ÅÅÅÅ-MM-DD).
+           Ren datumaritmetik i UTC (inga sommartidsfel): ga = 280 - (datum - idag) dagar. "Idag" enligt svensk tid, som servern.
+           MÅSTE hållas lika servern (mbp_hd_ga_from_edd i hd-schema.php) och de andra två formulären. */
+        function hdGaFromEdd( edd ) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec( edd || '' );
+            if ( ! m ) return null;
+            const eddUtc = Date.UTC( +m[ 1 ], +m[ 2 ] - 1, +m[ 3 ] );
+            const chk = new Date( eddUtc );
+            if ( chk.getUTCFullYear() !== +m[ 1 ] || chk.getUTCMonth() !== +m[ 2 ] - 1 || chk.getUTCDate() !== +m[ 3 ] ) return null; // t.ex. 31 februari
+            const t = new Intl.DateTimeFormat( 'en-CA', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit' } ).format( new Date() ).split( '-' );
+            const todayUtc = Date.UTC( +t[ 0 ], +t[ 1 ] - 1, +t[ 2 ] );
+            const ga = 280 - Math.round( ( eddUtc - todayUtc ) / 86400000 );
+            const weeks = Math.floor( ga / 7 );
+            return { days: ga, weeks: weeks, d: ga - weeks * 7, utc: eddUtc };
+        }
+
+        /* Under datumfältet: visar veckan som datumet ger och ber patienten bekräfta den. Datum som ger vecka utanför 4–42 blockeras.
+           Bekräftelsen skickas som <fältnyckel>_confirmed = 'ja' och kontrolleras även av servern. */
+        function attachGaCheck( field, input, wrap, values, warnCls ) {
+            const confirmHolder = { value: '' };
+            const box = el( 'div', { style: 'display:none;margin-top:12px;padding:12px 14px;border-radius:10px;background:#eef6f8;border:1px solid #cfe6ea;font-size:14px;line-height:1.5;color:#1a2b32' } );
+            wrap.appendChild( box );
+
+            confirmHolder.problem = function () {
+                if ( ! hdGaFromEdd( input.value ) ) return 'Fyll i ett giltigt beräknat förlossningsdatum.';
+                if ( confirmHolder.value !== 'ja' ) return 'Bekräfta att den beräknade graviditetsveckan stämmer innan du skickar in.';
+                return '';
+            };
+
+            function refresh() {
+                confirmHolder.value = '';
+                box.innerHTML = '';
+                const ga = hdGaFromEdd( input.value );
+                if ( ! ga ) { box.style.display = 'none'; return; }
+                box.style.display = 'block';
+
+                if ( ga.days < 28 || ga.days > 300 ) {
+                    box.style.background = 'transparent'; box.style.border = '0'; box.style.padding = '0';
+                    const why = ga.days < 0
+                        ? 'Det datumet ligger för långt fram i tiden.'
+                        : ( ga.weeks > 60
+                            ? 'Det datumet ligger för långt bak i tiden.'
+                            : 'Det datumet ger graviditetsvecka ' + ga.weeks + '+' + ga.d + ' idag.' );
+                    box.appendChild( el( 'div', { class: warnCls, text: '⚠ ' + why + ' Graviditetsveckan måste vara mellan 4 och 42. Kontrollera datumet, särskilt årtalet.' } ) );
+                    return;
+                }
+
+                const pretty = new Intl.DateTimeFormat( 'sv-SE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } ).format( new Date( ga.utc ) );
+                const q = el( 'div', {} );
+                q.appendChild( document.createTextNode( 'Med beräknat förlossningsdatum ' + pretty + ' är du i ' ) );
+                q.appendChild( el( 'strong', { text: 'graviditetsvecka ' + ga.weeks + '+' + ga.d } ) );
+                q.appendChild( document.createTextNode( ' idag. Stämmer det?' ) );
+                box.appendChild( q );
+
+                const hint = el( 'div', { style: 'display:none;margin-top:8px;font-size:13px;color:#64748b', text: 'Ändra datumet i fältet ovan, så räknas veckan om.' } );
+                const pick = { value: '' };
+                const grp = el( 'div', { style: 'margin-top:10px' } );
+                renderChoiceGroup( grp, [ [ 'ja', 'Ja, det stämmer' ], [ 'nej', 'Nej, jag ändrar datumet' ] ], pick, ( v ) => {
+                    confirmHolder.value = v === 'ja' ? 'ja' : '';
+                    hint.style.display = v === 'ja' ? 'none' : 'block';
+                    if ( v !== 'ja' ) input.focus();
+                } );
+                box.appendChild( grp );
+                box.appendChild( hint );
+            }
+
+            input.addEventListener( 'input', refresh );
+            input.addEventListener( 'change', refresh );
+            values.__holders[ field.key + '_confirmed' ] = confirmHolder;
+        }
+
         function renderHdField( field, values, prefill ) {
             const wrap = el( 'div', { class: 'mbp-nipt-field' } );
             wrap.appendChild( el( 'label', { text: field.label + ( field.required ? ' *' : '' ) } ) );
@@ -843,7 +914,22 @@ function mbp_nipt_render_assets(): void {
                 wrap.appendChild( infoWrap );
                 values.__holders[ field.key + '_info' ] = infoHolder;
             } else if ( field.type === 'radio' ) {
-                renderChoiceGroup( wrap, field.options, holder );
+                // Följdfråga som bara visas för ett visst val (t.ex. 2 foster → "Vet du om fostren har varsin moderkaka?").
+                let vfWrap = null, vfHolder = null;
+                if ( field.value_followup ) {
+                    vfHolder = { value: '' };
+                    vfWrap = el( 'div', { style: 'display:none;margin-top:12px' } );
+                    vfWrap.appendChild( el( 'div', { style: 'font-size:13px;font-weight:600;margin-bottom:6px', text: field.value_followup.label + ' *' } ) );
+                    renderChoiceGroup( vfWrap, field.value_followup.options, vfHolder );
+                    values.__holders[ field.value_followup.key ] = vfHolder;
+                }
+                renderChoiceGroup( wrap, field.options, holder, ( v ) => {
+                    if ( ! vfWrap ) return;
+                    const show = v === field.value_followup.when;
+                    vfWrap.style.display = show ? 'block' : 'none';
+                    if ( ! show ) { vfHolder.value = ''; vfWrap.querySelectorAll( 'button' ).forEach( b => b.classList.remove( 'selected' ) ); }
+                } );
+                if ( vfWrap ) wrap.appendChild( vfWrap );
             } else if ( field.type === 'select' ) {
                 const select = el( 'select', {} );
                 field.options.forEach( o => select.appendChild( el( 'option', { value: o, text: o } ) ) );
@@ -875,6 +961,7 @@ function mbp_nipt_render_assets(): void {
                 }
                 input.addEventListener( 'input', () => { holder.value = input.value; } );
                 wrap.appendChild( input );
+                if ( field.ga_check && inputType === 'date' ) attachGaCheck( field, input, wrap, values, 'mbp-nipt-warning' );
             }
 
             values.__holders[ field.key ] = holder;
@@ -916,6 +1003,13 @@ function mbp_nipt_render_assets(): void {
             form.addEventListener( 'submit', async ( e ) => {
                 e.preventDefault();
                 errorBox.style.display = 'none';
+
+                const gaProblem = Object.values( values.__holders ).map( h => ( h && h.problem ) ? h.problem() : '' ).find( Boolean );
+                if ( gaProblem ) {
+                    errorBox.textContent = gaProblem;
+                    errorBox.style.display = 'block';
+                    return;
+                }
 
                 if ( ! consentInput.checked ) {
                     errorBox.textContent = 'Du måste bekräfta samtycket innan du kan skicka in formuläret.';

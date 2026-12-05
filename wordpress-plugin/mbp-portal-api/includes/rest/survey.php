@@ -56,6 +56,13 @@ function mbp_portal_register_survey_routes(): void {
         'permission_callback' => 'mbp_portal_auth_required',
     ] );
 
+    // Personal: gör enkäten synlig för patienten på patientsidan UTAN att skicka mejl (läkaren kontaktar patienten själv)
+    register_rest_route( $ns, '/orders/(?P<id>\d+)/survey/show', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_survey_show',
+        'permission_callback' => 'mbp_portal_auth_required',
+    ] );
+
     // Bara ägare
     register_rest_route( $ns, '/survey/summary', [
         'methods'             => 'GET',
@@ -433,6 +440,41 @@ function mbp_portal_survey_send( WP_REST_Request $req ): WP_REST_Response|WP_Err
     $order->save();
 
     return rest_ensure_response( [ 'ok' => true, 'sentAt' => $sent_at ] );
+}
+
+/**
+ * "Visa enkät": gör enkäten (steg 5 + kortet) synlig på patientsidan utan att skicka något mejl.
+ * Samma villkor som "Skicka enkät". Sätter _mbp_nipt_survey_shown_at, som (precis som _sent_at) räknas
+ * som "enkäten är skickad" av patientsidan (nipt-process/status -> survey.sent).
+ */
+function mbp_portal_survey_show( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+    if ( $order->get_meta( '_mbp_brand' ) !== 'niptonline' ) {
+        return new WP_Error( 'mbp_bad_request', 'Enkäten gäller bara niptonline-ordrar.', [ 'status' => 400 ] );
+    }
+    if ( mbp_portal_nipt_is_closed( $order ) ) {
+        return new WP_Error( 'mbp_survey_closed', 'Ärendet är avslutat och patientens länk är inte längre aktiv.', [ 'status' => 409 ] );
+    }
+    if ( ! $order->get_meta( '_mbp_nipt_result_delivered_at' ) ) {
+        return new WP_Error( 'mbp_survey_not_delivered', 'Provsvaret är inte markerat som levererat ännu.', [ 'status' => 400 ] );
+    }
+    if ( $order->get_meta( '_mbp_nipt_survey_done_at' ) ) {
+        return new WP_Error( 'mbp_survey_done', 'Patienten har redan besvarat enkäten.', [ 'status' => 409 ] );
+    }
+
+    $operator = mbp_portal_get_current_user();
+    $shown_at = current_time( 'mysql' );
+    $order->update_meta_data( '_mbp_nipt_survey_shown_at', $shown_at );
+    $order->save();
+
+    mbp_portal_write_extended_log( 'NIPT-ENKAT-VISAD', $order->get_id(), $operator );
+    $order->add_order_note( sprintf( 'Enkäten gjordes synlig på patientsidan av %s (inget mejl skickades).', $operator['name'] ), false );
+    $order->save();
+
+    return rest_ensure_response( [ 'ok' => true, 'shownAt' => $shown_at ] );
 }
 
 /* =============================================================
