@@ -8,5 +8,5 @@ cd "$(dirname "$0")/.." || exit 2
 KEY="$HOME/.ssh/mbp_portal"; HOST="minablodprover.se@ssh.simply.com"
 T="${1:-}"
 D="tmp-phptest-$$"
-COPYFILE_DISABLE=1 tar cf - --exclude=data wordpress-plugin/mbp-portal-api tests/provitalia 2>/dev/null \
- | ssh -i "$KEY" -o BatchMode=yes -o ConnectTimeout=30 "$HOST" "mkdir -p $D && tar xf - -C $D 2>/dev/null && cd $D && rc=0; for f in tests/provitalia/test_*.php; do [ -n '$T' ] && [ \"\$(basename \$f)\" != '$T' ] && continue; echo \"=== \$(basename \$f)\"; php \$f wordpress-plugin/mbp-portal-api 2>&1 | grep -v '^  ok' ; [ \${PIPESTATUS[0]} -ne 0 ] && rc=1; done; cd ..; rm -rf $D; exit \$rc"
+COPYFILE_DISABLE=1 tar cf - --exclude=data wordpress-plugin/mbp-portal-api tests/provitalia tests/auto-messages 2>/dev/null \
+ | ssh -i "$KEY" -o BatchMode=yes -o ConnectTimeout=30 "$HOST" "mkdir -p $D && tar xf - -C $D 2>/dev/null && cd $D && rc=0; for f in tests/provitalia/test_*.php tests/auto-messages/test_*.php; do [ -n '$T' ] && [ \"\$(basename \$f)\" != '$T' ] && continue; echo \"=== \$(basename \$f)\"; php \$f wordpress-plugin/mbp-portal-api 2>&1 | grep -v '^  ok' ; [ \${PIPESTATUS[0]} -ne 0 ] && rc=1; done; cd ..; rm -rf $D; exit \$rc"

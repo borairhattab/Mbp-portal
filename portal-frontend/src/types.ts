@@ -9,6 +9,8 @@ export type LogAction = 'PNR-DEKRYPTERING' | 'RADERING' | 'HD-SKICKAT' | 'HD-DEK
 export type HdStatus = 'none' | 'sent' | 'submitted' | 'deleted'
 export type OrderEventType = 'hd_submitted' | 'sampling_submitted' | 'message_received' | 'sms_received' | 'message_unread' | 'email_failed' | 'delivery_locked' | 'nipt_link_resent' | 'correction_requested'
 export type MessageThreadStatus = 'open' | 'closed'
+/** Det automatiska läkarmeddelandet: pending = kan blockeras, blocked = spärrat, sent = skickat (knappen grå), off = inget att blockera */
+export interface AutoDoctorMsg { state: 'pending' | 'blocked' | 'sent' | 'off'; at: string | null }
 export type MessageSender = 'patient' | 'staff'
 
 export interface OrderEvent {

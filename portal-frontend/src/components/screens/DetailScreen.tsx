@@ -15,7 +15,7 @@ import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { userTitle } from '../../lib/userLabel'
 import { SmsModal, CallModal } from '../telephony/TelephonyModals'
 import { statusLabel, provStageKey, orderNo } from '../../lib/brands'
-import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ProvitaliaInfo, PartnerEvent, ResultSmsPreview, KitHistoryEntry, CancelReason } from '../../types'
+import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ProvitaliaInfo, PartnerEvent, ResultSmsPreview, KitHistoryEntry, CancelReason, AutoDoctorMsg } from '../../types'
 import { telephonyApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, SITE_BASE } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy, daysAgoLabel } from '../../lib/utils'
 import { splitAddress } from '../../lib/address'
@@ -30,8 +30,9 @@ import { StatusTile, StatusStrip, TileMenuButton, EditIconButton } from './Statu
 const MESSAGE_POLL_MS = 10_000
 
 /** Fingeravtryck för en tråd – id, läst-status och trådstatus. Används för att bara byta state när något ändrats. */
-const threadSig = (res: { status: string; messages: Message[] }) =>
-  res.status + '|' + res.messages.map(m => `${m.id}:${m.readAt ?? ''}`).join(',')
+const threadSig = (res: { status: string; messages: Message[]; autoDoctorMsg?: AutoDoctorMsg }) =>
+  res.status + '|' + (res.autoDoctorMsg ? res.autoDoctorMsg.state + '@' + (res.autoDoctorMsg.at ?? '') : '') + '|'
+  + res.messages.map(m => `${m.id}:${m.readAt ?? ''}`).join(',')
 
 interface Props {
   order: Order | null
@@ -476,6 +477,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [messages, setMessages]                 = useState<Message[]>([])
   const [messagesStatus, setMessagesStatus]      = useState<'open' | 'closed'>('open')
   const [messagesLoading, setMessagesLoading]    = useState(false)
+  const [autoDoctorMsg, setAutoDoctorMsg]        = useState<AutoDoctorMsg | null>(null)
+  const [autoDoctorMsgBusy, setAutoDoctorMsgBusy] = useState(false)
   // Tyst omhämtning av tråden (se effekten längre ned)
   const messagesSigRef      = useRef('')                 // fingeravtryck för det som visas
   const knownMessageIdsRef  = useRef<Set<number>>(new Set())
@@ -1102,6 +1105,22 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
 
   // "Markera som oläst": ordern får prick/etikett i listan och fångas av filtret "Olästa meddelanden".
   // Gemensamt för all personal. Nästa gång någon öppnar ordern markeras den som sedd igen.
+  // Spärra / släpp det automatiska läkarmeddelandet för den här ordern (knappen överst i meddelandekortet).
+  const handleAutoDoctorMsg = async (block: boolean) => {
+    if (!order || autoDoctorMsgBusy) return
+    setAutoDoctorMsgBusy(true)
+    try {
+      const res = block ? await messagesApi.blockAutoDoctorMsg(order.id) : await messagesApi.unblockAutoDoctorMsg(order.id)
+      messagesSigRef.current = ''
+      setAutoDoctorMsg(res)
+      flash(block ? 'Automatiskt läkarmeddelande blockerat för den här ordern' : 'Blockeringen borttagen')
+    } catch (e: any) {
+      flash('Kunde inte ändra: ' + (e.message ?? 'okänt fel'))
+    } finally {
+      setAutoDoctorMsgBusy(false)
+    }
+  }
+
   const handleMarkUnread = async () => {
     if (!order) return
     setMarkUnreadLoading(true)
@@ -1168,6 +1187,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     messagesSigRef.current = ''
     knownMessageIdsRef.current = new Set()
     messagesStickRef.current = true
+    setAutoDoctorMsg(null)
     setMessagesLoading(true)
 
     const load = async (initial: boolean) => {
@@ -1185,6 +1205,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         knownMessageIdsRef.current = new Set(res.messages.map(m => m.id))
         setMessages(res.messages)
         setMessagesStatus(res.status)
+        setAutoDoctorMsg(res.autoDoctorMsg ?? null)
         if (fromPatient.length) {
           // Personalen tittar på ordern just nu → händelsen är sedd, klockan ska inte lysa för den.
           eventsApi.markSeen(orderId)
@@ -1955,6 +1976,39 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           {isNiptOrder && <div ref={messagesAnchorRef} style={{ scrollMarginTop: 16 }} />}
           {isNiptOrder && (
             <Card>
+              {autoDoctorMsg && autoDoctorMsg.state !== 'off' && (
+                <div style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap',
+                  marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid var(--line)',
+                }}>
+                  <span style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>
+                    {autoDoctorMsg.state === 'sent'
+                      ? `Det automatiska läkarmeddelandet skickades ${(autoDoctorMsg.at ?? '').slice(0, 16)}`
+                      : autoDoctorMsg.state === 'blocked'
+                        ? 'Det automatiska läkarmeddelandet är blockerat. Inget skickas till patienten.'
+                        : autoDoctorMsg.at
+                          ? `Det automatiska läkarmeddelandet skickas ${autoDoctorMsg.at}`
+                          : 'Det automatiska läkarmeddelandet skickas dagen efter att provkitet skickats'}
+                  </span>
+                  {autoDoctorMsg.state === 'blocked' ? (
+                    <Button size="sm" variant="secondary" loading={autoDoctorMsgBusy} disabled={autoDoctorMsgBusy}
+                      onClick={() => handleAutoDoctorMsg(false)}>
+                      Ångra blockering
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="secondary" icon="lock"
+                      loading={autoDoctorMsgBusy}
+                      disabled={autoDoctorMsg.state === 'sent' || autoDoctorMsgBusy}
+                      title={autoDoctorMsg.state === 'sent' ? 'Meddelandet har redan skickats och kan inte blockeras' : 'Hindrar att läkarmeddelandet skickas automatiskt för den här ordern'}
+                      style={autoDoctorMsg.state === 'sent'
+                        ? { background: 'var(--slate-bg)', color: 'var(--ink-faint)', cursor: 'not-allowed', opacity: .75 }
+                        : undefined}
+                      onClick={() => handleAutoDoctorMsg(true)}>
+                      Blockera automatiskt läkarmeddelande
+                    </Button>
+                  )}
+                </div>
+              )}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
                 <h2>Meddelanden</h2>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

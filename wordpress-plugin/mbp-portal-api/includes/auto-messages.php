@@ -194,6 +194,7 @@ function mbp_am_schedule_for_order( WC_Order $order ): void {
         ];
         foreach ( $jobs as [ $key, $hook, $label ] ) {
             if ( empty( $cfg[ $key ]['enabled'] ) ) continue;
+            if ( $key === 'doctorMsg' && $order->get_meta( '_mbp_am_doctor_msg_blocked_at' ) ) continue;   // manuell spärr per order
             $ts = mbp_am_timestamp( (int) $cfg[ $key ]['day'], (string) $cfg[ $key ]['time'] );
             if ( function_exists( 'as_has_scheduled_action' ) && as_has_scheduled_action( $hook, [ $order->get_id() ], MBP_AM_GROUP ) ) continue;
             if ( function_exists( 'as_schedule_single_action' ) ) {
@@ -232,7 +233,7 @@ function mbp_am_run_doctor_message( $order_id ): void {
         $cfg = mbp_am_get();
         if ( ! $cfg['enabled'] || empty( $cfg['doctorMsg']['enabled'] ) ) return;
         $o = mbp_am_order_if_ok( $order_id );
-        if ( ! $o || $o->get_meta( '_mbp_am_doctor_msg_at' ) ) return;
+        if ( ! $o || $o->get_meta( '_mbp_am_doctor_msg_at' ) || $o->get_meta( '_mbp_am_doctor_msg_blocked_at' ) ) return;
         $text = mbp_am_render( (string) $cfg['doctorMsg']['text'], $o );
         if ( trim( $text ) === '' ) return;
         $enc = mbp_portal_encrypt_message( $text );
@@ -288,3 +289,95 @@ function mbp_am_run_reminder_sms( $order_id ): void {
     } catch ( \Throwable $e ) {
     }
 }
+
+/* ---------- Spärr av läkarmeddelandet per order ---------- */
+
+/**
+ * Läge för det automatiska läkarmeddelandet på en order:
+ *   'sent'    – redan skickat (knappen i portalen blir grå)
+ *   'blocked' – spärrat manuellt av personal
+ *   'pending' – kan blockeras (påslaget, ordern aktiv, ej skickat)
+ *   'off'     – inget att blockera (utskicket av, annat varumärke, avslutad/avbruten order)
+ * Äldre manuell markering ("blockerad-manuellt …" i _mbp_am_doctor_msg_at) räknas som blockerad.
+ */
+function mbp_am_doctor_msg_state( WC_Order $o ): string {
+    $sent = (string) $o->get_meta( '_mbp_am_doctor_msg_at' );
+    if ( $sent !== '' && strpos( $sent, 'blockerad' ) !== 0 ) return 'sent';
+    if ( $sent !== '' || $o->get_meta( '_mbp_am_doctor_msg_blocked_at' ) ) return 'blocked';
+    $cfg = mbp_am_get();
+    if ( ! $cfg['enabled'] || empty( $cfg['doctorMsg']['enabled'] ) ) return 'off';
+    if ( ! mbp_am_order_if_ok( $o->get_id() ) ) return 'off';
+    return 'pending';
+}
+
+/** Det som portalen visar: läge, planerad/skickad tid. */
+function mbp_am_doctor_msg_info( WC_Order $o ): array {
+    $state = mbp_am_doctor_msg_state( $o );
+    $at = null;
+    if ( $state === 'sent' ) {
+        $at = (string) $o->get_meta( '_mbp_am_doctor_msg_at' );
+    } elseif ( $state === 'pending' && function_exists( 'as_next_scheduled_action' ) ) {
+        $ts = as_next_scheduled_action( 'mbp_am_run_doctor_message', [ $o->get_id() ], MBP_AM_GROUP );
+        if ( is_int( $ts ) && $ts > 0 ) $at = wp_date( 'Y-m-d H:i', $ts );
+    }
+    return [ 'state' => $state, 'at' => $at ];
+}
+
+add_action( 'rest_api_init', function () {
+    foreach ( [ 'block' => 'mbp_am_route_block_doctor_msg', 'unblock' => 'mbp_am_route_unblock_doctor_msg' ] as $act => $cb ) {
+        register_rest_route( 'mbp/v1', '/orders/(?P<id>\d+)/auto-doctor-msg/' . $act, [
+            'methods' => 'POST', 'callback' => $cb, 'permission_callback' => 'mbp_portal_auth_required',
+        ] );
+    }
+} );
+
+function mbp_am_route_block_doctor_msg( WP_REST_Request $req ) {
+    $o = wc_get_order( (int) $req['id'] );
+    if ( ! $o || is_a( $o, 'WC_Order_Refund' ) ) return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    $state = mbp_am_doctor_msg_state( $o );
+    if ( $state === 'sent' )    return new WP_Error( 'mbp_conflict', 'Läkarmeddelandet har redan skickats.', [ 'status' => 409 ] );
+    if ( $state === 'blocked' ) return rest_ensure_response( mbp_am_doctor_msg_info( $o ) );
+    if ( $state === 'off' )     return new WP_Error( 'mbp_conflict', 'Inget automatiskt läkarmeddelande är aktivt för den här ordern.', [ 'status' => 409 ] );
+
+    // Kom ihåg planerad tid så att "Ångra" kan lägga tillbaka jobbet.
+    $ts = function_exists( 'as_next_scheduled_action' ) ? as_next_scheduled_action( 'mbp_am_run_doctor_message', [ $o->get_id() ], MBP_AM_GROUP ) : false;
+    if ( function_exists( 'as_unschedule_all_actions' ) ) as_unschedule_all_actions( 'mbp_am_run_doctor_message', [ $o->get_id() ], MBP_AM_GROUP );
+    $o->update_meta_data( '_mbp_am_doctor_msg_blocked_at', current_time( 'mysql' ) );
+    $o->update_meta_data( '_mbp_am_doctor_msg_blocked_ts', is_int( $ts ) ? $ts : 0 );
+    $op = mbp_portal_get_current_user();
+    $o->add_order_note( sprintf( 'Automatiskt läkarmeddelande blockerat av %s.', $op['name'] ?? 'personal' ), false );
+    $o->save();
+    if ( $op ) mbp_portal_write_extended_log( 'LAKARMEDDELANDE-BLOCKERAT', $o->get_id(), $op );
+    return rest_ensure_response( mbp_am_doctor_msg_info( $o ) );
+}
+
+function mbp_am_route_unblock_doctor_msg( WP_REST_Request $req ) {
+    $o = wc_get_order( (int) $req['id'] );
+    if ( ! $o || is_a( $o, 'WC_Order_Refund' ) ) return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    if ( mbp_am_doctor_msg_state( $o ) !== 'blocked' ) return rest_ensure_response( mbp_am_doctor_msg_info( $o ) );
+
+    $legacy = (string) $o->get_meta( '_mbp_am_doctor_msg_at' );
+    $ts     = (int) $o->get_meta( '_mbp_am_doctor_msg_blocked_ts' );
+    $o->delete_meta_data( '_mbp_am_doctor_msg_blocked_at' );
+    $o->delete_meta_data( '_mbp_am_doctor_msg_blocked_ts' );
+    if ( $legacy !== '' && strpos( $legacy, 'blockerad' ) === 0 ) $o->delete_meta_data( '_mbp_am_doctor_msg_at' );
+    $o->save();
+
+    // Fanns ett jobb när spärren lades på: lägg tillbaka det (samma tid om den inte passerat, annars nästa dag kl. inställd tid).
+    // Fanns inget (kitet ej skickat än) schemaläggs det som vanligt när kit-mejlet går ut.
+    $note = 'Spärren för automatiskt läkarmeddelande borttagen';
+    if ( $ts > 0 && function_exists( 'as_schedule_single_action' ) && mbp_am_order_if_ok( $o->get_id() ) ) {
+        $cfg  = mbp_am_get();
+        $when = $ts > time() + 300 ? $ts : mbp_am_timestamp( 1, (string) $cfg['doctorMsg']['time'] );
+        if ( ! empty( $cfg['enabled'] ) && ! empty( $cfg['doctorMsg']['enabled'] ) ) {
+            as_schedule_single_action( $when, 'mbp_am_run_doctor_message', [ $o->get_id() ], MBP_AM_GROUP );
+            $note .= '; utskicket schemalagt till ' . wp_date( 'Y-m-d H:i', $when );
+        }
+    }
+    $op = mbp_portal_get_current_user();
+    $o->add_order_note( $note . sprintf( ' (%s).', $op['name'] ?? 'personal' ), false );
+    $o->save();
+    if ( $op ) mbp_portal_write_extended_log( 'LAKARMEDDELANDE-SPARR-BORTTAGEN', $o->get_id(), $op );
+    return rest_ensure_response( mbp_am_doctor_msg_info( $o ) );
+}
+

@@ -192,7 +192,7 @@ export const eventsApi = {
 /* ---------- Meddelanden ---------- */
 export const messagesApi = {
   list: (orderId: number) =>
-    get<{ status: import('../types').MessageThreadStatus; messages: import('../types').Message[] }>(
+    get<{ status: import('../types').MessageThreadStatus; messages: import('../types').Message[]; autoDoctorMsg?: import('../types').AutoDoctorMsg }>(
       `/orders/${orderId}/messages`
     ),
 
@@ -203,6 +203,12 @@ export const messagesApi = {
 
   close: (orderId: number) =>
     post<{ ok: boolean; status: 'closed' }>(`/orders/${orderId}/messages/close`),
+
+  /** Spärra / släpp det automatiska läkarmeddelandet för just den här ordern. */
+  blockAutoDoctorMsg: (orderId: number) =>
+    post<import('../types').AutoDoctorMsg>(`/orders/${orderId}/auto-doctor-msg/block`),
+  unblockAutoDoctorMsg: (orderId: number) =>
+    post<import('../types').AutoDoctorMsg>(`/orders/${orderId}/auto-doctor-msg/unblock`),
 }
 
 /* ---------- Avvikelser ---------- */

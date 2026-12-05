@@ -117,10 +117,15 @@ function mbp_portal_get_messages_route( WP_REST_Request $req ): WP_REST_Response
         return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
     }
 
-    return rest_ensure_response( [
+    $res = [
         'status'   => mbp_portal_message_thread_status( $order ),
         'messages' => mbp_portal_format_messages( $order->get_id() ),
-    ] );
+    ];
+    // Läge för det automatiska läkarmeddelandet (spärrknappen i meddelandekortet). Bara niptonline-ordrar.
+    if ( function_exists( 'mbp_am_doctor_msg_info' ) && $order->get_meta( '_mbp_brand' ) === 'niptonline' ) {
+        $res['autoDoctorMsg'] = mbp_am_doctor_msg_info( $order );
+    }
+    return rest_ensure_response( $res );
 }
 
 function mbp_portal_send_staff_message( WP_REST_Request $req ): WP_REST_Response|WP_Error {
