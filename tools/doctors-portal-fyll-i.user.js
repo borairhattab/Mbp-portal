@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Portal → Doctors Portal (fyll i patient)
 // @namespace    https://minablodprover.se/
-// @version      1.4.0
-// @description  Fyller i patientens uppgifter från hälsodeklarationen i Doctors Portal (Geneplanet). Fyller aldrig i ja/nej-frågor, bekräftar ingenting och sparar aldrig: du kontrollerar och trycker själv Lägg till patient.
+// @version      1.6.1
+// @description  Fyller i patientens uppgifter från hälsodeklarationen i Doctors Portal (Geneplanet). Fyller även i provkit-streckkoden och ja/nej-frågorna. Bekräftar ingenting och sparar aldrig: du kontrollerar och trycker själv Lägg till patient.
 // @match        https://minablodprover.se/portal/*
 // @match        https://www.minablodprover.se/portal/*
 // @match        https://doctors.geneplanet.com/*
@@ -25,7 +25,7 @@
  *    Finns inga sparade uppgifter gör skriptet INGENTING.
  *
  * Inget skickas till någon server. Skriptet trycker aldrig på något annat än att skriva i fälten.
- * Ja/nej-frågorna, kön, antal foster och rutan "Jag bekräftar…" lämnas åt dig.
+ * Följdfrågor, antal foster och rutan "Jag bekräftar…" lämnas åt dig.
  *
  * Anpassa vid behov (överst nedan).
  */
@@ -34,7 +34,7 @@
 
   var KEY = 'mbp_doctors_pending';
   var TTL_MS = 5 * 60 * 1000;          // sparade uppgifter gäller i 5 minuter (tid för inloggning + val av paket)
-  var VERSION = '1.4.0';
+  var VERSION = '1.6.1';
   var DEBUG = true;                    // true = små statusrutor. Sätt false när allt fungerar.
 
   // Datumformat per fält: 'dmy' = DD.MM.ÅÅÅÅ, 'mdy' = MM.DD.ÅÅÅÅ. Doctors Portal vill ha dag först i alla datumfält
@@ -60,6 +60,9 @@
   // "Tidigare screeningtest" sätts alltid till detta, oavsett vad patienten svarat i hälsodeklarationen.
   var SCREENING_ALWAYS = 'Inget test utfört';
 
+  // "DHL-fraktsedelnummer" är obligatoriskt men används aldrig: fylls alltid i med detta värde.
+  var WAYBILL_ALWAYS = '00-0000-00';
+
   // Provtagningsdatumets textfält saknar id: det är det första datumfältet utan id (placeholder DD.MM.ÅÅÅÅ).
   function findSampleDate() {
     var time = document.querySelector('input[type=time]');
@@ -72,6 +75,29 @@
     return [].filter.call(document.querySelectorAll('input[type=number]'), function (e) { return !e.id && !e.name; })[n] || null;
   }
   function findSampleTime() { return document.querySelector('input[type=time]'); }
+  // Streckkoden är ett sökfält med rullista (ng-bootstrap typeahead): värdet skrivs in och raden med samma kit-ID klickas.
+  function findKitBarcode() { return document.querySelector('input[name="kitBarcode"]'); }
+
+  // Ja/nej-frågor: nyckeln är samma som i portalens hälsodeklaration (hd-schema.php). Frågan hittas i Doctors Portal på sin
+  // rubrik (re = mönster mot rubriktexten, gemener), inte på ordning, så en ändrad ordning hos dem gör inget. Hittas ingen
+  // fråga lämnas den åt dig. Svaret "Vet ej" (finns hos patienten, inte i Doctors Portal) tolkas som Nej. Vanishing Twin-syndrom saknar motsvarighet i hälsodeklarationen.
+  var YESNO = [
+    { key: 'ivf',                        label: 'IVF',                                          re: /^ivf$/ },
+    { key: 'heparin',                    label: 'Heparin',                                      re: /heparin/ },
+    { key: 'genetic_affected_pregnancy', label: 'Tidigare graviditeter påverkade av genetisk sjukdom', re: /påverkats av genetisk sjukdom/ },
+    { key: 'family_genetic_history',     label: 'Familjehistoria av genetiska sjukdomar',       re: /^familjehistoria/ },
+    { key: 'chromosomal_carrier',        label: 'Bärare av kromosomavvikelse',                  re: /kromosomavvikelse/ },
+    { key: 'cancer_history',             label: 'Cancerhistoria',                               re: /cancerhistoria/ },
+    { key: 'serum_albumin',              label: 'Humant serumalbumin',                          re: /serumalbumin/ },
+    { key: 'cellular_immunotherapy',     label: 'Immunterapi med exogent DNA',                  re: /immunterapi/ },
+    { key: 'stem_cell_therapy',          label: 'Stamcellsterapi',                              re: /stamcell/ },
+    { key: 'transplant',                 label: 'Organtransplantation',                         re: /transplantation/ },
+    { key: 'blood_transfusion',          label: 'Blodtransfusion',                              re: /blodtransfusion/ },
+    // Fostrets kön: hälsodeklarationens "Vill du veta fostrets kön?" (Ja/Nej). Knapparna har fasta id i Doctors Portal.
+    { key: 'reveal_fetal_sex',           label: 'Fostrets kön (information)',                   ids: ['genderInformationYes', 'genderInformationNo'] },
+    // Vanishing Twin-syndrom finns inte i hälsodeklarationen: svaras alltid Nej (ändra till 'ja' här om det behövs).
+    { key: 'vanishing_twin',             label: 'Vanishing Twin-syndrom',                       re: /vanishing twin/, fixed: 'nej' }
+  ];
 
   // Fält i Doctors Portal: id (eller rubrik / egen sökning när id saknas), vilket värde, typ.
   var FIELDS = [
@@ -88,6 +114,8 @@
     { id: 'priorScreeningTestType',   label: 'Tidigare screeningtest',       key: 'screening', select: true },
     { find: findSampleDate,           label: 'Provtagningsdatum',            key: 'sampling_date', date: true, ord: 'sampleDate' },
     { find: findSampleTime,           label: 'Provtagningstid',              key: 'sampling_time' },
+    { find: findKitBarcode,           label: 'Provtagningskit-streckkod',    key: 'kit_id', kit: true },
+    { id: 'dhlWaybill',               label: 'DHL-fraktsedelnummer',         key: 'waybill', mask: true },
     { text: 'Antal graviditeter (Gravida)', label: 'Antal graviditeter (Gravida)', key: 'gravida', find: function () { return numberNoId(0) || findByLabel('Antal graviditeter (Gravida)'); } },
     { text: 'Antal födslar (Para)',         label: 'Antal födslar (Para)',         key: 'para',    find: function () { return numberNoId(1) || findByLabel('Antal födslar (Para)'); } }
   ];
@@ -156,8 +184,14 @@
       edd: iso(src.edd), last_ultrasound_date: iso(src.last_ultrasound_date),
       sampling_date: iso(src.sampling_date),
       sampling_time: /^\d{2}:\d{2}$/.test(str(src.sampling_time, 5)) ? str(src.sampling_time, 5) : '',
-      gravida: str(src.gravida, 3), para: str(src.para, 3)
+      gravida: str(src.gravida, 3), para: str(src.para, 3),
+      kit_id: /^[A-Za-z0-9][A-Za-z0-9\-]*$/.test(str(src.kit_id, 40)) ? str(src.kit_id, 40) : '',
+      yn: {}
     };
+    YESNO.forEach(function (q) {
+      var v = src.yn && typeof src.yn === 'object' ? str(src.yn[q.key], 8).toLowerCase() : '';
+      if (v === 'ja' || v === 'nej' || v === 'vet_ej') out.yn[q.key] = v;
+    });
     if (!out.first_name && !out.last_name) return null;
     return out;
   }
@@ -202,6 +236,7 @@
     if (f.key === 'birthday') return fmtDate(birthFromPnr(d.personnummer), DATE_ORDER.birthday);
     if (f.key === 'pnr') return fmtPnr(d.personnummer);
     if (f.key === 'screening') return SCREENING_ALWAYS;
+    if (f.key === 'waybill') return WAYBILL_ALWAYS;
     if (f.date) return fmtDate(d[f.key], DATE_ORDER[f.ord]);
     return d[f.key] || '';
   }
@@ -280,7 +315,7 @@
       } else {
         var keys = Object.keys(results).filter(function (k) { return results[k].wanted; });
         var okN = keys.filter(function (k) { return results[k].ok; }).length;
-        lines.push('Fyllde i ' + okN + ' av ' + keys.length + ' fält. Kontrollera allt, särskilt datumen. Gör ja/nej-frågorna och bekräftelsen själv.');
+        lines.push('Fyllde i ' + okN + ' av ' + keys.length + ' fält. Kontrollera allt, särskilt datumen och ja/nej-svaren (gröna ramar). Följdfrågor, antal foster och bekräftelsen gör du själv.');
         keys.forEach(function (k) {
           var r = results[k];
           if (!r.ok) lines.push('✗ ' + k + (r.note ? ' (' + r.note + ')' : ''));
@@ -300,6 +335,13 @@
       if (!value || r.ok) return;                           // redan ifyllt: rör det inte igen (så att dina egna ändringar inte skrivs över)
       var el = elFor(f);
       if (!el || !visible(el)) { r.note = 'hittades inte'; return; }
+      if (f.kit) {                                          // streckkod: skriv in och klicka raden i rullistan (ett fält i taget: fokus)
+        if (typing || r.typing || (r.tries || 0) >= 4) return;
+        if (el._mbpPicked && norm(el.value) === norm(value)) { r.ok = true; return; }
+        r.tries = (r.tries || 0) + 1; r.typing = true; typing = true;
+        pickKit(el, value, function (ok, note) { r.typing = false; typing = false; r.ok = ok; r.note = ok ? '' : note; if (!ok && r.tries >= 2) r.tries = 4; });   // två försök, sedan klart
+        return;
+      }
       if (f.select) { r.ok = setSelect(el, value); if (!r.ok) r.note = 'alternativet "' + value + '" finns inte i listan'; return; }
       if (el.value && (f.date ? (el.value === value || el.value === r.accepted) : digits(el.value) === digits(value))) { r.ok = true; return; }
       if (f.date && (DATE_CALENDAR || DATE_TYPING)) {       // ett fält i taget (fokus och kalender kan bara användas av ett)
@@ -324,12 +366,93 @@
         return;
       }
       setValue(el, value);
-      if (f.date && digits(el.value) !== digits(value)) {   // maskerat fält som ignorerade värdet: skriv som tangenttryckningar
+      if ((f.date || f.mask) && digits(el.value) !== digits(value)) {   // maskerat fält som ignorerade värdet: skriv som tangenttryckningar
         typeInto(el, value);
       }
-      r.ok = !!el.value && (!f.date || digits(el.value) === digits(value));
-      if (!r.ok) r.note = f.date ? 'fältet tog inte emot datumet' : 'kunde inte fyllas i';
+      r.ok = !!el.value && (!(f.date || f.mask) || digits(el.value) === digits(value));
+      if (!r.ok) r.note = f.date ? 'fältet tog inte emot datumet' : f.mask ? 'fältet visar "' + (el.value || '(tomt)') + '"' : 'kunde inte fyllas i';
     });
+    if (!typing) fillYesNo(data, results);                  // klick på Ja/Nej först när inget fält skrivs (fokus/kalender/rullista)
+  }
+
+  /* Ja/nej-frågorna: hitta frågan på rubriken, klicka Ja eller Nej, kontrollera att valet syntes. En gång per fråga (aldrig igen,
+     så att ett klick inte kan avmarkera). Vet ej tolkas som Nej; frågor som inte hittas lämnas åt dig. */
+  function fillYesNo(data, results) {
+    YESNO.forEach(function (q) {
+      var ans = q.fixed || (data.yn && data.yn[q.key]);
+      if (!ans) return;
+      var r = results[q.label] || (results[q.label] = { wanted: true, ok: false, note: '' });
+      if (r.ok || r.done) return;
+      if (ans === 'vet_ej') ans = 'nej';                      // patientens "Vet ej" fylls alltid i som Nej
+      var pair = q.ids ? findYesNoById(q.ids) : findYesNo(q.re);
+      if (!pair) { r.note = 'frågan hittades inte'; return; }
+      var target = ans === 'ja' ? pair.yes : pair.no, other = ans === 'ja' ? pair.no : pair.yes;
+      r.done = true; r.tries = 4;
+      if (btnSig(pair.yes) !== btnSig(pair.no)) { r.note = 'redan valt, kontrollera själv'; return; }
+      var before = btnSig(target);
+      target.click();
+      setTimeout(function () {
+        r.ok = btnSig(target) !== before || btnSig(target) !== btnSig(other);
+        if (r.ok) { target.style.outline = '2px solid #1b9e6b'; target.style.outlineOffset = '1px'; }
+        else r.note = 'klickade ' + (ans === 'ja' ? 'Ja' : 'Nej') + ' men kunde inte bekräfta att valet syntes, kontrollera själv';
+      }, 250);
+    });
+  }
+  function btnSig(b) { return b.className + '|' + (b.getAttribute('aria-pressed') || '') + (b.getAttribute('aria-checked') || '') + (b.getAttribute('aria-selected') || ''); }
+  function findYesNoById(ids) {
+    var y = document.getElementById(ids[0]), n = document.getElementById(ids[1]);
+    return y && n && visible(y) && visible(n) ? { yes: y, no: n } : null;
+  }
+  function findYesNo(re) {
+    var nodes = document.querySelectorAll('label, legend, span, div, p, h1, h2, h3, h4, h5, h6');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (!visible(n) || n.tagName === 'GPU-OPTION-BUTTON' || !re.test(norm(ownText(n)))) continue;
+      var c = n;
+      for (var up = 0; up < 6 && c; up++, c = c.parentElement) {
+        var bs = c.querySelectorAll('gpu-option-button');
+        if (bs.length > 2) break;
+        if (bs.length === 2) {
+          var a = norm(bs[0].textContent), b = norm(bs[1].textContent);
+          if (a === 'ja' && b === 'nej') return { yes: bs[0], no: bs[1] };
+          break;
+        }
+      }
+    }
+    return null;
+  }
+
+  /* Provkit-streckkoden: skriv in ID:t så att rullistan visar träffen, klicka raden med exakt samma ID. Finns ingen sådan rad
+     står ID:t kvar i fältet och du får veta att det inte finns i listan. done(ok, anteckning). */
+  function pickKit(el, id, done) {
+    el.focus();
+    try { el.select(); document.execCommand('delete'); } catch (e) { /* ignorera */ }
+    var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    setter.call(el, id);                                    // ingen blur: den stänger rullistan
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    var t0 = Date.now(), seen = 0;
+    (function wait() {
+      var items = [].slice.call(document.querySelectorAll('ngb-typeahead-window button, ngb-typeahead-window [role=option], [id^=ngb-typeahead] button'));
+      seen = items.length;
+      var want = norm(id);
+      var hit = items.filter(function (b) { return norm(b.textContent) === want; })[0] ||
+                (items.length === 1 && norm(items[0].textContent).indexOf(want) !== -1 ? items[0] : null);
+      if (hit) {
+        hit.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+        hit.click();
+        setTimeout(function () {
+          var ok = norm(el.value) === want;
+          if (ok) el._mbpPicked = true;
+          done(ok, ok ? '' : 'klickade i listan men fältet visar "' + (el.value || '(tomt)') + '"');
+        }, 300);
+        return;
+      }
+      if (Date.now() - t0 > 3500) {
+        done(false, seen ? 'ID:t ' + id + ' finns inte i listan (' + seen + ' förslag)' : 'rullistan visade inget för ' + id + ': finns kit-ID:t i Doctors Portal?');
+        return;
+      }
+      setTimeout(wait, 120);
+    })();
   }
 
   function elFor(f) { return f.id ? document.getElementById(f.id) : f.find ? f.find() : findByLabel(f.text); }
