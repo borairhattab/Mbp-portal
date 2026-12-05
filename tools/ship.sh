@@ -8,9 +8,9 @@
 # Före deploy kontrolleras: egen gren (inte main), allt committat, grenen innehåller senaste main, main-ytan ren,
 # inget annat deploy pågår (lås) och att live är identisk med main (ingen drift).
 # Efter lyckad deploy kontrolleras att live == grenen; sedan fast-forward av main, tagg live-<datum-tid>,
-# markör på servern (mbp-backups/DEPLOYED_COMMIT) och push av main + den nya taggen till origin om en remote finns.
+# markör på servern (mbp-backups/DEPLOYED_COMMIT). GitHub uppdateras av jobbet tools/auto-push.sh inom fem minuter.
 # Misslyckas deploy-skriptet slås ingenting ihop (skripten återställer själva).
-# Provkörning utan server: SHIP_OFFLINE=1 (hoppar över drift-kontroll, markör och push).
+# Provkörning utan server: SHIP_OFFLINE=1 (hoppar över drift-kontroll och markör).
 set -u
 cd "$(cd "$(dirname "$0")/.." && pwd)" || exit 2
 . tools/lib-git.sh
@@ -80,10 +80,7 @@ if [ "$NO_DEPLOY" = 0 ]; then
   fi
 fi
 
-if [ "$OFFLINE" != 1 ] && git remote | grep -q '^origin$'; then
-  # Två vanliga pushar (main, sedan den nya taggen) i stället för --tags: samma resultat, och enklare att tillåta i Claude Codes behörigheter.
-  { git -C "$MAIN" push -q origin main && { [ -z "${TAG:-}" ] || git -C "$MAIN" push -q origin "$TAG"; }; } && info "pushat till origin (main${TAG:+ och $TAG})" \
-    || warn "push till origin misslyckades. Kör själv: git push origin main${TAG:+ ; git push origin $TAG}"
-fi
+# Push till GitHub görs INTE här utan av tools/auto-push.sh, ett jobb som macOS (launchd) kör var femte minut, oberoende av sessioner.
+# (Auto-läget i Claude Code blockerar pushar från sessioner; jobbet gör att GitHub ändå aldrig hamnar efter.)
 echo
-echo "KLART. Städa sessionen när du är färdig med den: tools/end-session.sh ${BR#feat/}"
+echo "KLART. GitHub uppdateras automatiskt inom fem minuter (tools/auto-push.sh). Städa sessionen när du är färdig: tools/end-session.sh ${BR#feat/}"

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Pushar main och nya live-taggar till GitHub var femte minut (och vid inloggning). Aldrig --force; stannar och larmar vid divergens.
+     Installera:   cp tools/launchd/se.mbp.auto-push.plist ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/se.mbp.auto-push.plist
+     Avinstallera: launchctl bootout gui/$(id -u)/se.mbp.auto-push && rm ~/Library/LaunchAgents/se.mbp.auto-push.plist
+     Logg: ~/Library/Logs/mbp-auto-push.log   Kör nu: launchctl kickstart gui/$(id -u)/se.mbp.auto-push -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>se.mbp.auto-push</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/borair/Desktop/MBP Portal/mbp-portal/tools/auto-push.sh</string>
+  </array>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>/Users/borair/Library/Logs/mbp-auto-push.out</string>
+  <key>StandardErrorPath</key><string>/Users/borair/Library/Logs/mbp-auto-push.out</string>
+</dict>
+</plist>

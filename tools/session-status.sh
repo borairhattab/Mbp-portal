@@ -36,7 +36,12 @@ if [ "${SHIP_OFFLINE:-0}" != 1 ]; then
     else flag "Live-markören ${sha:0:7} finns INTE i main: något har deployats utanför git. Kör tools/drift-check.sh"; fi
   fi
 fi
-git -C "$MAIN" remote | grep -q '^origin$' && { u="$(git -C "$MAIN" rev-list --count origin/main..main 2>/dev/null)"; [ -n "$u" ] && [ "$u" != "0" ] && flag "$u commits i main är inte pushade till origin"; }
+if git -C "$MAIN" remote | grep -q '^origin$'; then
+  u="$(git -C "$MAIN" rev-list --count origin/main..main 2>/dev/null)"
+  [ -n "$u" ] && [ "$u" != "0" ] && say "$u commits i main väntar på auto-push till GitHub (körs var femte minut)"
+  launchctl list 2>/dev/null | grep -q 'se.mbp.auto-push' || flag "Auto-push-jobbet är inte installerat/laddat: GitHub uppdateras inte. Se tools/launchd/se.mbp.auto-push.plist"
+  tail -1 "$HOME/Library/Logs/mbp-auto-push.log" 2>/dev/null | grep -q 'LARM' && flag "Auto-push larmade senast: $(tail -1 "$HOME/Library/Logs/mbp-auto-push.log" | cut -c1-150)"
+fi
 [ $W -eq 0 ] && say "Inga varningar."
 echo "  Fullständig kontroll mot live (tar en halv minut): tools/drift-check.sh"
 exit 0
