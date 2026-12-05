@@ -141,9 +141,16 @@ Schemalagt: `mbp_monthly_log_archive` (arkiverar åtkomstloggar), `mbp_attr_gall
 
 ## 11. Var källkoden finns – live och lokalt ska alltid vara identiska
 
-**Regel:** live är sanningen, och den lokala kopian i det här repot ska alltid vara identisk med den. Ingen ändring görs på en kopia som inte först jämförts mot live. Efter varje deploy ska den lokala kopian vara uppdaterad.
+**Regel:** live är sanningen, och `main` i git ska alltid vara identisk med den. Ingen ändring görs utan att först jämföra mot live. Efter varje deploy ska `main` vara uppdaterad.
 
-Repot är sedan 2026-10-25 ett **git-repo**: `main` ska alltid vara identisk med live. Nya funktioner byggs på en feature-branch i en separat arbetsyta (git worktree, t.ex. `../mbp-portal-attr`), testas, deployas och slås sedan ihop med `main` (fast-forward) så att `live-sync.sh check` åter visar "ALLT I SYNK". Tester för annonsattributionen: `tests/attribution/` (`node tests/attribution/run-js-tests.js`; PHP-testet körs på servern eftersom datorn saknar PHP).
+**Historik.** Repot blev ett git-repo 2026-10-25. Rutinen höll till 2026-11-06. Därefter byggde flera parallella sessioner direkt i samma arbetsyta och deployade utan att committa, och `main` låg en månad efter live. Den 2026-12-05 synkades allt (taggen `live-2026-12-05`, 79 commits) och arbetsflödet nedan infördes så att det inte händer igen.
+
+**Arbetsflöde (detaljer i `CLAUDE.md`):**
+- Varje session har en egen arbetsyta (git worktree) och gren: `tools/new-session.sh <ämne>`. Ingen redigerar i main-ytan.
+- Leverans sker med `tools/ship.sh <deploy-skript>`: kräver committad kod, grenen à jour med main, ren main-yta och `live == main`; tar ett lås (en deploy i taget); kör deploy-skriptet (backup, lint, rollback); kontrollerar `live == grenen`; fast-forwardar `main`; taggar `live-<datum-tid>`; skriver markören `mbp-backups/DEPLOYED_COMMIT` på servern; pushar till `origin`. `tools/ship.sh --no-deploy` slår bara ihop ändringar som inte ska ut.
+- `tools/drift-check.sh` jämför live mot `main` från en ren export (påverkas inte av ocommittade filer) och larmar vid skillnad. `tools/session-status.sh` körs vid varje sessionsstart (hook) och varnar för ocommittat i main-ytan, sessioner utanför egen arbetsyta, och en live-markör som inte finns i main. Valfri daglig kontroll: `tools/launchd/`.
+- `.githooks/pre-commit` spärrar nycklar, hemliga filer och personnummer.
+- Det som inte finns i git (databas, inställningar, Elementor, snippets, andra sajter) listas i `docs/live-state.md`.
 
 Verktyg: `tools/live-sync.sh`
 - `tools/live-sync.sh check` – läser bara, jämför all kod mot live och avslutar med fel om något skiljer. Kör före varje ändring och efter varje deploy.

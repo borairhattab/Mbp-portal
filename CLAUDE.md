@@ -1,0 +1,34 @@
+# MBP Portal: regler för alla sessioner (läs detta först)
+
+Repot innehåller koden för minablodprover.se, niptonline.se och personalportalen (plugin `mbp-portal-api`, `niptonline-checkout`, temat, React-portalen i `portal-frontend`). **Det som ligger live är sanningen och är beslutat. Det får aldrig gå förlorat.** Riktiga patienter använder det. Svara på svenska, informell ton.
+
+## Gyllene regler
+1. **Main ska alltid vara identisk med live.** Kontrolleras av `tools/drift-check.sh` (läser bara, ca 15 s). Den som ser drift stoppar och säger till.
+2. **Redigera aldrig i main-ytan** (`mbp-portal/`). Varje session skapar sin egen arbetsyta och gren: `tools/new-session.sh <ämne>` ger `../mbp-<ämne>` på grenen `feat/<ämne>`. Då kan ingen leverera någon annans halvfärdiga arbete.
+3. **Deploya bara via `tools/ship.sh <deploy-skript>`.** Den kräver committad kod, att grenen har senaste main, att live == main, tar ett lås (en deploy i taget), kör skriptet, kontrollerar att live == grenen, fast-forwardar main, taggar `live-<datum-tid>`, skriver en markör på servern och pushar till origin. `tools/ship.sh --no-deploy` slår bara ihop docs/verktyg/tester som inte ska ut.
+4. **Committa före deploy.** Bygg frontend, committa `portal-frontend/dist/index.html` och källan, kör sedan ship. (`dist/assets/` är ignorerad, bundles byggs om från källan och finns kvar på servern.)
+5. **Ingen deploy utan backup och återställning.** Nya deploy-skript kopierar `tools/deploy-klocka-sms.sh` som mall: backup på servern, `php -l`, kontroll före/efter, automatisk rollback. De behöver inte längre hårdkoda md5 (ship har redan kontrollerat live == main).
+6. **Rör aldrig live-data för att "testa".** Databas, patientordrar, brytare (`mbp_pv_corrections` ska vara AV tills användaren själv slår på den) och Provitalia-API:t ändras bara på uttrycklig begäran. Flera deployer har fått 429 av upprepade anrop mot partner-API:t.
+7. **Hemligheter och personuppgifter hör inte hemma i repot** (`.secrets/`, `.env*`, nycklar, samtyckes-PDF:er, personnummer). `.githooks/pre-commit` spärrar de vanligaste. Aktivera i ny klon: `git config core.hooksPath .githooks`.
+8. **Radera inget oåterkalleligt** (filer, grenar, arbetsytor, server) utan att först titta på det och be användaren om OK. `tools/end-session.sh <ämne>` städar bara levererade sessioner.
+
+## Arbetsgång
+```
+tools/new-session.sh sms-mall        # egen arbetsyta + gren
+cd ../mbp-sms-mall
+... ändra, testa (tools/run-php-tests.sh, npm run build i portal-frontend) ...
+git add … && git commit
+tools/ship.sh tools/deploy-mitt-skript.sh     # eller: tools/ship.sh --no-deploy
+tools/end-session.sh sms-mall
+```
+Går något fel mitt i: skriptet återställer själv och slår inte ihop något. Ta aldrig bort låset för hand om du inte sett att processen är död.
+
+## Om drift upptäcks (live skiljer sig från main)
+Något ändrades på servern utan git (eller en deploy slogs inte ihop). Gör inte en vanlig deploy ovanpå. `tools/new-session.sh drift-<datum>`, `tools/live-sync.sh pull` i den arbetsytan, granska `git diff`, committa ("Synk från live: …"), `tools/ship.sh --no-deploy`. Fråga användaren om något ser oväntat ut.
+
+## Sådant som inte finns i git (se docs/live-state.md)
+Databas och WordPress-inställningar, WooCommerce, Code Snippets/Elementor, `wp-config.php`, uppladdade filer, galenius.se och gotavaccin.se. Dokumentera brytare och engångsändringar där, och för in dem i `docs/live-state.md` när de görs.
+
+## Verktyg (alla i `tools/`)
+`live-sync.sh` (check/pull live↔lokalt) · `drift-check.sh` · `new-session.sh` · `ship.sh` · `end-session.sh` · `session-status.sh` (körs automatiskt vid sessionsstart) · `run-php-tests.sh` (PHP-tester körs på servern i en tillfällig katalog) · `launchd/` (valfritt: daglig drift-kontroll, se filen). Tester för arbetsflödet: `bash tests/git-workflow/test_workflow.sh`.
+Bakgrund och beslut: `docs/teknisk-arkitektur.md` §11, `docs/live-state.md`.

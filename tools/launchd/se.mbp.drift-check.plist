@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Valfritt: daglig kontroll (08:00) att live == main. Visar en macOS-notis vid drift. EJ installerad.
+     Installera:   cp tools/launchd/se.mbp.drift-check.plist ~/Library/LaunchAgents/ && launchctl load ~/Library/LaunchAgents/se.mbp.drift-check.plist
+     Avinstallera: launchctl unload ~/Library/LaunchAgents/se.mbp.drift-check.plist && rm ~/Library/LaunchAgents/se.mbp.drift-check.plist
+     Kräver att Mac:en är vaken kl 08:00 (annars körs den vid nästa väckning). Läser bara från servern. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>se.mbp.drift-check</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/borair/Desktop/MBP Portal/mbp-portal/tools/drift-check.sh</string>
+    <string>--notify</string>
+  </array>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>8</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StandardOutPath</key><string>/tmp/mbp-drift-check.log</string>
+  <key>StandardErrorPath</key><string>/tmp/mbp-drift-check.log</string>
+</dict>
+</plist>

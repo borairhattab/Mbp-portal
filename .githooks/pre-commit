@@ -1,0 +1,24 @@
+#!/bin/bash
+# Spärrar commits som innehåller hemligheter eller personuppgifter. Aktiveras med: git config core.hooksPath .githooks
+# Kringgås medvetet med: git commit --no-verify   (gör det bara om du sett att träffen är falsk)
+bad=0
+files="$(git diff --cached --name-only --diff-filter=ACM)"
+# 1. Filnamn
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  case "$f" in
+    .secrets/*|*/.secrets/*|.env|*/.env|.env.local|*/.env.local|*.pem|*.key|consent-*|*/consent-*|*@ssh.*)
+      echo "pre-commit: spärrar $f (hemlig/personlig fil)"; bad=1;;
+  esac
+done <<< "$files"
+# 2. Innehåll i tillagda rader (hoppar över binärer och dist)
+added="$(git diff --cached -U0 --no-color -- . ':(exclude)portal-frontend/dist' ':(exclude)*.pdf' ':(exclude)*.png' ':(exclude)*.jpg' | grep -E '^\+[^+]' )"
+pat='(sk_live_[A-Za-z0-9]{10,}|rk_live_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{16,}|mbpk_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})'
+if echo "$added" | grep -Eq "$pat"; then
+  echo "pre-commit: tillagd rad ser ut som en nyckel/hemlighet:"; echo "$added" | grep -E "$pat" | cut -c1-90 | sed 's/^/   /' | head -5; bad=1
+fi
+# Svenskt personnummer med bindestreck (ÅÅÅÅMMDD-NNNN), utom tydliga testvärden
+pn="$(echo "$added" | grep -E '\b(19|20)[0-9]{6}-[0-9]{4}\b' | grep -vE '19900101|19800101|19700101|20000101|test|Test|exempel|example' | head -3)"
+if [ -n "$pn" ]; then echo "pre-commit: tillagd rad ser ut att innehålla ett personnummer:"; echo "$pn" | cut -c1-90 | sed 's/^/   /'; bad=1; fi
+[ $bad -ne 0 ] && { echo "Commit avbruten. Ta bort det, eller (om träffen är falsk) kör: git commit --no-verify"; exit 1; }
+exit 0
