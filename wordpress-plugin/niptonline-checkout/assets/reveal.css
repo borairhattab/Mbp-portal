@@ -1,0 +1,114 @@
+/* niptonline.se – "Din överraskning" (gender reveal). Fristående sida, ingen tema-CSS. */
+.rv {
+  --bg: #f6efe6; --surface: #ffffff; --ink: #21243b; --muted: #8a8078; --line: #e9ddd3;
+  --primary: #b5677a; --primary-dark: #9c5a6c; --error: #b23b4e; --error-soft: #fbeef0;
+  --gold: #d9b46c; --cream: #fbf3ea;
+  --wash: var(--bg); --accent: var(--primary);
+  min-height: 100vh; display: flex; flex-direction: column; position: relative; overflow-x: hidden;
+  background: var(--wash); color: var(--ink);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.5;
+  transition: background-color .9s ease;
+}
+.rv *, .rv *::before, .rv *::after { box-sizing: border-box; }
+.rv h1, .rv h2 { font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.rv button, .rv input { font: inherit; }
+
+/* Färgvärld efter avslöjandet. Sätts först när servern har svarat. */
+.rv[data-sex="girl"] { --wash: #fde6ef; --accent: #d9568a; }
+.rv[data-sex="boy"]  { --wash: #e0f0ff; --accent: #2f7fd3; }
+
+.rv-header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 24px; text-align: center; }
+.rv-header img { height: 30px; width: auto; vertical-align: middle; }
+.rv-demo { background: #21243b; color: #fff; text-align: center; font-size: 13px; padding: 8px 12px; }
+.rv-demo button { margin-left: 8px; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.5); background: transparent; color: #fff; cursor: pointer; font-size: 13px; }
+.rv-demo button[aria-pressed="true"] { background: #fff; color: #21243b; }
+
+.rv-main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: clamp(20px, 6vh, 56px) 18px 48px; }
+.rv-card {
+  width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px;
+  padding: 26px 24px 30px; text-align: center; box-shadow: 0 14px 40px rgba(33, 36, 59, .08);
+  position: relative; z-index: 2;
+  background-image: radial-gradient(120% 52% at 50% 0%, #fff6e8 0%, rgba(255,246,232,0) 70%);
+}
+.rv-card h1 { font-size: 30px; line-height: 1.15; margin: 6px 0 10px; }
+.rv-card p { margin: 0 0 14px; color: #4a4e66; }
+.rv-small { font-size: 13.5px; color: var(--muted) !important; }
+
+/* Tårtan */
+.rv-cake { width: min(300px, 78%); margin: 0 auto 4px; display: block; overflow: visible; }
+.rv-cake .flame { transform-origin: 160px 62px; animation: rv-flicker 1.6s ease-in-out infinite; }
+.rv-cake .top { transform-box: fill-box; transform-origin: 50% 100%; }
+.rv-cake.dim { filter: grayscale(.7); opacity: .65; }
+.rv-cake.dim .flame { animation: none; opacity: 0; }
+.rv-cake.dim .sp { animation: none; opacity: 0; }
+/* Guldgnistor runt tårtan */
+.rv-cake .sp { transform-box: fill-box; transform-origin: center; animation: rv-twinkle 3.2s ease-in-out infinite; }
+.rv-cake .sp.d2 { animation-delay: -.9s; } .rv-cake .sp.d3 { animation-delay: -1.7s; } .rv-cake .sp.d4 { animation-delay: -2.4s; }
+@keyframes rv-twinkle { 0%,100% { transform: scale(.35) rotate(0); opacity: .25; } 50% { transform: scale(1) rotate(18deg); opacity: 1; } }
+.rv-cake.shake { animation: rv-shake .7s cubic-bezier(.36,.07,.19,.97) both; }
+/* Nedräkning: tårtan vibrerar och blir häftigare för varje steg (3 -> 2 -> 1). */
+.rv-cake.rumble1 { animation: rv-rumble1 .12s linear infinite; }
+.rv-cake.rumble2 { animation: rv-rumble2 .09s linear infinite; }
+.rv-cake.rumble3 { animation: rv-rumble3 .06s linear infinite; }
+@keyframes rv-rumble1 { 0%,100% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-2px,1px) rotate(-.6deg); } 75% { transform: translate(2px,-1px) rotate(.6deg); } }
+@keyframes rv-rumble2 { 0%,100% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-5px,2px) rotate(-1.4deg); } 75% { transform: translate(5px,-2px) rotate(1.4deg); } }
+@keyframes rv-rumble3 { 0%,100% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-9px,3px) rotate(-2.4deg); } 75% { transform: translate(9px,-3px) rotate(2.4deg); } }
+
+/* Den stora nedräkningen under tårtan */
+.rv-count { font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: clamp(88px, 26vw, 140px); line-height: 1; margin: 6px 0 4px; color: var(--ink); min-height: 1em; }
+.rv-count.tick { animation: rv-tick 1s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes rv-tick { 0% { transform: scale(1.7); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 85% { transform: scale(.96); opacity: 1; } 100% { transform: scale(.9); opacity: .55; } }
+@keyframes rv-boom { 0% { transform: scale(.4); opacity: 0; } 55% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.rv-cake.popped .top { animation: rv-pop .9s cubic-bezier(.2,.9,.3,1.2) both; }
+.rv-cake.popped .flame { opacity: 0; animation: none; }
+@keyframes rv-flicker { 0%,100% { transform: scale(1,1) rotate(-1deg); } 35% { transform: scale(.92,1.08) rotate(2deg); } 70% { transform: scale(1.05,.95) rotate(-2deg); } }
+@keyframes rv-shake { 10%,90% { transform: translateX(-2px) rotate(-.6deg); } 20%,80% { transform: translateX(4px) rotate(.8deg); } 30%,50%,70% { transform: translateX(-7px) rotate(-1.2deg); } 40%,60% { transform: translateX(7px) rotate(1.2deg); } }
+@keyframes rv-pop { 0% { transform: translateY(0) rotate(0); } 35% { transform: translateY(-34px) rotate(-6deg); } 100% { transform: translateY(-6px) rotate(0); } }
+
+/* Formulär */
+.rv-field { text-align: left; margin: 18px auto 14px; max-width: 340px; }
+.rv-field label { display: block; font-size: 14px; font-weight: 650; margin-bottom: 7px; }
+.rv-field input { width: 100%; min-height: 50px; padding: 10px 14px; border: 1.5px solid #d9ccbd; border-radius: 12px; background: #fff; color: var(--ink); font-size: 18px; letter-spacing: .08em; text-align: center; }
+.rv-field input:focus { outline: 3px solid rgba(181,103,122,.2); border-color: var(--primary); }
+.rv-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 13px 36px; border: 0; border-radius: 14px;
+  background: var(--primary); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; transition: background-color .15s, transform .15s;
+}
+.rv-btn:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-1px); }
+.rv-btn:disabled { background: #bfb4ab; cursor: not-allowed; }
+.rv-btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid currentColor; min-height: 46px; font-size: 15px; padding: 10px 22px; }
+.rv-btn.ghost:hover { background: transparent; opacity: .8; }
+.rv-err { margin: 12px auto 0; max-width: 340px; padding: 11px 14px; border-radius: 12px; background: var(--error-soft); color: #9f2d24; border: 1px solid #f0b4ae; font-size: 14px; text-align: left; }
+
+.rv-ok { margin: 12px auto 0; max-width: 340px; padding: 11px 14px; border-radius: 12px; background: #edf3ee; color: #176b42; border: 1px solid #a9dfc1; font-size: 14px; text-align: left; }
+
+/* Valsidan */
+.rv-opt { text-align: left; margin: 18px 0 0; padding: 18px 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: #fffdf9; }
+.rv-opt h2 { font-size: 20px; margin: 0 0 6px; }
+.rv-opt p { margin: 0 0 12px; font-size: 15px; }
+.rv-opt .rv-btn { min-height: 48px; font-size: 16px; padding: 11px 24px; }
+.rv-opt .rv-btn.ghost { min-height: 48px; font-size: 15px; color: var(--primary); }
+.rv-btnrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.rv-link { width: 100%; min-height: 46px; padding: 9px 12px; border: 1.5px solid #d9ccbd; border-radius: 10px; background: #fff; color: var(--ink); font-size: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+/* Resultat */
+/* Beskedet: liten rad "Det är en" ovanför det stora ordet (Flicka / Pojke) som poppar in vid smällen. */
+.rv-result .rv-word { margin: 4px 0 6px; font-size: clamp(64px, 20vw, 108px); line-height: 1.05; letter-spacing: .01em; color: var(--accent); animation: rv-boom .9s cubic-bezier(.2,.9,.3,1.3) both; }
+.rv-result .rv-isa { display: block; margin-bottom: 4px; font-family: 'Inter', -apple-system, sans-serif; font-size: 20px; font-weight: 500; letter-spacing: .02em; color: var(--muted); }
+.rv-result p.sub { font-size: 18px; opacity: 0; animation: rv-rise .9s .7s ease forwards; }
+.rv-result .rv-actions { opacity: 0; animation: rv-rise .9s 1.1s ease forwards; margin-top: 8px; }
+@keyframes rv-rise { to { opacity: 1; transform: none; } }
+
+/* Konfetti */
+.rv-confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
+
+/* Laddning */
+.rv-loading { padding: 40px 0; color: var(--muted); }
+
+@media (max-width: 480px) { .rv-opt .rv-btn { width: 100%; } .rv-card { padding: 22px 16px 26px; } .rv-card h1 { font-size: 26px; } .rv-btn { width: 100%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv, .rv-btn { transition: none; }
+  .rv-cake .flame, .rv-cake .sp, .rv-cake.shake, .rv-cake.popped .top, .rv-cake.rumble1, .rv-cake.rumble2, .rv-cake.rumble3, .rv-count.tick, .rv-count.boom { animation: none; }
+  .rv-result .rv-word, .rv-result p.sub, .rv-result .rv-actions { animation: none; opacity: 1; transform: none; }
+}

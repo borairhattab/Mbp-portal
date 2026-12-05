@@ -89,6 +89,7 @@ function mbp_nipt_render_shortcode( $atts ): string {
 
 function mbp_nipt_render_assets(): void {
     $api_base = esc_js( home_url( '/wp-json/niptco/v1/nipt' ) );
+    $near_api = esc_js( home_url( '/wp-json/niptco/v1/clinics-near' ) );
     ?>
     <style>
         .mbp-nipt {
@@ -193,29 +194,36 @@ function mbp_nipt_render_assets(): void {
         .mbp-nipt-heading h1 { margin: 0; color: var(--nipt-heading); font-size: clamp(26px, 4vw, 40px); line-height: 1.15; font-weight: 700; }
         .mbp-nipt-heading p { margin-top: 8px; color: var(--nipt-text-muted); font-size: 16px; }
 
-        /* Flikar */
+        /* Flikar: två kort med text (Process / Meddelanden) */
         .mbp-nipt-tabbar {
-            display: flex; gap: 22px; border-bottom: 1px solid var(--nipt-border);
-            margin: 4px 0 24px;
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+            max-width: 680px; margin: 4px auto 26px;
         }
         .mbp-nipt-tab-btn {
-            appearance: none; background: none; border: none; cursor: pointer; font: inherit;
-            padding: 12px 2px 11px; font-size: 15px; font-weight: 700; color: var(--nipt-text-muted);
-            border-bottom: 3px solid transparent; display: flex; align-items: center; gap: 8px;
-            min-height: 44px;
+            appearance: none; cursor: pointer; font: inherit; text-align: left; position: relative;
+            background: var(--nipt-surface); border: 1.5px solid var(--nipt-border); border-radius: 16px;
+            padding: 13px 14px; color: var(--nipt-text); box-shadow: var(--nipt-shadow);
+            display: grid; gap: 3px; min-height: 44px; min-width: 0;
         }
-        .mbp-nipt-tab-btn.active { color: var(--nipt-primary-dark); border-bottom-color: var(--nipt-primary); }
+        .mbp-nipt-tab-btn.active { border-color: var(--nipt-primary); background: var(--nipt-primary-soft); }
         .mbp-nipt-tab-btn:focus-visible { outline: 3px solid rgba(181,103,122,.3); outline-offset: 2px; }
+        .mbp-nipt-tab-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+        .mbp-nipt-tab-title svg { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: var(--nipt-primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .mbp-nipt-tab-sub { font-size: 12.5px; line-height: 1.3; color: var(--nipt-text-muted); overflow-wrap: anywhere; }
+        .mbp-nipt-tab-btn.has-unread .mbp-nipt-tab-sub { color: var(--nipt-primary-dark); font-weight: 600; }
         .mbp-nipt-tab-badge {
-            display: none; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px;
-            background: var(--nipt-error); color: #fff; font-size: 11px; font-weight: 700;
-            align-items: center; justify-content: center;
+            display: none; position: absolute; top: -8px; right: -5px;
+            min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+            background: var(--nipt-primary); color: #fff; font-size: 11.5px; font-weight: 700;
+            align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(33,36,59,.2);
         }
         .mbp-nipt-panel { display: none; }
         .mbp-nipt-panel.active { display: block; }
         @media (max-width: 700px) {
-            .mbp-nipt-tabbar { gap: 0; }
-            .mbp-nipt-tab-btn { flex: 1; justify-content: center; }
+            .mbp-nipt-tabbar { gap: 10px; }
+            .mbp-nipt-tab-btn { padding: 12px; }
+            .mbp-nipt-tab-title { font-size: 14.5px; }
+            .mbp-nipt-tab-sub { font-size: 12px; }
         }
 
         /* Stegindikator */
@@ -252,17 +260,72 @@ function mbp_nipt_render_assets(): void {
         .mbp-nipt-step.completed .mbp-nipt-step-label { color: #176d48; }
         .mbp-nipt-step.active .mbp-nipt-step-label { color: var(--nipt-primary-dark); }
         .mbp-nipt-step-sub { display: block; font-size: 11.5px; color: #94a3b8; margin-top: 2px; }
+                .mbp-nipt-next-action.form-open .mbp-nipt-alert-warning { display: none; }
+        #mbp-nipt-form-host { scroll-margin-top: 64px; }
+        .mbp-nipt-form-close {
+            display: block; margin: 0 0 10px auto; padding: 6px 4px; background: none; border: 0; cursor: pointer;
+            color: var(--nipt-primary-dark); font-family: inherit; font-size: 13.5px; font-weight: 600; line-height: 1.2; text-decoration: underline; text-underline-offset: 2px;
+        }
+        .mbp-nipt-form-close:focus-visible { outline: 2px solid var(--nipt-primary); outline-offset: 2px; border-radius: 4px; }
+        .mbp-nipt-step.active.final .mbp-nipt-step-circle { background: var(--nipt-success); border-color: var(--nipt-success); color: #fff; box-shadow: 0 0 0 6px rgba(79,122,95, .14); }
+        .mbp-nipt-step.active.final .mbp-nipt-step-label { color: #176d48; }
+        .mbp-nipt-thanks {
+            margin: 0 0 18px; padding: 18px 20px; border-radius: 16px;
+            background: var(--nipt-primary-soft); border: 1px solid var(--nipt-border);
+            color: var(--nipt-heading); font-size: 16px; line-height: 1.6;
+        }
+        .mbp-nipt-next-badge {
+            display: inline-block; margin: 0 0 10px; padding: 3px 11px; border-radius: 999px;
+            background: #fff1d6; color: #8a4b00; border: 1px solid #f0c987;
+            font-size: 12px; font-weight: 800; letter-spacing: .02em; line-height: 1.4;
+        }
 
+        /* Mobil: vågrät rad där aktuellt steg är inzoomat, klara steg är en liten bock och
+           kommande steg är små grå cirklar med namn. Hela raden ryms utan scroll. */
         @media (max-width: 700px) {
-            .mbp-nipt-steps { display: flex; flex-direction: column; gap: 0; }
-            .mbp-nipt-step {
-                display: grid; grid-template-columns: 44px 1fr; column-gap: 14px;
-                text-align: left; min-height: 72px; padding: 0;
-            }
-            .mbp-nipt-step-circle { margin: 0; }
+            .mbp-nipt-steps { display: flex; align-items: flex-start; margin: 6px 0 24px; }
+            .mbp-nipt-step { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0; text-align: center; }
+            .mbp-nipt-step.completed { flex: 0 0 34px; margin-top: 14px; }
+            .mbp-nipt-step.locked { flex: 1 1 0; margin-top: 14px; }
+            .mbp-nipt-step.active { flex: 0 0 106px; }
+
+            .mbp-nipt-step::before,
             .mbp-nipt-step:not(:last-child)::after {
-                top: 44px; bottom: 0; left: 21px; right: auto; width: 3px; height: auto;
+                content: ""; position: absolute; top: 13px; bottom: auto; height: 2px; width: auto; background: #ebe5de; z-index: 0;
             }
+            .mbp-nipt-step::before { left: 0; right: calc(50% + 14px); }
+            .mbp-nipt-step:not(:last-child)::after { left: calc(50% + 14px); right: 0; }
+            .mbp-nipt-step:first-child::before { display: none; }
+            .mbp-nipt-step.active::before,
+            .mbp-nipt-step.active:not(:last-child)::after { top: 27px; }
+            .mbp-nipt-step.active::before { right: calc(50% + 28px); }
+            .mbp-nipt-step.active:not(:last-child)::after { left: calc(50% + 28px); }
+            .mbp-nipt-step.completed::before,
+            .mbp-nipt-step.completed:not(:last-child)::after,
+            .mbp-nipt-step.active::before { background: #cfd9d1; }
+
+            .mbp-nipt-step.completed .mbp-nipt-step-circle,
+            .mbp-nipt-step.locked .mbp-nipt-step-circle {
+                width: 28px; height: 28px; margin: 0; border: 0; font-size: 12px;
+                background: #ebe5de; color: #9d9489; box-shadow: none;
+            }
+            .mbp-nipt-step.completed .mbp-nipt-step-circle { color: #8c9a90; }
+            .mbp-nipt-step.active .mbp-nipt-step-circle {
+                width: 56px; height: 56px; margin: 0 auto 8px; font-size: 20px; border-width: 2px;
+            }
+
+            .mbp-nipt-step.completed .mbp-nipt-step-label {
+                position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+            }
+            .mbp-nipt-step.locked .mbp-nipt-step-label {
+                margin-top: 6px; font-size: clamp(9px, 2.7vw, 10.5px); line-height: 1.2; font-weight: 500; color: #766d63; max-width: 100%;
+                hyphens: manual;
+            }
+            .mbp-nipt-step.locked .mbp-nipt-step-sub { display: none; }
+            .mbp-nipt-step.active .mbp-nipt-step-label {
+                font-family: 'Fraunces', Georgia, serif; font-size: 14.5px; line-height: 1.2; font-weight: 600; hyphens: manual;
+            }
+            .mbp-nipt-step.active .mbp-nipt-step-sub { font-size: 11.5px; }
         }
 
         /* Nästa åtgärd */
@@ -301,7 +364,7 @@ function mbp_nipt_render_assets(): void {
         @media (max-width: 700px) { .mbp-nipt-btn-primary, .mbp-nipt-btn-secondary { width: 100%; } }
 
         /* Infokort-grid */
-        .mbp-nipt-info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+        .mbp-nipt-info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
         @media (max-width: 900px) { .mbp-nipt-info-grid { grid-template-columns: 1fr; } }
         .mbp-nipt-card { background: var(--nipt-surface); border: 1px solid var(--nipt-border); border-radius: 16px; padding: 22px; box-shadow: var(--nipt-shadow); }
         .mbp-nipt-card h3 { margin: 0 0 16px; color: var(--nipt-heading); font-size: 17px; }
@@ -352,6 +415,51 @@ function mbp_nipt_render_assets(): void {
         .mbp-nipt-msg.mine .mbp-nipt-msg-bubble { background: var(--nipt-primary); color: #fff; border-bottom-right-radius: 4px; }
         .mbp-nipt-msg.theirs .mbp-nipt-msg-bubble { background: #f1f5f7; color: #1e293b; border-bottom-left-radius: 4px; }
         .mbp-nipt-msg-meta { font-size: 11px; color: #94a3b8; margin-top: 3px; padding: 0 4px; }
+        .mbp-nipt-msg-thread { max-height: 520px; }
+        .mbp-nipt-msg-input {
+            width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px 14px;
+            font: inherit; font-size: 15px; line-height: 1.5; color: #172033; background: #fff;
+            min-height: 100px; max-height: 60vh; resize: vertical;
+        }
+        .mbp-nipt-msg-input:focus { border-color: var(--nipt-primary); outline: 3px solid rgba(181,103,122,.14); }
+        /* Mobil: meddelandeytan går ut till skärmkanterna så att långa meddelanden får plats att läsas och skrivas */
+        @media (max-width: 700px) {
+            .mbp-nipt-msg-card { margin-left: -24px; margin-right: -24px; border-radius: 0; border-left: 0; border-right: 0; padding: 18px 16px; box-shadow: none; }
+            .mbp-nipt-msg-thread { max-height: 70vh; gap: 14px; }
+            .mbp-nipt-msg { max-width: 94%; }
+            .mbp-nipt-msg-bubble { padding: 12px 14px; }
+            .mbp-nipt-msg-input { min-height: 110px; }
+            .mbp-nipt-msg-send { width: 100%; padding: 14px 16px; }
+        }
+
+        /* Provtagningsställen nära dig */
+        .mbp-nipt-near { margin-top: 18px; }
+        .mbp-nipt-near h3 { margin: 0 0 6px; }
+        .mbp-nipt-near-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--nipt-text-muted); font-size: 13px; }
+        .mbp-nipt-near-start strong { color: var(--nipt-text); }
+        .mbp-nipt-near-pos {
+            appearance: none; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600;
+            color: var(--nipt-primary-dark); background: var(--nipt-primary-soft); border: 1px solid var(--nipt-border);
+            border-radius: 999px; padding: 6px 12px; min-height: 34px;
+        }
+        .mbp-nipt-near-pos:disabled { opacity: .6; cursor: default; }
+        .mbp-nipt-near-item { padding: 13px 0; border-top: 1px solid var(--nipt-border); }
+        .mbp-nipt-near-item:first-of-type { border-top: 0; padding-top: 2px; }
+        .mbp-nipt-near-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+        .mbp-nipt-near-name { font-weight: 600; font-size: 14.5px; min-width: 0; overflow-wrap: anywhere; }
+        .mbp-nipt-near-dist { font-weight: 600; font-size: 13px; color: var(--nipt-primary-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .mbp-nipt-near-addr { color: var(--nipt-text-muted); font-size: 13.5px; margin: 1px 0 7px; }
+        .mbp-nipt-near-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 7px; }
+        .mbp-nipt-near-chip { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 10px; background: var(--nipt-success-soft); color: var(--nipt-success); }
+        .mbp-nipt-near-chip.tid { background: var(--nipt-warning-soft); color: #8a6416; }
+        .mbp-nipt-near-chip.mob { background: #eaeef6; color: #41507a; }
+        .mbp-nipt-near-hours { font-size: 13px; margin-bottom: 8px; }
+        .mbp-nipt-near-hours span { color: var(--nipt-text-muted); }
+        .mbp-nipt-near-links { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13.5px; }
+        .mbp-nipt-near-links a { color: var(--nipt-primary-dark); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+        .mbp-nipt-near-more { width: 100%; margin-top: 8px; }
+        .mbp-nipt-near-fine { font-size: 12px; color: var(--nipt-text-muted); margin: 12px 0 0; line-height: 1.5; }
+        .mbp-nipt-near-fine a { color: inherit; }
 
         /* Formulär */
         .mbp-nipt-form-section { margin-top: 22px; padding: 26px; background: var(--nipt-surface); border: 1px solid var(--nipt-border); border-radius: 16px; }
@@ -398,6 +506,8 @@ function mbp_nipt_render_assets(): void {
         .mbp-nipt-alert-error { border: 1px solid #f0b4ae; background: var(--nipt-error-soft); color: #9f2d24; }
 
         /* Hjälp & footer */
+        .mbp-nipt-footnote { margin: 22px 0 0; text-align: center; font-size: 11px; line-height: 1.4; color: var(--nipt-text-muted); opacity: .8; }
+        .mbp-nipt-footnote a { color: inherit; }
         .mbp-nipt-help { margin-top: 32px; padding: 24px; background: var(--nipt-surface); border: 1px solid var(--nipt-border); border-radius: 16px; }
         .mbp-nipt-help h2 { margin: 0 0 8px; color: var(--nipt-heading); font-size: 18px; }
         .mbp-nipt-help p { margin: 0 0 14px; color: #64748b; font-size: 14px; line-height: 1.6; }
@@ -412,6 +522,7 @@ function mbp_nipt_render_assets(): void {
     <script>
     (function () {
         const API = <?php echo wp_json_encode( $api_base ); ?>;
+        const NEAR_API = <?php echo wp_json_encode( $near_api ); ?>;
 
         function qs( name ) {
             return new URLSearchParams( window.location.search ).get( name );
@@ -453,13 +564,15 @@ function mbp_nipt_render_assets(): void {
             { id: 'hd',       label: 'Hälsodeklaration' },
             { id: 'sampling', label: 'Provtagning' },
             { id: 'result',   label: 'Provsvar' },
-            { id: 'survey',   label: 'Din åsikt' },
+            { id: 'survey',   label: 'Feedback' },
         ];
 
         // Sätts när enkäten precis skickats in, så tacket överlever omladdningen av sidan.
         let surveyThanks = false;
         // Länken i enkätmejlet har ?survey=1 och öppnar enkäten direkt (en gång per sidladdning).
         let surveyAutoOpen = qs( 'survey' ) === '1';
+        // ?go=1 (kortlänken i SMS): öppna nästa åtgärds formulär direkt, en gång per sidladdning.
+        let goAutoOpen = qs( 'go' ) === '1';
 
         function actionLabel( formId ) {
             if ( formId === 'hd' ) return 'Fyll i hälsodeklarationen';
@@ -491,19 +604,33 @@ function mbp_nipt_render_assets(): void {
                 sub: resultDone ? 'Klart' : ( samplingDone ? 'Analyseras' : 'Ej tillgängligt än' ),
             };
             const surveyDone = !! ( data.survey && data.survey.done );
+            // Enkäten (steg 5 + kortet) visas först när personalen skickat den, eller när den är besvarad.
+            const surveyShown = surveyDone || !! ( data.survey && data.survey.sent );
             steps.survey = {
-                state: surveyDone ? 'completed' : ( resultDone ? 'active' : 'locked' ),
-                sub: surveyDone ? 'Tack!' : ( resultDone ? 'Valfritt' : 'Ej tillgängligt än' ),
+                state: surveyDone ? 'completed' : ( resultDone && surveyShown ? 'active' : 'locked' ),
+                sub: surveyDone ? 'Tack!' : ( resultDone && surveyShown ? '' : 'Ej tillgängligt än' ),
             };
-            const surveyInvite = ( resultDone && ! surveyDone ) ? {
+            // Utan steg 5 är Provsvar sista steget: aktivt (stor cirkel med bock) tills enkäten skickas.
+            if ( resultDone && ! surveyShown ) { steps.result.state = 'active'; steps.result.final = true; }
+            const surveyInvite = ( resultDone && ! surveyDone && surveyShown ) ? {
                 kind: 'action', icon: 'survey', formId: 'survey',
                 title: 'Din åsikt gör oss bättre',
                 text: 'Kvaliteten på vår tjänst är helt beroende av våra patienters upplevelser och vi strävar ständigt efter att bli bättre. Därför skulle vi uppskatta om du kunde svara på ett par snabba frågor. Alla frågor är valfria och dina svar är anonyma.',
                 buttonLabel: 'Svara på enkäten',
             } : null;
 
+            // Redigerad PDF uppladdad av personalen: hämtas på den här sidan (se renderDeliveryCard).
+            const pdfAvail = !! ( data.delivery && data.delivery.pdf && data.delivery.pdf.available );
+
             let nextAction;
-            if ( resultDone ) {
+            if ( pdfAvail ) {
+                nextAction = {
+                    kind: 'info', icon: 'result',
+                    title: 'Ditt provsvar är klart',
+                    text: 'Ditt provsvar finns att ladda ner här på sidan, se rutan nedan.',
+                    textBold: 'Du behöver ditt personnummer, 10 siffror utan bindestreck.',
+                };
+            } else if ( resultDone ) {
                 nextAction = {
                     kind: 'info', icon: 'result',
                     title: 'Ditt provsvar är klart',
@@ -519,16 +646,16 @@ function mbp_nipt_render_assets(): void {
                 };
             } else if ( hdDone ) {
                 nextAction = {
-                    kind: 'action', icon: 'sampling', formId: 'sampling',
+                    kind: 'action', icon: 'sampling', formId: 'sampling', badge: 'Viktigt!',
                     title: 'Rapportera din provtagning',
-                    text: 'När blodprovet är taget behöver du registrera datum och tid för provtagningen. Informationen används för att koppla provet till din beställning.',
+                    text: 'Det är mycket viktigt att du rapporterar provtagningsdag här i portalen. Informationen används för att koppla provet till din beställning.',
                     buttonLabel: 'Rapportera provtagning',
                 };
             } else if ( data.paid ) {
                 nextAction = {
-                    kind: 'action', icon: 'hd', formId: 'hd',
+                    kind: 'action', icon: 'hd', formId: 'hd', badge: 'Viktigt!',
                     title: 'Fyll i din hälsodeklaration',
-                    text: 'Ett kort formulär som granskas av ansvarig läkare/personal innan provet analyseras.',
+                    text: 'Det är viktigt att du fyller i din hälsodeklaration i god tid innan du går till provtagning. Det tar bara ett par minuter.',
                     warning: 'Utan ifylld hälsodeklaration kan blodprovet inte analyseras.',
                     buttonLabel: 'Fyll i hälsodeklarationen',
                 };
@@ -557,25 +684,33 @@ function mbp_nipt_render_assets(): void {
             if ( ! hdDone ) upcoming.push( 'Fyll i hälsodeklarationen' );
             if ( ! samplingDone ) upcoming.push( 'Rapportera din provtagning' );
             if ( ! resultDone ) upcoming.push( 'Få ditt provsvar' );
-            if ( ! surveyDone ) upcoming.push( 'Din åsikt gör oss bättre (valfritt)' );
+            if ( ! surveyDone && surveyShown ) upcoming.push( 'Din åsikt gör oss bättre (valfritt)' );
 
-            return { steps, nextAction, surveyInvite, timeline, upcoming };
+            return { steps, nextAction, surveyInvite, timeline, upcoming, surveyShown };
         }
 
         /* =========================================================
            RENDERING
            ========================================================= */
 
+        // Steg 5 (Feedback) visas först när enkäten skickats eller besvarats.
+        function visibleStepDefs( process ) {
+            return STEP_DEFS.filter( d => d.id !== 'survey' || process.surveyShown );
+        }
+
         function renderSteps( process ) {
             const list = el( 'ol', { class: 'mbp-nipt-steps', id: 'mbp-nipt-steps', 'aria-label': 'Din NIPT-undersökning' } );
-            STEP_DEFS.forEach( ( def, i ) => {
+            const defs = visibleStepDefs( process );
+            list.style.gridTemplateColumns = 'repeat(' + defs.length + ', 1fr)';
+            defs.forEach( ( def, i ) => {
                 const s = process.steps[ def.id ];
-                const li = el( 'li', { class: 'mbp-nipt-step ' + s.state } );
+                const li = el( 'li', { class: 'mbp-nipt-step ' + s.state + ( s.final ? ' final' : '' ) } );
                 if ( s.state === 'active' ) li.setAttribute( 'aria-current', 'step' );
+                if ( s.state === 'completed' ) li.setAttribute( 'title', def.label + ', klart' );
                 const circle = el( 'div', { class: 'mbp-nipt-step-circle' } );
-                circle.textContent = s.state === 'completed' ? '✓' : String( i + 1 );
+                circle.textContent = ( s.state === 'completed' || s.final ) ? '✓' : String( i + 1 );
                 li.appendChild( circle );
-                const labelWrap = el( 'span', { class: 'mbp-nipt-step-label', text: def.label } );
+                const labelWrap = el( 'span', { class: 'mbp-nipt-step-label', text: def.label.replace( 'Hälsodeklaration', 'Hälso\u00ADdeklaration' ).replace( 'Provtagning', 'Prov\u00ADtagning' ).replace( 'Provsvar', 'Prov\u00ADsvar' ) } );
                 labelWrap.appendChild( el( 'span', { class: 'mbp-nipt-step-sub', text: s.sub } ) );
                 li.appendChild( labelWrap );
                 list.appendChild( li );
@@ -600,6 +735,127 @@ function mbp_nipt_render_assets(): void {
             return svg;
         }
 
+        /* =========================================================
+           PROVTAGNINGSSTÄLLEN NÄRA DIG
+           Startpunkt: patientens postnummer (slås upp lokalt på niptonline.se, ingen extern geokodare)
+           eller webbläsarens position om patienten själv trycker på knappen. Posten visas bara om
+           servern kan svara; vid fel visas ingenting alls (kortet är extra, inte nödvändigt).
+           ========================================================= */
+        function renderNearestClinics( postcode ) {
+            const card = el( 'section', { class: 'mbp-nipt-card mbp-nipt-near', 'aria-label': 'Provtagningsställen nära dig' } );
+            card.style.display = 'none';
+            let mode = 'postcode';
+            let showAll = false;
+            let last = null;
+
+            function fmtKm( km ) {
+                const v = km < 10 ? km.toFixed( 1 ) : String( Math.round( km ) );
+                return v.replace( '.', ',' ) + ' km';
+            }
+
+            function ask( body ) {
+                return fetch( NEAR_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify( body ),
+                    cache: 'no-store',
+                } ).then( r => r.json().catch( () => ( {} ) ) );
+            }
+
+            function draw( note ) {
+                card.innerHTML = '';
+                card.appendChild( el( 'h3', { text: 'Provtagningsställen nära dig' } ) );
+
+                const start = el( 'p', { class: 'mbp-nipt-near-start' } );
+                const startText = el( 'span' );
+                if ( last.mode === 'position' ) {
+                    startText.appendChild( document.createTextNode( 'Utgår från din position' ) );
+                } else {
+                    startText.appendChild( document.createTextNode( 'Utgår från ditt postnummer: ' ) );
+                    startText.appendChild( el( 'strong', { text: last.label } ) );
+                }
+                start.appendChild( startText );
+                if ( last.mode === 'position' ) {
+                    const back = el( 'button', { type: 'button', class: 'mbp-nipt-near-pos', text: 'Använd mitt postnummer' } );
+                    back.addEventListener( 'click', () => { load( 'postcode' ); } );
+                    start.appendChild( back );
+                } else if ( navigator.geolocation ) {
+                    const pos = el( 'button', { type: 'button', class: 'mbp-nipt-near-pos', text: 'Använd min position' } );
+                    pos.addEventListener( 'click', () => {
+                        pos.disabled = true;
+                        pos.textContent = 'Hämtar position…';
+                        navigator.geolocation.getCurrentPosition(
+                            ( p ) => { load( 'position', p.coords.latitude, p.coords.longitude ); },
+                            () => { draw( 'Kunde inte hämta din position. Kontrollera att webbplatsen får använda platsen i webbläsaren.' ); },
+                            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+                        );
+                    } );
+                    start.appendChild( pos );
+                }
+                card.appendChild( start );
+                if ( note ) card.appendChild( el( 'p', { class: 'mbp-nipt-near-fine', role: 'status', text: note } ) );
+
+                const list = el( 'div' );
+                const shown = last.clinics.slice( 0, showAll ? 8 : 3 );
+                shown.forEach( c => {
+                    const item = el( 'div', { class: 'mbp-nipt-near-item' } );
+                    const top = el( 'div', { class: 'mbp-nipt-near-top' } );
+                    top.appendChild( el( 'span', { class: 'mbp-nipt-near-name', text: c.name } ) );
+                    top.appendChild( el( 'span', { class: 'mbp-nipt-near-dist', text: fmtKm( c.distanceKm ) } ) );
+                    item.appendChild( top );
+                    item.appendChild( el( 'div', { class: 'mbp-nipt-near-addr', text: [ c.addr, [ c.zip, c.ort ].filter( Boolean ).join( ' ' ) ].filter( Boolean ).join( ', ' ) } ) );
+
+                    const chips = el( 'div', { class: 'mbp-nipt-near-chips' } );
+                    ( c.booking || [] ).forEach( b => chips.appendChild( el( 'span', { class: 'mbp-nipt-near-chip' + ( b === 'Tidsbokning' ? ' tid' : '' ), text: b } ) ) );
+                    if ( c.mobile ) chips.appendChild( el( 'span', { class: 'mbp-nipt-near-chip mob', text: 'Mobil enhet' } ) );
+                    if ( chips.childNodes.length ) item.appendChild( chips );
+
+                    const hours = el( 'div', { class: 'mbp-nipt-near-hours' } );
+                    if ( c.hours ) {
+                        hours.appendChild( el( 'span', { text: 'Öppet: ' } ) );
+                        hours.appendChild( document.createTextNode( c.hours ) );
+                    } else {
+                        hours.appendChild( el( 'span', { text: 'Kontakta mottagningen för öppettider' } ) );
+                    }
+                    item.appendChild( hours );
+
+                    const links = el( 'div', { class: 'mbp-nipt-near-links' } );
+                    if ( c.mapUrl ) links.appendChild( el( 'a', { href: c.mapUrl, target: '_blank', rel: 'noopener', text: 'Visa på kartan' } ) );
+                    if ( c.bookUrl ) links.appendChild( el( 'a', { href: c.bookUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Boka tid' } ) );
+                    if ( c.phone ) links.appendChild( el( 'a', { href: 'tel:' + ( c.tel || c.phone ).replace( /[^+\d]/g, '' ), text: c.phone } ) );
+                    if ( links.childNodes.length ) item.appendChild( links );
+                    list.appendChild( item );
+                } );
+                card.appendChild( list );
+
+                if ( last.clinics.length > 3 ) {
+                    const more = el( 'button', { type: 'button', class: 'mbp-nipt-near-pos mbp-nipt-near-more', text: showAll ? 'Visa färre' : 'Visa fler' } );
+                    more.addEventListener( 'click', () => { showAll = ! showAll; draw(); } );
+                    card.appendChild( more );
+                }
+
+                card.appendChild( el( 'p', { class: 'mbp-nipt-near-fine', text: 'Avstånden är fågelvägen' + ( last.mode === 'postcode' ? ' från mitten av ditt postnummerområde' : '' ) + '. Kontrollera öppettider och bokningskrav hos mottagningen innan du åker.' } ) );
+                card.style.display = '';
+            }
+
+            function load( how, lat, lng ) {
+                mode = how;
+                const body = how === 'position' ? { lat: lat, lng: lng } : { postcode: postcode };
+                return ask( body ).then( d => {
+                    if ( ! d || ! d.ok || ! d.clinics || ! d.clinics.length ) {
+                        // Position gick inte att använda: stanna kvar på postnummerläget om vi redan har en lista.
+                        if ( last ) { draw( 'Kunde inte hämta provtagningsställen just nu.' ); }
+                        return;
+                    }
+                    last = d;
+                    draw();
+                } ).catch( () => { if ( last ) draw( 'Kunde inte hämta provtagningsställen just nu.' ); } );
+            }
+
+            if ( /^\d{5}$/.test( postcode || '' ) ) load( 'postcode' );
+            return card;
+        }
+
         function renderNextAction( process, onAction ) {
             const na = process.nextAction;
             const card = el( 'section', {
@@ -608,6 +864,7 @@ function mbp_nipt_render_assets(): void {
             } );
             card.appendChild( el( 'div', { class: 'mbp-nipt-next-icon' }, [ nextActionIcon( na.icon ) ] ) );
             const body = el( 'div', {} );
+            if ( na.badge ) body.appendChild( el( 'span', { class: 'mbp-nipt-next-badge', text: na.badge } ) );
             body.appendChild( el( 'h2', { text: na.title } ) );
             const naText = el( 'p', { text: na.text } );
             if ( na.textBold ) {
@@ -623,6 +880,72 @@ function mbp_nipt_render_assets(): void {
             if ( na.warning ) {
                 body.appendChild( el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-warning', text: '⚠ ' + na.warning } ) );
             }
+            card.appendChild( body );
+            return card;
+        }
+
+        /* Redigerad provsvars-PDF: hämtas med personnumret. Filen kommer från niptonline.se (proxy), aldrig från en annan domän. */
+        function renderDeliveryCard( token, delivery ) {
+            const card = el( 'section', { class: 'mbp-nipt-next-action', 'aria-live': 'polite' } );
+            card.appendChild( el( 'div', { class: 'mbp-nipt-next-icon' }, [ nextActionIcon( 'hd' ) ] ) );
+            const body = el( 'div', {} );
+            body.appendChild( el( 'h2', { text: 'Hämta ditt provsvar' } ) );
+
+            if ( delivery.locked ) {
+                body.appendChild( el( 'p', { text: 'Nedladdningen är spärrad efter flera felaktiga försök. Kontakta oss så hjälper vi dig.' } ) );
+                body.appendChild( el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-warning', text: '⚠ Skriv till oss under fliken Meddelanden, så låser vi upp den.' } ) );
+                card.appendChild( body );
+                return card;
+            }
+
+            body.appendChild( el( 'p', { text: 'Ditt provsvar har anpassats efter dina önskemål och finns här som en PDF-fil. Skriv in ditt personnummer för att ladda ner den.' } ) );
+            const field = el( 'div', { class: 'mbp-nipt-field', style: 'max-width:320px;margin-bottom:12px;' } );
+            field.appendChild( el( 'label', { for: 'mbp-nipt-dl-pnr', text: 'Personnummer (10 siffror, utan bindestreck)' } ) );
+            const input = el( 'input', { id: 'mbp-nipt-dl-pnr', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '13', placeholder: 'ÅÅMMDDNNNN' } );
+            field.appendChild( input );
+            body.appendChild( field );
+            const btn = el( 'button', { type: 'button', class: 'mbp-nipt-btn-primary', text: 'Ladda ner provsvar' } );
+            const msg = el( 'div', { role: 'alert' } );
+            body.appendChild( btn );
+            body.appendChild( msg );
+
+            function showMsg( kind, text ) {
+                msg.className = 'mbp-nipt-alert mbp-nipt-alert-' + kind;
+                msg.textContent = text;
+            }
+            function reset() { btn.disabled = false; btn.textContent = 'Ladda ner provsvar'; }
+
+            function download() {
+                msg.className = ''; msg.textContent = '';
+                const pnr = input.value.replace( /[\s-]/g, '' );
+                if ( ! /^(\d{10}|\d{12})$/.test( pnr ) ) { showMsg( 'error', 'Ange ditt personnummer med 10 siffror, utan bindestreck.' ); input.focus(); return; }
+                btn.disabled = true; btn.textContent = 'Hämtar…';
+                fetch( <?php echo wp_json_encode( home_url( '/wp-json/niptco/v1/nipt-pdf' ) ); ?>, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+                    body: JSON.stringify( { token: token, pnr: pnr } ),
+                } ).then( async r => {
+                    const ct = r.headers.get( 'content-type' ) || '';
+                    if ( r.ok && ct.indexOf( 'application/pdf' ) === 0 ) {
+                        const blob = await r.blob();
+                        const url = URL.createObjectURL( blob );
+                        const a = document.createElement( 'a' );
+                        a.href = url; a.download = 'provsvar.pdf';
+                        document.body.appendChild( a ); a.click(); a.remove();
+                        setTimeout( () => URL.revokeObjectURL( url ), 60000 );
+                        input.value = '';
+                        showMsg( 'success', 'Ditt provsvar har laddats ner. Hittar du det inte, kolla mappen Hämtade filer.' );
+                        reset();
+                        return;
+                    }
+                    const d = await r.json().catch( () => ( {} ) );
+                    if ( r.status === 423 ) { loadAndRender( document.getElementById( 'mbp-nipt-root' ), token ); return; }
+                    showMsg( r.status === 403 ? 'error' : 'warning', d.message || 'Något gick fel. Försök igen.' );
+                    reset();
+                } ).catch( () => { showMsg( 'error', 'Det gick inte att hämta filen. Kontrollera din internetanslutning och försök igen.' ); reset(); } );
+            }
+            btn.addEventListener( 'click', download );
+            input.addEventListener( 'keydown', e => { if ( e.key === 'Enter' ) download(); } );
+
             card.appendChild( body );
             return card;
         }
@@ -714,7 +1037,7 @@ function mbp_nipt_render_assets(): void {
          * sig in på fliken.
          */
         function buildMessagesPanel( panel, token, onUnreadCount ) {
-            const section = el( 'section', { class: 'mbp-nipt-card' } );
+            const section = el( 'section', { class: 'mbp-nipt-card mbp-nipt-msg-card' } );
             section.appendChild( el( 'h3', { text: 'Meddelande till din läkare' } ) );
             section.appendChild( el( 'p', { style: 'font-size:14px;color:var(--nipt-text-muted);margin:4px 0 16px;line-height:1.55;', text: 'Har du en fråga om din beställning, provtagningen eller ditt provsvar? Skriv till oss här så svarar en av våra läkare.' } ) );
             const body = el( 'div', {} );
@@ -780,21 +1103,18 @@ function mbp_nipt_render_assets(): void {
             }
 
             const form = el( 'form', { style: 'margin-top:14px;' } );
-            const textarea = el( 'textarea', { rows: '3', placeholder: 'Skriv ditt meddelande här…' } );
-            textarea.style.width = '100%';
-            textarea.style.boxSizing = 'border-box';
-            textarea.style.border = '1px solid #cbd5e1';
-            textarea.style.borderRadius = '9px';
-            textarea.style.padding = '10px 12px';
-            textarea.style.fontSize = '15px';
-            textarea.style.fontFamily = 'inherit';
-            textarea.style.resize = 'vertical';
+            const textarea = el( 'textarea', { rows: '4', class: 'mbp-nipt-msg-input', placeholder: 'Skriv ditt meddelande här…', 'aria-label': 'Meddelande till din läkare' } );
+            // Växer medan man skriver (upp till 60 % av skärmhöjden, sedan scroll i rutan). Går också att dra större på dator.
+            textarea.addEventListener( 'input', () => {
+                textarea.style.height = 'auto';
+                textarea.style.height = Math.min( textarea.scrollHeight + 2, window.innerHeight * 0.6 ) + 'px';
+            } );
             form.appendChild( textarea );
 
             const errorBox = el( 'div', { class: 'mbp-nipt-form-error', style: 'display:none', role: 'alert' } );
             form.appendChild( errorBox );
 
-            const submitBtn = el( 'button', { type: 'submit', class: 'mbp-nipt-btn-primary', style: 'margin-top:10px;', text: 'Skicka meddelande' } );
+            const submitBtn = el( 'button', { type: 'submit', class: 'mbp-nipt-btn-primary mbp-nipt-msg-send', style: 'margin-top:10px;', text: 'Skicka meddelande' } );
             form.appendChild( submitBtn );
 
             form.addEventListener( 'submit', async ( e ) => {
@@ -872,6 +1192,77 @@ function mbp_nipt_render_assets(): void {
             return group;
         }
 
+        /* Graviditetslängd idag utifrån beräknat förlossningsdatum (ÅÅÅÅ-MM-DD).
+           Ren datumaritmetik i UTC (inga sommartidsfel): ga = 280 - (datum - idag) dagar. "Idag" enligt svensk tid, som servern.
+           MÅSTE hållas lika servern (mbp_hd_ga_from_edd i hd-schema.php) och de andra två formulären. */
+        function hdGaFromEdd( edd ) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec( edd || '' );
+            if ( ! m ) return null;
+            const eddUtc = Date.UTC( +m[ 1 ], +m[ 2 ] - 1, +m[ 3 ] );
+            const chk = new Date( eddUtc );
+            if ( chk.getUTCFullYear() !== +m[ 1 ] || chk.getUTCMonth() !== +m[ 2 ] - 1 || chk.getUTCDate() !== +m[ 3 ] ) return null; // t.ex. 31 februari
+            const t = new Intl.DateTimeFormat( 'en-CA', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit' } ).format( new Date() ).split( '-' );
+            const todayUtc = Date.UTC( +t[ 0 ], +t[ 1 ] - 1, +t[ 2 ] );
+            const ga = 280 - Math.round( ( eddUtc - todayUtc ) / 86400000 );
+            const weeks = Math.floor( ga / 7 );
+            return { days: ga, weeks: weeks, d: ga - weeks * 7, utc: eddUtc };
+        }
+
+        /* Under datumfältet: visar veckan som datumet ger och ber patienten bekräfta den. Datum som ger vecka utanför 4–42 blockeras.
+           Bekräftelsen skickas som <fältnyckel>_confirmed = 'ja' och kontrolleras även av servern. */
+        function attachGaCheck( field, input, wrap, values, warnCls ) {
+            const confirmHolder = { value: '' };
+            const box = el( 'div', { style: 'display:none;margin-top:12px;padding:12px 14px;border-radius:10px;background:#eef6f8;border:1px solid #cfe6ea;font-size:14px;line-height:1.5;color:#1a2b32' } );
+            wrap.appendChild( box );
+
+            confirmHolder.problem = function () {
+                if ( ! hdGaFromEdd( input.value ) ) return 'Fyll i ett giltigt beräknat förlossningsdatum.';
+                if ( confirmHolder.value !== 'ja' ) return 'Bekräfta att den beräknade graviditetsveckan stämmer innan du skickar in.';
+                return '';
+            };
+
+            function refresh() {
+                confirmHolder.value = '';
+                box.innerHTML = '';
+                const ga = hdGaFromEdd( input.value );
+                if ( ! ga ) { box.style.display = 'none'; return; }
+                box.style.display = 'block';
+
+                if ( ga.days < 28 || ga.days > 300 ) {
+                    box.style.background = 'transparent'; box.style.border = '0'; box.style.padding = '0';
+                    const why = ga.days < 0
+                        ? 'Det datumet ligger för långt fram i tiden.'
+                        : ( ga.weeks > 60
+                            ? 'Det datumet ligger för långt bak i tiden.'
+                            : 'Det datumet ger graviditetsvecka ' + ga.weeks + '+' + ga.d + ' idag.' );
+                    box.appendChild( el( 'div', { class: warnCls, text: '⚠ ' + why + ' Graviditetsveckan måste vara mellan 4 och 42. Kontrollera datumet, särskilt årtalet.' } ) );
+                    return;
+                }
+
+                const pretty = new Intl.DateTimeFormat( 'sv-SE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } ).format( new Date( ga.utc ) );
+                const q = el( 'div', {} );
+                q.appendChild( document.createTextNode( 'Med beräknat förlossningsdatum ' + pretty + ' är du i ' ) );
+                q.appendChild( el( 'strong', { text: 'graviditetsvecka ' + ga.weeks + '+' + ga.d } ) );
+                q.appendChild( document.createTextNode( ' idag. Stämmer det?' ) );
+                box.appendChild( q );
+
+                const hint = el( 'div', { style: 'display:none;margin-top:8px;font-size:13px;color:#64748b', text: 'Ändra datumet i fältet ovan, så räknas veckan om.' } );
+                const pick = { value: '' };
+                const grp = el( 'div', { style: 'margin-top:10px' } );
+                renderChoiceGroup( grp, [ [ 'ja', 'Ja, det stämmer' ], [ 'nej', 'Nej, jag ändrar datumet' ] ], pick, ( v ) => {
+                    confirmHolder.value = v === 'ja' ? 'ja' : '';
+                    hint.style.display = v === 'ja' ? 'none' : 'block';
+                    if ( v !== 'ja' ) input.focus();
+                } );
+                box.appendChild( grp );
+                box.appendChild( hint );
+            }
+
+            input.addEventListener( 'input', refresh );
+            input.addEventListener( 'change', refresh );
+            values.__holders[ field.key + '_confirmed' ] = confirmHolder;
+        }
+
         function renderHdField( field, values, prefill ) {
             const wrap = el( 'div', { class: 'mbp-nipt-field' } );
             wrap.appendChild( el( 'label', { text: field.label + ( field.required ? ' *' : '' ) } ) );
@@ -923,7 +1314,22 @@ function mbp_nipt_render_assets(): void {
                 wrap.appendChild( infoWrap );
                 values.__holders[ field.key + '_info' ] = infoHolder;
             } else if ( field.type === 'radio' ) {
-                renderChoiceGroup( wrap, field.options, holder );
+                // Följdfråga som bara visas för ett visst val (t.ex. 2 foster → "Vet du om fostren har varsin moderkaka?").
+                let vfWrap = null, vfHolder = null;
+                if ( field.value_followup ) {
+                    vfHolder = { value: '' };
+                    vfWrap = el( 'div', { style: 'display:none;margin-top:12px' } );
+                    vfWrap.appendChild( el( 'div', { style: 'font-size:13px;font-weight:600;margin-bottom:6px', text: field.value_followup.label + ' *' } ) );
+                    renderChoiceGroup( vfWrap, field.value_followup.options, vfHolder );
+                    values.__holders[ field.value_followup.key ] = vfHolder;
+                }
+                renderChoiceGroup( wrap, field.options, holder, ( v ) => {
+                    if ( ! vfWrap ) return;
+                    const show = v === field.value_followup.when;
+                    vfWrap.style.display = show ? 'block' : 'none';
+                    if ( ! show ) { vfHolder.value = ''; vfWrap.querySelectorAll( 'button' ).forEach( b => b.classList.remove( 'selected' ) ); }
+                } );
+                if ( vfWrap ) wrap.appendChild( vfWrap );
             } else if ( field.type === 'select' ) {
                 const select = el( 'select', {} );
                 field.options.forEach( o => select.appendChild( el( 'option', { value: o, text: o } ) ) );
@@ -955,6 +1361,7 @@ function mbp_nipt_render_assets(): void {
                 }
                 input.addEventListener( 'input', () => { holder.value = input.value; } );
                 wrap.appendChild( input );
+                if ( field.ga_check && inputType === 'date' ) attachGaCheck( field, input, wrap, values, 'mbp-nipt-warning' );
             }
 
             values.__holders[ field.key ] = holder;
@@ -997,6 +1404,13 @@ function mbp_nipt_render_assets(): void {
             form.addEventListener( 'submit', async ( e ) => {
                 e.preventDefault();
                 errorBox.style.display = 'none';
+
+                const gaProblem = Object.values( values.__holders ).map( h => ( h && h.problem ) ? h.problem() : '' ).find( Boolean );
+                if ( gaProblem ) {
+                    errorBox.textContent = gaProblem;
+                    errorBox.style.display = 'block';
+                    return;
+                }
 
                 if ( ! consentInput.checked ) {
                     errorBox.textContent = 'Du måste bekräfta samtycket innan du kan skicka in formuläret.';
@@ -1042,7 +1456,7 @@ function mbp_nipt_render_assets(): void {
 
             section.appendChild( form );
             container.appendChild( section );
-            section.focus();
+            section.focus( { preventScroll: true } );
         }
 
         /* =========================================================
@@ -1239,7 +1653,7 @@ function mbp_nipt_render_assets(): void {
 
             section.appendChild( form );
             container.appendChild( section );
-            section.focus();
+            section.focus( { preventScroll: true } );
         }
 
         /* =========================================================
@@ -1346,7 +1760,7 @@ function mbp_nipt_render_assets(): void {
 
             section.appendChild( form );
             container.appendChild( section );
-            section.focus();
+            section.focus( { preventScroll: true } );
         }
 
         /* =========================================================
@@ -1419,9 +1833,26 @@ function mbp_nipt_render_assets(): void {
 
             /* ---------- Flikar: Process / Meddelanden ---------- */
             const tabBar = el( 'nav', { class: 'mbp-nipt-tabbar', role: 'tablist', 'aria-label': 'Din NIPT-undersökning' } );
-            const tabProcessBtn  = el( 'button', { type: 'button', class: 'mbp-nipt-tab-btn active', role: 'tab', 'aria-selected': 'true', text: 'Process' } );
+            const ICON_PROCESS  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>';
+            const ICON_MESSAGES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+            function tabTitle( icon, text ) {
+                const t = el( 'span', { class: 'mbp-nipt-tab-title' } );
+                t.innerHTML = icon; // konstanta SVG-strängar ovan, ingen användardata
+                t.appendChild( document.createTextNode( text ) );
+                return t;
+            }
+            const visDefs = visibleStepDefs( process );
+            const activeIdx = visDefs.findIndex( d => process.steps[ d.id ].state === 'active' );
+            const processSubText = activeIdx >= 0
+                ? 'Steg ' + ( activeIdx + 1 ) + ' av ' + visDefs.length + ' · ' + visDefs[ activeIdx ].label
+                : 'Alla steg är klara';
+            const tabProcessBtn  = el( 'button', { type: 'button', class: 'mbp-nipt-tab-btn active', role: 'tab', 'aria-selected': 'true' } );
+            tabProcessBtn.appendChild( tabTitle( ICON_PROCESS, 'Process' ) );
+            tabProcessBtn.appendChild( el( 'span', { class: 'mbp-nipt-tab-sub', text: processSubText } ) );
             const tabMessagesBtn = el( 'button', { type: 'button', class: 'mbp-nipt-tab-btn', role: 'tab', 'aria-selected': 'false' } );
-            tabMessagesBtn.appendChild( document.createTextNode( 'Meddelanden' ) );
+            tabMessagesBtn.appendChild( tabTitle( ICON_MESSAGES, 'Meddelanden' ) );
+            const tabMsgSub = el( 'span', { class: 'mbp-nipt-tab-sub', text: 'Skriv till din läkare' } );
+            tabMessagesBtn.appendChild( tabMsgSub );
             const tabBadge = el( 'span', { class: 'mbp-nipt-tab-badge' } );
             tabMessagesBtn.appendChild( tabBadge );
             tabBar.appendChild( tabProcessBtn );
@@ -1442,6 +1873,8 @@ function mbp_nipt_render_assets(): void {
 
                 if ( ! toProcess ) {
                     tabBadge.style.display = 'none';
+                    tabMessagesBtn.classList.remove( 'has-unread' );
+                    tabMsgSub.textContent = 'Skriv till din läkare';
                     fetch( API + '/nipt-process/messages/mark-read', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -1458,6 +1891,8 @@ function mbp_nipt_render_assets(): void {
             const formHost = el( 'div', { id: 'mbp-nipt-form-host' } );
 
             const onAction = ( formId, triggerBtn ) => {
+                const anchorCard = triggerBtn.closest( '.mbp-nipt-next-action' );
+                if ( anchorCard && anchorCard.nextElementSibling !== formHost ) anchorCard.after( formHost );
                 triggerBtn.disabled = true;
                 triggerBtn.textContent = 'Laddar…';
                 const endpoint = formId === 'hd' ? '/hd/form' : ( formId === 'survey' ? '/nipt-process/survey' : '/sampling-time/form' );
@@ -1480,6 +1915,23 @@ function mbp_nipt_render_assets(): void {
                         } else {
                             renderSamplingForm( formHost, token, { date: d.date, time: d.time, comment: d.comment }, () => loadAndRender( root, token ).then( scrollToProgress ) );
                         }
+                        // Formuläret är öppet: dölj kortets varning (formuläret har egen) och erbjud att stänga det.
+                        // Stängs det syns varningen i kortet igen.
+                        const actionCard = triggerBtn.closest( '.mbp-nipt-next-action' );
+                        if ( actionCard ) actionCard.classList.add( 'form-open' );
+                        const closeBtn = el( 'button', { type: 'button', class: 'mbp-nipt-form-close', text: '✕ Stäng formuläret' } );
+                        closeBtn.addEventListener( 'click', () => {
+                            formHost.innerHTML = '';
+                            triggerBtn.disabled = false;
+                            triggerBtn.textContent = actionLabel( formId );
+                            if ( actionCard ) {
+                                actionCard.classList.remove( 'form-open' );
+                                if ( actionCard.scrollIntoView ) actionCard.scrollIntoView( { behavior: 'smooth', block: 'center' } );
+                            }
+                        } );
+                        formHost.insertBefore( closeBtn, formHost.firstChild );
+                        // Rulla till formulärets början (annars lämnar webbläsaren fokus-scrollen längst ned i ett långt formulär).
+                        if ( formHost.scrollIntoView ) formHost.scrollIntoView( { behavior: 'smooth', block: 'start' } );
                     } )
                     .catch( () => {
                         triggerBtn.disabled = false;
@@ -1493,8 +1945,11 @@ function mbp_nipt_render_assets(): void {
                 surveyThanks = false;
                 panelProcess.appendChild( el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-success', role: 'status', text: 'Tack för dina svar! De hjälper oss att förbättra tjänsten.' } ) );
             }
-            panelProcess.appendChild( renderNextAction( process, onAction ) );
+            if ( data.survey && data.survey.done && data.result && data.result.deliveredAt ) {
+                panelProcess.appendChild( el( 'section', { class: 'mbp-nipt-thanks', text: 'Tack för att du valde Nipt Online! Vi önskar dig lycka till i ditt framtida föräldraskap. Tveka inte att höra av dig om du har några funderingar!' } ) );
+            }
             if ( process.surveyInvite ) {
+                // Enkäten är skickad: patienten kom hit för den, så den ligger överst (provsvarskortet följer under).
                 const inviteCard = renderNextAction( { nextAction: process.surveyInvite }, onAction );
                 panelProcess.appendChild( inviteCard );
                 if ( surveyAutoOpen ) {
@@ -1503,17 +1958,34 @@ function mbp_nipt_render_assets(): void {
                     if ( inviteBtn ) setTimeout( () => inviteBtn.click(), 0 );
                 }
             }
+            const nextActionCard = renderNextAction( process, onAction );
+            panelProcess.appendChild( nextActionCard );
+            if ( goAutoOpen && ! surveyAutoOpen && process.nextAction.kind === 'action' && ! process.surveyInvite ) {
+                goAutoOpen = false;
+                const goBtn = nextActionCard.querySelector( 'button' );
+                if ( goBtn ) setTimeout( () => goBtn.click(), 0 );
+            }
+            // Formuläret öppnas direkt under kortet det hör till (hälsodeklaration/provtagning), före kortet med provtagningsställen.
             panelProcess.appendChild( formHost );
-
-            const infoGrid = el( 'section', { class: 'mbp-nipt-info-grid' } );
-            infoGrid.appendChild( renderOrderInfo( data ) );
-            infoGrid.appendChild( renderTimeline( process ) );
-            infoGrid.appendChild( renderUpcoming( process ) );
-            panelProcess.appendChild( infoGrid );
+            // Kliniker nära dig: från att kitet är på väg tills provtagningen är rapporterad.
+            if ( data.paid && data.sampling.status !== 'submitted' && /^\d{5}$/.test( data.postcode || '' ) ) {
+                panelProcess.appendChild( renderNearestClinics( data.postcode ) );
+            }
+            if ( data.delivery && data.delivery.pdf && data.delivery.pdf.available ) {
+                panelProcess.appendChild( renderDeliveryCard( token, data.delivery.pdf ) );
+            }
 
             if ( data.documents && data.documents.length ) {
                 panelProcess.appendChild( renderDocuments( data.documents ) );
             }
+            const upcomingCard = renderUpcoming( process );
+            upcomingCard.style.marginTop = '22px';
+            panelProcess.appendChild( upcomingCard );
+
+            const infoGrid = el( 'section', { class: 'mbp-nipt-info-grid' } );
+            infoGrid.appendChild( renderOrderInfo( data ) );
+            infoGrid.appendChild( renderTimeline( process ) );
+            panelProcess.appendChild( infoGrid );
 
             root.appendChild( panelProcess );
 
@@ -1522,8 +1994,12 @@ function mbp_nipt_render_assets(): void {
                 if ( n > 0 && ! panelMessages.classList.contains( 'active' ) ) {
                     tabBadge.textContent = n > 9 ? '9+' : String( n );
                     tabBadge.style.display = 'inline-flex';
+                    tabMessagesBtn.classList.add( 'has-unread' );
+                    tabMsgSub.textContent = n === 1 ? '1 nytt från din läkare' : n + ' nya från din läkare';
                 } else {
                     tabBadge.style.display = 'none';
+                    tabMessagesBtn.classList.remove( 'has-unread' );
+                    tabMsgSub.textContent = 'Skriv till din läkare';
                 }
             }
             function pollUnread() {
@@ -1546,6 +2022,17 @@ function mbp_nipt_render_assets(): void {
             document.addEventListener( 'visibilitychange', unreadVisibilityHandler );
 
             root.appendChild( renderHelp() );
+
+            // Källhänvisning (CC BY 4.0) för postnummerdatan bakom kortet med provtagningsställen.
+            if ( data.paid && data.sampling.status !== 'submitted' && /^\d{5}$/.test( data.postcode || '' ) ) {
+                const foot = el( 'p', { class: 'mbp-nipt-footnote' } );
+                foot.appendChild( document.createTextNode( 'Postnummerdata: ' ) );
+                foot.appendChild( el( 'a', { href: 'https://www.geonames.org/', target: '_blank', rel: 'noopener', text: 'GeoNames' } ) );
+                foot.appendChild( document.createTextNode( ', licens ' ) );
+                foot.appendChild( el( 'a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener', text: 'CC BY 4.0' } ) );
+                foot.appendChild( document.createTextNode( '.' ) );
+                root.appendChild( foot );
+            }
         }
 
         async function init() {

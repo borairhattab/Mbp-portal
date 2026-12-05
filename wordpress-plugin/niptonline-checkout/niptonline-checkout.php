@@ -10,11 +10,14 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 define( 'NIPTCO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'NIPTCO_URL', plugin_dir_url( __FILE__ ) );
-define( 'NIPTCO_VER', '0.11.0' );
+define( 'NIPTCO_VER', '0.11.1' );
 
 require_once NIPTCO_DIR . 'includes/rest-checkout.php';
 require_once NIPTCO_DIR . 'includes/rest-nipt-proxy.php';
+require_once NIPTCO_DIR . 'includes/nearest-clinics.php';
+require_once NIPTCO_DIR . 'includes/short-link.php';
 require_once NIPTCO_DIR . 'includes/nipt-process.php';
+require_once NIPTCO_DIR . 'includes/nipt-reveal.php';
 require_once NIPTCO_DIR . 'includes/pkg-stats.php';
 require_once NIPTCO_DIR . 'includes/reviews.php';
 

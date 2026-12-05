@@ -32,6 +32,10 @@ function niptco_nipt_proxy_allow(): array {
 		'sampling-time/form'             => 'GET',
 		'sampling-time/submit'           => 'POST',
 		'niptonline/resend-process-link' => 'POST',
+		// Reveal-sidan (/avslojande/): neutral status + "Visa". Könet följer bara med svaret på nipt-reveal/open.
+		'nipt-reveal/status'             => 'GET',
+		'nipt-reveal/open'               => 'POST',
+		'nipt-reveal/share'              => 'POST',
 	];
 }
 
@@ -42,6 +46,79 @@ add_action( 'rest_api_init', function () {
 		'permission_callback' => '__return_true',
 	] );
 } );
+
+/*
+ * Redigerad provsvars-PDF. Eget anrop (inte i allowlisten ovan) eftersom svaret är binärt: PDF:en
+ * hämtas server-till-server från minablodprover.se och skickas till patienten från niptonline.se,
+ * så att patienten aldrig ser en annan domän. Token och personnummer går bara i POST-body.
+ * Strypt per IP här (där patientens riktiga adress syns).
+ */
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'niptco/v1', '/nipt-pdf', [
+		'methods'             => 'POST',
+		'callback'            => 'niptco_rest_nipt_pdf',
+		'permission_callback' => '__return_true',
+	] );
+} );
+
+function niptco_rest_nipt_pdf( WP_REST_Request $req ) {
+	return niptco_proxy_pdf( $req, 'nipt-delivery/pdf', 'niptco_pdf_rl_' );
+}
+
+// Reveal-sidans enkla läge: PDF med bara könsuppgiften (samma skydd, egen väg i backend).
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'niptco/v1', '/nipt-reveal-pdf', [
+		'methods'             => 'POST',
+		'callback'            => function ( WP_REST_Request $req ) { return niptco_proxy_pdf( $req, 'nipt-reveal/pdf', 'niptco_rvpdf_rl_' ); },
+		'permission_callback' => '__return_true',
+	] );
+} );
+
+function niptco_proxy_pdf( WP_REST_Request $req, string $upstream_path, string $rl_prefix ) {
+	$ip  = (string) ( $_SERVER['REMOTE_ADDR'] ?? '' );
+	$key = $rl_prefix . md5( $ip );
+	$n   = (int) get_transient( $key );
+	if ( $n >= 12 ) {
+		return niptco_nipt_proxy_nocache( new WP_REST_Response( [ 'message' => 'För många försök. Vänta en stund och försök igen.' ], 429 ) );
+	}
+	set_transient( $key, $n + 1, 15 * MINUTE_IN_SECONDS );
+
+	$body = $req->get_json_params();
+	$body = is_array( $body ) ? $body : [];
+	$r = wp_remote_post( niptco_backend_base() . '/wp-json/mbp/v1/' . $upstream_path, [
+		'timeout' => 40,
+		'headers' => [ 'Origin' => untrailingslashit( home_url() ), 'Content-Type' => 'application/json' ],
+		'body'    => wp_json_encode( [
+			'token' => (string) ( $body['token'] ?? '' ),
+			'pnr'   => (string) ( $body['pnr'] ?? '' ),
+		] ),
+	] );
+	if ( is_wp_error( $r ) ) {
+		return niptco_nipt_proxy_nocache( new WP_REST_Response( [ 'message' => 'Kunde inte nå servern. Försök igen om en stund.' ], 502 ) );
+	}
+
+	$code = (int) wp_remote_retrieve_response_code( $r );
+	$ct   = (string) wp_remote_retrieve_header( $r, 'content-type' );
+	$raw  = (string) wp_remote_retrieve_body( $r );
+
+	if ( $code === 200 && stripos( $ct, 'application/pdf' ) === 0 && strncmp( $raw, '%PDF-', 5 ) === 0 ) {
+		// Ett lyckat hämtning räknas inte mot spärren.
+		set_transient( $key, max( 0, $n ), 15 * MINUTE_IN_SECONDS );
+		$disp = (string) wp_remote_retrieve_header( $r, 'content-disposition' );
+		nocache_headers();
+		header( 'Content-Type: application/pdf' );
+		header( 'Content-Length: ' . strlen( $raw ) );
+		header( $disp !== '' ? 'Content-Disposition: ' . $disp : 'Content-Disposition: attachment; filename="provsvar.pdf"' );
+		header( 'X-Content-Type-Options: nosniff' );
+		header( 'Cache-Control: no-store' );
+		header( 'Referrer-Policy: no-referrer' );
+		echo $raw;
+		exit;
+	}
+
+	$data = json_decode( $raw, true );
+	return niptco_nipt_proxy_nocache( new WP_REST_Response( is_array( $data ) ? $data : [ 'message' => 'Något gick fel. Försök igen.' ], $code >= 400 ? $code : 502 ) );
+}
 
 function niptco_rest_nipt_proxy( WP_REST_Request $req ) {
 	$path  = trim( (string) $req->get_param( 'path' ), '/' );
