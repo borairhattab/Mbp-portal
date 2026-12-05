@@ -1,5 +1,7 @@
 // Test av CSV- och månadshjälpare för faktureringen. Kör: cd portal-frontend && TZ=America/Los_Angeles npx tsx ../tests/provitalia/test_invoicing_csv.ts
-import { buildInvoiceCsv, centsToCsv, krCents, currentMonth, shiftMonth, monthLabel, CSV_HEADER } from '../../portal-frontend/src/lib/invoicing'
+import { buildInvoiceXlsx, buildInvoiceCsv, centsToCsv, krCents, currentMonth, shiftMonth, monthLabel, CSV_HEADER } from '../../portal-frontend/src/lib/invoicing'
+import { crc32, excelDate, colName } from '../../portal-frontend/src/lib/xlsx'
+import { orderLabel, orderNo } from '../../portal-frontend/src/lib/brands'
 let n = 0, f = 0
 const t = (name: string, got: any, want: any) => { n++; if (JSON.stringify(got) !== JSON.stringify(want)) { f++; console.log('FEL', name, '\n  fick   ', JSON.stringify(got), '\n  väntade', JSON.stringify(want)) } }
 t('1249 kr', centsToCsv(124900), '1249,00')
@@ -21,12 +23,35 @@ let csv = buildInvoiceCsv([row(), row({ orderNumber: '3790', partnerOrderId: '-2
 t('BOM först', csv.charCodeAt(0), 0xFEFF)
 const lines = csv.slice(1).split('\r\n')
 t('rubrikrad', lines[0], CSV_HEADER.join(';'))
-t('rad 1', lines[1], '3789;PV-1;obesitas;Obesitaspaket;2026-11-06;1249,00;0,00;SEK;Svar hämtat;;')
-t('rad 2: formelskydd, citat, datum, ref', lines[2], `3790;'-2-3;obesitas;"Paket; ""special""";2026-11-06;2499,50;499,90;SEK;Mottagen;2026-12-02;F-1001`)
+t('rad 1', lines[1], 'PV3789;PV-1;obesitas;Obesitaspaket;2026-11-06;1249,00;0,00;SEK;Svar hämtat;;')
+t('rad 2: formelskydd, citat, datum, ref', lines[2], `PV3790;'-2-3;obesitas;"Paket; ""special""";2026-11-06;2499,50;499,90;SEK;Mottagen;2026-12-02;F-1001`)
 t('avslutande radbrytning och inget mer', lines.length, 4)
 t('alla rader har lika många kolumner (parsa enkelt rad 1)', lines[1].split(';').length, CSV_HEADER.length)
 for (const bad of ['=1+1', '+1', '@x', '-1', '\tx']) t('formelskydd ' + JSON.stringify(bad), buildInvoiceCsv([row({ partnerOrderId: bad })] as any).split('\r\n')[1].split(';')[1].startsWith("'") || buildInvoiceCsv([row({ partnerOrderId: bad })] as any).includes(`'${bad}`), true)
 t('inga personuppgifter i kolumnerna', CSV_HEADER.some(h => /namn$|e-?post|telefon|personnummer|adress/i.test(h) && h !== 'Paket'), false)
 t('tom lista ger bara rubrikrad', buildInvoiceCsv([]).slice(1).split('\r\n').filter(Boolean).length, 1)
 t('sommardatum i CSV (23:30 UTC 30/6 = 1/7 svensk tid)', buildInvoiceCsv([row({ createdAt: '2026-06-30T23:30:00+00:00' })] as any).split('\r\n')[1].split(';')[4], '2026-07-01')
+// ---- Excel (.xlsx) ----
+t('crc32 av "abc"', crc32(new TextEncoder().encode('abc')), 0x352441C2)
+t('Excel-datum 2000-01-01', excelDate('2000-01-01'), 36526)
+t('Excel-datum 1900-03-01', excelDate('1900-03-01'), 61)
+t('Excel-datum ogiltigt', excelDate('inte ett datum'), null)
+t('kolumnnamn', [colName(0), colName(25), colName(26), colName(27)], ['A', 'Z', 'AA', 'AB'])
+const xl = buildInvoiceXlsx([row(), row({ partnerOrderId: '=1+1', packageKey: 'annat', packageName: 'A & <B>' })] as any, '2026-11', new Date('2026-12-04T10:00:00Z'))
+const xlText = new TextDecoder('latin1').decode(xl)
+t('xlsx börjar med ZIP-huvud (PK)', [xl[0], xl[1], xl[2], xl[3]], [0x50, 0x4B, 0x03, 0x04])
+t('xlsx slutar med ZIP-slutpost', [xl[xl.length - 22], xl[xl.length - 21], xl[xl.length - 20], xl[xl.length - 19]], [0x50, 0x4B, 0x05, 0x06])
+t('xlsx har båda bladen och stilarna', ['xl/worksheets/sheet1.xml', 'xl/worksheets/sheet2.xml', 'xl/styles.xml', 'xl/workbook.xml'].every(n => xlText.includes(n)), true)
+t('xlsx: formelvärde lagras som text (inlineStr), aldrig som formel', xlText.includes('<t xml:space="preserve">=1+1</t>') && !xlText.includes('<f>'), true)
+t('xlsx: & och < maskeras i XML', xlText.includes('A &amp; &lt;B&gt;'), true)
+t('xlsx: datum är nummer med datumformat (inte text)', xlText.includes('<c r="E2" s="2"><v>'), true)
+t('xlsx: tom lista ger fortfarande en giltig fil', buildInvoiceXlsx([], '2026-11')[0], 0x50)
+// ---- Ordernummer med prefix ----
+t('prefix niptonline', orderLabel('3790', 'niptonline'), 'NO3790')
+t('prefix Provitalia', orderLabel('3882', 'provitalia'), 'PV3882')
+t('prefix minablodprover', orderLabel('3825', 'minablodprover'), 'MBP3825')
+t('omärkt/okänd verksamhet räknas som minablodprover', [orderLabel('1', undefined), orderLabel('1', null), orderLabel('1', 'annat')], ['MBP1', 'MBP1', 'MBP1'])
+t('siffra fungerar också', orderLabel(3882, 'provitalia'), 'PV3882')
+t('orderNo av en order', orderNo({ number: '3790', brand: 'niptonline' }), 'NO3790')
+t('Excel-raden har prefixet', new TextDecoder('latin1').decode(buildInvoiceXlsx([row()] as any, '2026-11')).includes('<t xml:space="preserve">PV3789</t>'), true)
 console.log(`${n - f}/${n} ok`)

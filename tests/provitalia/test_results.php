@@ -86,6 +86,8 @@ require $plugin_dir . '/includes/brand.php';
 require $plugin_dir . '/includes/partner-api.php';
 require $plugin_dir . '/includes/partner-webhooks.php';
 require $plugin_dir . '/includes/partner-results.php';
+require $plugin_dir . '/includes/partner-corrections.php';
+require $plugin_dir . '/includes/partner-cancel.php';
 
 $pass = 0; $fail = 0;
 function t( string $name, bool $cond, $extra = '' ) {
@@ -192,6 +194,8 @@ reset_world(); configure_hook(); $pv = mk_pv( 400 );
 $st = fn() => [ mbp_pv_stage( $pv ), mbp_partner_order_status( $pv ) ];
 t( 'ny order', $st() === [ 'ny', 'received' ] );
 $pv->update_meta_data( '_mbp_remiss_giddir_at', '2026-11-06 10:00:00' );
+t( 'bara Giddir-markeringen ändrar inte steget', $st() === [ 'ny', 'received' ] );
+$pv->update_meta_data( '_mbp_remisser_done_at', '2026-11-06 10:30:00' ); // "Remisser skickade" (Giddir + LabPortalen)
 t( 'efter remiss', $st() === [ 'remiss_skickad', 'referral_sent' ] );
 upload( $pv, $PDF );
 t( 'efter uppladdning', $st() === [ 'svar_uppladdat', 'result_ready' ] );
@@ -262,7 +266,7 @@ foreach ( [ 700, 701, 702 ] as $id ) { partner_get( "PV-$id" ); partner_ack( "PV
 $plain = new WC_Order( 704, [] );
 $r = mbp_pv_rest_delete_bulk( new WP_REST_Request( [ 'order_ids' => [ 700, 701, 703, 704, 999, 700 ], 'what' => 'patient' ] ) );
 t( '2 raderade, 3 hoppade över (703 ej kvitterad, 704 ej Provitalia, 999 saknas); dubblett räknas en gång', $r->data['deleted'] === 2 && $r->data['skipped'] === 3 && count( $r->data['results'] ) === 5, $r->data );
-t( 'varje order får sitt eget resultat med orsak', $r->data['results'][2]['id'] === 703 && $r->data['results'][2]['error'] === 'Inte kvitterad av Provitalia än' && $r->data['results'][3]['error'] === 'Hittades inte' );
+t( 'varje order får sitt eget resultat med orsak', $r->data['results'][2]['id'] === 703 && $r->data['results'][2]['error'] === 'Inte kvitterad av Provitalia och inte avbruten' && $r->data['results'][3]['error'] === 'Hittades inte' );
 t( 'rätt ordrar raderade, övriga orörda', $o[700]->get_billing_email() === '' && $o[701]->get_billing_email() === '' && $o[702]->get_billing_email() === 'test@example.com' && $o[703]->get_billing_email() === 'test@example.com' && $plain->get_meta( '_mbp_pv_data_deleted_at' ) === '' );
 $r = mbp_pv_rest_delete_bulk( new WP_REST_Request( [ 'order_ids' => [], 'what' => 'patient' ] ) );
 t( 'tom lista: 400', $r instanceof WP_Error && $r->status() === 400 );

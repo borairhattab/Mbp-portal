@@ -174,5 +174,25 @@ t( 'produkter: partnerpaket utesluts ur sitemap (OR-villkor) och befintligt vill
 $other = [ 'post_type' => 'page' ];
 t( 'andra posttyper rörs inte', apply_filters( 'wp_sitemaps_posts_query_args', $other, 'page' ) === $other );
 
+
+echo "Ordernummer med prefix (visning)\n";
+$po = new WC_Order( [ '_mbp_brand' => 'provitalia' ], 3882 );
+$no = new WC_Order( [ '_mbp_brand' => 'niptonline' ], 3790 );
+$mo = new WC_Order( [ '_mbp_brand' => 'minablodprover' ], 3825 );
+$un = new WC_Order( [], 3000 );
+t( 'Provitalia får PV', mbp_portal_order_label( $po ) === 'PV3882' );
+t( 'niptonline får NO', mbp_portal_order_label( $no ) === 'NO3790' );
+t( 'minablodprover får MBP', mbp_portal_order_label( $mo ) === 'MBP3825' );
+t( 'omärkt order räknas som minablodprover (MBP)', mbp_portal_order_label( $un ) === 'MBP3000' );
+t( 'okänt varumärke ger MBP', mbp_portal_order_prefix( 'okant' ) === 'MBP' && mbp_portal_order_prefix( 'provitalia' ) === 'PV' && mbp_portal_order_prefix( 'niptonline' ) === 'NO' );
+foreach ( [ 'PV3882' => '3882', 'pv3882' => '3882', 'pv 3882' => '3882', ' MBP#3825 ' => '3825', 'NO 3790' => '3790', 'no#3790' => '3790' ] as $in => $want ) {
+    t( 'sökning "' . $in . '" blir ordernummer ' . $want, mbp_portal_order_label_number( $in ) === $want );
+}
+foreach ( [ '3882', '', 'PV', 'PVX3882', 'PV3882abc', 'ABC123', 'PV 38 82', 'Anna Andersson', 'NOPE3790' ] as $in ) {
+    t( 'sökning "' . $in . '" är inte en etikett (söks som den står)', mbp_portal_order_label_number( $in ) === null );
+}
+foreach ( [ '3882', ' 3882 ', 'PV3882', 'pv 3882', '#PV3882', '#3882' ] as $in ) t( 'bekräftelse "' . $in . '" godtas för PV3882', mbp_portal_order_input_matches( $po, $in ) );
+foreach ( [ '', '388', 'MBP3882', 'NO3882', 'PV3883', 'PV', '38820' ] as $in ) t( 'bekräftelse "' . $in . '" godtas inte för PV3882', ! mbp_portal_order_input_matches( $po, $in ) );
+
 echo "\nResultat: $pass ok, $fail fel\n";
 exit( $fail ? 1 : 0 );
