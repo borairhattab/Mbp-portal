@@ -22,7 +22,7 @@
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:24px;">Twins Basic och Twins Pro</h2>
       <div class="reveal nipt-vs">
         <div class="nipt-vs-col">
-          <h2>Twins Basic — 3 990 kr</h2>
+          <h2>Twins Basic — 4 290 kr</h2>
           <dl>
             <dt>Trisomier</dt><dd>Trisomi 21, 18 och 13 (Downs, Edwards och Pataus syndrom)</dd>
             <dt>Könsidentifiering</dt><dd>Y-kromosomdetektion på begäran</dd>
@@ -30,7 +30,7 @@
           </dl>
         </div>
         <div class="nipt-vs-col">
-          <h2>Twins Pro — 5 990 kr</h2>
+          <h2>Twins Pro — 6 490 kr</h2>
           <dl>
             <dt>Trisomier</dt><dd>Trisomi 21, 18 och 13, samt övriga autosomala avvikelser</dd>
             <dt>Könsidentifiering</dt><dd>Y-kromosomdetektion på begäran</dd>
@@ -93,7 +93,7 @@ $nipt_page_faq = [
   'Kan jag få veta könet på varje tvilling?' => 'Nej. Analysen letar efter Y-kromosom i blodet men kan inte avgöra vilket foster den kommer från. Svaret blir därför "minst en pojke" eller "endast flickor". Könsidentifiering erbjuds på begäran.',
   'Gäller ett lågriskbesked båda tvillingarna?' => 'Ja. Svar lämnas först när mängden foster-DNA räcker även för den tvilling som har lägst andel, så ett lågriskbesked gäller båda. Ett avvikande resultat går däremot inte alltid att koppla till ett specifikt foster utan vidare utredning.',
   'Är det vanligare att provet behöver tas om?' => 'Något vanligare, ja. Analysen kräver tillräckligt med foster-DNA från båda tvillingarna, vilket i sällsynta fall kräver ett omtaget prov. Det kostar dig ingenting, och blir även omprovet inkonklusivt har du rätt till full återbetalning.',
-  'Vad kostar NIPT vid tvillingar?' => 'Twins Basic kostar 3 990 kr och Twins Pro 5 990 kr — samma priser som motsvarande paket vid enkelgraviditet. Provtagning, frakt, analys och provsvar via läkare ingår.',
+  'Vad kostar NIPT vid tvillingar?' => 'Twins Basic kostar 4 290 kr och Twins Pro 6 490 kr — samma priser som motsvarande paket vid enkelgraviditet. Provtagning, frakt, analys och provsvar via läkare ingår.',
 ];
 ?>
 

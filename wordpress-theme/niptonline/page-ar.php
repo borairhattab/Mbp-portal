@@ -7,8 +7,8 @@
  */
 $nipt_ar_faq = [
   'ما هو تحليل NIPT؟' => 'تحليل NIPT (الفحص الجيني اللاتوغلي قبل الولادة) هو فحص دم يحلل الحمض النووي الجنيني الحر في دم الحامل لتقييم احتمالية وجود بعض اضطرابات الكروموسومات لدى الجنين.',
-  'متى يمكنني إجراء الفحص؟' => 'يمكن إجراء الفحص ابتداءً من الأسبوع العاشر من الحمل. يُفضَّل الطلب قبل أيام قليلة من موعد سحب العينة حتى يصلك الطقم في الوقت المناسب.',
-  'كم تكلفة تحليل NIPT؟' => 'ابتداءً من 3,990 كرونة سويدية. يشمل السعر طقم الفحص المُرسل إلى منزلك، الشحن، سحب العينة، التحليل، والنتيجة عبر طبيب — دون أي رسوم إضافية.',
+  'متى يمكنني إجراء الفحص؟' => 'يمكن إجراء الفحص ابتداءً من الأسبوع 10+0 من الحمل. يُفضَّل الطلب قبل أيام قليلة من موعد سحب العينة حتى يصلك الطقم في الوقت المناسب.',
+  'كم تكلفة تحليل NIPT؟' => 'ابتداءً من 4,290 كرونة سويدية. يشمل السعر طقم الفحص المُرسل إلى منزلك، الشحن، سحب العينة، التحليل، والنتيجة عبر طبيب — دون أي رسوم إضافية.',
   'أين تُحلَّل عينتي؟' => 'في يوتوبوري، لدى شريكنا المختبري Life Genomics — مختبر معتمد من Swedac وفق معيار ISO 15189.',
   'هل الفحص خطير عليّ أو على طفلي؟' => 'لا. تحليل NIPT هو سحب دم عادي من الذراع ولا يحمل أي خطر للإجهاض، على عكس الفحوصات التداخلية مثل بزل السائل الأمنيوسي.',
   'كم يستغرق الحصول على النتيجة؟' => 'تصلك النتيجة عادةً خلال 6–10 أيام عمل عبر بوابة المريض المشفّرة الخاصة بك.',
@@ -23,7 +23,7 @@ get_header(); ?>
   <section style="padding:40px 0 60px;">
     <div class="wrap hero-grid" style="display:grid;grid-template-columns:1.05fr 0.95fr;grid-template-areas:'heading photo' 'rest photo';column-gap:64px;row-gap:0;align-items:center;">
       <div class="hero-heading">
-        <div class="eyebrow hero-anim-1" style="margin-bottom:20px;">ابتداءً من الأسبوع العاشر من الحمل</div>
+        <div class="eyebrow hero-anim-1" style="margin-bottom:20px;">ابتداءً من الأسبوع 10+0 من الحمل</div>
         <h1 class="display-h hero-h1-duo hero-anim-2">
           تحليل NIPT يمنحك الطمأنينة.<br class="hero-br">والطمأنينة يجب أن تكون في متناول الجميع.
         </h1>
@@ -65,7 +65,7 @@ get_header(); ?>
 
       <div class="hero-rest">
         <p class="hero-anim-3" style="margin-top:22px;font-size:17px;line-height:1.6;max-width:460px;">
-          <strong>فحص دم بسيط وآمن</strong> ابتداءً من الأسبوع العاشر من الحمل. سحب العينة متاح في أكثر من 150 موقعاً في السويد، والتحليل في مختبر معتمد من Swedac في يوتوبوري.
+          <strong>فحص دم بسيط وآمن</strong> ابتداءً من الأسبوع 10+0 من الحمل. سحب العينة متاح في أكثر من <?php echo (int) niptonline_n_total(); ?> موقعاً في السويد، والتحليل في مختبر معتمد من Swedac في يوتوبوري.
         </p>
 
         <p class="hero-anim-3" style="margin-top:14px;font-size:13px;line-height:1.6;max-width:460px;color:var(--body-text);font-style:italic;">
@@ -75,7 +75,7 @@ get_header(); ?>
         <div class="hero-anim-3 trust-bar" style="margin-top:36px;">
           <div class="trust-item">
             <div class="trust-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="5.5" width="16" height="15" rx="2" stroke-width="1.7"/><path d="M4 9.5H20" stroke-width="1.7"/><path d="M8 3.5V7" stroke-width="1.7" stroke-linecap="round"/><path d="M16 3.5V7" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-            <span>من الأسبوع 10</span>
+            <span>من الأسبوع 10+0</span>
           </div>
           <div class="trust-div"></div>
           <div class="trust-item">
@@ -85,12 +85,12 @@ get_header(); ?>
           <div class="trust-div"></div>
           <div class="trust-item">
             <div class="trust-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 21C12 21 19 14.1 19 9.5C19 5.36 15.87 2 12 2C8.13 2 5 5.36 5 9.5C5 14.1 12 21 12 21Z" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="9.3" r="2.6" stroke-width="1.5"/></svg></div>
-            <span>أكثر من 150 موقعاً</span>
+            <span>أكثر من <?php echo (int) niptonline_n_total(); ?> موقعاً</span>
           </div>
           <div class="trust-div"></div>
           <div class="trust-item">
             <div class="trust-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M20 4.5V9.7a1 1 0 0 1-.29.7l-8.5 8.5a1 1 0 0 1-1.42 0l-5.19-5.19a1 1 0 0 1 0-1.42l8.5-8.5a1 1 0 0 1 .7-.29H19a1 1 0 0 1 1 1Z" stroke-width="1.6" stroke-linejoin="round"/><circle cx="15.5" cy="8.5" r="1.2" stroke-width="1.4"/></svg></div>
-            <span>ابتداءً من 3,990 كرونة</span>
+            <span>ابتداءً من 4,290 كرونة</span>
           </div>
         </div>
 

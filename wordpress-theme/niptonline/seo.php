@@ -15,11 +15,11 @@
  */
 function niptonline_packages() {
     return [
-        'basic'       => [ 'name' => 'NIPT Basic',       'price' => 3990, 'desc' => 'Trisomi 21, 18 och 13 samt valfri könsbestämning.' ],
-        'standard'    => [ 'name' => 'NIPT Standard',    'price' => 4490, 'desc' => 'Trisomi 21, 18 och 13, könskromosomavvikelser samt valfri könsbestämning.' ],
-        'pro'         => [ 'name' => 'NIPT Pro',         'price' => 5990, 'desc' => 'Trisomi 21, 18 och 13, könskromosomavvikelser, 92 mikrodeletionssyndrom och alla 23 kromosompar.' ],
-        'twins-basic' => [ 'name' => 'NIPT Twins Basic', 'price' => 3990, 'desc' => 'Trisomi 21, 18 och 13 vid tvillinggraviditet, med Y-kromosomdetektion på begäran.' ],
-        'twins-pro'   => [ 'name' => 'NIPT Twins Pro',   'price' => 5990, 'desc' => 'Trisomi 21, 18 och 13, alla autosomer och 92 mikrodeletionssyndrom vid tvillinggraviditet.' ],
+        'basic'       => [ 'name' => 'NIPT Basic',       'price' => 4290, 'desc' => 'Trisomi 21, 18 och 13 samt valfri könsbestämning.' ],
+        'standard'    => [ 'name' => 'NIPT Standard',    'price' => 4790, 'desc' => 'Trisomi 21, 18 och 13, könskromosomavvikelser samt valfri könsbestämning.' ],
+        'pro'         => [ 'name' => 'NIPT Pro',         'price' => 6490, 'desc' => 'Trisomi 21, 18 och 13, könskromosomavvikelser, 92 mikrodeletionssyndrom och alla 23 kromosompar.' ],
+        'twins-basic' => [ 'name' => 'NIPT Twins Basic', 'price' => 4290, 'desc' => 'Trisomi 21, 18 och 13 vid tvillinggraviditet, med Y-kromosomdetektion på begäran.' ],
+        'twins-pro'   => [ 'name' => 'NIPT Twins Pro',   'price' => 6490, 'desc' => 'Trisomi 21, 18 och 13, alla autosomer och 92 mikrodeletionssyndrom vid tvillinggraviditet.' ],
     ];
 }
 
@@ -33,11 +33,11 @@ function niptonline_seo_meta() {
     return [
         '_front' => [
             'title' => 'NIPT i hela Sverige – Swedac-ackrediterad analys',
-            'desc'  => 'Provkit skickas inom 24 timmar. Provtagning på över 150 ställen i landet, analys i Göteborg. Svar 6–10 arbetsdagar. Från 3 990 kr — provtagning och frakt ingår.',
+            'desc'  => 'Provkit skickas inom 24 timmar. Provtagning på över 150 ställen i landet, analys i Göteborg. Svar 6–10 arbetsdagar. Från 4 290 kr — provtagning och frakt ingår.',
         ],
         'nipt-pris' => [
-            'title' => 'Vad kostar NIPT? Priser från 3 990 kr',
-            'desc'  => 'NIPT kostar från 3 990 kr hos niptonline.se. Provtagning, frakt, analys och läkarsvar ingår — inga avgifter tillkommer. Jämför Basic, Standard och Pro.',
+            'title' => 'Vad kostar NIPT? Priser från 4 290 kr',
+            'desc'  => 'NIPT kostar från 4 290 kr hos niptonline.se. Provtagning, frakt, analys och läkarsvar ingår — inga avgifter tillkommer. Jämför Basic, Standard och Pro.',
         ],
         'var-analyseras-ditt-prov' => [
             'title' => 'Var analyseras ditt NIPT-prov? Swedac-ackrediterat labb',
@@ -49,11 +49,11 @@ function niptonline_seo_meta() {
         ],
         'om-nipt' => [
             'title' => 'Vad är NIPT? Blodprov för kromosomavvikelser och kön',
-            'desc'  => 'NIPT är ett blodprov från graviditetsvecka 10 som bedömer sannolikheten för kromosomavvikelser. Så fungerar det, vad det visar och hur det skiljer sig från KUB.',
+            'desc'  => 'NIPT är ett blodprov från graviditetsvecka 10+0 som bedömer sannolikheten för kromosomavvikelser. Så fungerar det, vad det visar och hur det skiljer sig från KUB.',
         ],
         'sa-gar-det-till' => [
             'title' => 'Så går det till – från beställning till NIPT-svar',
-            'desc'  => 'Sex steg: beställ, provkitet skickas inom 24 timmar, lämna blodprov på en klinik nära dig, och få svar i patientportalen inom 6–10 arbetsdagar.',
+            'desc'  => 'Fyra steg: beställ så skickas provkitet inom 24 timmar, lämna blodprov på en klinik nära dig, lämna in kitet hos ett PostNord-ombud och få svar i patientportalen inom 6–10 arbetsdagar.',
         ],
         'har-finns-vi' => [
             'title' => 'NIPT-provtagning nära dig – över 150 ställen i Sverige',
@@ -61,7 +61,7 @@ function niptonline_seo_meta() {
         ],
         'jamfor-provpaket' => [
             'title' => 'Jämför NIPT-paket – Basic, Standard och Pro',
-            'desc'  => 'Se exakt vad som ingår i varje provpaket: trisomier, könskromosomavvikelser, 92 mikrodeletionssyndrom och tvillingalternativ. Priser från 3 990 kr.',
+            'desc'  => 'Se exakt vad som ingår i varje provpaket: trisomier, könskromosomavvikelser, 92 mikrodeletionssyndrom och tvillingalternativ. Priser från 4 290 kr.',
         ],
         'vanliga-fragor' => [
             'title' => 'Vanliga frågor om NIPT',
@@ -96,7 +96,7 @@ function niptonline_current_seo() {
 
 /** Sidor som aldrig ska indexeras. */
 function niptonline_is_noindex() {
-    return is_page( [ 'kassa', 'tack', 'nipt-process' ] );
+    return is_page( [ 'kassa', 'tack', 'nipt-process', 'avslojande' ] );
 }
 
 /* ---------- Title ---------- */
@@ -248,7 +248,7 @@ function niptonline_faq_schema( array $qa ) {
 add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
     if ( 'page' !== $post_type ) return $args;
     $exclude = [];
-    foreach ( [ 'kassa', 'tack', 'nipt-process' ] as $slug ) {
+    foreach ( [ 'kassa', 'tack', 'nipt-process', 'avslojande' ] as $slug ) {
         if ( $p = get_page_by_path( $slug ) ) $exclude[] = $p->ID;
     }
     if ( $exclude ) $args['post__not_in'] = array_merge( $args['post__not_in'] ?? [], $exclude );

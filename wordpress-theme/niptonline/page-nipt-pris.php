@@ -8,7 +8,7 @@
         Vad kostar NIPT?
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.6;">
-        NIPT kostar från 3 990 kr hos oss. Priset du ser är hela kostnaden — provtagning, frakt, analys och läkarsvar ingår.
+        NIPT kostar från 4 290 kr hos oss. Priset du ser är hela kostnaden — provtagning, frakt, analys och läkarsvar ingår.
       </p>
     </div>
   </section>
@@ -52,7 +52,7 @@
       <div class="eyebrow reveal" style="margin-bottom:16px;">Varför priset ser ut som det gör</div>
       <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.22;margin-bottom:20px;">En digital modell, inte en billigare analys</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Vi har ingen egen mottagning, ingen väntelista och inget kösystem. Du beställer själv, provkitet kommer hem, och du lämnar blodprovet på ett av över 150 provtagningsställen som redan finns där du bor.</p>
+        <p>Vi har ingen egen mottagning, ingen väntelista och inget kösystem. Du beställer själv, provkitet kommer hem, och du lämnar blodprovet på ett av över <?php echo (int) niptonline_n_total(); ?> provtagningsställen som redan finns där du bor.</p>
         <p>Det är den modellen som gör priset möjligt — inte en enklare analys. Ditt prov analyseras på samma Swedac-ackrediterade laboratorium oavsett vilket paket du väljer. Skillnaden mellan paketen är hur många kromosomavvikelser analysen omfattar, ingenting annat.</p>
       </div>
     </div>
@@ -77,7 +77,7 @@
 
 <?php
 $nipt_pris_faq = [
-  'Vad kostar NIPT?' => 'NIPT kostar från 3 990 kr hos niptonline.se. Basic kostar 3 990 kr, Standard 4 490 kr och Pro 5 990 kr. Tvillingpaketen kostar 3 990 kr (Twins Basic) och 5 990 kr (Twins Pro).',
+  'Vad kostar NIPT?' => 'NIPT kostar från 4 290 kr hos niptonline.se. Basic kostar 4 290 kr, Standard 4 790 kr och Pro 6 490 kr. Tvillingpaketen kostar 4 290 kr (Twins Basic) och 6 490 kr (Twins Pro).',
   'Tillkommer några avgifter utöver priset?' => 'Nej. I priset ingår provkitet hemskickat, frakten, provtagningen på provtagningsklinik, returfrakten, analysen och provsvaret via läkare. Du betalar ingenting till provtagningsstället.',
   'Ingår ultraljud?' => 'Nej. Ultraljud är en separat undersökning som görs inom mödravården, hos din barnmorska, och ingår inte i priset. Ett tidigt ultraljud rekommenderas före NIPT för att fastställa graviditetsvecka och antal foster, men det är inte ett krav — och du behöver inte beställa någon privat undersökning för att kunna göra NIPT. Din barnmorska kan oftast ge dig de uppgifterna. Ange i beställningen vad du vet om graviditetsvecka och eventuell tvillinggraviditet, så har din läkare det underlaget. Observera att NIPT inte ersätter mödravårdens ordinarie ultraljudsundersökningar — dem går du på som vanligt.',
   'När ska jag beställa?' => 'Testet kan göras från graviditetsvecka 10+0. Vi skickar provkitet inom 24 timmar efter din beställning, men själva postgången tillkommer — så beställ gärna några dagar innan du vill ta provet, så hinner kitet fram i tid.',

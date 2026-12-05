@@ -42,7 +42,7 @@
       <div class="eyebrow reveal" style="margin-bottom:14px;">Så går det till</div>
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Ingen remiss behövs</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Du beställer direkt här på sajten — ingen remiss från läkare, barnmorska eller vårdcentral krävs. Vi skickar provkitet inom 24 timmar, du lämnar blodprovet på ett av över 150 provtagningsställen i landet, och svaret kommer i din krypterade patientportal inom 6–10 arbetsdagar.</p>
+        <p>Du beställer direkt här på sajten — ingen remiss från läkare, barnmorska eller vårdcentral krävs. Vi skickar provkitet inom 24 timmar, du lämnar blodprovet på ett av över <?php echo (int) niptonline_n_total(); ?> provtagningsställen i landet, och svaret kommer i din krypterade patientportal inom 6–10 arbetsdagar.</p>
         <p>Privat NIPT ersätter inte den löpande mödravården. Du går på dina ordinarie besök hos barnmorskan som vanligt — NIPT är ett tillägg du väljer själv.</p>
       </div>
       <div class="reveal" style="margin-top:28px;"><?php niptonline_included_block(); ?></div>
@@ -60,7 +60,7 @@
 <?php
 $nipt_priv_faq = [
   'Behöver jag remiss för att beställa privat NIPT?' => 'Nej. Privat NIPT beställer du direkt själv — ingen remiss behövs från läkare, barnmorska eller vårdcentral.',
-  'Vad kostar privat NIPT?' => 'Från 3 990 kr hos niptonline.se. Provtagning, frakt, returfrakt, analys och provsvar via läkare ingår — inga avgifter tillkommer och du betalar ingenting till provtagningsstället.',
+  'Vad kostar privat NIPT?' => 'Från 4 290 kr hos niptonline.se. Provtagning, frakt, returfrakt, analys och provsvar via läkare ingår — inga avgifter tillkommer och du betalar ingenting till provtagningsstället.',
   'Kan man få NIPT gratis?' => 'Beroende på region och ålder erbjuder den offentliga vården möjligtvis inte NIPT. De flesta erbjuder KUB som förstatest om åldern kvalificerar. Om KUB visar förhöjd sannolikhet kan NIPT eller invasiva tester erbjudas. Fråga din barnmorska om vad som gäller där du bor.',
   'Måste jag berätta för min barnmorska att jag gjort NIPT?' => 'Du bestämmer själv, men det är en god idé. Din barnmorska har nytta av informationen i den fortsatta mödravården, särskilt om resultatet visar förhöjd sannolikhet.',
   'Vad händer om resultatet visar förhöjd sannolikhet?' => niptonline_text_avvikande_svar(),

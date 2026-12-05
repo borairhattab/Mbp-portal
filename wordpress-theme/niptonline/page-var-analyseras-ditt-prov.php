@@ -44,7 +44,7 @@
       <div style="display:flex;flex-direction:column;">
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">1. Provtagningen</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Blodprovet tas på ett av över 150 provtagningsställen. Allt som behövs finns i provkitet du fått hem, inklusive märkning och förbetald returfrakt.</p>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Blodprovet tas på ett av över <?php echo (int) niptonline_n_total(); ?> provtagningsställen. Allt som behövs finns i provkitet du fått hem, inklusive märkning och förbetald returfrakt.</p>
         </div>
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">2. Transporten</h3>

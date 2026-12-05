@@ -21,12 +21,12 @@ function niptonline_svarstid() {
     return '6–10 arbetsdagar';
 }
 
-/** Sidor som har priskorten på sidan (#priser): kartsidan och de 27 stadssidorna. */
+/** Sidor som har priskorten på sidan (#priser): kartsidan och stadssidorna. */
 function niptonline_is_landing_page() {
     static $slugs = null;
     if ( null === $slugs ) {
         $slugs = array_merge( [ 'har-finns-vi' ], array_map( function ( $c ) { return 'nipt-' . $c; }, explode( ' ',
-            'stockholm goteborg malmo uppsala vasteras orebro linkoping helsingborg jonkoping umea gavle boras sodertalje eskilstuna kalmar karlstad lulea ostersund sundsvall skelleftea falun vaxjo karlskrona halmstad kristianstad skovde uddevalla' ) ) );
+            'stockholm goteborg malmo uppsala vasteras orebro linkoping norrkoping kiruna helsingborg jonkoping umea gavle boras sodertalje eskilstuna kalmar karlstad lulea ostersund sundsvall skelleftea falun vaxjo karlskrona halmstad kristianstad skovde uddevalla' ) ) );
     }
     return is_page() && in_array( niptonline_page_name(), $slugs, true );
 }
@@ -146,7 +146,7 @@ function niptonline_steps_section( $id = 'hur-funkar', $pad = '90px' ) {
     $arrow = '<div class="step-arrow" style="padding-top:60px;flex-shrink:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="var(--mist)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
     $steps = [
         [ 'ai-provkit.jpg',    'Provkit',                  'Beställ ditt provkit',                         'Skickas inom 24 timmar' ],
-        [ 'ai-provtagning.jpg', 'Provtagning på klinik',   'Gå till valfri klinik som vi samarbetar med',  'Över 150 ställen i landet' ],
+        [ 'ai-provtagning.jpg', 'Provtagning på klinik',   'Gå till valfri klinik som vi samarbetar med',  'Över ' . niptonline_n_total() . ' ställen i landet' ],
         [ 'ai-svar.jpg',       'Svar i patientportalen',   'Svaret skickas i din patientportal',           'Egen ansvarig läkare genom hela processen' ],
     ];
     ?>
@@ -242,7 +242,7 @@ function niptonline_faq_items( array $local, $city = '' ) {
     $speed = $take( 'Hur snabbt får jag svar' );
     $remiss = $take( 'Behöver jag remiss' );
 
-    $price  = $price  ?? 'Från 3 990 kr. I priset ingår provkitet hemskickat, frakten, provtagningen, analysen och provsvaret via läkare – inga avgifter tillkommer.';
+    $price  = $price  ?? 'Från 4 290 kr. I priset ingår provkitet hemskickat, frakten, provtagningen, analysen och provsvaret via läkare – inga avgifter tillkommer.';
     $speed  = $speed  ?? 'Testresultatet levereras normalt inom ' . niptonline_svarstid() . ' via din krypterade patientportal.';
     $remiss = $remiss ?? 'Nej. Privat NIPT beställer du direkt själv – ingen remiss behövs från läkare, barnmorska eller vårdcentral. Det är fortfarande bra att gå på dina ordinarie besök hos barnmorskan som vanligt; NIPT ersätter inte den löpande mödravården, utan är ett tillägg du väljer själv.';
 

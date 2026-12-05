@@ -15,7 +15,7 @@
   <section style="padding:0 0 56px;">
     <div class="wrap" style="max-width:760px;">
       <div class="reveal" style="background:var(--white);border:1px solid var(--mist);border-left:3px solid var(--rose);border-radius:var(--r-card-sm);padding:26px 28px;">
-        <h2 style="font-family:var(--font-serif);font-size:21px;line-height:1.3;color:var(--ink);margin:0 0 12px;">Varför just vecka 10?</h2>
+        <h2 style="font-family:var(--font-serif);font-size:21px;line-height:1.3;color:var(--ink);margin:0 0 12px;">Varför just vecka 10+0?</h2>
         <p style="font-size:14.5px;line-height:1.65;margin:0;">Anledningen är den fetala fraktionen — andelen av fostrets DNA i blodet. Den ökar under graviditeten och når normalt en tillräcklig nivå för ett tillförlitligt resultat först runt 10+0. Därför är det den tidigaste punkten NIPT kan göras, oavsett vilket paket du väljer.</p>
       </div>
     </div>
@@ -27,7 +27,7 @@
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">NIPT och graviditetsveckorna</h2>
       <div style="display:flex;flex-direction:column;">
         <div class="reveal" style="padding:18px 0;border-top:1px solid rgba(33,36,59,0.1);">
-          <h3 class="h-benefit" style="font-size:16px;">Vecka 10 (10+0)</h3>
+          <h3 class="h-benefit" style="font-size:16px;">Vecka 10+0</h3>
           <p style="margin-top:6px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Tidigast möjliga tidpunkt för NIPT. Testet kan i praktiken göras när som helst efter 10+0 under resten av graviditeten — det är inte lika tidskänsligt som KUB.</p>
         </div>
         <div class="reveal" style="padding:18px 0;border-top:1px solid rgba(33,36,59,0.1);">
@@ -69,7 +69,7 @@
 <?php
 $nipt_page_faq = [
   'Från vilken vecka kan man ta NIPT?' => 'Från graviditetsvecka 10 fullbordad (10+0) och därefter under resten av graviditeten. Anledningen är den fetala fraktionen — andelen av fostrets DNA i blodet — som normalt når en tillräcklig nivå för tillförlitlig analys först runt 10+0.',
-  'Varför går det inte att ta NIPT tidigare?' => 'Analysen kräver en viss mängd fritt fetalt DNA i blodet (fetal fraktion). Den ökar under graviditeten och är sällan tillräcklig före vecka 10. Life Genomics NIPT inkluderar kvalitetskontroller för fetal fraktion för att säkerställa ett tillförlitligt resultat.',
+  'Varför går det inte att ta NIPT tidigare?' => 'Analysen kräver en viss mängd fritt fetalt DNA i blodet (fetal fraktion). Den ökar under graviditeten och är sällan tillräcklig före vecka 10+0. Life Genomics NIPT inkluderar kvalitetskontroller för fetal fraktion för att säkerställa ett tillförlitligt resultat.',
   'Hur länge går det att vänta med att ta NIPT?' => 'NIPT kan i praktiken göras när som helst efter 10+0 under resten av graviditeten — det är inte lika tidskänsligt som KUB, som bara är tillförlitligt mellan vecka 11 och 14.',
   'Måste jag göra ultraljud innan NIPT?' => 'Det rekommenderas, för att säkerställa graviditetsvecka och antal foster innan blodprovet — men det är inte ett krav. Valet är ditt, och du kan göra NIPT utan.',
   'Hur lång tid innan jag får svar?' => 'Normalt 6–10 arbetsdagar från att blodprovet tagits, därefter är svaret tillgängligt i din patientportal.',

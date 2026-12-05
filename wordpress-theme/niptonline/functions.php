@@ -2,10 +2,11 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 define( 'NIPT_THEME_URL', get_template_directory_uri() );
-define( 'NIPT_THEME_VERSION', '1.38.2' );
+define( 'NIPT_THEME_VERSION', '1.38.6' );
 
 require get_template_directory() . '/faktakollen-data.php';
 require get_template_directory() . '/niptonline-clinics.php';
+require get_template_directory() . '/niptonline-provio-sync.php';
 require get_template_directory() . '/landing-components.php';
 require get_template_directory() . '/faktakollen-template.php';
 
@@ -140,91 +141,106 @@ function niptonline_packages( $lang = 'sv' ) {
     if ( 'en' === $lang ) {
         return [
             'basic' => [
-                'name' => 'NIPT Basic', 'label' => 'Basic', 'price' => 3990, 'featured' => false, 'badge' => '',
+                'name' => 'NIPT Basic', 'label' => 'Basic', 'price' => 4290, 'featured' => false, 'badge' => '',
                 'desc'  => 'Trisomy 21, 18 and 13, plus optional sex determination.',
-                'items' => [ 'Trisomy 21, 18 and 13 (Down, Edwards, Patau)', 'Optional sex determination' ],
+                'tagline' => 'The most common trisomies',
+                'items' => [ 'Down syndrome (trisomy 21)', 'Edwards syndrome (trisomy 18)', 'Patau syndrome (trisomy 13)', 'Sex determination – if you wish' ],
             ],
             'standard' => [
-                'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 4490, 'featured' => false, 'badge' => '',
+                'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 4790, 'featured' => false, 'badge' => '',
                 'desc'  => 'Trisomy 21, 18 and 13, sex chromosome variations, plus optional sex determination.',
-                'items' => [ 'Trisomy 21, 18 and 13', 'Sex chromosome variations (Turner, Klinefelter etc.)', 'Optional sex determination' ],
+                'tagline' => 'With sex chromosome variations',
+                'items' => [ 'Everything in Basic, plus:', 'Turner syndrome (monosomy X)', 'Klinefelter syndrome (XXY)', 'Triple X syndrome (XXX)', 'Jacobs syndrome (XYY)', 'Sex determination – if you wish' ],
             ],
             'pro' => [
-                'name' => 'NIPT Pro', 'label' => 'Pro', 'price' => 5990, 'featured' => true, 'badge' => 'Most comprehensive',
+                'name' => 'NIPT Pro', 'label' => 'Pro', 'price' => 6490, 'featured' => true, 'badge' => 'Most comprehensive',
                 'desc'  => 'Trisomy 21, 18 and 13, sex chromosome variations, trisomy 9, 16 and 22, and 92 microdeletion syndromes.',
-                'items' => [ 'Trisomy 21, 18, 13 &amp; sex chromosome variations', '92 syndromes, incl. DiGeorge', 'Optional sex determination' ],
+                'tagline' => 'The most comprehensive analysis',
+                'items' => [ 'Everything in Basic and Standard, plus:', 'Trisomy 9, 16 and 22', '92 other syndromes, incl. DiGeorge', 'Sex determination – if you wish', '<strong>Total of 102 markers</strong>' ],
             ],
             'twins-basic' => [
-                'name' => 'NIPT Twins Basic', 'label' => 'Twins Basic', 'price' => 3990, 'featured' => false, 'badge' => 'Twins',
+                'name' => 'NIPT Twins Basic', 'label' => 'Twins Basic', 'price' => 4290, 'featured' => false, 'badge' => 'Twins',
                 'desc'  => 'Trisomy 21, 18 and 13 for twin pregnancies, with Y-chromosome detection on request.',
-                'items' => [ 'Trisomy 21, 18 and 13', 'Adapted for twin pregnancy', 'Optional sex determination' ],
+                'tagline' => 'The most common trisomies',
+                'items' => [ 'Down syndrome (trisomy 21)', 'Edwards syndrome (trisomy 18)', 'Patau syndrome (trisomy 13)', 'Adapted for twin pregnancy', 'Y-chromosome detection – if you wish' ],
             ],
             'twins-pro' => [
-                'name' => 'NIPT Twins Pro', 'label' => 'Twins Pro', 'price' => 5990, 'featured' => true, 'badge' => 'Twins',
+                'name' => 'NIPT Twins Pro', 'label' => 'Twins Pro', 'price' => 6490, 'featured' => true, 'badge' => 'Twins',
                 'desc'  => 'Trisomy 21, 18 and 13, trisomy 9, 16 and 22, and 92 microdeletion syndromes for twin pregnancies.',
-                'items' => [ 'Trisomy 21, 18 and 13', '92 syndromes, incl. DiGeorge', 'Y-chromosome detection (on request)', 'Adapted for twin pregnancy' ],
+                'tagline' => 'The most comprehensive analysis',
+                'items' => [ 'Everything in Twins Basic, plus:', 'Trisomy 9, 16 and 22', '92 syndromes, incl. DiGeorge', 'Adapted for twin pregnancy', 'Y-chromosome detection – if you wish' ],
             ],
         ];
     }
     if ( 'ar' === $lang ) {
         return [
             'basic' => [
-                'name' => 'NIPT Basic', 'label' => 'Basic', 'price' => 3990, 'featured' => false, 'badge' => '',
+                'name' => 'NIPT Basic', 'label' => 'Basic', 'price' => 4290, 'featured' => false, 'badge' => '',
                 'desc'  => 'التثلث الصبغي 21 و18 و13، بالإضافة إلى تحديد الجنس اختيارياً.',
-                'items' => [ 'التثلث الصبغي 21 و18 و13 (داون، إدواردز، باتو)', 'تحديد الجنس اختياري' ],
+                'tagline' => 'أكثر حالات التثلث الصبغي شيوعاً',
+                'items' => [ 'متلازمة داون (التثلث الصبغي 21)', 'متلازمة إدواردز (التثلث الصبغي 18)', 'متلازمة باتو (التثلث الصبغي 13)', 'تحديد الجنس – إذا رغبت' ],
             ],
             'standard' => [
-                'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 4490, 'featured' => false, 'badge' => '',
+                'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 4790, 'featured' => false, 'badge' => '',
                 'desc'  => 'التثلث الصبغي 21 و18 و13، اضطرابات الكروموسومات الجنسية، بالإضافة إلى تحديد الجنس اختيارياً.',
-                'items' => [ 'التثلث الصبغي 21 و18 و13', 'اضطرابات الكروموسومات الجنسية (تيرنر، كلاينفلتر وغيرها)', 'تحديد الجنس اختياري' ],
+                'tagline' => 'مع اضطرابات الكروموسومات الجنسية',
+                'items' => [ 'كل ما يشمله Basic، بالإضافة إلى:', 'متلازمة تيرنر (أحادية الصبغي X)', 'متلازمة كلاينفلتر (XXY)', 'متلازمة ثلاثي X (XXX)', 'متلازمة جاكوبس (XYY)', 'تحديد الجنس – إذا رغبت' ],
             ],
             'pro' => [
-                'name' => 'NIPT Pro', 'label' => 'Pro', 'price' => 5990, 'featured' => true, 'badge' => 'الأكثر شمولاً',
+                'name' => 'NIPT Pro', 'label' => 'Pro', 'price' => 6490, 'featured' => true, 'badge' => 'الأكثر شمولاً',
                 'desc'  => 'التثلث الصبغي 21 و18 و13، اضطرابات الكروموسومات الجنسية، التثلث الصبغي 9 و16 و22 و92 متلازمة حذف دقيق.',
-                'items' => [ 'التثلث الصبغي 21 و18 و13 واضطرابات الكروموسومات الجنسية', '92 متلازمة، بما فيها ديجورج', 'تحديد الجنس اختياري' ],
+                'tagline' => 'التحليل الأكثر شمولاً',
+                'items' => [ 'كل ما يشمله Basic وStandard، بالإضافة إلى:', 'التثلث الصبغي 9 و16 و22', '92 متلازمة أخرى، بما فيها ديجورج', 'تحديد الجنس – إذا رغبت', '<strong>المجموع 102 علامة</strong>' ],
             ],
             'twins-basic' => [
-                'name' => 'NIPT Twins Basic', 'label' => 'Twins Basic', 'price' => 3990, 'featured' => false, 'badge' => 'توأم',
+                'name' => 'NIPT Twins Basic', 'label' => 'Twins Basic', 'price' => 4290, 'featured' => false, 'badge' => 'توأم',
                 'desc'  => 'التثلث الصبغي 21 و18 و13 لحالات حمل التوائم، مع كشف الكروموسوم Y عند الطلب.',
-                'items' => [ 'التثلث الصبغي 21 و18 و13', 'مخصص لحمل التوائم', 'تحديد الجنس اختياري' ],
+                'tagline' => 'أكثر حالات التثلث الصبغي شيوعاً',
+                'items' => [ 'متلازمة داون (التثلث الصبغي 21)', 'متلازمة إدواردز (التثلث الصبغي 18)', 'متلازمة باتو (التثلث الصبغي 13)', 'مخصص لحمل التوائم', 'كشف الكروموسوم Y – إذا رغبت' ],
             ],
             'twins-pro' => [
-                'name' => 'NIPT Twins Pro', 'label' => 'Twins Pro', 'price' => 5990, 'featured' => true, 'badge' => 'توأم',
+                'name' => 'NIPT Twins Pro', 'label' => 'Twins Pro', 'price' => 6490, 'featured' => true, 'badge' => 'توأم',
                 'desc'  => 'التثلث الصبغي 21 و18 و13، التثلث الصبغي 9 و16 و22 و92 متلازمة حذف دقيق لحالات حمل التوائم.',
-                'items' => [ 'التثلث الصبغي 21 و18 و13', '92 متلازمة، بما فيها ديجورج', 'كشف الكروموسوم Y (عند الطلب)', 'مخصص لحمل التوائم' ],
+                'tagline' => 'التحليل الأكثر شمولاً',
+                'items' => [ 'كل ما يشمله Twins Basic، بالإضافة إلى:', 'التثلث الصبغي 9 و16 و22', '92 متلازمة، بما فيها ديجورج', 'مخصص لحمل التوائم', 'كشف الكروموسوم Y – إذا رغبت' ],
             ],
         ];
     }
     return [
         'basic' => [
-            'name' => 'NIPT Basic', 'label' => 'Basic', 'price' => 3990, 'featured' => false, 'badge' => '',
+            'name' => 'NIPT Basic', 'label' => 'Basic', 'price' => 4290, 'featured' => false, 'badge' => '',
             'desc'  => 'Trisomi 21, 18 och 13 samt valfri könsbestämning.',
             'compact' => 'Trisomi 21, 18, 13 + valfri könsbestämning',
-            'items' => [ 'Trisomi 21, 18 och 13 (Downs, Edwards, Patau)', 'Valfri könsbestämning' ],
+            'tagline' => 'De vanligaste trisomierna',
+            'items' => [ 'Downs syndrom (trisomi 21)', 'Edwards syndrom (trisomi 18)', 'Pataus syndrom (trisomi 13)', 'Könsbestämning – om du vill' ],
         ],
         'standard' => [
-            'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 4490, 'featured' => false, 'badge' => '',
+            'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 4790, 'featured' => false, 'badge' => 'Mest köpt',
             'desc'  => 'Trisomi 21, 18 och 13, könskromosomavvikelser samt valfri könsbestämning.',
-            'compact' => 'Basic + könskromosomavvikelser (t.ex. Turner, Klinefelter)',
-            'items' => [ 'Trisomi 21, 18 och 13', 'Könskromosom&shy;avvikelser (Turner, Klinefelter m.fl.)', 'Valfri könsbestämning' ],
+            'compact' => 'Basic + könskromosomavvikelser (Turner, Klinefelter, Triple X, Jacobs)',
+            'tagline' => 'Med könskromosomavvikelser',
+            'items' => [ 'Allt som ingår i Basic samt:', 'Turners syndrom (monosomi X)', 'Klinefelters syndrom (XXY)', 'Triple X-syndrom (XXX)', 'Jacobs syndrom (XYY)', 'Könsbestämning – om du vill' ],
         ],
         'pro' => [
-            'name' => 'NIPT Pro', 'label' => 'Pro', 'price' => 5990, 'featured' => true, 'badge' => 'Mest omfattande',
+            'name' => 'NIPT Pro', 'label' => 'Pro', 'price' => 6490, 'featured' => true, 'badge' => 'Mest omfattande',
             'desc'  => 'Trisomi 21, 18 och 13, könskromosomavvikelser, trisomi 9, 16 och 22 samt 92 mikrodeletionssyndrom.',
             'compact' => 'Standard + 92 syndrom, bl.a. DiGeorge',
-            'items' => [ 'Trisomi 21, 18, 13 &amp; könskromosom&shy;avvikelser', '92 syndrom, inkl. DiGeorge', 'Valfri könsbestämning' ],
+            'tagline' => 'Den mest omfattande analysen',
+            'items' => [ 'Allt som ingår i Basic och Standard samt:', 'Trisomi 9, 16 och 22', '92 andra syndrom, inkl. DiGeorge', 'Könsbestämning – om du vill', '<strong>Totalt 102 markörer</strong>' ],
         ],
         'twins-basic' => [
-            'name' => 'NIPT Twins Basic', 'label' => 'Twins Basic', 'price' => 3990, 'featured' => false, 'badge' => 'Tvillingar',
+            'name' => 'NIPT Twins Basic', 'label' => 'Twins Basic', 'price' => 4290, 'featured' => false, 'badge' => 'Tvillingar',
             'desc'  => 'Trisomi 21, 18 och 13 vid tvillinggraviditet, med Y-kromosomdetektion på begäran.',
             'compact' => 'Trisomi 21, 18, 13 + anpassad för tvillinggraviditet',
-            'items' => [ 'Trisomi 21, 18 och 13', 'Anpassad för tvillinggraviditet', 'Valfri könsbestämning' ],
+            'tagline' => 'De vanligaste trisomierna',
+            'items' => [ 'Downs syndrom (trisomi 21)', 'Edwards syndrom (trisomi 18)', 'Pataus syndrom (trisomi 13)', 'Anpassad för tvillinggraviditet', 'Y-kromosomdetektion – om du vill' ],
         ],
         'twins-pro' => [
-            'name' => 'NIPT Twins Pro', 'label' => 'Twins Pro', 'price' => 5990, 'featured' => true, 'badge' => 'Tvillingar',
+            'name' => 'NIPT Twins Pro', 'label' => 'Twins Pro', 'price' => 6490, 'featured' => true, 'badge' => 'Tvillingar',
             'desc'  => 'Trisomi 21, 18 och 13, trisomi 9, 16 och 22 samt 92 mikrodeletionssyndrom vid tvillinggraviditet.',
             'compact' => 'Trisomi 21, 18, 13 + 92 syndrom, bl.a. DiGeorge',
-            'items' => [ 'Trisomi 21, 18 och 13', '92 syndrom, inkl. DiGeorge', 'Y-kromosomdetektion (på begäran)', 'Anpassad för tvillinggraviditet' ],
+            'tagline' => 'Den mest omfattande analysen',
+            'items' => [ 'Allt som ingår i Twins Basic samt:', 'Trisomi 9, 16 och 22', '92 syndrom, inkl. DiGeorge', 'Anpassad för tvillinggraviditet', 'Y-kromosomdetektion – om du vill' ],
         ],
     ];
 }
@@ -239,11 +255,11 @@ function niptonline_seo_meta() {
     return [
         '_front' => [
             'title' => 'NiptOnline – NIPT i hela Sverige | Swedac-ackrediterad analys',
-            'desc'  => 'Provkit skickas inom 24 timmar. Provtagning på över 150 ställen i landet, analys i Göteborg. Svar 6–10 arbetsdagar. Från 3 990 kr — provtagning och frakt ingår.',
+            'desc'  => 'Provkit skickas inom 24 timmar. Provtagning på över ' . niptonline_n_total() . ' ställen i landet, analys i Göteborg. Svar 6–10 arbetsdagar. Från 4 290 kr — provtagning och frakt ingår.',
         ],
         'nipt-pris' => [
-            'title' => 'Vad kostar NIPT? Priser från 3 990 kr',
-            'desc'  => 'NIPT kostar från 3 990 kr hos niptonline.se. Provtagning, frakt, analys och läkarsvar ingår — inga avgifter tillkommer. Jämför Basic, Standard och Pro.',
+            'title' => 'Vad kostar NIPT? Priser från 4 290 kr',
+            'desc'  => 'NIPT kostar från 4 290 kr hos niptonline.se. Provtagning, frakt, analys och läkarsvar ingår — inga avgifter tillkommer. Jämför Basic, Standard och Pro.',
         ],
         'var-analyseras-ditt-prov' => [
             'title' => 'Var analyseras ditt NIPT-prov? Swedac-ackrediterat labb',
@@ -258,112 +274,120 @@ function niptonline_seo_meta() {
             'desc'  => 'Analysomfattning, labbackreditering, vårdgivare och pris — en saklig jämförelse mellan niptonline.se och andra NIPT-leverantörer i Sverige.',
         ],
         'nipt-goteborg' => [
-            'title' => 'NIPT Göteborg – provtagning på 7 ställen i staden',
-            'desc'  => 'Gör NIPT i Göteborg från 3 990 kr. Provkit skickas inom 24 timmar, provtagning på sju ställen i staden och 23 i regionen. Analys på Swedac-ackrediterat laboratorium.',
+            'title' => 'NIPT Göteborg – provtagning på ' . niptonline_clinic_count( [ 'goteborg' ] ) . ' ställen i staden',
+            'desc'  => 'Gör NIPT i Göteborg från 4 290 kr. Provkit skickas inom 24 timmar, provtagning på ' . niptonline_clinic_count( [ 'goteborg' ] ) . ' ställen i staden och ' . niptonline_clinic_count( [ 'goteborg', 'goteborg_region' ] ) . ' i regionen. Analys på Swedac-ackrediterat laboratorium.',
         ],
         'nipt-stockholm' => [
-            'title' => 'NIPT Stockholm – provtagning på 28 ställen i staden',
-            'desc'  => 'Gör NIPT i Stockholm från 3 990 kr. Provkit skickas inom 24 timmar, provtagning på 28 ställen i staden och 40 i länet. Analys på Swedac-ackrediterat laboratorium.',
+            'title' => 'NIPT Stockholm – provtagning på ' . niptonline_clinic_count( [ 'stockholm_inner', 'stockholm_south', 'stockholm_west' ] ) . ' ställen i staden',
+            'desc'  => 'Gör NIPT i Stockholm från 4 290 kr. Provkit skickas inom 24 timmar, provtagning på ' . niptonline_clinic_count( [ 'stockholm_inner', 'stockholm_south', 'stockholm_west' ] ) . ' ställen i staden och ' . niptonline_clinic_count( [ 'stockholm_inner', 'stockholm_south', 'stockholm_west', 'stockholm_county' ] ) . ' i länet. Analys på Swedac-ackrediterat laboratorium.',
         ],
         'nipt-malmo' => [
             'title' => 'NIPT Malmö – provtagning i Malmö och sydvästra Skåne',
-            'desc'  => 'Gör NIPT i Malmö från 3 990 kr. Provkit skickas inom 24 timmar och provtagning på 15 ställen i Malmö, Lund, Trelleborg, Lomma, Eslöv och övriga sydvästra Skåne.',
+            'desc'  => 'Gör NIPT i Malmö från 4 290 kr. Provkit skickas inom 24 timmar och provtagning på ' . niptonline_clinic_count( [ 'malmo', 'malmo_region' ] ) . ' ställen i Malmö, Lund, Trelleborg, Lomma, Eslöv och övriga sydvästra Skåne.',
         ],
         'nipt-helsingborg' => [
             'title' => 'NIPT Helsingborg – provtagning i nordvästra Skåne',
-            'desc'  => 'Gör NIPT i Helsingborg från 3 990 kr. Provkit skickas inom 24 timmar och provtagning på nio ställen i Helsingborg, Landskrona, Ängelholm, Höganäs och Båstad.',
+            'desc'  => 'Gör NIPT i Helsingborg från 4 290 kr. Provkit skickas inom 24 timmar och provtagning på ' . niptonline_clinic_count( [ 'helsingborg', 'helsingborg_region' ] ) . ' ställen i Helsingborg, Landskrona, Ängelholm, Höganäs och Båstad.',
         ],
         'nipt-jonkoping' => [
             'title' => 'NIPT Jönköping – provtagning i Jönköpings län',
-            'desc'  => 'Gör NIPT i Jönköping från 3 990 kr. Provkit skickas inom 24 timmar och provtagning på sex ställen i Jönköping, Nässjö, Vaggeryd, Värnamo och Gislaved.',
+            'desc'  => 'Gör NIPT i Jönköping från 4 290 kr. Provkit skickas inom 24 timmar och provtagning på ' . niptonline_count_word_of( [ 'jonkoping', 'jonkoping_region' ] ) . ' ställen i Jönköping, Nässjö, Vaggeryd, Värnamo och Gislaved.',
         ],
         'nipt-boras' => [
             'title' => 'NIPT Borås – provtagning i Borås och Sjuhärad',
-            'desc'  => 'Gör NIPT i Borås från 3 990 kr. Provkit skickas inom 24 timmar och provtagning i Borås, Skene och Ulricehamn. Analys på Swedac-ackrediterat laboratorium.',
+            'desc'  => 'Gör NIPT i Borås från 4 290 kr. Provkit skickas inom 24 timmar och provtagning i Borås, Skene och Ulricehamn. Analys på Swedac-ackrediterat laboratorium.',
         ],
         'nipt-eskilstuna' => [
             'title' => 'NIPT Eskilstuna – provtagning i Sörmland',
-            'desc'  => 'Gör NIPT i Eskilstuna från 3 990 kr. Provkit skickas inom 24 timmar och provtagning i Eskilstuna, Katrineholm och Nyköping. Svar inom 6–10 arbetsdagar.',
+            'desc'  => 'Gör NIPT i Eskilstuna från 4 290 kr. Provkit skickas inom 24 timmar och provtagning i Eskilstuna, Katrineholm och Nyköping. Svar inom 6–10 arbetsdagar.',
         ],
         'nipt-uppsala' => [
             'title' => 'NIPT Uppsala – provtagning hos SYNLAB på Kungsgatan',
-            'desc'  => 'Gör NIPT i Uppsala från 3 990 kr. Provtagning hos SYNLAB på Kungsgatan 43 — närmaste ställe även för Knivsta, Bålsta, Enköping, Tierp och Östhammar.',
+            'desc'  => 'Gör NIPT i Uppsala från 4 290 kr. Provtagning hos SYNLAB på Kungsgatan 43 — närmaste ställe även för Knivsta, Bålsta, Enköping, Tierp och Östhammar.',
         ],
         'nipt-orebro' => [
             'title' => 'NIPT Örebro – provtagning hos MACC på Slottsgatan',
-            'desc'  => 'Gör NIPT i Örebro från 3 990 kr. Provtagning hos MACC på Slottsgatan 17A — närmaste ställe även för Kumla, Hallsberg, Lindesberg, Karlskoga och Askersund.',
+            'desc'  => 'Gör NIPT i Örebro från 4 290 kr. Provtagning hos MACC på Slottsgatan 17A — närmaste ställe även för Kumla, Hallsberg, Lindesberg, Karlskoga och Askersund.',
         ],
         'nipt-linkoping' => [
-            'title' => 'NIPT Linköping – provtagning i hela Östergötland',
-            'desc'  => 'Gör NIPT i Linköping från 3 990 kr. Provtagning på Sankt Larsgatan 22A — närmaste anslutna ställe i Östergötland, även för Norrköping, Motala och Mjölby.',
+            'title' => 'NIPT Linköping – provtagning hos SYNLAB på två mottagningar',
+            'desc'  => 'Gör NIPT i Linköping från 4 290 kr. Provtagning hos SYNLAB på Brigadgatan 26 (drop-in) eller Torkelbergsgatan 14b — nära även för Mjölby, Motala och Åtvidaberg.',
+        ],
+        'nipt-norrkoping' => [
+            'title' => 'NIPT Norrköping – provtagning hos SYNLAB på Södra Promenaden',
+            'desc'  => 'Gör NIPT i Norrköping från 4 290 kr. Provtagning hos SYNLAB på Södra Promenaden 32, drop-in — närmaste ställe även för Söderköping, Finspång och Valdemarsvik.',
+        ],
+        'nipt-kiruna' => [
+            'title' => 'NIPT Kiruna – provtagning hos Kirunahälsan',
+            'desc'  => 'Gör NIPT i Kiruna från 4 290 kr. Provtagning hos Kirunahälsan på Kaserngatan 6 (tidsbokning) — närmaste ställe även för Gällivare, Abisko och Jukkasjärvi.',
         ],
         'nipt-vasteras' => [
-            'title' => 'NIPT Västerås – två mottagningar i Västmanland',
-            'desc'  => 'Gör NIPT i Västerås från 3 990 kr. Provtagning hos Kopparhälsan eller Mottagning Bergmästaren — närmaste ställen även för Köping, Arboga, Sala och Hallstahammar.',
+            'title' => 'NIPT Västerås – tre mottagningar i Västmanland',
+            'desc'  => 'Gör NIPT i Västerås från 4 290 kr. Provtagning hos Kopparhälsan, Mottagning Bergmästaren eller SYNLAB hos Din Hälsa — nära även för Köping, Arboga och Sala.',
         ],
         'nipt-gavle' => [
-            'title' => 'NIPT Gävle – två mottagningar i Gästrikland',
-            'desc'  => 'Gör NIPT i Gävle från 3 990 kr. Provtagning hos Gävle Läkarmottagning eller Startskottet Hälsocamp — närmaste ställen även för Sandviken, Hofors och Älvkarleby.',
+            'title' => 'NIPT Gävle – provtagning i Gästrikland',
+            'desc'  => 'Gör NIPT i Gävle från 4 290 kr. Provtagning hos Gävle Läkarmottagning vid Holmparken — närmaste ställe även för Sandviken, Hofors och Älvkarleby.',
         ],
         'nipt-umea' => [
             'title' => 'NIPT Umeå – två mottagningar i Västerbotten',
-            'desc'  => 'Gör NIPT i Umeå från 3 990 kr. Provtagning hos Norrlands Hälsa eller SYNLAB — närmaste ställen även för Vännäs, Nordmaling, Lycksele och Örnsköldsvik.',
+            'desc'  => 'Gör NIPT i Umeå från 4 290 kr. Provtagning hos Norrlands Hälsa eller SYNLAB — närmaste ställen även för Vännäs, Nordmaling, Lycksele och Örnsköldsvik.',
         ],
         'nipt-sodertalje' => [
             'title' => 'NIPT Södertälje – två mottagningar hos Unilabs',
-            'desc'  => 'Gör NIPT i Södertälje från 3 990 kr. Provtagning hos Unilabs på Köpmangatan eller Tallhöjden — närmaste ställen även för Nykvarn, Järna, Gnesta och Trosa.',
+            'desc'  => 'Gör NIPT i Södertälje från 4 290 kr. Provtagning hos Unilabs på Köpmangatan eller Tallhöjden — närmaste ställen även för Nykvarn, Järna, Gnesta och Trosa.',
         ],
         'nipt-kalmar' => [
             'title' => 'NIPT Kalmar – provtagning för Kalmar län och Öland',
-            'desc'  => 'Gör NIPT i Kalmar från 3 990 kr. Provtagning hos MACC i Kalmar eller Boxen i Västervik — närmaste ställe även för Öland, Borgholm, Mörbylånga och Nybro.',
+            'desc'  => 'Gör NIPT i Kalmar från 4 290 kr. Provtagning hos MACC i Kalmar eller Boxen i Västervik — närmaste ställe även för Öland, Borgholm, Mörbylånga och Nybro.',
         ],
         'nipt-karlstad' => [
             'title' => 'NIPT Karlstad – provtagning för hela Värmland',
-            'desc'  => 'Gör NIPT i Karlstad från 3 990 kr. Enda anslutna provtagningsstället i Värmland — även för Kristinehamn, Arvika, Säffle, Sunne, Torsby och Filipstad.',
+            'desc'  => 'Gör NIPT i Karlstad från 4 290 kr. Enda anslutna provtagningsstället i Värmland — även för Kristinehamn, Arvika, Säffle, Sunne, Torsby och Filipstad.',
         ],
         'nipt-lulea' => [
             'title' => 'NIPT Luleå och Piteå – provtagning i Norrbotten',
-            'desc'  => 'Gör NIPT i Luleå eller Piteå från 3 990 kr. Nordligaste anslutna provtagningsställena — även för Boden, Kalix, Haparanda, Gällivare och Kiruna.',
+            'desc'  => 'Gör NIPT i Luleå eller Piteå från 4 290 kr. Provtagning i Norrbotten — även för Boden, Kalix, Haparanda och Gällivare.',
         ],
         'nipt-ostersund' => [
             'title' => 'NIPT Östersund – provtagning för hela Jämtland',
-            'desc'  => 'Gör NIPT i Östersund eller Strömsund från 3 990 kr. Närmaste ställen även för Krokom, Åre, Sveg, Bräcke och Härjedalen.',
+            'desc'  => 'Gör NIPT i Östersund eller Strömsund från 4 290 kr. Närmaste ställen även för Krokom, Åre, Sveg, Bräcke och Härjedalen.',
         ],
         'nipt-sundsvall' => [
             'title' => 'NIPT Sundsvall – provtagning i Västernorrland',
-            'desc'  => 'Gör NIPT i Sundsvall eller Sollefteå från 3 990 kr. Närmaste ställen även för Timrå, Ånge, Härnösand, Kramfors och Hudiksvall.',
+            'desc'  => 'Gör NIPT i Sundsvall eller Sollefteå från 4 290 kr. Närmaste ställen även för Timrå, Ånge, Härnösand, Kramfors och Hudiksvall.',
         ],
         'nipt-skelleftea' => [
-            'title' => 'NIPT Skellefteå – två mottagningar i Västerbotten',
-            'desc'  => 'Gör NIPT i Skellefteå från 3 990 kr. Provtagning hos byKrona eller Specialistvård i Norr — även för Norsjö, Malå, Burträsk, Byske och Arvidsjaur.',
+            'title' => 'NIPT Skellefteå – tre mottagningar i Västerbotten',
+            'desc'  => 'Gör NIPT i Skellefteå från 4 290 kr. Provtagning hos byKrona, Specialistvård i Norr eller SYNLAB hos Care of Nord — även för Norsjö, Malå, Burträsk och Arvidsjaur.',
         ],
         'nipt-falun' => [
             'title' => 'NIPT Falun och Borlänge – provtagning i Dalarna',
-            'desc'  => 'Gör NIPT i Falun eller Borlänge från 3 990 kr. Enda anslutna ställena i Dalarna — även för Ludvika, Avesta, Hedemora, Leksand, Rättvik och Mora.',
+            'desc'  => 'Gör NIPT i Falun eller Borlänge från 4 290 kr. Enda anslutna ställena i Dalarna — även för Ludvika, Avesta, Hedemora, Leksand, Rättvik och Mora.',
         ],
         'nipt-vaxjo' => [
             'title' => 'NIPT Växjö – provtagning för hela Kronoberg',
-            'desc'  => 'Gör NIPT i Växjö från 3 990 kr. Enda anslutna orten i Kronoberg — även för Alvesta, Ljungby, Älmhult, Tingsryd och Markaryd.',
+            'desc'  => 'Gör NIPT i Växjö från 4 290 kr. Enda anslutna orten i Kronoberg — även för Alvesta, Ljungby, Älmhult, Tingsryd och Markaryd.',
         ],
         'nipt-karlskrona' => [
             'title' => 'NIPT Karlskrona – provtagning för hela Blekinge',
-            'desc'  => 'Gör NIPT i Karlskrona från 3 990 kr. Enda anslutna provtagningsstället i Blekinge — även för Ronneby, Karlshamn, Sölvesborg och Olofström.',
+            'desc'  => 'Gör NIPT i Karlskrona från 4 290 kr. Enda anslutna provtagningsstället i Blekinge — även för Ronneby, Karlshamn, Sölvesborg och Olofström.',
         ],
         'nipt-halmstad' => [
             'title' => 'NIPT Halmstad – provtagning i södra Halland',
-            'desc'  => 'Gör NIPT i Halmstad från 3 990 kr. Provtagning hos MACC på Karlsbergsvägen — närmaste ställe även för Laholm, Hylte, Falkenberg och Oskarström.',
+            'desc'  => 'Gör NIPT i Halmstad från 4 290 kr. Provtagning hos MACC på Karlsbergsvägen — närmaste ställe även för Laholm, Hylte, Falkenberg och Oskarström.',
         ],
         'nipt-kristianstad' => [
-            'title' => 'NIPT Kristianstad – åtta ställen i östra Skåne',
-            'desc'  => 'Gör NIPT i östra Skåne från 3 990 kr. Provtagning i Kristianstad, Hässleholm, Osby, Ystad, Simrishamn och Tomelilla — även för Åhus och Bromölla.',
+            'title' => 'NIPT Kristianstad – ' . niptonline_clinic_count( [ 'kristianstad' ] ) . ' ställen i östra Skåne',
+            'desc'  => 'Gör NIPT i östra Skåne från 4 290 kr. Provtagning i Kristianstad, Hässleholm, Osby, Ystad, Simrishamn och Tomelilla — även för Åhus och Bromölla.',
         ],
         'nipt-skovde' => [
-            'title' => 'NIPT Skövde – fyra ställen i Skaraborg',
-            'desc'  => 'Gör NIPT i Skaraborg från 3 990 kr. Provtagning i Skövde, Lidköping, Falköping och Hjo — även för Skara, Mariestad, Tidaholm, Tibro och Vara.',
+            'title' => 'NIPT Skövde – ' . niptonline_count_word_of( [ 'skovde' ] ) . ' ställen i Skaraborg',
+            'desc'  => 'Gör NIPT i Skaraborg från 4 290 kr. Provtagning i Skövde, Lidköping, Falköping och Hjo — även för Skara, Mariestad, Tidaholm, Tibro och Vara.',
         ],
         'nipt-uddevalla' => [
-            'title' => 'NIPT Uddevalla och Trollhättan – elva ställen i Fyrbodal',
-            'desc'  => 'Gör NIPT i Fyrbodal från 3 990 kr. Elva provtagningsställen från Trollhättan till Tanumshede — även för Strömstad, Mellerud, Bengtsfors och Orust.',
+            'title' => 'NIPT Uddevalla och Trollhättan – ' . niptonline_count_word_of( [ 'uddevalla' ] ) . ' ställen i Fyrbodal',
+            'desc'  => 'Gör NIPT i Fyrbodal från 4 290 kr. ' . niptonline_count_word_of( [ 'uddevalla' ], true ) . ' provtagningsställen från Trollhättan till Tanumshede — även för Strömstad, Mellerud, Bengtsfors och Dals Ed.',
         ],
         'kontakt' => [
             'title' => 'Kontakt – mejl, patientportal och organisationsuppgifter',
@@ -374,12 +398,12 @@ function niptonline_seo_meta() {
             'desc'  => 'NIPT hittar cirka 99 % av trisomi 21 mot KUB:s 85–86 %, och ger cirka 70 gånger färre falska larm. Jämför metod, tidpunkt, ultraljud och hur du får testet.',
         ],
         'privat-nipt' => [
-            'title' => 'Privat NIPT – utan remiss, från 3 990 kr',
+            'title' => 'Privat NIPT – utan remiss, från 4 290 kr',
             'desc'  => 'Tillgången till NIPT i offentlig vård varierar mellan regioner och beror ofta på ålder. Privat NIPT beställer du själv utan remiss. Svar inom 6–10 arbetsdagar.',
         ],
         'nipt-tvillingar' => [
             'title' => 'NIPT vid tvillingar – Twins Basic och Twins Pro',
-            'desc'  => 'NIPT går att göra vid tvillinggraviditet från vecka 10+0. Twins Basic 3 990 kr, Twins Pro 5 990 kr. Så skiljer sig analysen: kön per foster och könskromosomavvikelser.',
+            'desc'  => 'NIPT går att göra vid tvillinggraviditet från vecka 10+0. Twins Basic 4 290 kr, Twins Pro 6 490 kr. Så skiljer sig analysen: kön per foster och könskromosomavvikelser.',
         ],
         'nipt-begransningar' => [
             'title' => 'NIPT:s begränsningar – vad testet inte kan upptäcka',
@@ -399,19 +423,19 @@ function niptonline_seo_meta() {
         ],
         'om-nipt' => [
             'title' => 'Vad är NIPT? Blodprov för kromosomavvikelser och kön',
-            'desc'  => 'NIPT är ett blodprov från graviditetsvecka 10 som bedömer sannolikheten för kromosomavvikelser. Så fungerar det, vad det visar och hur det skiljer sig från KUB.',
+            'desc'  => 'NIPT är ett blodprov från graviditetsvecka 10+0 som bedömer sannolikheten för kromosomavvikelser. Så fungerar det, vad det visar och hur det skiljer sig från KUB.',
         ],
         'sa-gar-det-till' => [
             'title' => 'Så går det till – från beställning till NIPT-svar',
-            'desc'  => 'Sex steg: beställ, provkitet skickas inom 24 timmar, lämna blodprov på en klinik nära dig, och få svar i patientportalen inom 6–10 arbetsdagar.',
+            'desc'  => 'Fyra steg: beställ så skickas provkitet inom 24 timmar, lämna blodprov på en klinik nära dig, lämna in kitet hos ett PostNord-ombud och få svar i patientportalen inom 6–10 arbetsdagar.',
         ],
         'har-finns-vi' => [
-            'title' => 'NIPT-provtagning nära dig – över 150 ställen i Sverige',
-            'desc'  => 'Hitta provtagning för NIPT på över 150 ställen i över 100 orter. Finns ingen nära dig kan din vårdcentral hjälpa till — allt som behövs finns i provkitet.',
+            'title' => 'NIPT-provtagning nära dig – över ' . niptonline_n_total() . ' ställen i Sverige',
+            'desc'  => 'Hitta provtagning för NIPT på över ' . niptonline_n_total() . ' ställen i över ' . niptonline_n_orter() . ' orter. Finns ingen nära dig kan din vårdcentral hjälpa till — allt som behövs finns i provkitet.',
         ],
         'jamfor-provpaket' => [
             'title' => 'Jämför NIPT-paket – Basic, Standard och Pro',
-            'desc'  => 'Se exakt vad som ingår i varje provpaket: trisomier, könskromosomavvikelser, 92 mikrodeletionssyndrom och tvillingalternativ. Priser från 3 990 kr.',
+            'desc'  => 'Se exakt vad som ingår i varje provpaket: trisomier, könskromosomavvikelser, 92 mikrodeletionssyndrom och tvillingalternativ. Priser från 4 290 kr.',
         ],
         'vanliga-fragor' => [
             'title' => 'Vanliga frågor om NIPT',
@@ -434,11 +458,11 @@ function niptonline_seo_meta() {
         'cookie-policy'    => [ 'title' => 'Cookie Policy',      'desc' => 'Så använder niptonline.se cookies.' ],
         'en' => [
             'title' => 'NIPT in Sweden – Swedac-accredited analysis',
-            'desc'  => 'Test kit shipped within 24 hours. Testing at over 150 locations across Sweden, analysis in Gothenburg. Results in 6–10 working days. From 3,990 SEK — testing and shipping included.',
+            'desc'  => 'Test kit shipped within 24 hours. Testing at over ' . niptonline_n_total() . ' locations across Sweden, analysis in Gothenburg. Results in 6–10 working days. From 4,290 SEK — testing and shipping included.',
         ],
         'ar' => [
             'title' => 'تحليل NIPT في السويد – معتمد من Swedac',
-            'desc'  => 'يُشحن طقم الفحص خلال 24 ساعة. سحب العينة في أكثر من 150 موقعاً في السويد، والتحليل في يوتوبوري. النتيجة خلال 6–10 أيام عمل. ابتداءً من 3,990 كرونة سويدية — شاملاً سحب العينة والشحن.',
+            'desc'  => 'يُشحن طقم الفحص خلال 24 ساعة. سحب العينة في أكثر من ' . niptonline_n_total() . ' موقعاً في السويد، والتحليل في يوتوبوري. النتيجة خلال 6–10 أيام عمل. ابتداءً من 4,290 كرونة سويدية — شاملاً سحب العينة والشحن.',
         ],
     ];
 }
@@ -458,7 +482,7 @@ function niptonline_is_noindex() {
     // arabisktalande innan sidan är redo att indexeras (se niptonline-todo).
     // 'jamforelse' noindexas tills juristen sett den jämförande texten om
     // namngivna konkurrenter (se niptonline-todo).
-    return is_page( [ 'kassa', 'tack', 'nipt-process', 'ar', 'jamforelse' ] );
+    return is_page( [ 'kassa', 'tack', 'nipt-process', 'avslojande', 'ar', 'jamforelse' ] );
 }
 
 /* ---------- Title ---------- */
@@ -671,7 +695,7 @@ function niptonline_faq_schema( array $qa ) {
 add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
     if ( 'page' !== $post_type ) return $args;
     $exclude = [];
-    foreach ( [ 'kassa', 'tack', 'nipt-process' ] as $slug ) {
+    foreach ( [ 'kassa', 'tack', 'nipt-process', 'avslojande' ] as $slug ) {
         if ( $p = get_page_by_path( $slug ) ) $exclude[] = $p->ID;
     }
     if ( $exclude ) $args['post__not_in'] = array_merge( $args['post__not_in'] ?? [], $exclude );
@@ -705,7 +729,7 @@ function niptonline_trust_row() {
     $clock  = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
     ?>
     <div class="nipt-trust-row">
-      <span><?php echo $pin; ?>Över 150 provtagningsställen</span>
+      <span><?php echo $pin; ?>Över <?php echo (int) niptonline_n_total(); ?> provtagningsställen</span>
       <i aria-hidden="true"></i>
       <span><?php echo $shield; ?>Swedac-ackrediterad analys i Göteborg</span>
       <i aria-hidden="true"></i>
@@ -832,7 +856,7 @@ function niptonline_included_block( $lang = 'sv' ) {
 function niptonline_pricematch_box( $full = false ) {
     $criteria = [
         'samma analysomfattning — samma kromosomavvikelser och samma panelbredd',
-        'analys på ett laboratorium ackrediterat enligt ISO 15189',
+        'analys på ett svenskt laboratorium ackrediterat enligt ISO 15189',
         'provtagning på provtagningsklinik',
         'provsvar genom läkare, med uppföljning vid förhöjd sannolikhet',
         'svensk vårdgivare registrerad hos IVO',
@@ -901,7 +925,7 @@ function niptonline_comparison_table() {
         ],
         [
             'label' => 'Totalpris',
-            'us'    => 'Från 3 990 kr. Provtagning, frakt, returfrakt, analys och läkarsvar ingår — inga tillkommande avgifter.',
+            'us'    => 'Från 4 290 kr. Provtagning, frakt, returfrakt, analys och läkarsvar ingår — inga tillkommande avgifter.',
             'a'     => 'NIFTY Basic 4 490 kr, NIFTY Pro 6 990 kr. Hembesök i Stockholm/Göteborg ingår enligt deras webbplats.',
             'b'     => 'Deras synliga paket säljs tillsammans med ultraljud (från 5 490 kr) — inget renodlat NIPT-pris anges, vilket gör en direkt prisjämförelse missvisande.',
         ],
@@ -989,6 +1013,7 @@ function niptonline_tier_cards( $lang = 'sv', array $args = [] ) {
             <div class="tier-head">
               <div class="tier-eyebrow"><?php echo esc_html( $eyebrow_txt ); ?></div>
               <div class="tier-name"><?php echo esc_html( $p['label'] ); ?></div>
+              <?php if ( ! empty( $p['tagline'] ) ) : ?><div class="tier-tagline"><?php echo esc_html( $p['tagline'] ); ?></div><?php endif; ?>
             </div>
             <div class="tier-price"><bdi><?php echo esc_html( number_format( $p['price'], 0, '', $thousands_sep ) ); ?></bdi> <span class="unit"><?php echo esc_html( $unit ); ?></span></div>
             <div class="tier-inclusive"><?php echo esc_html( $inclusive_txt ); ?></div>
@@ -1044,6 +1069,7 @@ function niptonline_clinic_list( $key, $heading = '' ) {
     if ( $heading ) {
         echo '<h3 class="nipt-cl-h">' . esc_html( $heading ) . ' <span>' . count( $items ) . ' st</span></h3>';
     }
+    niptonline_clinic_data_note( $items );
     echo '<ul class="nipt-cl">';
     foreach ( $items as $c ) {
         niptonline_clinic_li( $c );
@@ -1076,7 +1102,9 @@ function niptonline_places_schema( array $keys, $city ) {
                         'addressLocality' => $c['ort'],
                         'addressCountry'  => 'SE',
                     ],
-                ],
+                ] + ( ! empty( $c['tel'] ) ? [ 'telephone' => $c['tel'] ] : [] )
+                  + ( isset( $c['lat'], $c['lng'] ) && $c['lat'] !== null && $c['lng'] !== null
+                        ? [ 'geo' => [ '@type' => 'GeoCoordinates', 'latitude' => $c['lat'], 'longitude' => $c['lng'] ] ] : [] ),
             ];
         }
     }
@@ -1103,6 +1131,7 @@ function niptonline_places_schema( array $keys, $city ) {
 function niptonline_clinic_list_by_ort( $key ) {
     $items = niptonline_clinics( $key );
     if ( ! $items ) return;
+    niptonline_clinic_data_note( $items );
     $by = [];
     foreach ( $items as $c ) { $by[ $c['ort'] ][] = $c; }
     foreach ( $by as $ort => $list ) {
@@ -1153,18 +1182,60 @@ function niptonline_clinic_link( $c ) {
     ];
 }
 
-/** Renderar ett <li> för ett provtagningsställe. Delas av båda listrenderarna. */
+/**
+ * Liten notis ovanför kliniklistorna (en gång per sida): öppettider/bokningssätt är hämtade från
+ * kartan och kan ändras, kontrollera före besöket.
+ */
+function niptonline_clinic_data_note( array $items ) {
+    static $done = false;
+    if ( $done ) return;
+    foreach ( $items as $c ) {
+        if ( ! empty( $c['booking'] ) || ! empty( $c['hours'] ) ) {
+            $done = true;
+            echo '<p class="nipt-cl-note">Öppettider och bokningssätt laddas dagligen från vår karta och kan ändras. Kontrollera alltid i kartan innan du åker.</p>';
+            return;
+        }
+    }
+}
+
+/**
+ * Renderar ett <li> för ett provtagningsställe. Delas av båda listrenderarna.
+ *
+ * Med live-data från Provio visas också bokningssätt (Drop-in/Tidsbokning), öppettider,
+ * telefonnummer och bokningslänk. Reservdatan saknar de fälten, då visas bara namn och adress.
+ */
 function niptonline_clinic_li( $c ) {
     $link   = niptonline_clinic_link( $c );
-    $mobile = ( false !== stripos( $c['name'], 'mobil vårdenhet' ) );
+    $mobile = ! empty( $c['mobile'] ) || ( false !== stripos( $c['name'], 'mobil vårdenhet' ) );
     $rel    = $link['external'] ? ' target="_blank" rel="noopener"' : '';
     // Umami: klick på klinik = ort + kliniknamn (offentliga platser, inget om besökaren).
-    $rel   .= ' data-umami-event="clinic_click" data-umami-event-ort="' . esc_attr( $c['ort'] ) . '" data-umami-event-klinik="' . esc_attr( $c['name'] ) . '"';
+    $um     = ' data-umami-event-ort="' . esc_attr( $c['ort'] ) . '" data-umami-event-klinik="' . esc_attr( $c['name'] ) . '"';
+    $rel   .= ' data-umami-event="clinic_click"' . $um;
     echo '<li>';
     echo '<a class="nipt-cl-n" href="' . $link['url'] . '"' . $rel . '>' . esc_html( $c['name'] ) . '</a>';
     echo '<span class="nipt-cl-a">' . esc_html( $c['addr'] . ', ' . $c['zip'] . ' ' . $c['ort'] ) . '</span>';
+    if ( ! empty( $c['booking'] ) ) {
+        echo '<span class="nipt-cl-b">';
+        foreach ( (array) $c['booking'] as $b ) echo '<span class="nipt-cl-chip">' . esc_html( $b ) . '</span>';
+        echo '</span>';
+    }
+    if ( ! $mobile && ! empty( $c['hours'] ) ) {
+        echo '<span class="nipt-cl-t">Öppet: ' . esc_html( $c['hours'] ) . '</span>';
+    }
     if ( $mobile ) {
         echo '<span class="nipt-cl-m">Mobil vårdenhet — dagar och tider varierar, aktuella tider finns i kartan</span>';
+    }
+    $contact = [];
+    if ( ! empty( $c['tel'] ) && ! empty( $c['phone'] ) ) {
+        $contact[] = '<a href="tel:' . esc_attr( $c['tel'] ) . '" data-umami-event="clinic_ring"' . $um . '>' . esc_html( $c['phone'] ) . '</a>';
+    }
+    if ( ! empty( $c['book_url'] ) ) {
+        // "Boka tid" bara där tidsbokning finns; för rena drop-in-kliniker är länken kliniken/nätverkets egen informationssida.
+        $book_label = in_array( 'Tidsbokning', (array) ( $c['booking'] ?? [] ), true ) ? 'Boka tid' : 'Mer information';
+        $contact[] = '<a href="' . esc_url( $c['book_url'] ) . '" target="_blank" rel="noopener" data-umami-event="clinic_boka"' . $um . '>' . esc_html( $book_label ) . '</a>';
+    }
+    if ( $contact ) {
+        echo '<span class="nipt-cl-k">' . implode( '<span aria-hidden="true"> · </span>', $contact ) . '</span>';
     }
     echo '<a class="nipt-cl-l" href="' . $link['url'] . '"' . $rel . '>' . esc_html( $link['label'] )
        . ' <svg viewBox="0 0 24 24" fill="none" width="11" height="11" aria-hidden="true"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>';

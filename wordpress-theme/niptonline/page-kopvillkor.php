@@ -52,7 +52,7 @@
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">5. Leverans</h2>
       <p style="margin-bottom:28px;">
-        Vi levererar provkit inom hela Sverige med post till den adress du angivit vid beställning. Kitet skickas till dig inom 24 timmar efter genomförd beställning. Frakt ingår i priset.
+        Vi levererar provkit inom hela Sverige med post till den adress du angivit vid beställning. Kitet skickas inom 24 timmar efter genomförd beställning. Frakt ingår i priset.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">6. Ångerrätt</h2>

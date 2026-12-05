@@ -159,14 +159,14 @@
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">Kan alla ta NIPT?</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Från vecka 10 kan i princip alla blivande mammor ta NIPT. Undantag: trillingar eller fler, om ett tvillingfoster avlider, blodtransfusion senaste året, donerat organ eller stamceller, aktiv cancer, eller om en förälder har en kromosomavvikelse. Vid pågående infektion bör man vänta tills man är frisk.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Från vecka 10+0 kan i princip alla blivande mammor ta NIPT. Undantag: trillingar eller fler, om ett tvillingfoster avlider, blodtransfusion senaste året, donerat organ eller stamceller, aktiv cancer, eller om en förälder har en kromosomavvikelse. Vid pågående infektion bör man vänta tills man är frisk.</p>
           </div>
                               <div class="faq-item">
             <div class="faq-q" style="display:flex;align-items:center;justify-content:space-between;padding:22px 2px;cursor:pointer;">
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">När passar det inte med NIPT?</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">NIPT kan inte utföras vid: graviditetslängd under 10 veckor, graviditet med 3 eller fler foster, vanishing twin syndrom (godkänt om utvecklingsstoppet skedde före vecka 8 och minst 8 veckor har gått), blodtransfusion med vita blodkroppar senaste året, cellulär immunterapi med exogent DNA om mindre än 4 veckor har gått, stamcellsbehandling, benmärgs- eller organtransplantation, aktiv malignitet, eller om någon förälder har en onormal karyotyp. Testets tillförlitlighet kan minska vid högt BMI.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">NIPT kan inte utföras vid: graviditetslängd under 10+0, graviditet med 3 eller fler foster, vanishing twin syndrom (godkänt om utvecklingsstoppet skedde före vecka 8 och minst 8 veckor har gått), blodtransfusion med vita blodkroppar senaste året, cellulär immunterapi med exogent DNA om mindre än 4 veckor har gått, stamcellsbehandling, benmärgs- eller organtransplantation, aktiv malignitet, eller om någon förälder har en onormal karyotyp. Testets tillförlitlighet kan minska vid högt BMI.</p>
           </div>
           <div class="faq-item">
             <div class="faq-q" style="display:flex;align-items:center;justify-content:space-between;padding:22px 2px;cursor:pointer;">
@@ -201,14 +201,14 @@
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">Hur gör jag om jag vill ta NIPT?</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Beställ ditt provkit här på niptonline.se och ta det med till närmaste mottagning. Vi har över 150 provtagningsställen i över 100 orter i hela Sverige.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Beställ ditt provkit här på niptonline.se och ta det med till närmaste mottagning. Vi har över <?php echo (int) niptonline_n_total(); ?> provtagningsställen i över <?php echo (int) niptonline_n_orter(); ?> orter i hela Sverige.</p>
           </div>
           <div class="faq-item">
             <div class="faq-q" style="display:flex;align-items:center;justify-content:space-between;padding:22px 2px;cursor:pointer;">
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">Var kan man göra NIPT?</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Via niptonline.se hittar du över 150 provtagningsställen i över 100 orter i hela Sverige. Blodprovet skickas till Life Genomics ackrediterade kliniska laboratorium i Göteborg.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Via niptonline.se hittar du över <?php echo (int) niptonline_n_total(); ?> provtagningsställen i över <?php echo (int) niptonline_n_orter(); ?> orter i hela Sverige. Blodprovet skickas till Life Genomics ackrediterade kliniska laboratorium i Göteborg.</p>
           </div>
           </div>
         </div>
@@ -414,7 +414,7 @@
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">Vad kostar NIPT?</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Hos oss kostar NIPT från 3 990 kr: Basic 3 990 kr, Standard 4 490 kr och Pro 5 990 kr. Tvillingpaketen kostar 3 990 kr (Twins Basic) och 5 990 kr (Twins Pro). I priset ingår provkit hemskickat, frakt, provtagning på provtagningsklinik, returfrakt, analys och provsvar via läkare — inga avgifter tillkommer. Se <a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" style="color:var(--rose-deep);text-decoration:underline;font-weight:600;">alla priser</a> eller <a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" style="color:var(--rose-deep);text-decoration:underline;font-weight:600;">jämför provpaketen</a>.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Hos oss kostar NIPT från 4 290 kr: Basic 4 290 kr, Standard 4 790 kr och Pro 6 490 kr. Tvillingpaketen kostar 4 290 kr (Twins Basic) och 6 490 kr (Twins Pro). I priset ingår provkit hemskickat, frakt, provtagning på provtagningsklinik, returfrakt, analys och provsvar via läkare — inga avgifter tillkommer. Se <a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" style="color:var(--rose-deep);text-decoration:underline;font-weight:600;">alla priser</a> eller <a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" style="color:var(--rose-deep);text-decoration:underline;font-weight:600;">jämför provpaketen</a>.</p>
           </div>
           <div class="faq-item">
             <div class="faq-q" style="display:flex;align-items:center;justify-content:space-between;padding:22px 2px;cursor:pointer;">
@@ -475,7 +475,7 @@
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">Fosterdiagnostik i Sverige – en översikt</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">De vanligaste metoderna, i ordning efter hur tidigt de görs: tidigt ultraljud (från vecka 10), NIPT (från 10+0), KUB-test (vecka 11–14, ofta del av offentlig vård), strukturellt ultraljud (vecka 18–20), samt moderkaks- och fostervattenprov som diagnostiska bekräftelseprov. Tillgången till NIPT och KUB inom den offentliga vården skiljer sig mellan Sveriges regioner. Privat NIPT, som via niptonline.se, är tillgängligt för alla oavsett region eller remiss.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">De vanligaste metoderna, i ordning efter hur tidigt de görs: tidigt ultraljud (före vecka 10), NIPT (från 10+0), KUB-test (vecka 11–14, ofta del av offentlig vård), strukturellt ultraljud (vecka 18–20), samt moderkaks- och fostervattenprov som diagnostiska bekräftelseprov. Tillgången till NIPT och KUB inom den offentliga vården skiljer sig mellan Sveriges regioner. Privat NIPT, som via niptonline.se, är tillgängligt för alla oavsett region eller remiss.</p>
           </div>
           <div class="faq-item" id="genetisk-vagledning-vid-nipt">
             <div class="faq-q" style="display:flex;align-items:center;justify-content:space-between;padding:22px 2px;cursor:pointer;">
@@ -567,7 +567,7 @@
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">NIPT och graviditetsveckorna – en överblick</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Vecka 10 (10+0): tidigast möjliga tidpunkt för NIPT. Vecka 11–14: KUB:s tidsfönster, och moderkaksprov kan göras vid behov. Vecka 15 och framåt: fostervattenprov kan göras. Vecka 18–20: det strukturella ultraljudet. NIPT kan i praktiken göras när som helst efter 10+0 under resten av graviditeten.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Vecka 10+0: tidigast möjliga tidpunkt för NIPT. Vecka 11–14: KUB:s tidsfönster, och moderkaksprov kan göras vid behov. Vecka 15 och framåt: fostervattenprov kan göras. Vecka 18–20: det strukturella ultraljudet. NIPT kan i praktiken göras när som helst efter 10+0 under resten av graviditeten.</p>
           </div>
           </div>
         </div>

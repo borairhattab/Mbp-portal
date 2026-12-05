@@ -4,7 +4,7 @@
 niptonline_landing_hero( [
   'eyebrow'         => 'Provtagning',
   'h1'              => 'Här finns vi',
-  'lead'            => 'Hitta en av våra anslutna kliniker nära dig.',
+  'lead'            => 'Vi finns från Ystad till Kiruna. Hitta en av våra anslutna kliniker nära dig.',
   'center'          => true,
   'h1_size'         => '44px',
   'secondary_label' => 'Till provtagningsställen',
@@ -17,7 +17,7 @@ niptonline_guide_section();
 ?>
 
   <!-- MAP -->
-  <section id="karta" style="padding:44px 0 84px;">
+  <section id="karta" style="padding:44px 0 84px;scroll-margin-top:90px;">
     <div class="wrap" style="max-width:1220px;margin:0 auto;">
       <div style="max-width:700px;margin:0 auto 28px;text-align:center;">
         <h2 class="heading-lg" style="font-size:30px;line-height:1.22;margin-bottom:16px;">Hitta din närmsta klinik</h2>
@@ -121,7 +121,8 @@ niptonline_guide_section();
            vi fått plats-id:n från Provio — då börjar den fungera av sig själv. */
         $nipt_sel = isset( $_GET['klinik'] ) ? sanitize_text_field( wp_unslash( $_GET['klinik'] ) ) : '';
         ?>
-        <div id="provio-map" data-collection="galenius" data-hide-filters="true"<?php
+        <?php /* 2026-11-15: data-services-exclude döljer Göteborgskliniken (konkurrent; unik "Näsprov"). Se niptonline_clinic_blocked_ids(). */ ?>
+        <div id="provio-map" data-collection="galenius" data-hide-filters="true" data-services-exclude="<?php echo esc_attr( NIPT_MAP_EXCLUDE_SERVICE ); ?>"<?php
           if ( $nipt_sel ) echo ' data-selected-id="' . esc_attr( $nipt_sel ) . '"';
         ?>></div>
         </div>
@@ -270,26 +271,26 @@ niptonline_guide_section();
   <section id="provtagningsstallen" style="padding:0 0 76px;">
     <div class="wrap" style="max-width:980px;">
       <div class="eyebrow reveal" style="margin-bottom:16px;">Var finns provtagning?</div>
-      <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.22;margin-bottom:16px;">Provtagning på över 100 orter i hela Sverige</h2>
+      <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.22;margin-bottom:16px;">Provtagning på över <?php echo (int) niptonline_n_orter(); ?> orter i hela Sverige</h2>
       <p class="reveal" style="font-size:15px;line-height:1.7;max-width:680px;margin-bottom:30px;">
-        Totalt finns över 150 provtagningsställen, från Trelleborg i söder till Luleå i norr. Här är de största orterna — sök i kartan ovan för att se samtliga, inklusive mindre orter och mobila vårdenheter.
+        Totalt finns över <?php echo (int) niptonline_n_total(); ?> provtagningsställen, från Ystad i söder till Kiruna i norr. Här är de största orterna — sök i kartan ovan för att se samtliga, inklusive mindre orter och mobila vårdenheter.
       </p>
       <ul class="nipt-ort-grid reveal">
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-stockholm/' ) ); ?>">Stockholm &rarr;</a><span class="nipt-ort-c">28 provtagningsställen</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-goteborg/' ) ); ?>">Göteborg &rarr;</a><span class="nipt-ort-c">7 provtagningsställen</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-malmo/' ) ); ?>">Malmö &rarr;</a><span class="nipt-ort-c">2 provtagningsställen</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-uppsala/' ) ); ?>">Uppsala &rarr;</a><span class="nipt-ort-c">1 provtagningsställe</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-vasteras/' ) ); ?>">Västerås &rarr;</a><span class="nipt-ort-c">2 provtagningsställen</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-orebro/' ) ); ?>">Örebro &rarr;</a><span class="nipt-ort-c">1 provtagningsställe</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-linkoping/' ) ); ?>">Linköping &rarr;</a><span class="nipt-ort-c">1 provtagningsställe</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-helsingborg/' ) ); ?>">Helsingborg &rarr;</a><span class="nipt-ort-c">2 provtagningsställen</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-jonkoping/' ) ); ?>">Jönköping &rarr;</a><span class="nipt-ort-c">2 provtagningsställen</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-malmo/' ) ); ?>">Lund &rarr;</a><span class="nipt-ort-c">1 provtagningsställe</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-umea/' ) ); ?>">Umeå &rarr;</a><span class="nipt-ort-c">2 provtagningsställen</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-gavle/' ) ); ?>">Gävle &rarr;</a><span class="nipt-ort-c">2 provtagningsställen</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-boras/' ) ); ?>">Borås &rarr;</a><span class="nipt-ort-c">1 provtagningsställe</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-sodertalje/' ) ); ?>">Södertälje &rarr;</a><span class="nipt-ort-c">2 provtagningsställen</span></li>
-          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-eskilstuna/' ) ); ?>">Eskilstuna &rarr;</a><span class="nipt-ort-c">1 provtagningsställe</span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-stockholm/' ) ); ?>">Stockholm &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'stockholm_inner', 'stockholm_south', 'stockholm_west' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-goteborg/' ) ); ?>">Göteborg &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'goteborg' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-malmo/' ) ); ?>">Malmö &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'malmo' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-uppsala/' ) ); ?>">Uppsala &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'uppsala' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-vasteras/' ) ); ?>">Västerås &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'vasteras' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-orebro/' ) ); ?>">Örebro &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'orebro' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-linkoping/' ) ); ?>">Linköping &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'linkoping' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-helsingborg/' ) ); ?>">Helsingborg &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'helsingborg' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-jonkoping/' ) ); ?>">Jönköping &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'jonkoping' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-malmo/' ) ); ?>">Lund &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'malmo_region' ], 'Lund' ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-umea/' ) ); ?>">Umeå &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'umea' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-gavle/' ) ); ?>">Gävle &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'gavle' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-boras/' ) ); ?>">Borås &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'boras' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-sodertalje/' ) ); ?>">Södertälje &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'sodertalje' ] ) ) ); ?></span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-eskilstuna/' ) ); ?>">Eskilstuna &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'eskilstuna' ] ) ) ); ?></span></li>
       </ul>
       <p class="reveal" style="font-size:14.5px;line-height:1.7;max-width:680px;margin-top:26px;color:var(--body-text);">
         Hittar du ingen ort nära dig går det bra att be din lokala vårdcentral om hjälp med provtagningen — allt som behövs finns redan i provkitet.
@@ -306,9 +307,11 @@ niptonline_guide_section();
         I glesare områden täcker varje mottagning ett större upptagningsområde. Varje sida visar vilka orter mottagningen betjänar.
       </p>
       <ul class="nipt-ort-grid reveal">
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-norrkoping/' ) ); ?>">Norrköping &rarr;</a><span class="nipt-ort-c"><?php echo esc_html( niptonline_places_text( niptonline_clinic_count( [ 'norrkoping' ] ) ) ); ?></span></li>
           <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-kalmar/' ) ); ?>">Kalmar &rarr;</a><span class="nipt-ort-c">Kalmar län och Öland</span></li>
           <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-karlstad/' ) ); ?>">Karlstad &rarr;</a><span class="nipt-ort-c">hela Värmland</span></li>
           <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-lulea/' ) ); ?>">Luleå &rarr;</a><span class="nipt-ort-c">Norrbotten</span></li>
+          <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-kiruna/' ) ); ?>">Kiruna &rarr;</a><span class="nipt-ort-c">norra Norrbotten</span></li>
           <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-ostersund/' ) ); ?>">Östersund &rarr;</a><span class="nipt-ort-c">hela Jämtland</span></li>
           <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-sundsvall/' ) ); ?>">Sundsvall &rarr;</a><span class="nipt-ort-c">Västernorrland</span></li>
           <li><a class="nipt-ort-n" href="<?php echo esc_url( home_url( '/nipt-skelleftea/' ) ); ?>">Skellefteå &rarr;</a><span class="nipt-ort-c">norra Västerbotten</span></li>
@@ -331,5 +334,15 @@ niptonline_landing_cta( [
   'lead'    => 'Provkitet skickas hem till dig — sedan väljer du den klinik som passar dig bäst.',
 ] );
 ?>
+
+<script>
+/* Djuplänk /har-finns-vi/#karta (t.ex. från "Så går det till"): se till att sidan faktiskt hamnar vid kartan
+   även när layouten ändras efter laddning (bilder, priskort, smooth scroll). */
+(function () {
+  if (location.hash !== '#karta') return;
+  function go() { var el = document.getElementById('karta'); if (el) el.scrollIntoView({ behavior: 'instant', block: 'start' }); }
+  window.addEventListener('load', function () { go(); setTimeout(go, 400); });
+})();
+</script>
 
 <?php get_footer(); ?>

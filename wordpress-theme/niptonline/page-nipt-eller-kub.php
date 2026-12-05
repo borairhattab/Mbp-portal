@@ -79,7 +79,7 @@ $nipt_kub_faq = [
   'Vilket är bäst?' => 'De mäter olika saker. NIPT är klart mer träffsäkert för de vanliga trisomierna och ger färre falska larm. KUB innehåller ett ultraljud, vilket NIPT inte gör. Många gör båda, och valet är i slutändan ditt.',
   'Erbjuds KUB gratis i min region?' => 'Det varierar mellan regioner, och beror ofta på ålder. De flesta regioner erbjuder KUB som förstatest när åldern kvalificerar. Fråga din barnmorska om vad som gäller där du bor.',
   'När i graviditeten görs KUB?' => 'Mellan vecka 11 och 14, med bäst mätvärden kring vecka 12 — nackuppklarningen som mäts med ultraljud är bara tillförlitlig under den perioden. NIPT är inte lika tidskänsligt och kan göras från 10+0 och framåt.',
-  'Vad kostar NIPT om jag väljer det privat?' => 'Från 3 990 kr hos niptonline.se. Provtagning, frakt, analys och provsvar via läkare ingår — inga avgifter tillkommer.',
+  'Vad kostar NIPT om jag väljer det privat?' => 'Från 4 290 kr hos niptonline.se. Provtagning, frakt, analys och provsvar via läkare ingår — inga avgifter tillkommer.',
 ];
 ?>
 

@@ -3,8 +3,8 @@
 <?php
 niptonline_landing_hero( [
   'eyebrow'         => 'NIPT i Stockholm',
-  'h1'              => 'NIPT i Stockholm — provtagning på 28 ställen i staden',
-  'lead'            => 'Beställ hem provkitet, lämna blodprovet i din stadsdel och få svar i patientportalen inom 6–10 arbetsdagar. Från 3 990 kr.',
+  'h1'              => 'NIPT i Stockholm — provtagning på ' . niptonline_clinic_count( [ 'stockholm_inner', 'stockholm_south', 'stockholm_west' ] ) . ' ställen i staden',
+  'lead'            => 'Beställ hem provkitet, lämna blodprovet i din stadsdel och få svar i patientportalen inom 6–10 arbetsdagar. Från 4 290 kr.',
   'h1_size'         => '40px',
   'secondary_label' => 'Till provtagningsställen',
   'secondary_href'  => '#provtagningsstallen',
@@ -39,8 +39,8 @@ niptonline_guide_section();
     <div class="wrap" style="max-width:760px;">
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:16px;">Så gör du i Stockholm</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Du beställer NIPT direkt här på niptonline.se — ingen remiss från barnmorska eller vårdcentral behövs, och ingen väntelista. Vi skickar provkitet till din adress inom 24 timmar efter beställningen, och det innehåller allt som behövs, inklusive förbetald returfrakt.</p>
-        <p>Sedan tar du med kitet till ett av 28 provtagningsställen i Stockholms tätort, eller något av de 40 i länet. Det finns provtagning i innerstan, i söderort och i västerort, samt i Solna, Täby, Järfälla, Sollentuna, Södertälje och Norrtälje. Blodprovet tas från graviditetsvecka 10+0. Du betalar ingenting på plats.</p>
+        <p>Du beställer NIPT direkt här på niptonline.se — ingen remiss från barnmorska eller vårdcentral behövs, och ingen väntelista. Vi skickar provkitet inom 24 timmar efter beställningen, och det innehåller allt som behövs, inklusive förbetald returfrakt.</p>
+        <p>Sedan tar du med kitet till ett av <?php echo (int) niptonline_clinic_count( [ 'stockholm_inner', 'stockholm_south', 'stockholm_west' ] ); ?> provtagningsställen i Stockholms tätort, eller något av de <?php echo (int) niptonline_clinic_count( [ 'stockholm_inner', 'stockholm_south', 'stockholm_west', 'stockholm_county' ] ); ?> i länet. Det finns provtagning i innerstan, i söderort och i västerort, samt i Solna, Täby, Järfälla, Sollentuna, Södertälje och Norrtälje. Blodprovet tas från graviditetsvecka 10+0. Du betalar ingenting på plats.</p>
         <p>Provet skickas till ett Swedac-ackrediterat laboratorium i Göteborg för analys. Svaret levereras i din krypterade patientportal, och du har en egen ansvarig läkare genom hela processen.</p>
       </div>
     </div>
@@ -54,8 +54,8 @@ niptonline_guide_section();
 
 <?php
 $nipt_local_faq = [
-  'Var kan jag lämna blodprov för NIPT i Stockholm?' => 'På 28 provtagningsställen i tätorten och 40 i länet. I innerstan finns bland annat Unilabs på Hantverkargatan, Fleminggatan, Surbrunnsgatan, Döbelnsgatan, Östermalmsgatan, Grevgatan, Sandhamnsgatan, Liljeholmstorget, Ringvägen och Tideliusgatan, samt SYNLAB vid Sabbatsberg, Sophiahemmet och Stureplan. I söderort och västerort finns provtagning i Älvsjö, Skärholmen, Bagarmossen, Hägersten, Vällingby, Spånga, Kista, Hässelby och Bromma.',
-  'Vad kostar NIPT i Stockholm?' => 'Från 3 990 kr, samma pris som i hela landet. Provtagning, frakt, returfrakt, analys och provsvar via läkare ingår — inga avgifter tillkommer och du betalar ingenting till provtagningsstället.',
+  'Var kan jag lämna blodprov för NIPT i Stockholm?' => 'På ' . niptonline_clinic_count( [ 'stockholm_inner', 'stockholm_south', 'stockholm_west' ] ) . ' provtagningsställen i tätorten och ' . niptonline_clinic_count( [ 'stockholm_inner', 'stockholm_south', 'stockholm_west', 'stockholm_county' ] ) . ' i länet. I innerstan finns bland annat Unilabs på Hantverkargatan, Fleminggatan, Surbrunnsgatan, Döbelnsgatan, Östermalmsgatan, Grevgatan, Sandhamnsgatan, Liljeholmstorget, Ringvägen och Tideliusgatan, samt SYNLAB vid Sabbatsberg, Sophiahemmet och Stureplan. I söderort och västerort finns provtagning i Älvsjö, Skärholmen, Bagarmossen, Hägersten, Vällingby, Spånga, Kista, Hässelby och Bromma.',
+  'Vad kostar NIPT i Stockholm?' => 'Från 4 290 kr, samma pris som i hela landet. Provtagning, frakt, returfrakt, analys och provsvar via läkare ingår — inga avgifter tillkommer och du betalar ingenting till provtagningsstället.',
   'Behöver jag remiss eller tidsbokning?' => 'Ingen remiss behövs — du beställer direkt själv. Många provtagningsställen tar emot drop-in, men vissa kräver tidsbokning. Kontrollera i kartan innan du åker.',
   'Var analyseras provet?' => 'I Göteborg, hos vår samarbetspartner Life Genomics — ett laboratorium ackrediterat av Swedac enligt ISO 15189.',
   'Från vilken graviditetsvecka kan jag ta NIPT?' => 'Från vecka 10+0. Beställ gärna några dagar innan, så att provkitet hinner komma hem.',

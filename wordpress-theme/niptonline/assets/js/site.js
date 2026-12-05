@@ -164,7 +164,11 @@ document.addEventListener('DOMContentLoaded', function () {
         observer.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
+  // threshold 0 (inte 0.12): en andel av elementets höjd kan vara omöjlig att få in i
+  // vyn. Klinikslistorna på stadssidorna är 5 000–7 500 px höga, och 12 % av det är mer
+  // än en mobilskärm rymmer — då utlöstes aldrig reveal och listan stod kvar osynlig
+  // (opacity 0) trots att man scrollat dit (rättat 2026-11-24).
+  }, { threshold: 0, rootMargin: '0px 0px -60px 0px' });
   document.querySelectorAll('.reveal').forEach(function (el) { observer.observe(el); });
 
   // Har kunden valt ett provpaket byts "Beställ" mot en varukorgsikon – det

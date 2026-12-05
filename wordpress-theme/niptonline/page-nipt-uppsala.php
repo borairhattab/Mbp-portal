@@ -4,7 +4,7 @@
 niptonline_landing_hero( [
   'eyebrow'         => 'NIPT i Uppsala',
   'h1'              => 'NIPT i Uppsala — vi samarbetar med SYNLAB på Kungsgatan',
-  'lead'            => 'Beställ hem provkitet, lämna blodprovet mitt i centrala Uppsala och få svar i patientportalen inom 6–10 arbetsdagar. Från 3 990 kr.',
+  'lead'            => 'Beställ hem provkitet, lämna blodprovet mitt i centrala Uppsala och få svar i patientportalen inom 6–10 arbetsdagar. Från 4 290 kr.',
   'h1_size'         => '38px',
   'secondary_label' => 'Till provtagningsställen',
   'secondary_href'  => '#provtagningsstallen',
@@ -43,7 +43,7 @@ niptonline_guide_section();
     <div class="wrap" style="max-width:760px;">
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:16px;">Så går det till</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Du beställer NIPT direkt här på niptonline.se — ingen remiss från barnmorska eller vårdcentral behövs. Vi skickar provkitet till din adress inom 24 timmar efter beställningen, och det innehåller allt som behövs: provrör, märkning, instruktion till provtagaren och förbetald returfrakt.</p>
+        <p>Du beställer NIPT direkt här på niptonline.se — ingen remiss från barnmorska eller vårdcentral behövs. Vi skickar provkitet inom 24 timmar efter beställningen, och det innehåller allt som behövs: provrör, märkning, instruktion till provtagaren och förbetald returfrakt.</p>
         <p>Sedan tar du med kitet till SYNLAB på Kungsgatan 43. Provtagningen tar några minuter och kan göras från graviditetsvecka 10+0.</p>
         <p>Provet analyseras i Göteborg på ett laboratorium ackrediterat av Swedac enligt ISO 15189. Svaret levereras i din krypterade patientportal inom 6–10 arbetsdagar, och du har en egen ansvarig läkare genom hela processen.</p>
         <p style="font-size:14px;color:var(--body-text);">Skulle du föredra att lämna provet någon annanstans går det också bra — allt som behövs finns i kitet, så din vårdcentral kan ta blodprovet. Se <a href="<?php echo esc_url( home_url( '/har-finns-vi/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">kartan</a> för samtliga provtagningsställen i landet.</p>
@@ -61,7 +61,7 @@ niptonline_guide_section();
 $nipt_local_faq = [
   'Var kan jag lämna blodprov för NIPT i Uppsala?' => 'Hos SYNLAB på Kungsgatan 43 i centrala Uppsala, med gångavstånd från Resecentrum.',
   'Jag bor inte i Uppsala — kan jag ändå använda stället?' => 'Ja. Mottagningen i Uppsala tar emot gravida från hela länet — Knivsta, Bålsta, Enköping, Tierp, Östhammar, Heby och kringliggande orter. Provkitet skickas hem till din adress oavsett var du bor.',
-  'Vad kostar NIPT i Uppsala?' => 'Från 3 990 kr, samma pris som i hela landet. Provtagning, frakt, returfrakt, analys och provsvar via läkare ingår — inga avgifter tillkommer och du betalar ingenting till provtagningsstället.',
+  'Vad kostar NIPT i Uppsala?' => 'Från 4 290 kr, samma pris som i hela landet. Provtagning, frakt, returfrakt, analys och provsvar via läkare ingår — inga avgifter tillkommer och du betalar ingenting till provtagningsstället.',
   'Behöver jag remiss?' => 'Nej. Privat NIPT beställer du direkt själv — ingen remiss behövs från läkare, barnmorska eller vårdcentral. NIPT ersätter inte den löpande mödravården, utan är ett tillägg du väljer själv.',
   'Var analyseras provet?' => 'I Göteborg, hos vår samarbetspartner Life Genomics — ett laboratorium ackrediterat av Swedac enligt ISO 15189.',
   'Från vilken graviditetsvecka kan jag ta NIPT?' => 'Från vecka 10+0. Beställ gärna några dagar innan, så att provkitet hinner komma hem.',

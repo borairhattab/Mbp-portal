@@ -123,8 +123,8 @@
         <p style="margin-top:8px;font-size:13px;line-height:1.5;">Lång erfarenhet av NIPT-analys och fosterdiagnostik.</p>
       </div>
       <div>
-        <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);">Över 150 provtagningsställen</h3>
-        <p style="margin-top:8px;font-size:13px;line-height:1.5;">I över 100 orter i hela Sverige — provtagning och frakt ingår i priset.</p>
+        <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);">Över <?php echo (int) niptonline_n_total(); ?> provtagningsställen</h3>
+        <p style="margin-top:8px;font-size:13px;line-height:1.5;">I över <?php echo (int) niptonline_n_orter(); ?> orter i hela Sverige — provtagning och frakt ingår i priset.</p>
       </div>
     </div>
   </section>
@@ -143,7 +143,7 @@
         </a>
         <a href="<?php echo esc_url( home_url( '/privat-nipt/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">Privat NIPT</h3>
-          <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Utan remiss, från 3 990 kr.</p>
+          <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Utan remiss, från 4 290 kr.</p>
         </a>
         <a href="<?php echo esc_url( home_url( '/nipt-tvillingar/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">NIPT vid tvillingar</h3>
