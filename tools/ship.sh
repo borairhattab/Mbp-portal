@@ -8,7 +8,7 @@
 # Före deploy kontrolleras: egen gren (inte main), allt committat, grenen innehåller senaste main, main-ytan ren,
 # inget annat deploy pågår (lås) och att live är identisk med main (ingen drift).
 # Efter lyckad deploy kontrolleras att live == grenen; sedan fast-forward av main, tagg live-<datum-tid>,
-# markör på servern (mbp-backups/DEPLOYED_COMMIT). GitHub uppdateras av jobbet tools/auto-push.sh inom fem minuter.
+# markör på servern (mbp-backups/DEPLOYED_COMMIT). Skriptet skriver ut push-kommandona för GitHub.
 # Misslyckas deploy-skriptet slås ingenting ihop (skripten återställer själva).
 # Provkörning utan server: SHIP_OFFLINE=1 (hoppar över drift-kontroll och markör).
 set -u
@@ -80,7 +80,11 @@ if [ "$NO_DEPLOY" = 0 ]; then
   fi
 fi
 
-# Push till GitHub görs INTE här utan av tools/auto-push.sh, ett jobb som macOS (launchd) kör var femte minut, oberoende av sessioner.
-# (Auto-läget i Claude Code blockerar pushar från sessioner; jobbet gör att GitHub ändå aldrig hamnar efter.)
+# Push till GitHub görs INTE här: Claude Codes auto-läge blockerar pushar från sessioner och ägaren har beslutat att pusha manuellt.
+# Skriptet skriver i stället ut de exakta kommandona att klistra in i Terminal.
 echo
-echo "KLART. GitHub uppdateras automatiskt inom fem minuter (tools/auto-push.sh). Städa sessionen när du är färdig: tools/end-session.sh ${BR#feat/}"
+echo "KLART. Städa sessionen när du är färdig: tools/end-session.sh ${BR#feat/}"
+if git remote | grep -q '^origin$'; then
+  echo; echo "Pusha till GitHub (klistra in i Terminal):"
+  echo "  cd \"$MAIN\" && git push origin main${TAG:+ && git push origin $TAG}"
+fi
