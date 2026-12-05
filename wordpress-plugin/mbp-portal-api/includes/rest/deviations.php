@@ -56,10 +56,10 @@ function mbp_portal_deviation_text( ?string $val, int $max = 4000 ): string {
 }
 
 function mbp_portal_deviation_order_summary( ?int $order_id ): array {
-    if ( ! $order_id ) return [ 'orderId' => null, 'orderNumber' => null ];
+    if ( ! $order_id ) return [ 'orderId' => null, 'orderNumber' => null, 'orderLabel' => null ];
     $order = wc_get_order( $order_id );
-    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) return [ 'orderId' => null, 'orderNumber' => null ];
-    return [ 'orderId' => $order->get_id(), 'orderNumber' => $order->get_order_number() ];
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) return [ 'orderId' => null, 'orderNumber' => null, 'orderLabel' => null ];
+    return [ 'orderId' => $order->get_id(), 'orderNumber' => $order->get_order_number(), 'orderLabel' => mbp_portal_order_label( $order ) ];
 }
 
 function mbp_portal_deviation_reporter_summary( int $user_id ): array {

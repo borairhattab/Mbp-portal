@@ -65,6 +65,30 @@ function mbp_portal_order_brand( WC_Order $order ): string {
 }
 
 /**
+ * Ordernummer i portalen: prefix per verksamhet så att de går att skilja åt. Bara VISNING. Det riktiga ordernumret i
+ * WooCommerce (och i mejl till kunder, Stripe och Provitalias API) är oförändrat.
+ *   niptonline -> NO3790, Provitalia -> PV3882, minablodprover (och omärkta) -> MBP3825
+ */
+function mbp_portal_order_prefix( string $brand ): string {
+    return $brand === 'niptonline' ? 'NO' : ( $brand === 'provitalia' ? 'PV' : 'MBP' );
+}
+
+function mbp_portal_order_label( WC_Order $order ): string {
+    return mbp_portal_order_prefix( mbp_portal_order_brand( $order ) ) . $order->get_order_number();
+}
+
+/** 'PV3882', 'pv 3882', 'MBP#3825' -> '3882' / '3825'. Annars null (sökningen gäller då texten som den står). */
+function mbp_portal_order_label_number( string $q ): ?string {
+    return preg_match( '/^\s*(?:NO|PV|MBP)\s*#?\s*(\d+)\s*$/i', $q, $m ) ? $m[1] : null;
+}
+
+/** True om texten är ordernumret ('3882') eller dess etikett ('PV3882', 'pv 3882', '#PV3882'). Används vid bekräftelse av radering. */
+function mbp_portal_order_input_matches( WC_Order $order, string $input ): bool {
+    $in = strtoupper( preg_replace( '/[\s#]+/', '', $input ) );
+    return $in !== '' && ( $in === (string) $order->get_order_number() || $in === strtoupper( mbp_portal_order_label( $order ) ) );
+}
+
+/**
  * True för ordrar från partnern Provitalia (_mbp_brand = provitalia). Tar emot
  * vad som helst (t.ex. WC-mejlens $object, som kan vara null eller en
  * användare) så att den går att använda direkt i mejlfilter.

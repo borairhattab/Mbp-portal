@@ -115,6 +115,32 @@ function mbp_partner_remote_ip(): string {
    AUTENTISERING (permission_callback för /partner/*)
    ============================================================= */
 
+/**
+ * Retry-After på 429 (Provitalias krav K21). Autentiseringen ligger i en permission_callback som bara kan
+ * returnera ett WP_Error, så väntetiden sparas här och sätts som rubrik av filtret nedan.
+ */
+function mbp_partner_note_retry_after( int $seconds ): void {
+    $GLOBALS['mbp_partner_retry_after'] = max( 1, $seconds );
+}
+
+/** Sekunder kvar av IP-spärren efter för många felaktiga nycklar (högst 15 minuter). */
+function mbp_partner_fail_block_seconds( string $fail_key ): int {
+    $left = (int) get_option( '_transient_timeout_' . $fail_key ) - time();
+    return $left > 0 ? min( 15 * MINUTE_IN_SECONDS, $left ) : 15 * MINUTE_IN_SECONDS;
+}
+
+/** rest_post_dispatch-filter: lägger Retry-After (hela sekunder) på ett 429-svar från /partner/-autentiseringen. */
+function mbp_partner_add_retry_after_header( $result ) {
+    if ( isset( $GLOBALS['mbp_partner_retry_after'] ) ) {
+        $seconds = (int) $GLOBALS['mbp_partner_retry_after'];
+        unset( $GLOBALS['mbp_partner_retry_after'] );
+        if ( $result instanceof WP_REST_Response && $result->get_status() === 429 && $seconds > 0 ) {
+            $result->header( 'Retry-After', (string) $seconds );
+        }
+    }
+    return $result;
+}
+
 function mbp_partner_authenticate( WP_REST_Request $req ) {
     mbp_partner_ensure_table();
     global $wpdb;
@@ -122,6 +148,7 @@ function mbp_partner_authenticate( WP_REST_Request $req ) {
     $fail_key = 'mbp_pv_fail_' . md5( $ip );
 
     if ( (int) get_transient( $fail_key ) >= MBP_PARTNER_MAX_FAILS ) {
+        mbp_partner_note_retry_after( mbp_partner_fail_block_seconds( $fail_key ) );
         return new WP_Error( 'rate_limited', 'För många felaktiga försök. Vänta en stund.', [ 'status' => 429 ] );
     }
 
@@ -150,6 +177,7 @@ function mbp_partner_authenticate( WP_REST_Request $req ) {
     $n  = (int) get_transient( $rl ) + 1;
     set_transient( $rl, $n, 2 * MINUTE_IN_SECONDS );
     if ( $n > MBP_PARTNER_RATE_PER_MIN ) {
+        mbp_partner_note_retry_after( 60 - ( time() % 60 ) ); // räknefönstret är kalenderminuten (gmdate YmdHi)
         return new WP_Error( 'rate_limited', 'För många anrop per minut.', [ 'status' => 429 ] );
     }
 
@@ -299,7 +327,7 @@ function mbp_partner_order_status( WC_Order $order ): string {
     if ( in_array( $order->get_status(), [ 'cancelled', 'failed', 'refunded' ], true ) ) return 'cancelled';
     if ( $order->get_meta( '_mbp_pv_result_acked_at' ) ) return 'completed';
     if ( $order->get_meta( '_mbp_pv_result' ) ) return 'result_ready';
-    if ( $order->get_meta( '_mbp_remiss_giddir_at' ) ) return 'referral_sent';
+    if ( $order->get_meta( '_mbp_remisser_done_at' ) ) return 'referral_sent'; // "Remisser skickade" (Giddir + LabPortalen)
     return 'received';
 }
 
@@ -315,14 +343,24 @@ function mbp_partner_order_view( WC_Order $order ): array {
     $raw = $order->get_meta( '_mbp_pv_result' );
     $m   = is_array( $raw ) ? $raw : json_decode( (string) $raw, true );
     if ( is_array( $m ) && ! empty( $m['file'] ) && ! $order->get_meta( '_mbp_pv_result_purged_at' ) ) {
-        $view['result'] = [ 'uploaded_at' => $m['uploaded_at'] ?? null, 'size' => (int) ( $m['size'] ?? 0 ), 'sha256' => $m['sha256'] ?? null ];
+        $ver = max( 1, (int) ( $m['versions'] ?? 1 ) );
+        $view['result'] = [
+            'uploaded_at'  => $m['uploaded_at'] ?? null,
+            'size'         => (int) ( $m['size'] ?? 0 ),
+            'sha256'       => $m['sha256'] ?? null,
+            'version'      => $ver,
+            'corrected_at' => $ver > 1 ? ( $m['uploaded_at'] ?? null ) : null,
+        ];
     }
+    if ( function_exists( 'mbp_pv_corr_latest' ) && ( $c = mbp_pv_corr_latest( $order ) ) ) $view['correction'] = mbp_pv_corr_public( $c );
     return $view;
 }
 
 function mbp_partner_get_order( WP_REST_Request $req ) {
     $pid = (string) $req['partner_order_id'];
     $order = mbp_partner_valid_partner_order_id( $pid ) ? mbp_partner_find_order( $pid ) : null;
+    // Raderad avbruten order: Provitalia ser fortfarande status cancelled (gravsten utan personuppgifter), inte 404.
+    if ( ! $order && function_exists( 'mbp_pv_tombstone' ) && mbp_partner_valid_partner_order_id( $pid ) && ( $t = mbp_pv_tombstone( $pid ) ) ) return rest_ensure_response( mbp_pv_tombstone_view( $pid, $t ) );
     if ( ! $order ) return new WP_Error( 'order_not_found', 'Ordern finns inte.', [ 'status' => 404 ] );
     return rest_ensure_response( mbp_partner_order_view( $order ) );
 }
@@ -363,6 +401,10 @@ function mbp_partner_create_order( WP_REST_Request $req ) {
             $res = rest_ensure_response( [ 'duplicate' => true ] + mbp_partner_order_view( $existing ) );
             $res->set_status( 200 );
             return $res;
+        }
+        // Avbruten och raderad order: samma partner_order_id används inte på nytt (ett omförsök ska inte väcka liv i den).
+        if ( function_exists( 'mbp_pv_tombstone' ) && mbp_pv_tombstone( $pid ) ) {
+            return new WP_Error( 'order_cancelled', 'Ordern är avbruten och raderad. Använd ett nytt partner_order_id för en ny order.', [ 'status' => 409 ] );
         }
 
         // Kryptera personnumret FÖRE ordern skapas: lyckas det inte skapas ingen order.
@@ -493,6 +535,8 @@ function mbp_partner_keys_revoke( WP_REST_Request $req ) {
    ============================================================= */
 
 function mbp_portal_register_partner_routes(): void {
+    add_filter( 'rest_post_dispatch', 'mbp_partner_add_retry_after_header' );
+
     $ns    = 'mbp/v1';
     $owner = 'mbp_portal_agare_required';
 

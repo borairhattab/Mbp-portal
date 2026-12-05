@@ -2,7 +2,8 @@
 /**
  * Partner-API (Provitalia), steg 3: webhooks från oss till Provitalia.
  *
- * Händelser: referral_sent (remiss skickad), senare result_ready (steg 4) och ping (test).
+ * Händelser: referral_sent (remiss skickad), result_ready (steg 4), result_corrected och correction_declined
+ * (rättelse på samma order, se partner-corrections.php) och ping (test).
  * Innehållet är bara händelsenamn, händelse-id, partnerns eget order-id och tidpunkt:
  * inga personuppgifter. Anropet signeras (Stripe-liknande):
  *
@@ -228,12 +229,14 @@ function mbp_pv_wh_public( array $ev ): array {
 /** Provitalia-data för portalens orderobjekt (null för andra ordrar). */
 function mbp_pv_order_view( WC_Order $order ): ?array {
     if ( ! mbp_portal_is_provitalia_order( $order ) ) return null;
-    return [
+    return mbp_pv_cancel_flags( $order ) + [
         'partnerOrderId'   => (string) $order->get_meta( '_mbp_partner_order_id' ),
         'packageKey'       => (string) $order->get_meta( '_mbp_partner_package_key' ),
         'stage'            => mbp_pv_stage( $order ),
         'events'           => array_map( 'mbp_pv_wh_public', mbp_pv_wh_events( $order ) ),
         'result'           => mbp_pv_result_view( $order ),
+        'correction'       => mbp_pv_corr_view( $order ),
+        'correctionsEnabled' => mbp_pv_corr_enabled(),
         'patientDeletedAt' => (string) $order->get_meta( '_mbp_pv_data_deleted_at' ) ?: null,
         'patientDeletedBy' => (string) $order->get_meta( '_mbp_pv_data_deleted_by' ) ?: null,
         'invoicedAt'       => (string) $order->get_meta( '_mbp_pv_invoiced_at' ) ?: null,
