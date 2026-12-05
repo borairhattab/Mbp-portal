@@ -79,6 +79,7 @@ Live-läge för både WooPayments och Stripe-pluginet (kontrollerat 2026-10-23, 
 2. Kunden får en **patientlänk** (token) till en sida på niptonline.se med shortcoden `[mbp_nipt_process]`. Pluginet `niptonline-checkout` renderar sidan; den hämtar all data via MBP:s REST (`nipt-process/*`). Samma länk används genom hela resan: hälsodeklaration, provtagningsrapport, meddelanden till läkare.
 3. Personalen arbetar i portalen: skicka/skicka om länk, se hälsodeklaration (dekrypteras vid visning, loggas), skicka remiss till Giddir, ange provkit-ID, svara på meddelanden, markera provsvar som rapporterat, avsluta ärendet. Provsvar rapporteras via ett externt journalsystem, inte härifrån.
 4. Meddelanden mellan patient och läkare lagras krypterade (`mbp_portal_messages`, nyckel `MBP_MESSAGE_KEY_B64`). Mejlaviseringar innehåller aldrig meddelandetexten, bara en länk.
+5. Särskild leverans: personalen kan ladda upp en redigerad provsvars-PDF och lägga in ett kön för "Det stora ögonblicket" (gender reveal, `/avslojande/`) på ordern. Skyddas av processlänk plus personnummer och raderas automatiskt efter några dagar. Se `gender-reveal.md`. Samma dokument beskriver listan "Senast inloggad" i portalen (patientens senaste besök).
 
 ## 6. Personalportalen
 
@@ -174,6 +175,21 @@ Inte med i jämförelsen: övriga uppladdade filer i `wp-content/uploads`, `wp-c
 6. **Seed av analyskatalogen** lägger bara till nya koder och ignorerar `visningsnamn`.
 7. **Produkt 33 "NIPT test online" är fortfarande publicerad och köpbar på minablodprover.se** (dold i katalogen men nåbar via `minablodprover.se/produkt/nipt/`, priser 3 990 / 4 490 / 5 990 kr) fast MBP inte säljer NIPT. Den kan inte avpublicerats: niptonline-ordrar skapas med varianterna som orderrader. **Beslut 2026-10-23 (ägaren): lämnas som den är.** Alla publicerade MBP-sidor hänvisar till niptonline.se för köp, så direktköp på MBP är osannolikt, och om det ändå sker processas ordern manuellt – båda sajterna tillhör samma aktiebolag. Ingen teknisk spärr byggs. Om beslutet ändras: blockera köp av produkten i MBP:s egen kassa men tillåt `create-payment`.
 8. **macOS-skräpfiler (`._*`)** skapas när filer laddas upp från en Mac (tar/scp). 15 st flyttades 2026-10-23 till `~/mbp-backups/macos-junk-20261023/` (MBP) och `/var/www/niptonline.se/plugin-backups/macos-junk-20261023/` (niptonline.se). Kolla efter nya efter större uppladdningar: `find <plugin/tema> -name '._*'`.
+
+## 12b. Provtagningsställen på niptonline.se (Provio-synk, 2026-11-12)
+
+Kliniklistorna på de lokala sidorna (`/nipt-<ort>/`), kartsidans ortsiffror, Place-schemat och sifforna "över 140 ställen i över 100 orter" räknas ut ur **Provios API** (`GET https://api.provio.nu/v1/locations`, nyckel `NIPTCO_PROVIO_API_KEY` i wp-config.php, skrivskyddat).
+
+- **Synk:** `niptonline-provio-sync.php` hämtar varje natt ~03:30 (WP-cron, hook `niptonline_provio_sync_event`) och sparar en normaliserad kopia i optionen `niptonline_provio_data` (inte autoload). Sidorna läser bara kopian – ingen sidvisning anropar Provio. Manuellt: `wp eval 'print_r( niptonline_provio_sync() );'`.
+- **Placering:** `niptonline-clinics.php` har den fasta placeringen (vilken klinik som hör till vilken ortssida, 36 set) och reservdata. Borttagna kliniker försvinner automatiskt; nya placeras via regler (ort, för Stockholms stadsdelar postnummer) och annars syns de bara i kartan.
+- **Reserv/kill-switch:** saknas live-data (första körningen, API nere) används reservlistan. `wp option update niptonline_clinics_source static` tvingar reservlistan; `wp option delete niptonline_clinics_source` återgår.
+- **Säkerhetsspärrar:** fel eller ovanligt få platser (<60 % av förra gången) behåller gamla datan; mejl till `admin_email` efter 3 nätter i rad med fel.
+- **Mejl vid ändring:** när kartan ändrats (borttagna/nya/ändrade kliniker, slutdatum, tomma ortssidor) skickas en textrapport till `admin_email`, och W3TC-cachen töms.
+- **Visning:** Drop-in/Tidsbokning, öppettider (bara fasta enheter), telefon (bara om fältet är ett rent nummer – Provios telefonfält är ibland fritext) och bokningslänk. Öppettider finns för ca 63 % av kliniker.
+- **Fallgrop:** handskriven brödtext som nämner enskilda kliniker eller adresser (t.ex. "samarbetar vi med X på Y-gatan") uppdateras inte av sig själv – det är det mejlrapporten påminner om. Rättades 2026-11-12 för Gävle, Helsingborg, Kristianstad, Karlskrona och Sundsvall.
+- **Backuper på servern:** `/var/www/niptonline.se/theme-backups/provio-sync-20261112/` (filerna före ändringen).
+- **Larmförbättringar 2026-11-25:** (1) rapporten för NYA kliniker på en befintlig ortssida innehåller en rad "ATGÄRD: sidans handskrivna text … läs igenom och uppdatera" (Västerås fick en tredje mottagning 15/11 utan att texten "två mottagningar" ändrades). (2) Ny diff-kategori `activated`: en klinik som var dold (`status = in_progress`, "öppnar snart") och blir synlig mejlas som "NU SYNLIGA i listorna". (3) Misslyckade rapportmejl (t.ex. SMTP-timeout 14/11) köas i optionen `niptonline_provio_data_pending_reports` och skickas om vid nästa lyckade synk med "(skickas om)" i ämnet. Easy WP SMTP loggar bara misslyckade utskick (tabell `<prefix>easywpsmtp_debug_events`).
+- **Antal i texten:** `niptonline_count_word( $n, $cap )` / `niptonline_count_word_of( [ 'set', … ], $cap )` skriver antal som ord ("sju", "tolv"; siffror över 12) och används i rubriker/metatitlar så att de följer listan. Namn i brödtext är fortfarande handskrivna – dem påminner mejlet om. Server-backuper: `theme-backups/provio-report-20261125/` och `theme-backups/ortssidor-20261125/`.
 
 ## 13. Ej verifierat / att komplettera
 

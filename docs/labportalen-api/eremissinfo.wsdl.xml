@@ -1,0 +1,1620 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wsdl:definitions xmlns:s="http://www.w3.org/2001/XMLSchema" xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/" xmlns:http="http://schemas.xmlsoap.org/wsdl/http/" xmlns:mime="http://schemas.xmlsoap.org/wsdl/mime/" xmlns:tns="http://tempuri.org/" xmlns:s1="http://microsoft.com/wsdl/types/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tm="http://microsoft.com/wsdl/mime/textMatching/" xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/" targetNamespace="http://tempuri.org/" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/">
+  <wsdl:types>
+    <s:schema elementFormDefault="qualified" targetNamespace="http://tempuri.org/">
+      <s:import namespace="http://microsoft.com/wsdl/types/" />
+      <s:element name="GetLabs">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="customerCode" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetLabsResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="GetLabsResult" type="tns:ArrayOfLabinfoitem" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="ArrayOfLabinfoitem">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="labinfoitem" type="tns:labinfoitem" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="labinfoitem">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="name" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="edicode" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="AnalysisCodesExists">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="labedi" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="codes" type="tns:ArrayOfString" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="ArrayOfString">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="string" nillable="true" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="AnalysisCodesExistsResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="AnalysisCodesExistsResult" type="tns:ArrayOfBoolean" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="ArrayOfBoolean">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="boolean" type="s:boolean" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="GetAnalysislistForLaboratory">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="customercode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="LaboratoryCode" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetAnalysislistForLaboratoryResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="GetAnalysislistForLaboratoryResult" type="tns:ReturnAnalysisesObject" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="ReturnAnalysisesObject">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="Code" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Description" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Analysislist" type="tns:ArrayOfAnalysis" />
+          <s:element minOccurs="0" maxOccurs="1" name="QuestionList" type="tns:ArrayOfQuestionType" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfAnalysis">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="Analysis" type="tns:Analysis" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="Analysis">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="AnalysisName" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="AnalysisCode" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="QuestionIds" type="tns:ArrayOfString" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfQuestionType">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="QuestionType" type="tns:QuestionType" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="QuestionType">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="QuestionId" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="QuestionString" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="QuestionValidResponse" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="GetLocalAnalysisList">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="customercode" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetLocalAnalysisListResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="GetLocalAnalysisListResult" type="tns:ReturnAnalysisesObject" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetAnalysisesByName">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="labedi" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="ananames" type="tns:ArrayOfString" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetAnalysisesByNameResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="GetAnalysisesByNameResult" type="tns:ArrayOfAnalys" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="ArrayOfAnalys">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="Analys" nillable="true" type="tns:Analys" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="Analys">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="Code" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="TubeCode" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Name" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="shortName" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Link" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Tubename" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Tubetext" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="TubeShortname" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Tubegroup" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Discipline" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Questionlistids" type="tns:ArrayOfInt" />
+          <s:element minOccurs="1" maxOccurs="1" name="HasDrugInfo" type="s:boolean" />
+          <s:element minOccurs="1" maxOccurs="1" name="Orderable" type="s:boolean" />
+          <s:element minOccurs="1" maxOccurs="1" name="PartOfExamination" type="s:boolean" />
+          <s:element minOccurs="0" maxOccurs="1" name="JointOrderGroupCode" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="NumberOfTubes" type="s:int" />
+          <s:element minOccurs="1" maxOccurs="1" name="IsInValid" type="s:boolean" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfInt">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="int" type="s:int" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="GetAnalysisesByCode">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="labedi" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="anacodes" type="tns:ArrayOfString" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetAnalysisesByCodeResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="GetAnalysisesByCodeResult" type="tns:ArrayOfAnalys" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="SendRequisition">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="requisitionxml" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="SendRequisitionResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="SendRequisitionResult" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="SendReferral">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="CustomerCode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="ExternalRequisitionId" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="mpatient" type="tns:Patient" />
+            <s:element minOccurs="1" maxOccurs="1" name="mrequnit" type="tns:ReqUnit" />
+            <s:element minOccurs="1" maxOccurs="1" name="mpayunit" type="tns:PayUnit" />
+            <s:element minOccurs="0" maxOccurs="1" name="LaboratoryCode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="AnalysisList" type="tns:ArrayOfAnalysis" />
+            <s:element minOccurs="0" maxOccurs="1" name="ReferralComment" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="QuestionList" type="tns:ArrayOfQuestionAnswerType" />
+            <s:element minOccurs="1" maxOccurs="1" name="ReferralType" type="tns:enmreferraltype" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="Patient">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="PatientFirstName" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="PatientMiddleName" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="PatientSurName" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="PatientID" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="IsReservePatientID" type="s:boolean" />
+          <s:element minOccurs="1" maxOccurs="1" name="PatientSex" type="s1:char" />
+          <s:element minOccurs="0" maxOccurs="1" name="PatientAddress" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="PatientPostalCode" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="PatientPostalAddress" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="PatientPhoneNumber" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="PatientCellPhoneNumber" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ReqUnit">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="Code" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Name" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="ContactPerson" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="UserGuid" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="PayUnit">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="Code" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Name" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfQuestionAnswerType">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="QuestionAnswerType" type="tns:QuestionAnswerType" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="QuestionAnswerType">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="QuestionId" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="QuestionAnswer" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:simpleType name="enmreferraltype">
+        <s:restriction base="s:string">
+          <s:enumeration value="send" />
+          <s:enumeration value="save" />
+        </s:restriction>
+      </s:simpleType>
+      <s:element name="SendReferralResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="SendReferralResult" type="tns:ReturnObject" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="ReturnObject">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="Code" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Description" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Rid" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Lid" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="PUnumber" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="RequisitionID" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="ReserveNumber" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="SendReferralV2">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="CustomerCode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="ExternalRequisitionId" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="mpatient" type="tns:Patient" />
+            <s:element minOccurs="1" maxOccurs="1" name="mrequnit" type="tns:ReqUnit" />
+            <s:element minOccurs="1" maxOccurs="1" name="mpayunit" type="tns:PayUnit" />
+            <s:element minOccurs="0" maxOccurs="1" name="LaboratoryCode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="AnalysisList" type="tns:ArrayOfAnalysis" />
+            <s:element minOccurs="0" maxOccurs="1" name="ReferralComment" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="QuestionList" type="tns:ArrayOfQuestionAnswerType" />
+            <s:element minOccurs="1" maxOccurs="1" name="ReferralType" type="tns:enmreferraltype" />
+            <s:element minOccurs="1" maxOccurs="1" name="FormID" type="s:int" />
+            <s:element minOccurs="1" maxOccurs="1" name="Acute" type="s:boolean" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="SendReferralV2Response">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="SendReferralV2Result" type="tns:ReturnObject" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="SendReferralV3">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="CustomerCode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="ExternalRequisitionId" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="mpatient" type="tns:Patient" />
+            <s:element minOccurs="1" maxOccurs="1" name="mrequnit" type="tns:ReqUnit" />
+            <s:element minOccurs="1" maxOccurs="1" name="mpayunit" type="tns:PayUnit" />
+            <s:element minOccurs="0" maxOccurs="1" name="LaboratoryCode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="AnalysisList" type="tns:ArrayOfAnalysis" />
+            <s:element minOccurs="0" maxOccurs="1" name="ReferralComment" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="QuestionList" type="tns:ArrayOfQuestionAnswerType" />
+            <s:element minOccurs="1" maxOccurs="1" name="ReferralType" type="tns:enmreferraltype" />
+            <s:element minOccurs="1" maxOccurs="1" name="FormID" type="s:int" />
+            <s:element minOccurs="1" maxOccurs="1" name="Acute" type="s:boolean" />
+            <s:element minOccurs="1" maxOccurs="1" name="TestDateChanged" type="s:boolean" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="SendReferralV3Response">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="SendReferralV3Result" type="tns:ReturnObject" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="SendReferralWithObject">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="CustomerCode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="ExternalRequisitionId" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="mpatient" type="tns:Patient" />
+            <s:element minOccurs="1" maxOccurs="1" name="mrequnit" type="tns:ReqUnit" />
+            <s:element minOccurs="1" maxOccurs="1" name="mpayunit" type="tns:PayUnit" />
+            <s:element minOccurs="0" maxOccurs="1" name="LaboratoryCode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="AnalysisList" type="tns:ArrayOfAnalysis" />
+            <s:element minOccurs="0" maxOccurs="1" name="ReferralComment" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="QuestionList" type="tns:ArrayOfQuestionAnswerType" />
+            <s:element minOccurs="1" maxOccurs="1" name="ReferralType" type="tns:enmreferraltype" />
+            <s:element minOccurs="0" maxOccurs="1" name="OptionalParams" type="tns:OptionalParams" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="OptionalParams">
+        <s:sequence>
+          <s:element minOccurs="1" maxOccurs="1" name="FormID" type="s:int" />
+          <s:element minOccurs="1" maxOccurs="1" name="Acute" type="s:boolean" />
+          <s:element minOccurs="1" maxOccurs="1" name="TestDateChanged" type="s:boolean" />
+          <s:element minOccurs="1" maxOccurs="1" name="DepartmentID" type="s:long" />
+          <s:element minOccurs="0" maxOccurs="1" name="SampleIDs" type="tns:ArrayOfString" />
+          <s:element minOccurs="1" maxOccurs="1" name="TestDate" type="s:dateTime" />
+          <s:element minOccurs="0" maxOccurs="1" name="ByPassKey" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="ReferralStatus" type="s1:char" />
+          <s:element minOccurs="0" maxOccurs="1" name="SamplerComment" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="LID" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="PatientIdMapping" type="tns:PatientIdMapping" />
+          <s:element minOccurs="0" maxOccurs="1" name="CopyUnit1" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="CopyUnit2" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="DrugTest" type="tns:DrugTestParams" />
+          <s:element minOccurs="0" maxOccurs="1" name="FormSpecificFields" type="tns:ArrayOfComment" />
+          <s:element minOccurs="1" maxOccurs="1" name="SendAsSampled" type="s:boolean" />
+          <s:element minOccurs="0" maxOccurs="1" name="LocalResults" type="tns:ArrayOfLocalResult" />
+          <s:element minOccurs="1" maxOccurs="1" name="RequisitionType" type="s:int" />
+          <s:element minOccurs="0" maxOccurs="1" name="InvestigationList" type="tns:ArrayOfInvestigation" />
+          <s:element minOccurs="1" maxOccurs="1" name="AllowedByPatient" type="s:boolean" />
+          <s:element minOccurs="0" maxOccurs="1" name="AnaComments" type="tns:ArrayOfAnaComment" />
+          <s:element minOccurs="1" maxOccurs="1" name="StoreSampleXMLinDB" type="s:boolean" />
+          <s:element minOccurs="0" maxOccurs="1" name="ApprovedSamplers" type="tns:ArrayOfApprovedSamplerType" />
+          <s:element minOccurs="0" maxOccurs="1" name="FromSystemID" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="PatientIdMapping">
+        <s:sequence>
+          <s:element minOccurs="1" maxOccurs="1" name="Enabled" type="s:boolean" />
+          <s:element minOccurs="0" maxOccurs="1" name="BirthDate" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Sex" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="CountyCode" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="MunicipalityCode" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="DrugTestParams">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="TestCode" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfComment">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="Comment" type="tns:Comment" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="Comment">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="Type" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Text" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfLocalResult">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="LocalResult" nillable="true" type="tns:LocalResult" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="LocalResult">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="LocalAnalysisCode" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Value" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Comment" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfInvestigation">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="Investigation" nillable="true" type="tns:Investigation" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="Investigation">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="InvestigationCode" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="InvestigationName" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="InvestigationAnalysises" type="tns:ArrayOfString" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfAnaComment">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="AnaComment" nillable="true" type="tns:AnaComment" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="AnaComment">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="TestMethodCode" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Comments" type="tns:ArrayOfComment" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfApprovedSamplerType">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="ApprovedSamplerType" nillable="true" type="tns:ApprovedSamplerType" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ApprovedSamplerType">
+        <s:sequence>
+          <s:element minOccurs="1" maxOccurs="1" name="OrganisationID" type="s:int" />
+          <s:element minOccurs="1" maxOccurs="1" name="DepartmentID" type="s:int" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="SendReferralWithObjectResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="SendReferralWithObjectResult" type="tns:ReturnObject" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="DeleteReferral">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="Customercode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="patientid" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="requisitionid" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="DeleteReferralResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="DeleteReferralResult" type="tns:ReturnObject" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="DeleteReferralV2">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="Customercode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="userid" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="patientid" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="rid" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="DeleteReferralV2Response">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="DeleteReferralV2Result" type="tns:ReturnDeletedObject" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="ReturnDeletedObject">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="Code" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Description" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Rid" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="ReferralDeletedAtLab" type="s:boolean" />
+          <s:element minOccurs="0" maxOccurs="1" name="Lid" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="DeleteReferralWithObject">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="Customercode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="userid" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="params" type="tns:DeleteReferralParams" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="DeleteReferralParams">
+        <s:sequence>
+          <s:element minOccurs="1" maxOccurs="1" name="RequisitionID" type="s:int" />
+          <s:element minOccurs="0" maxOccurs="1" name="PatientID" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="CancelReason" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="DeleteReferralWithObjectResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="DeleteReferralWithObjectResult" type="tns:ReturnDeletedObject" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="HandleGroups">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="labid" type="s:int" />
+            <s:element minOccurs="0" maxOccurs="1" name="orgid" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="userid" type="s:string" />
+            <s:element minOccurs="1" maxOccurs="1" name="formid" type="s:int" />
+            <s:element minOccurs="0" maxOccurs="1" name="rowstodelete" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="rowstoadd" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="HandleGroupsResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="HandleGroupsResult" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="CreateLocalAnalysis">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="orgid" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="name" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="CreateLocalAnalysisResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="CreateLocalAnalysisResult" type="tns:Analys" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="UpdateLocalAnalysis">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="orgid" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="todelete" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="torename" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="UpdateLocalAnalysisResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="UpdateLocalAnalysisResult" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="HasQuestions">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="labedi" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="anacodes" type="tns:ArrayOfString" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="HasQuestionsResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="HasQuestionsResult" type="s:boolean" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetDescriptionByExternalQuestionId">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="externalquestionid" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetDescriptionByExternalQuestionIdResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="GetDescriptionByExternalQuestionIdResult" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetQuestionsForAnalysises">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="labedi" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="anacodes" type="tns:ArrayOfString" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetQuestionsForAnalysisesResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="GetQuestionsForAnalysisesResult">
+              <s:complexType>
+                <s:sequence>
+                  <s:any minOccurs="0" maxOccurs="unbounded" namespace="http://www.w3.org/2001/XMLSchema" processContents="lax" />
+                  <s:any minOccurs="1" namespace="urn:schemas-microsoft-com:xml-diffgram-v1" processContents="lax" />
+                </s:sequence>
+              </s:complexType>
+            </s:element>
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetOrganisationByOrgid">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="orgid" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetOrganisationByOrgidResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="GetOrganisationByOrgidResult" type="tns:Organisation" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="Organisation">
+        <s:sequence>
+          <s:element minOccurs="1" maxOccurs="1" name="Id" type="s:int" />
+          <s:element minOccurs="0" maxOccurs="1" name="Name" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Organisationid" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="GetAdditionalOrdercodes" type="s:boolean" />
+          <s:element minOccurs="1" maxOccurs="1" name="ExportFile" type="s:boolean" />
+          <s:element minOccurs="0" maxOccurs="1" name="DefaultLaboratories" type="tns:ArrayOfLabItem" />
+          <s:element minOccurs="1" maxOccurs="1" name="LogLevel" type="s:int" />
+          <s:element minOccurs="0" maxOccurs="1" name="copyEDI" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfLabItem">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="LabItem" nillable="true" type="tns:LabItem" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="LabItem">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="Name" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="Id" type="s:int" />
+          <s:element minOccurs="0" maxOccurs="1" name="LogoType" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="EdiCode" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="DefaultForm" type="s:int" />
+          <s:element minOccurs="0" maxOccurs="1" name="ImportFormats" type="tns:ArrayOfImportFormat" />
+          <s:element minOccurs="1" maxOccurs="1" name="IsPep" type="s:boolean" />
+          <s:element minOccurs="0" maxOccurs="1" name="URL" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="URLText" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="LabSystemSupports" type="tns:labsystemsupports" />
+          <s:element minOccurs="1" maxOccurs="1" name="LabType" type="tns:labtype" />
+          <s:element minOccurs="1" maxOccurs="1" name="VerifyPatientId" type="tns:verifyPatientId" />
+          <s:element minOccurs="1" maxOccurs="1" name="PrefixVsSuffixLID" type="tns:PrefixVsSuffixLID" />
+          <s:element minOccurs="1" maxOccurs="1" name="MissingForm" type="s:int" />
+          <s:element minOccurs="1" maxOccurs="1" name="supportsDeleteReferral" type="s:boolean" />
+          <s:element minOccurs="1" maxOccurs="1" name="IsActive" type="s:boolean" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ArrayOfImportFormat">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="unbounded" name="ImportFormat" nillable="true" type="tns:ImportFormat" />
+        </s:sequence>
+      </s:complexType>
+      <s:complexType name="ImportFormat">
+        <s:sequence>
+          <s:element minOccurs="1" maxOccurs="1" name="FormatID" type="s:int" />
+          <s:element minOccurs="1" maxOccurs="1" name="FormatEnum" type="tns:importformats" />
+          <s:element minOccurs="0" maxOccurs="1" name="FormatDescription" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:simpleType name="importformats">
+        <s:restriction base="s:string">
+          <s:enumeration value="csv" />
+          <s:enumeration value="takecare" />
+          <s:enumeration value="takecare_withprestep" />
+          <s:enumeration value="orebro" />
+          <s:enumeration value="akademiska" />
+          <s:enumeration value="takecare_withremapping" />
+          <s:enumeration value="excel" />
+          <s:enumeration value="excelxray" />
+          <s:enumeration value="excelwithordercategories" />
+          <s:enumeration value="takecare_onelis" />
+          <s:enumeration value="cosmicmikro" />
+          <s:enumeration value="cosmicchemistry" />
+          <s:enumeration value="excelwithordercategories_norge" />
+          <s:enumeration value="cosmicmikro_kalmar" />
+          <s:enumeration value="cosmicmikro_excel" />
+          <s:enumeration value="cosmichemistry_jonkoping" />
+        </s:restriction>
+      </s:simpleType>
+      <s:simpleType name="labsystemsupports">
+        <s:restriction base="s:string">
+          <s:enumeration value="nosupportforcorrections" />
+          <s:enumeration value="supportscorrections" />
+          <s:enumeration value="nosupportforrequisitions" />
+        </s:restriction>
+      </s:simpleType>
+      <s:simpleType name="labtype">
+        <s:restriction base="s:string">
+          <s:enumeration value="digital" />
+          <s:enumeration value="analog" />
+        </s:restriction>
+      </s:simpleType>
+      <s:simpleType name="verifyPatientId">
+        <s:restriction base="s:string">
+          <s:enumeration value="noVerifyPatientId" />
+          <s:enumeration value="verifyPatientId" />
+          <s:enumeration value="verifyPatientId_getPUregister" />
+          <s:enumeration value="verifyPatientId_Unilabs" />
+        </s:restriction>
+      </s:simpleType>
+      <s:simpleType name="PrefixVsSuffixLID">
+        <s:restriction base="s:string">
+          <s:enumeration value="SuffixLID" />
+          <s:enumeration value="PrefixLID" />
+        </s:restriction>
+      </s:simpleType>
+      <s:element name="AddOrganisation">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="orgname" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="orgid" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="labedicodes" type="tns:ArrayOfString" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="AddOrganisationResponse">
+        <s:complexType />
+      </s:element>
+      <s:element name="UpdateOrganisation">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="orgname" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="orgid" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="labedicodes" type="tns:ArrayOfString" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="UpdateOrganisationResponse">
+        <s:complexType />
+      </s:element>
+      <s:element name="ReferralExists">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="PatientID" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="RID" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="OrderCode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="LaboratoryCode" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="ReferralExistsResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="ReferralExistsResult" type="tns:ReturnObjectReferralExists" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="ReturnObjectReferralExists">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="Code" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Description" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="ReferralExists" type="s:boolean" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="SendLabelToPrinter">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="CustomerCode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="UserID" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="ClientGuid" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="PrinterPath" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="LabelTemplate" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="DataObject" type="tns:PrintLabelDataObject" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="PrintLabelDataObject">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="PatientID" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="PatientName" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="DrawDate" type="s:dateTime" />
+          <s:element minOccurs="0" maxOccurs="1" name="LID" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="RID" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="TubeCode" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="Akut" type="s:boolean" />
+          <s:element minOccurs="0" maxOccurs="1" name="OrderCode" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="TubeText" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="TubeGroup" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="AnalysisNames" type="tns:ArrayOfString" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="SendLabelToPrinterResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="SendLabelToPrinterResult" type="tns:PrintLabelReturnObject" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="PrintLabelReturnObject">
+        <s:sequence>
+          <s:element minOccurs="0" maxOccurs="1" name="Code" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Description" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+      <s:element name="GetDescriptionByExternalQuestionIdAndLabEDI">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="externalquestionid" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="lab_EDI" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="GetDescriptionByExternalQuestionIdAndLabEDIResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="GetDescriptionByExternalQuestionIdAndLabEDIResult" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="TriggerSendReferralForCaretaker">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="CustomerCode" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="LID" type="s:string" />
+            <s:element minOccurs="0" maxOccurs="1" name="UserGuid" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="TriggerSendReferralForCaretakerResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="TriggerSendReferralForCaretakerResult" type="tns:ReturnObject" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+    </s:schema>
+    <s:schema elementFormDefault="qualified" targetNamespace="http://microsoft.com/wsdl/types/">
+      <s:simpleType name="char">
+        <s:restriction base="s:unsignedShort" />
+      </s:simpleType>
+    </s:schema>
+  </wsdl:types>
+  <wsdl:message name="GetLabsSoapIn">
+    <wsdl:part name="parameters" element="tns:GetLabs" />
+  </wsdl:message>
+  <wsdl:message name="GetLabsSoapOut">
+    <wsdl:part name="parameters" element="tns:GetLabsResponse" />
+  </wsdl:message>
+  <wsdl:message name="AnalysisCodesExistsSoapIn">
+    <wsdl:part name="parameters" element="tns:AnalysisCodesExists" />
+  </wsdl:message>
+  <wsdl:message name="AnalysisCodesExistsSoapOut">
+    <wsdl:part name="parameters" element="tns:AnalysisCodesExistsResponse" />
+  </wsdl:message>
+  <wsdl:message name="GetAnalysislistForLaboratorySoapIn">
+    <wsdl:part name="parameters" element="tns:GetAnalysislistForLaboratory" />
+  </wsdl:message>
+  <wsdl:message name="GetAnalysislistForLaboratorySoapOut">
+    <wsdl:part name="parameters" element="tns:GetAnalysislistForLaboratoryResponse" />
+  </wsdl:message>
+  <wsdl:message name="GetLocalAnalysisListSoapIn">
+    <wsdl:part name="parameters" element="tns:GetLocalAnalysisList" />
+  </wsdl:message>
+  <wsdl:message name="GetLocalAnalysisListSoapOut">
+    <wsdl:part name="parameters" element="tns:GetLocalAnalysisListResponse" />
+  </wsdl:message>
+  <wsdl:message name="GetAnalysisesByNameSoapIn">
+    <wsdl:part name="parameters" element="tns:GetAnalysisesByName" />
+  </wsdl:message>
+  <wsdl:message name="GetAnalysisesByNameSoapOut">
+    <wsdl:part name="parameters" element="tns:GetAnalysisesByNameResponse" />
+  </wsdl:message>
+  <wsdl:message name="GetAnalysisesByCodeSoapIn">
+    <wsdl:part name="parameters" element="tns:GetAnalysisesByCode" />
+  </wsdl:message>
+  <wsdl:message name="GetAnalysisesByCodeSoapOut">
+    <wsdl:part name="parameters" element="tns:GetAnalysisesByCodeResponse" />
+  </wsdl:message>
+  <wsdl:message name="SendRequisitionSoapIn">
+    <wsdl:part name="parameters" element="tns:SendRequisition" />
+  </wsdl:message>
+  <wsdl:message name="SendRequisitionSoapOut">
+    <wsdl:part name="parameters" element="tns:SendRequisitionResponse" />
+  </wsdl:message>
+  <wsdl:message name="SendReferralSoapIn">
+    <wsdl:part name="parameters" element="tns:SendReferral" />
+  </wsdl:message>
+  <wsdl:message name="SendReferralSoapOut">
+    <wsdl:part name="parameters" element="tns:SendReferralResponse" />
+  </wsdl:message>
+  <wsdl:message name="SendReferralV2SoapIn">
+    <wsdl:part name="parameters" element="tns:SendReferralV2" />
+  </wsdl:message>
+  <wsdl:message name="SendReferralV2SoapOut">
+    <wsdl:part name="parameters" element="tns:SendReferralV2Response" />
+  </wsdl:message>
+  <wsdl:message name="SendReferralV3SoapIn">
+    <wsdl:part name="parameters" element="tns:SendReferralV3" />
+  </wsdl:message>
+  <wsdl:message name="SendReferralV3SoapOut">
+    <wsdl:part name="parameters" element="tns:SendReferralV3Response" />
+  </wsdl:message>
+  <wsdl:message name="SendReferralWithObjectSoapIn">
+    <wsdl:part name="parameters" element="tns:SendReferralWithObject" />
+  </wsdl:message>
+  <wsdl:message name="SendReferralWithObjectSoapOut">
+    <wsdl:part name="parameters" element="tns:SendReferralWithObjectResponse" />
+  </wsdl:message>
+  <wsdl:message name="DeleteReferralSoapIn">
+    <wsdl:part name="parameters" element="tns:DeleteReferral" />
+  </wsdl:message>
+  <wsdl:message name="DeleteReferralSoapOut">
+    <wsdl:part name="parameters" element="tns:DeleteReferralResponse" />
+  </wsdl:message>
+  <wsdl:message name="DeleteReferralV2SoapIn">
+    <wsdl:part name="parameters" element="tns:DeleteReferralV2" />
+  </wsdl:message>
+  <wsdl:message name="DeleteReferralV2SoapOut">
+    <wsdl:part name="parameters" element="tns:DeleteReferralV2Response" />
+  </wsdl:message>
+  <wsdl:message name="DeleteReferralWithObjectSoapIn">
+    <wsdl:part name="parameters" element="tns:DeleteReferralWithObject" />
+  </wsdl:message>
+  <wsdl:message name="DeleteReferralWithObjectSoapOut">
+    <wsdl:part name="parameters" element="tns:DeleteReferralWithObjectResponse" />
+  </wsdl:message>
+  <wsdl:message name="HandleGroupsSoapIn">
+    <wsdl:part name="parameters" element="tns:HandleGroups" />
+  </wsdl:message>
+  <wsdl:message name="HandleGroupsSoapOut">
+    <wsdl:part name="parameters" element="tns:HandleGroupsResponse" />
+  </wsdl:message>
+  <wsdl:message name="CreateLocalAnalysisSoapIn">
+    <wsdl:part name="parameters" element="tns:CreateLocalAnalysis" />
+  </wsdl:message>
+  <wsdl:message name="CreateLocalAnalysisSoapOut">
+    <wsdl:part name="parameters" element="tns:CreateLocalAnalysisResponse" />
+  </wsdl:message>
+  <wsdl:message name="UpdateLocalAnalysisSoapIn">
+    <wsdl:part name="parameters" element="tns:UpdateLocalAnalysis" />
+  </wsdl:message>
+  <wsdl:message name="UpdateLocalAnalysisSoapOut">
+    <wsdl:part name="parameters" element="tns:UpdateLocalAnalysisResponse" />
+  </wsdl:message>
+  <wsdl:message name="HasQuestionsSoapIn">
+    <wsdl:part name="parameters" element="tns:HasQuestions" />
+  </wsdl:message>
+  <wsdl:message name="HasQuestionsSoapOut">
+    <wsdl:part name="parameters" element="tns:HasQuestionsResponse" />
+  </wsdl:message>
+  <wsdl:message name="GetDescriptionByExternalQuestionIdSoapIn">
+    <wsdl:part name="parameters" element="tns:GetDescriptionByExternalQuestionId" />
+  </wsdl:message>
+  <wsdl:message name="GetDescriptionByExternalQuestionIdSoapOut">
+    <wsdl:part name="parameters" element="tns:GetDescriptionByExternalQuestionIdResponse" />
+  </wsdl:message>
+  <wsdl:message name="GetQuestionsForAnalysisesSoapIn">
+    <wsdl:part name="parameters" element="tns:GetQuestionsForAnalysises" />
+  </wsdl:message>
+  <wsdl:message name="GetQuestionsForAnalysisesSoapOut">
+    <wsdl:part name="parameters" element="tns:GetQuestionsForAnalysisesResponse" />
+  </wsdl:message>
+  <wsdl:message name="GetOrganisationByOrgidSoapIn">
+    <wsdl:part name="parameters" element="tns:GetOrganisationByOrgid" />
+  </wsdl:message>
+  <wsdl:message name="GetOrganisationByOrgidSoapOut">
+    <wsdl:part name="parameters" element="tns:GetOrganisationByOrgidResponse" />
+  </wsdl:message>
+  <wsdl:message name="AddOrganisationSoapIn">
+    <wsdl:part name="parameters" element="tns:AddOrganisation" />
+  </wsdl:message>
+  <wsdl:message name="AddOrganisationSoapOut">
+    <wsdl:part name="parameters" element="tns:AddOrganisationResponse" />
+  </wsdl:message>
+  <wsdl:message name="UpdateOrganisationSoapIn">
+    <wsdl:part name="parameters" element="tns:UpdateOrganisation" />
+  </wsdl:message>
+  <wsdl:message name="UpdateOrganisationSoapOut">
+    <wsdl:part name="parameters" element="tns:UpdateOrganisationResponse" />
+  </wsdl:message>
+  <wsdl:message name="ReferralExistsSoapIn">
+    <wsdl:part name="parameters" element="tns:ReferralExists" />
+  </wsdl:message>
+  <wsdl:message name="ReferralExistsSoapOut">
+    <wsdl:part name="parameters" element="tns:ReferralExistsResponse" />
+  </wsdl:message>
+  <wsdl:message name="SendLabelToPrinterSoapIn">
+    <wsdl:part name="parameters" element="tns:SendLabelToPrinter" />
+  </wsdl:message>
+  <wsdl:message name="SendLabelToPrinterSoapOut">
+    <wsdl:part name="parameters" element="tns:SendLabelToPrinterResponse" />
+  </wsdl:message>
+  <wsdl:message name="GetDescriptionByExternalQuestionIdAndLabEDISoapIn">
+    <wsdl:part name="parameters" element="tns:GetDescriptionByExternalQuestionIdAndLabEDI" />
+  </wsdl:message>
+  <wsdl:message name="GetDescriptionByExternalQuestionIdAndLabEDISoapOut">
+    <wsdl:part name="parameters" element="tns:GetDescriptionByExternalQuestionIdAndLabEDIResponse" />
+  </wsdl:message>
+  <wsdl:message name="TriggerSendReferralForCaretakerSoapIn">
+    <wsdl:part name="parameters" element="tns:TriggerSendReferralForCaretaker" />
+  </wsdl:message>
+  <wsdl:message name="TriggerSendReferralForCaretakerSoapOut">
+    <wsdl:part name="parameters" element="tns:TriggerSendReferralForCaretakerResponse" />
+  </wsdl:message>
+  <wsdl:portType name="eRemissInfoSoap">
+    <wsdl:operation name="GetLabs">
+      <wsdl:input message="tns:GetLabsSoapIn" />
+      <wsdl:output message="tns:GetLabsSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="AnalysisCodesExists">
+      <wsdl:input message="tns:AnalysisCodesExistsSoapIn" />
+      <wsdl:output message="tns:AnalysisCodesExistsSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="GetAnalysislistForLaboratory">
+      <wsdl:input message="tns:GetAnalysislistForLaboratorySoapIn" />
+      <wsdl:output message="tns:GetAnalysislistForLaboratorySoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="GetLocalAnalysisList">
+      <wsdl:input message="tns:GetLocalAnalysisListSoapIn" />
+      <wsdl:output message="tns:GetLocalAnalysisListSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="GetAnalysisesByName">
+      <wsdl:input message="tns:GetAnalysisesByNameSoapIn" />
+      <wsdl:output message="tns:GetAnalysisesByNameSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="GetAnalysisesByCode">
+      <wsdl:input message="tns:GetAnalysisesByCodeSoapIn" />
+      <wsdl:output message="tns:GetAnalysisesByCodeSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="SendRequisition">
+      <wsdl:input message="tns:SendRequisitionSoapIn" />
+      <wsdl:output message="tns:SendRequisitionSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="SendReferral">
+      <wsdl:input message="tns:SendReferralSoapIn" />
+      <wsdl:output message="tns:SendReferralSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="SendReferralV2">
+      <wsdl:input message="tns:SendReferralV2SoapIn" />
+      <wsdl:output message="tns:SendReferralV2SoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="SendReferralV3">
+      <wsdl:input message="tns:SendReferralV3SoapIn" />
+      <wsdl:output message="tns:SendReferralV3SoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="SendReferralWithObject">
+      <wsdl:input message="tns:SendReferralWithObjectSoapIn" />
+      <wsdl:output message="tns:SendReferralWithObjectSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="DeleteReferral">
+      <wsdl:input message="tns:DeleteReferralSoapIn" />
+      <wsdl:output message="tns:DeleteReferralSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="DeleteReferralV2">
+      <wsdl:input message="tns:DeleteReferralV2SoapIn" />
+      <wsdl:output message="tns:DeleteReferralV2SoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="DeleteReferralWithObject">
+      <wsdl:input message="tns:DeleteReferralWithObjectSoapIn" />
+      <wsdl:output message="tns:DeleteReferralWithObjectSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="HandleGroups">
+      <wsdl:input message="tns:HandleGroupsSoapIn" />
+      <wsdl:output message="tns:HandleGroupsSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="CreateLocalAnalysis">
+      <wsdl:input message="tns:CreateLocalAnalysisSoapIn" />
+      <wsdl:output message="tns:CreateLocalAnalysisSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="UpdateLocalAnalysis">
+      <wsdl:input message="tns:UpdateLocalAnalysisSoapIn" />
+      <wsdl:output message="tns:UpdateLocalAnalysisSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="HasQuestions">
+      <wsdl:input message="tns:HasQuestionsSoapIn" />
+      <wsdl:output message="tns:HasQuestionsSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="GetDescriptionByExternalQuestionId">
+      <wsdl:input message="tns:GetDescriptionByExternalQuestionIdSoapIn" />
+      <wsdl:output message="tns:GetDescriptionByExternalQuestionIdSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="GetQuestionsForAnalysises">
+      <wsdl:input message="tns:GetQuestionsForAnalysisesSoapIn" />
+      <wsdl:output message="tns:GetQuestionsForAnalysisesSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="GetOrganisationByOrgid">
+      <wsdl:input message="tns:GetOrganisationByOrgidSoapIn" />
+      <wsdl:output message="tns:GetOrganisationByOrgidSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="AddOrganisation">
+      <wsdl:input message="tns:AddOrganisationSoapIn" />
+      <wsdl:output message="tns:AddOrganisationSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="UpdateOrganisation">
+      <wsdl:input message="tns:UpdateOrganisationSoapIn" />
+      <wsdl:output message="tns:UpdateOrganisationSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="ReferralExists">
+      <wsdl:input message="tns:ReferralExistsSoapIn" />
+      <wsdl:output message="tns:ReferralExistsSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="SendLabelToPrinter">
+      <wsdl:input message="tns:SendLabelToPrinterSoapIn" />
+      <wsdl:output message="tns:SendLabelToPrinterSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="GetDescriptionByExternalQuestionIdAndLabEDI">
+      <wsdl:input message="tns:GetDescriptionByExternalQuestionIdAndLabEDISoapIn" />
+      <wsdl:output message="tns:GetDescriptionByExternalQuestionIdAndLabEDISoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="TriggerSendReferralForCaretaker">
+      <wsdl:input message="tns:TriggerSendReferralForCaretakerSoapIn" />
+      <wsdl:output message="tns:TriggerSendReferralForCaretakerSoapOut" />
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="eRemissInfoSoap" type="tns:eRemissInfoSoap">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http" />
+    <wsdl:operation name="GetLabs">
+      <soap:operation soapAction="http://tempuri.org/GetLabs" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="AnalysisCodesExists">
+      <soap:operation soapAction="http://tempuri.org/AnalysisCodesExists" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetAnalysislistForLaboratory">
+      <soap:operation soapAction="http://tempuri.org/GetAnalysislistForLaboratory" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetLocalAnalysisList">
+      <soap:operation soapAction="http://tempuri.org/GetLocalAnalysisList" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetAnalysisesByName">
+      <soap:operation soapAction="http://tempuri.org/GetAnalysisesByName" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetAnalysisesByCode">
+      <soap:operation soapAction="http://tempuri.org/GetAnalysisesByCode" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SendRequisition">
+      <soap:operation soapAction="http://tempuri.org/SendRequisition" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SendReferral">
+      <soap:operation soapAction="http://tempuri.org/SendReferral" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SendReferralV2">
+      <soap:operation soapAction="http://tempuri.org/SendReferralV2" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SendReferralV3">
+      <soap:operation soapAction="http://tempuri.org/SendReferralV3" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SendReferralWithObject">
+      <soap:operation soapAction="http://tempuri.org/SendReferralWithObject" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="DeleteReferral">
+      <soap:operation soapAction="http://tempuri.org/DeleteReferral" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="DeleteReferralV2">
+      <soap:operation soapAction="http://tempuri.org/DeleteReferralV2" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="DeleteReferralWithObject">
+      <soap:operation soapAction="http://tempuri.org/DeleteReferralWithObject" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="HandleGroups">
+      <soap:operation soapAction="http://tempuri.org/HandleGroups" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="CreateLocalAnalysis">
+      <soap:operation soapAction="http://tempuri.org/CreateLocalAnalysis" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="UpdateLocalAnalysis">
+      <soap:operation soapAction="http://tempuri.org/UpdateLocalAnalysis" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="HasQuestions">
+      <soap:operation soapAction="http://tempuri.org/HasQuestions" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetDescriptionByExternalQuestionId">
+      <soap:operation soapAction="http://tempuri.org/GetDescriptionByExternalQuestionId" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetQuestionsForAnalysises">
+      <soap:operation soapAction="http://tempuri.org/GetQuestionsForAnalysises" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetOrganisationByOrgid">
+      <soap:operation soapAction="http://tempuri.org/GetOrganisationByOrgid" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="AddOrganisation">
+      <soap:operation soapAction="http://tempuri.org/AddOrganisation" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="UpdateOrganisation">
+      <soap:operation soapAction="http://tempuri.org/UpdateOrganisation" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="ReferralExists">
+      <soap:operation soapAction="http://tempuri.org/ReferralExists" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SendLabelToPrinter">
+      <soap:operation soapAction="http://tempuri.org/SendLabelToPrinter" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetDescriptionByExternalQuestionIdAndLabEDI">
+      <soap:operation soapAction="http://tempuri.org/GetDescriptionByExternalQuestionIdAndLabEDI" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="TriggerSendReferralForCaretaker">
+      <soap:operation soapAction="http://tempuri.org/TriggerSendReferralForCaretaker" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:binding name="eRemissInfoSoap12" type="tns:eRemissInfoSoap">
+    <soap12:binding transport="http://schemas.xmlsoap.org/soap/http" />
+    <wsdl:operation name="GetLabs">
+      <soap12:operation soapAction="http://tempuri.org/GetLabs" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="AnalysisCodesExists">
+      <soap12:operation soapAction="http://tempuri.org/AnalysisCodesExists" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetAnalysislistForLaboratory">
+      <soap12:operation soapAction="http://tempuri.org/GetAnalysislistForLaboratory" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetLocalAnalysisList">
+      <soap12:operation soapAction="http://tempuri.org/GetLocalAnalysisList" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetAnalysisesByName">
+      <soap12:operation soapAction="http://tempuri.org/GetAnalysisesByName" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetAnalysisesByCode">
+      <soap12:operation soapAction="http://tempuri.org/GetAnalysisesByCode" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SendRequisition">
+      <soap12:operation soapAction="http://tempuri.org/SendRequisition" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SendReferral">
+      <soap12:operation soapAction="http://tempuri.org/SendReferral" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SendReferralV2">
+      <soap12:operation soapAction="http://tempuri.org/SendReferralV2" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SendReferralV3">
+      <soap12:operation soapAction="http://tempuri.org/SendReferralV3" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SendReferralWithObject">
+      <soap12:operation soapAction="http://tempuri.org/SendReferralWithObject" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="DeleteReferral">
+      <soap12:operation soapAction="http://tempuri.org/DeleteReferral" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="DeleteReferralV2">
+      <soap12:operation soapAction="http://tempuri.org/DeleteReferralV2" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="DeleteReferralWithObject">
+      <soap12:operation soapAction="http://tempuri.org/DeleteReferralWithObject" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="HandleGroups">
+      <soap12:operation soapAction="http://tempuri.org/HandleGroups" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="CreateLocalAnalysis">
+      <soap12:operation soapAction="http://tempuri.org/CreateLocalAnalysis" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="UpdateLocalAnalysis">
+      <soap12:operation soapAction="http://tempuri.org/UpdateLocalAnalysis" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="HasQuestions">
+      <soap12:operation soapAction="http://tempuri.org/HasQuestions" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetDescriptionByExternalQuestionId">
+      <soap12:operation soapAction="http://tempuri.org/GetDescriptionByExternalQuestionId" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetQuestionsForAnalysises">
+      <soap12:operation soapAction="http://tempuri.org/GetQuestionsForAnalysises" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetOrganisationByOrgid">
+      <soap12:operation soapAction="http://tempuri.org/GetOrganisationByOrgid" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="AddOrganisation">
+      <soap12:operation soapAction="http://tempuri.org/AddOrganisation" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="UpdateOrganisation">
+      <soap12:operation soapAction="http://tempuri.org/UpdateOrganisation" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="ReferralExists">
+      <soap12:operation soapAction="http://tempuri.org/ReferralExists" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SendLabelToPrinter">
+      <soap12:operation soapAction="http://tempuri.org/SendLabelToPrinter" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetDescriptionByExternalQuestionIdAndLabEDI">
+      <soap12:operation soapAction="http://tempuri.org/GetDescriptionByExternalQuestionIdAndLabEDI" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="TriggerSendReferralForCaretaker">
+      <soap12:operation soapAction="http://tempuri.org/TriggerSendReferralForCaretaker" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="eRemissInfo">
+    <wsdl:port name="eRemissInfoSoap" binding="tns:eRemissInfoSoap">
+      <soap:address location="https://eremiss3.infosolutions.se/eremissinfo/eremissinfo.asmx" />
+    </wsdl:port>
+    <wsdl:port name="eRemissInfoSoap12" binding="tns:eRemissInfoSoap12">
+      <soap12:address location="https://eremiss3.infosolutions.se/eremissinfo/eremissinfo.asmx" />
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

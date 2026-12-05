@@ -1,0 +1,454 @@
+## import None
+## element GetLabs
+  customerCode: s:string  min=0 max=1
+## element GetLabsResponse
+  GetLabsResult: tns:ArrayOfLabinfoitem  min=0 max=1
+## complexType ArrayOfLabinfoitem
+  labinfoitem: tns:labinfoitem  min=0 max=unbounded
+## complexType labinfoitem
+  name: s:string  min=0 max=1
+  edicode: s:string  min=0 max=1
+## element AnalysisCodesExists
+  labedi: s:string  min=0 max=1
+  codes: tns:ArrayOfString  min=0 max=1
+## complexType ArrayOfString
+  string: s:string  min=0 max=unbounded nillable
+## element AnalysisCodesExistsResponse
+  AnalysisCodesExistsResult: tns:ArrayOfBoolean  min=0 max=1
+## complexType ArrayOfBoolean
+  boolean: s:boolean  min=0 max=unbounded
+## element GetAnalysislistForLaboratory
+  customercode: s:string  min=0 max=1
+  LaboratoryCode: s:string  min=0 max=1
+## element GetAnalysislistForLaboratoryResponse
+  GetAnalysislistForLaboratoryResult: tns:ReturnAnalysisesObject  min=1 max=1
+## complexType ReturnAnalysisesObject
+  Code: s:string  min=0 max=1
+  Description: s:string  min=0 max=1
+  Analysislist: tns:ArrayOfAnalysis  min=0 max=1
+  QuestionList: tns:ArrayOfQuestionType  min=0 max=1
+## complexType ArrayOfAnalysis
+  Analysis: tns:Analysis  min=0 max=unbounded
+## complexType Analysis
+  AnalysisName: s:string  min=0 max=1
+  AnalysisCode: s:string  min=0 max=1
+  QuestionIds: tns:ArrayOfString  min=0 max=1
+## complexType ArrayOfQuestionType
+  QuestionType: tns:QuestionType  min=0 max=unbounded
+## complexType QuestionType
+  QuestionId: s:string  min=0 max=1
+  QuestionString: s:string  min=0 max=1
+  QuestionValidResponse: s:string  min=0 max=1
+## element GetLocalAnalysisList
+  customercode: s:string  min=0 max=1
+## element GetLocalAnalysisListResponse
+  GetLocalAnalysisListResult: tns:ReturnAnalysisesObject  min=1 max=1
+## element GetAnalysisesByName
+  labedi: s:string  min=0 max=1
+  ananames: tns:ArrayOfString  min=0 max=1
+## element GetAnalysisesByNameResponse
+  GetAnalysisesByNameResult: tns:ArrayOfAnalys  min=0 max=1
+## complexType ArrayOfAnalys
+  Analys: tns:Analys  min=0 max=unbounded nillable
+## complexType Analys
+  Code: s:string  min=0 max=1
+  TubeCode: s:string  min=0 max=1
+  Name: s:string  min=0 max=1
+  shortName: s:string  min=0 max=1
+  Link: s:string  min=0 max=1
+  Tubename: s:string  min=0 max=1
+  Tubetext: s:string  min=0 max=1
+  TubeShortname: s:string  min=0 max=1
+  Tubegroup: s:string  min=0 max=1
+  Discipline: s:string  min=0 max=1
+  Questionlistids: tns:ArrayOfInt  min=0 max=1
+  HasDrugInfo: s:boolean  min=1 max=1
+  Orderable: s:boolean  min=1 max=1
+  PartOfExamination: s:boolean  min=1 max=1
+  JointOrderGroupCode: s:string  min=0 max=1
+  NumberOfTubes: s:int  min=1 max=1
+  IsInValid: s:boolean  min=1 max=1
+## complexType ArrayOfInt
+  int: s:int  min=0 max=unbounded
+## element GetAnalysisesByCode
+  labedi: s:string  min=0 max=1
+  anacodes: tns:ArrayOfString  min=0 max=1
+## element GetAnalysisesByCodeResponse
+  GetAnalysisesByCodeResult: tns:ArrayOfAnalys  min=0 max=1
+## element SendRequisition
+  requisitionxml: s:string  min=0 max=1
+## element SendRequisitionResponse
+  SendRequisitionResult: s:string  min=0 max=1
+## element SendReferral
+  CustomerCode: s:string  min=0 max=1
+  ExternalRequisitionId: s:string  min=0 max=1
+  mpatient: tns:Patient  min=0 max=1
+  mrequnit: tns:ReqUnit  min=1 max=1
+  mpayunit: tns:PayUnit  min=1 max=1
+  LaboratoryCode: s:string  min=0 max=1
+  AnalysisList: tns:ArrayOfAnalysis  min=0 max=1
+  ReferralComment: s:string  min=0 max=1
+  QuestionList: tns:ArrayOfQuestionAnswerType  min=0 max=1
+  ReferralType: tns:enmreferraltype  min=1 max=1
+## complexType Patient
+  PatientFirstName: s:string  min=0 max=1
+  PatientMiddleName: s:string  min=0 max=1
+  PatientSurName: s:string  min=0 max=1
+  PatientID: s:string  min=0 max=1
+  IsReservePatientID: s:boolean  min=1 max=1
+  PatientSex: s1:char  min=1 max=1
+  PatientAddress: s:string  min=0 max=1
+  PatientPostalCode: s:string  min=0 max=1
+  PatientPostalAddress: s:string  min=0 max=1
+  PatientPhoneNumber: s:string  min=0 max=1
+  PatientCellPhoneNumber: s:string  min=0 max=1
+## complexType ReqUnit
+  Code: s:string  min=0 max=1
+  Name: s:string  min=0 max=1
+  ContactPerson: s:string  min=0 max=1
+  UserGuid: s:string  min=0 max=1
+## complexType PayUnit
+  Code: s:string  min=0 max=1
+  Name: s:string  min=0 max=1
+## complexType ArrayOfQuestionAnswerType
+  QuestionAnswerType: tns:QuestionAnswerType  min=0 max=unbounded
+## complexType QuestionAnswerType
+  QuestionId: s:string  min=0 max=1
+  QuestionAnswer: s:string  min=0 max=1
+## simpleType enmreferraltype
+    enum send
+    enum save
+## element SendReferralResponse
+  SendReferralResult: tns:ReturnObject  min=1 max=1
+## complexType ReturnObject
+  Code: s:string  min=0 max=1
+  Description: s:string  min=0 max=1
+  Rid: s:string  min=0 max=1
+  Lid: s:string  min=0 max=1
+  PUnumber: s:string  min=0 max=1
+  RequisitionID: s:string  min=0 max=1
+  ReserveNumber: s:string  min=0 max=1
+## element SendReferralV2
+  CustomerCode: s:string  min=0 max=1
+  ExternalRequisitionId: s:string  min=0 max=1
+  mpatient: tns:Patient  min=0 max=1
+  mrequnit: tns:ReqUnit  min=1 max=1
+  mpayunit: tns:PayUnit  min=1 max=1
+  LaboratoryCode: s:string  min=0 max=1
+  AnalysisList: tns:ArrayOfAnalysis  min=0 max=1
+  ReferralComment: s:string  min=0 max=1
+  QuestionList: tns:ArrayOfQuestionAnswerType  min=0 max=1
+  ReferralType: tns:enmreferraltype  min=1 max=1
+  FormID: s:int  min=1 max=1
+  Acute: s:boolean  min=1 max=1
+## element SendReferralV2Response
+  SendReferralV2Result: tns:ReturnObject  min=1 max=1
+## element SendReferralV3
+  CustomerCode: s:string  min=0 max=1
+  ExternalRequisitionId: s:string  min=0 max=1
+  mpatient: tns:Patient  min=0 max=1
+  mrequnit: tns:ReqUnit  min=1 max=1
+  mpayunit: tns:PayUnit  min=1 max=1
+  LaboratoryCode: s:string  min=0 max=1
+  AnalysisList: tns:ArrayOfAnalysis  min=0 max=1
+  ReferralComment: s:string  min=0 max=1
+  QuestionList: tns:ArrayOfQuestionAnswerType  min=0 max=1
+  ReferralType: tns:enmreferraltype  min=1 max=1
+  FormID: s:int  min=1 max=1
+  Acute: s:boolean  min=1 max=1
+  TestDateChanged: s:boolean  min=1 max=1
+## element SendReferralV3Response
+  SendReferralV3Result: tns:ReturnObject  min=1 max=1
+## element SendReferralWithObject
+  CustomerCode: s:string  min=0 max=1
+  ExternalRequisitionId: s:string  min=0 max=1
+  mpatient: tns:Patient  min=0 max=1
+  mrequnit: tns:ReqUnit  min=1 max=1
+  mpayunit: tns:PayUnit  min=1 max=1
+  LaboratoryCode: s:string  min=0 max=1
+  AnalysisList: tns:ArrayOfAnalysis  min=0 max=1
+  ReferralComment: s:string  min=0 max=1
+  QuestionList: tns:ArrayOfQuestionAnswerType  min=0 max=1
+  ReferralType: tns:enmreferraltype  min=1 max=1
+  OptionalParams: tns:OptionalParams  min=0 max=1
+## complexType OptionalParams
+  FormID: s:int  min=1 max=1
+  Acute: s:boolean  min=1 max=1
+  TestDateChanged: s:boolean  min=1 max=1
+  DepartmentID: s:long  min=1 max=1
+  SampleIDs: tns:ArrayOfString  min=0 max=1
+  TestDate: s:dateTime  min=1 max=1
+  ByPassKey: s:string  min=0 max=1
+  ReferralStatus: s1:char  min=1 max=1
+  SamplerComment: s:string  min=0 max=1
+  LID: s:string  min=0 max=1
+  PatientIdMapping: tns:PatientIdMapping  min=0 max=1
+  CopyUnit1: s:string  min=0 max=1
+  CopyUnit2: s:string  min=0 max=1
+  DrugTest: tns:DrugTestParams  min=0 max=1
+  FormSpecificFields: tns:ArrayOfComment  min=0 max=1
+  SendAsSampled: s:boolean  min=1 max=1
+  LocalResults: tns:ArrayOfLocalResult  min=0 max=1
+  RequisitionType: s:int  min=1 max=1
+  InvestigationList: tns:ArrayOfInvestigation  min=0 max=1
+  AllowedByPatient: s:boolean  min=1 max=1
+  AnaComments: tns:ArrayOfAnaComment  min=0 max=1
+  StoreSampleXMLinDB: s:boolean  min=1 max=1
+  ApprovedSamplers: tns:ArrayOfApprovedSamplerType  min=0 max=1
+  FromSystemID: s:string  min=0 max=1
+## complexType PatientIdMapping
+  Enabled: s:boolean  min=1 max=1
+  BirthDate: s:string  min=0 max=1
+  Sex: s:string  min=0 max=1
+  CountyCode: s:string  min=0 max=1
+  MunicipalityCode: s:string  min=0 max=1
+## complexType DrugTestParams
+  TestCode: s:string  min=0 max=1
+## complexType ArrayOfComment
+  Comment: tns:Comment  min=0 max=unbounded
+## complexType Comment
+  Type: s:string  min=0 max=1
+  Text: s:string  min=0 max=1
+## complexType ArrayOfLocalResult
+  LocalResult: tns:LocalResult  min=0 max=unbounded nillable
+## complexType LocalResult
+  LocalAnalysisCode: s:string  min=0 max=1
+  Value: s:string  min=0 max=1
+  Comment: s:string  min=0 max=1
+## complexType ArrayOfInvestigation
+  Investigation: tns:Investigation  min=0 max=unbounded nillable
+## complexType Investigation
+  InvestigationCode: s:string  min=0 max=1
+  InvestigationName: s:string  min=0 max=1
+  InvestigationAnalysises: tns:ArrayOfString  min=0 max=1
+## complexType ArrayOfAnaComment
+  AnaComment: tns:AnaComment  min=0 max=unbounded nillable
+## complexType AnaComment
+  TestMethodCode: s:string  min=0 max=1
+  Comments: tns:ArrayOfComment  min=0 max=1
+## complexType ArrayOfApprovedSamplerType
+  ApprovedSamplerType: tns:ApprovedSamplerType  min=0 max=unbounded nillable
+## complexType ApprovedSamplerType
+  OrganisationID: s:int  min=1 max=1
+  DepartmentID: s:int  min=1 max=1
+## element SendReferralWithObjectResponse
+  SendReferralWithObjectResult: tns:ReturnObject  min=1 max=1
+## element DeleteReferral
+  Customercode: s:string  min=0 max=1
+  patientid: s:string  min=0 max=1
+  requisitionid: s:string  min=0 max=1
+## element DeleteReferralResponse
+  DeleteReferralResult: tns:ReturnObject  min=1 max=1
+## element DeleteReferralV2
+  Customercode: s:string  min=0 max=1
+  userid: s:string  min=0 max=1
+  patientid: s:string  min=0 max=1
+  rid: s:string  min=0 max=1
+## element DeleteReferralV2Response
+  DeleteReferralV2Result: tns:ReturnDeletedObject  min=1 max=1
+## complexType ReturnDeletedObject
+  Code: s:string  min=0 max=1
+  Description: s:string  min=0 max=1
+  Rid: s:string  min=0 max=1
+  ReferralDeletedAtLab: s:boolean  min=1 max=1
+  Lid: s:string  min=0 max=1
+## element DeleteReferralWithObject
+  Customercode: s:string  min=0 max=1
+  userid: s:string  min=0 max=1
+  params: tns:DeleteReferralParams  min=0 max=1
+## complexType DeleteReferralParams
+  RequisitionID: s:int  min=1 max=1
+  PatientID: s:string  min=0 max=1
+  CancelReason: s:string  min=0 max=1
+## element DeleteReferralWithObjectResponse
+  DeleteReferralWithObjectResult: tns:ReturnDeletedObject  min=1 max=1
+## element HandleGroups
+  labid: s:int  min=1 max=1
+  orgid: s:string  min=0 max=1
+  userid: s:string  min=0 max=1
+  formid: s:int  min=1 max=1
+  rowstodelete: s:string  min=0 max=1
+  rowstoadd: s:string  min=0 max=1
+## element HandleGroupsResponse
+  HandleGroupsResult: s:string  min=0 max=1
+## element CreateLocalAnalysis
+  orgid: s:string  min=0 max=1
+  name: s:string  min=0 max=1
+## element CreateLocalAnalysisResponse
+  CreateLocalAnalysisResult: tns:Analys  min=0 max=1
+## element UpdateLocalAnalysis
+  orgid: s:string  min=0 max=1
+  todelete: s:string  min=0 max=1
+  torename: s:string  min=0 max=1
+## element UpdateLocalAnalysisResponse
+  UpdateLocalAnalysisResult: s:string  min=0 max=1
+## element HasQuestions
+  labedi: s:string  min=0 max=1
+  anacodes: tns:ArrayOfString  min=0 max=1
+## element HasQuestionsResponse
+  HasQuestionsResult: s:boolean  min=1 max=1
+## element GetDescriptionByExternalQuestionId
+  externalquestionid: s:string  min=0 max=1
+## element GetDescriptionByExternalQuestionIdResponse
+  GetDescriptionByExternalQuestionIdResult: s:string  min=0 max=1
+## element GetQuestionsForAnalysises
+  labedi: s:string  min=0 max=1
+  anacodes: tns:ArrayOfString  min=0 max=1
+## element GetQuestionsForAnalysisesResponse
+  GetQuestionsForAnalysisesResult: inline  min=0 max=1
+## element GetOrganisationByOrgid
+  orgid: s:string  min=0 max=1
+## element GetOrganisationByOrgidResponse
+  GetOrganisationByOrgidResult: tns:Organisation  min=0 max=1
+## complexType Organisation
+  Id: s:int  min=1 max=1
+  Name: s:string  min=0 max=1
+  Organisationid: s:string  min=0 max=1
+  GetAdditionalOrdercodes: s:boolean  min=1 max=1
+  ExportFile: s:boolean  min=1 max=1
+  DefaultLaboratories: tns:ArrayOfLabItem  min=0 max=1
+  LogLevel: s:int  min=1 max=1
+  copyEDI: s:string  min=0 max=1
+## complexType ArrayOfLabItem
+  LabItem: tns:LabItem  min=0 max=unbounded nillable
+## complexType LabItem
+  Name: s:string  min=0 max=1
+  Id: s:int  min=1 max=1
+  LogoType: s:string  min=0 max=1
+  EdiCode: s:string  min=0 max=1
+  DefaultForm: s:int  min=1 max=1
+  ImportFormats: tns:ArrayOfImportFormat  min=0 max=1
+  IsPep: s:boolean  min=1 max=1
+  URL: s:string  min=0 max=1
+  URLText: s:string  min=0 max=1
+  LabSystemSupports: tns:labsystemsupports  min=1 max=1
+  LabType: tns:labtype  min=1 max=1
+  VerifyPatientId: tns:verifyPatientId  min=1 max=1
+  PrefixVsSuffixLID: tns:PrefixVsSuffixLID  min=1 max=1
+  MissingForm: s:int  min=1 max=1
+  supportsDeleteReferral: s:boolean  min=1 max=1
+  IsActive: s:boolean  min=1 max=1
+## complexType ArrayOfImportFormat
+  ImportFormat: tns:ImportFormat  min=0 max=unbounded nillable
+## complexType ImportFormat
+  FormatID: s:int  min=1 max=1
+  FormatEnum: tns:importformats  min=1 max=1
+  FormatDescription: s:string  min=0 max=1
+## simpleType importformats
+    enum csv
+    enum takecare
+    enum takecare_withprestep
+    enum orebro
+    enum akademiska
+    enum takecare_withremapping
+    enum excel
+    enum excelxray
+    enum excelwithordercategories
+    enum takecare_onelis
+    enum cosmicmikro
+    enum cosmicchemistry
+    enum excelwithordercategories_norge
+    enum cosmicmikro_kalmar
+    enum cosmicmikro_excel
+    enum cosmichemistry_jonkoping
+## simpleType labsystemsupports
+    enum nosupportforcorrections
+    enum supportscorrections
+    enum nosupportforrequisitions
+## simpleType labtype
+    enum digital
+    enum analog
+## simpleType verifyPatientId
+    enum noVerifyPatientId
+    enum verifyPatientId
+    enum verifyPatientId_getPUregister
+    enum verifyPatientId_Unilabs
+## simpleType PrefixVsSuffixLID
+    enum SuffixLID
+    enum PrefixLID
+## element AddOrganisation
+  orgname: s:string  min=0 max=1
+  orgid: s:string  min=0 max=1
+  labedicodes: tns:ArrayOfString  min=0 max=1
+## element AddOrganisationResponse
+## element UpdateOrganisation
+  orgname: s:string  min=0 max=1
+  orgid: s:string  min=0 max=1
+  labedicodes: tns:ArrayOfString  min=0 max=1
+## element UpdateOrganisationResponse
+## element ReferralExists
+  PatientID: s:string  min=0 max=1
+  RID: s:string  min=0 max=1
+  OrderCode: s:string  min=0 max=1
+  LaboratoryCode: s:string  min=0 max=1
+## element ReferralExistsResponse
+  ReferralExistsResult: tns:ReturnObjectReferralExists  min=1 max=1
+## complexType ReturnObjectReferralExists
+  Code: s:string  min=0 max=1
+  Description: s:string  min=0 max=1
+  ReferralExists: s:boolean  min=1 max=1
+## element SendLabelToPrinter
+  CustomerCode: s:string  min=0 max=1
+  UserID: s:string  min=0 max=1
+  ClientGuid: s:string  min=0 max=1
+  PrinterPath: s:string  min=0 max=1
+  LabelTemplate: s:string  min=0 max=1
+  DataObject: tns:PrintLabelDataObject  min=0 max=1
+## complexType PrintLabelDataObject
+  PatientID: s:string  min=0 max=1
+  PatientName: s:string  min=0 max=1
+  DrawDate: s:dateTime  min=1 max=1
+  LID: s:string  min=0 max=1
+  RID: s:string  min=0 max=1
+  TubeCode: s:string  min=0 max=1
+  Akut: s:boolean  min=1 max=1
+  OrderCode: s:string  min=0 max=1
+  TubeText: s:string  min=0 max=1
+  TubeGroup: s:string  min=0 max=1
+  AnalysisNames: tns:ArrayOfString  min=0 max=1
+## element SendLabelToPrinterResponse
+  SendLabelToPrinterResult: tns:PrintLabelReturnObject  min=1 max=1
+## complexType PrintLabelReturnObject
+  Code: s:string  min=0 max=1
+  Description: s:string  min=0 max=1
+## element GetDescriptionByExternalQuestionIdAndLabEDI
+  externalquestionid: s:string  min=0 max=1
+  lab_EDI: s:string  min=0 max=1
+## element GetDescriptionByExternalQuestionIdAndLabEDIResponse
+  GetDescriptionByExternalQuestionIdAndLabEDIResult: s:string  min=0 max=1
+## element TriggerSendReferralForCaretaker
+  CustomerCode: s:string  min=0 max=1
+  LID: s:string  min=0 max=1
+  UserGuid: s:string  min=0 max=1
+## element TriggerSendReferralForCaretakerResponse
+  TriggerSendReferralForCaretakerResult: tns:ReturnObject  min=1 max=1
+## simpleType char
+=== messages with headers / SOAP actions
+GetLabs http://tempuri.org/GetLabs HEADERS: []
+AnalysisCodesExists http://tempuri.org/AnalysisCodesExists HEADERS: []
+GetAnalysislistForLaboratory http://tempuri.org/GetAnalysislistForLaboratory HEADERS: []
+GetLocalAnalysisList http://tempuri.org/GetLocalAnalysisList HEADERS: []
+GetAnalysisesByName http://tempuri.org/GetAnalysisesByName HEADERS: []
+GetAnalysisesByCode http://tempuri.org/GetAnalysisesByCode HEADERS: []
+SendRequisition http://tempuri.org/SendRequisition HEADERS: []
+SendReferral http://tempuri.org/SendReferral HEADERS: []
+SendReferralV2 http://tempuri.org/SendReferralV2 HEADERS: []
+SendReferralV3 http://tempuri.org/SendReferralV3 HEADERS: []
+SendReferralWithObject http://tempuri.org/SendReferralWithObject HEADERS: []
+DeleteReferral http://tempuri.org/DeleteReferral HEADERS: []
+DeleteReferralV2 http://tempuri.org/DeleteReferralV2 HEADERS: []
+DeleteReferralWithObject http://tempuri.org/DeleteReferralWithObject HEADERS: []
+HandleGroups http://tempuri.org/HandleGroups HEADERS: []
+CreateLocalAnalysis http://tempuri.org/CreateLocalAnalysis HEADERS: []
+UpdateLocalAnalysis http://tempuri.org/UpdateLocalAnalysis HEADERS: []
+HasQuestions http://tempuri.org/HasQuestions HEADERS: []
+GetDescriptionByExternalQuestionId http://tempuri.org/GetDescriptionByExternalQuestionId HEADERS: []
+GetQuestionsForAnalysises http://tempuri.org/GetQuestionsForAnalysises HEADERS: []
+GetOrganisationByOrgid http://tempuri.org/GetOrganisationByOrgid HEADERS: []
+AddOrganisation http://tempuri.org/AddOrganisation HEADERS: []
+UpdateOrganisation http://tempuri.org/UpdateOrganisation HEADERS: []
+ReferralExists http://tempuri.org/ReferralExists HEADERS: []
+SendLabelToPrinter http://tempuri.org/SendLabelToPrinter HEADERS: []
+GetDescriptionByExternalQuestionIdAndLabEDI http://tempuri.org/GetDescriptionByExternalQuestionIdAndLabEDI HEADERS: []
+TriggerSendReferralForCaretaker http://tempuri.org/TriggerSendReferralForCaretaker HEADERS: []
+=== documentation tags

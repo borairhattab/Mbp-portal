@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Instruktion till Galenius Health AB, första blodprovstestet, version 2, 2026-11-24</title>
+<style>
+:root{--ink:#111;--muted:#505050;--line:#d4d4d4;--accent:#1f4e79;--tint:#eef3f8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:16px}
+h1{font-size:1.65rem;line-height:1.25;margin:.2em 0 .3em}
+h2{font-size:1.3rem;line-height:1.3;margin:2.2em 0 .6em;padding-top:.7em;border-top:3px solid var(--accent);color:var(--accent)}
+h3{font-size:1.05rem;line-height:1.35;margin:1.6em 0 .4em}
+p,li{overflow-wrap:anywhere}
+p{margin:.6em 0}
+ul,ol{padding-left:1.3em;margin:.5em 0}
+li{margin:.25em 0}
+a{color:var(--accent)}
+code{font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:var(--tint);padding:0 .2em;border-radius:3px}
+pre{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;background:var(--tint);border:1px solid var(--line);border-radius:4px;padding:.7em .8em;margin:.8em 0}
+pre code{background:none;padding:0;font:inherit}
+.kicker{margin:0;color:var(--muted);font-size:.9rem;text-transform:uppercase;letter-spacing:.04em}
+.meta{color:var(--muted);margin:.2em 0 1em}
+.box{border:1px solid var(--line);border-left:5px solid var(--accent);background:var(--tint);padding:.6em .9em;margin:1em 0;border-radius:3px}
+.box p:first-child,.box ol:first-child,.box ul:first-child{margin-top:.2em}
+.box p:last-child,.box ol:last-child,.box ul:last-child{margin-bottom:.2em}
+.box h3{margin-top:.2em}
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:.9em 0;border:1px solid var(--line);border-radius:3px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.93rem}
+.tbl.narrow table{min-width:420px}
+th,td{padding:.45em .6em;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+thead th{background:var(--tint);border-bottom:2px solid var(--accent);font-weight:600}
+tr:last-child td{border-bottom:0}
+.fyll,.fyllg{display:inline;border:1px dashed var(--accent);background:#fff;color:var(--accent);padding:0 .3em;border-radius:3px;font-weight:600;overflow-wrap:anywhere}
+.chk{list-style:none;padding-left:0}
+.chk li{padding-left:1.7em;position:relative}
+.chk li::before{content:"\2610";position:absolute;left:0;top:0}
+.toc{columns:2 260px;column-gap:2em;padding-left:1.3em}
+.toc li{break-inside:avoid}
+.diag{max-width:420px;margin:1em auto;border:1px solid var(--line);border-radius:3px;padding:6px;color:var(--ink);background:#fff}
+.diag svg{display:block;height:auto}
+.diag .head{fill:var(--accent)}
+.diag .headt{fill:#fff;font:600 13px system-ui,sans-serif}
+.diag .life{stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 3}
+.diag .ar{stroke:var(--ink);stroke-width:1.4}
+.diag .wh{stroke:var(--accent);stroke-width:2}
+.diag .labw{fill:var(--accent);font:600 11.5px ui-monospace,Menlo,Consolas,monospace}
+.diag .lab{fill:var(--ink);font:600 11.5px ui-monospace,Menlo,Consolas,monospace}
+.diag .sub{fill:var(--muted);font:10.5px system-ui,sans-serif}
+.diag .band{fill:var(--tint);stroke:var(--line)}
+.diag .bandt{fill:var(--ink);font:italic 11px system-ui,sans-serif}
+.small{font-size:.9rem;color:var(--muted)}
+.intern{color:var(--muted)}
+@media print{
+ body{font-size:11pt}
+ .wrap{max-width:none;padding:0}
+ a{color:inherit;text-decoration:none}
+ h2{break-after:avoid}
+ h3{break-after:avoid}
+ pre,.box,tr,.diag{break-inside:avoid}
+ .tbl{overflow:visible;border-color:#999}
+ table{min-width:0;font-size:9.5pt}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+<p class="kicker">Provitalia AB till Galenius Health AB</p>
+<h1>Instruktion för det första provet av blodprovskopplingen</h1>
+<p class="meta">Datum 2026-11-24 &middot; Version 2 &middot; Gäller första provet mot Provitalias testmiljö, med en testnyckel, en webhook-hemlighet och en påhittad testperson</p>
+
+<div class="box">
+<h3>Så här läser ni dokumentet</h3>
+<ul>
+<li><strong>Er tekniska kontakt:</strong> läs avsnitt 1 till 13. Avsnitt 6 är den exakta beskrivningen av vad Provitalias system skickar och kräver, och av hur Provitalias mottagare tar emot era webhooks. Avsnitt 8 är provplanen.</li>
+<li><strong>Ert AI-kodstöd:</strong> läs hela dokumentet, och utför arbetslistan i avsnitt 14 punkt för punkt. Kravlistan K1 till K31 i avsnitt 6.8 är specifikationen ni kontrollerar mot.</li>
+<li>Fält med texten <span class="fyllg">FYLLS I AV GALENIUS</span> fyller ni i. Saknar ni en uppgift från Provitalia: fråga oss, gissa inte.</li>
+<li>Texter inom vinkelparentes, till exempel <code>&lt;TESTNYCKEL&gt;</code>, är platshållare. Inga riktiga nycklar, hemligheter, lösenord eller personnummer finns i dokumentet.</li>
+</ul>
+</div>
+
+<h3>Innehåll</h3>
+<ol class="toc">
+<li><a href="#s1">Sammanfattning</a></li>
+<li><a href="#s2">Parter och kontakter</a></li>
+<li><a href="#s3">Ord och begrepp</a></li>
+<li><a href="#s4">Flödet från start till slut</a></li>
+<li><a href="#s5">Vem gör vad, och vad utbyts</a></li>
+<li><a href="#s6">Så anropar Provitalia er, och så tar vi emot era webhooks (adresser, fält, svar, krav)</a></li>
+<li><a href="#s7">Identifiering och uppgifter som aldrig skickas</a></li>
+<li><a href="#s8">Provplan</a></li>
+<li><a href="#s9">Felfall</a></li>
+<li><a href="#s10">Säkerhet och personuppgifter</a></li>
+<li><a href="#s11">Efter provet</a></li>
+<li><a href="#s12">Det här behöver vi få av er</a></li>
+<li><a href="#s13">Frågor till Galenius</a></li>
+<li><a href="#s14">Till AI-assistenten som läser detta</a></li>
+</ol>
+</header>
+
+<main>
+
+<h2 id="s1">1. Sammanfattning</h2>
+<p>Provitalia AB är en nätklinik. När en läkare hos oss beställer ett blodprov för en patient i viktbehandlingen skickar Provitalias system beställningen till er tjänst Mina Blodprover, enligt ert dokument &rdquo;Provitalia &times; Mina Blodprover &ndash; API (version 1, 2026-11-06)&rdquo;. Ni skickar remissen, patienten lämnar prov och provsvaret kommer tillbaka till oss som en PDF-fil och inget annat. Ni berättar med en webhook att något har hänt. Provitalia frågar då er om orderns status, hämtar själv PDF:en från er, sparar den krypterad, kvitterar mot er och visar den för läkaren.</p>
+<p>Provitalias del är byggd och provad mot en simulerad version av ert API. Den har aldrig körts mot er riktiga tjänst. Mottagaren för era webhooks är provad mot testvektorn i ert dokument och mot simulerade anrop, men har aldrig fått ett riktigt anrop från er. Det första provet är därför också ett prov av att vår tolkning av ert dokument stämmer. Provet är en testbeställning för en påhittad person, hela vägen från beställning till kvittens, med en testnyckel från er. Det här dokumentet beskriver exakt vad vår klient skickar och kräver, vad vi behöver från er, hur provet går till och hur vi tillsammans ser att det lyckades.</p>
+
+<div class="box">
+<h3>Fyra saker att veta först</h3>
+<ol>
+<li><strong>Vi tar emot era webhooks, och vi frågar också.</strong> Provitalia har en mottagare för era händelser <code>referral_sent</code>, <code>result_ready</code> och <code>ping</code>, signerade som i avsnitt 5 i ert dokument (adress och regler i avsnitt 6.1). En webhook är bara en signal: vi läser ingenting ur den utom ordernyckeln och händelsens typ, och frågar sedan er om orderns status. Vi frågar dessutom själva var 15:e minut som skyddsnät, så att ett missat anrop aldrig tappar ett provsvar.</li>
+<li><strong>Bara PDF.</strong> Provitalia hämtar, sparar och visar inga enskilda provvärden. Provsvaret är en PDF-fil. Skicka inte värden som data.</li>
+<li><strong>Bara påhittade personer i provet.</strong> Inget riktigt personnummer och inga riktiga patientuppgifter får förekomma (avsnitt 7 och 8.2).</li>
+<li><strong>Inga hemligheter i dokumentet.</strong> API-nyckeln och webhook-hemligheten byts över en kanal som vi kommer överens om och aldrig i klartext i e-post (avsnitt 10.2).</li>
+</ol>
+</div>
+
+<h2 id="s2">2. Parter och kontakter</h2>
+<div class="tbl"><table>
+<thead><tr><th>Part</th><th>Roll i det här provet</th></tr></thead>
+<tbody>
+<tr><td>Provitalia AB (Provitalia)</td><td>Beställare. Provitalias klinikssystem anropar ert API, hämtar PDF:en, sparar den och visar den för läkaren. Provitalia äger testmiljön och testpersonens uppgifter.</td></tr>
+<tr><td>Galenius Health AB (Galenius, Mina Blodprover)</td><td>Leverantör. Tar emot beställningen, skickar remissen, laddar upp provsvaret som PDF, tar emot kvittensen och raderar sedan patientuppgifter och PDF enligt ert eget dokument (avsnitt 8).</td></tr>
+</tbody></table></div>
+
+<h3>Kontaktpunkter</h3>
+<div class="tbl"><table>
+<thead><tr><th>Funktion</th><th>Namn, e-post, telefon, tider</th></tr></thead>
+<tbody>
+<tr><td>Provitalia: teknisk kontakt</td><td>Den person hos Provitalia som skickade det här dokumentet till er. Svara på det meddelandet.</td></tr>
+<tr><td>Provitalia: kontakt vid incident under provet</td><td>Samma person. Telefonnummer och tider lämnas när tidsfönstret är bestämt.</td></tr>
+<tr><td>Galenius: teknisk kontakt</td><td><span class="fyllg">FYLLS I AV GALENIUS: namn, e-post, telefon</span></td></tr>
+<tr><td>Galenius: kontakt vid incident under provet</td><td><span class="fyllg">FYLLS I AV GALENIUS: namn, e-post, telefon, nåbar vilka tider</span></td></tr>
+<tr><td>Galenius: person som hanterar testordern för hand (remiss och uppladdning av provsvar)</td><td><span class="fyllg">FYLLS I AV GALENIUS: namn och tidsfönster</span></td></tr>
+<tr><td>Kanal för att byta hemligheter (avsnitt 10.2)</td><td>Provitalias förslag står i avsnitt 10.2. <span class="fyllg">FYLLS I AV GALENIUS: godkänt, eller ert förslag på kanal</span></td></tr>
+<tr><td>Överenskommet tidsfönster för provet</td><td>Ni föreslår, Provitalia anpassar sig. <span class="fyllg">FYLLS I AV GALENIUS: förslag på datum och klockslag</span></td></tr>
+</tbody></table></div>
+
+<h2 id="s3">3. Ord och begrepp</h2>
+<p>Orden förklaras här en gång. De används sedan som de står.</p>
+<div class="tbl"><table>
+<thead><tr><th>Ord</th><th>Betydelse i det här dokumentet</th></tr></thead>
+<tbody>
+<tr><td>API</td><td>Det gränssnitt hos er som Provitalias system anropar över internet. Basadressen är <code>https://minablodprover.se/wp-json/mbp/v1</code>.</td></tr>
+<tr><td>API-nyckel</td><td>En hemlig textsträng som börjar med <code>mbpk_</code>. Ni skapar den. Provitalia skickar den i varje anrop så att ni vet vem som anropar. Provitalia kallar den <code>&lt;TESTNYCKEL&gt;</code> i dokumentet.</td></tr>
+<tr><td><code>partner_order_id</code></td><td>Provitalias eget id för en beställning. Det är den enda nyckel som används för att peka ut en order i alla anrop mellan oss. I provet börjar det med <code>PV-STG-</code> och följs av 26 versaler och siffror (ett så kallat ULID, ett unikt id som går att sortera efter tid). Exempel på form: <code>PV-STG-</code> plus 26 tecken.</td></tr>
+<tr><td><code>order_number</code></td><td>Ert eget ordernummer. Provitalia sparar det som referens men använder det aldrig som nyckel.</td></tr>
+<tr><td>Avstämning</td><td>Hos Provitalia: att gå igenom en öppen order mot er. Den skickar nya beställningar, frågar efter status, hämtar färdiga provsvar och kvitterar. Den körs av ett schemalagt jobb var 15:e minut (skyddsnätet) och, för en enskild order, direkt efter en giltig webhook för den ordern. Det är avstämningen som anropar er.</td></tr>
+<tr><td>Webhook</td><td>Ett anrop som ni skickar till en adress hos mottagaren när något händer. Provitalia tar emot sådana anrop på testmiljön (avsnitt 6.1). Anropet är en signal utan personuppgifter och utan provsvar. Provitalia frågar alltid er om aktuell status efteråt.</td></tr>
+<tr><td>Webhook-hemlighet</td><td>En hemlig textsträng som börjar med <code>whsec_</code> och som ni och Provitalia delar. Ni använder den för att signera varje webhook, Provitalia för att kontrollera signaturen. Den är inte samma sak som API-nyckeln.</td></tr>
+<tr><td>Signatur (HMAC-SHA256)</td><td>En kontrollsumma över webhookens tidsstämpel och kropp som bara den kan räkna ut som har webhook-hemligheten. Den visar att anropet kommer från er och att ingenting ändrats på vägen. Exakt metod i avsnitt 6.1 och i avsnitt 5 i ert dokument.</td></tr>
+<tr><td><code>event_id</code></td><td>Ert id för en händelse (till exempel <code>evt_0123456789abcdef</code>). Samma händelse har samma <code>event_id</code> vid varje omförsök. Provitalia använder det för att ignorera upprepningar.</td></tr>
+<tr><td>Skyddsnät</td><td>Avstämningen som frågar er om status var 15:e minut även när webhooks fungerar. Den gör att ett anrop som uteblir inte tappar ett provsvar.</td></tr>
+<tr><td>Kvittens (ack)</td><td>Anropet <code>POST /partner/orders/{partner_order_id}/result/ack</code>. Det betyder att Provitalia har hämtat provsvaret och sparat det säkert. Först efter kvittensen raderar ni patientuppgifter och PDF.</td></tr>
+<tr><td>SHA-256</td><td>En kontrollsumma av en fil, 64 tecken (siffror och gemena bokstäver a till f). Den används för att kontrollera att filen kom fram oförändrad. Er header <code>X-MBP-Result-Sha256</code> och fältet <code>result.sha256</code> innehåller den.</td></tr>
+<tr><td>Idempotent</td><td>Samma anrop kan göras två gånger utan att något händer två gånger. Ert <code>POST /partner/orders</code> är idempotent på <code>partner_order_id</code>.</td></tr>
+<tr><td>Tillfälligt fel</td><td>Ett fel där Provitalia inte ändrar något och försöker igen vid nästa avstämning (15 minuter senare).</td></tr>
+<tr><td>Stoppad order</td><td>En order som Provitalia slutar arbeta med efter ett fel som inte går över av sig självt. Provitalia larmar då sin personal, som stänger ordern hos oss och hör av sig till er om något ligger kvar hos er.</td></tr>
+<tr><td>Läkaren</td><td>Den läkare hos Provitalia som beställer provet och senare öppnar PDF:en i patientens ärende.</td></tr>
+<tr><td>Mitt Provitalia</td><td>Provitalias inloggade sida där patienten ser sina ärenden och meddelanden. Patienten ska kunna ladda ner PDF:en där (avsnitt 4, steg 12 och 13).</td></tr>
+<tr><td>Personnummer</td><td>Svenskt person- eller samordningsnummer. Provitalia skickar det alltid med 12 siffror i formen <code>ÅÅÅÅMMDD-XXXX</code>.</td></tr>
+<tr><td>Luhn</td><td>Den beräkning som kontrollerar att sista siffran i ett personnummer stämmer med de övriga. Ni kontrollerar den enligt ert dokument, så testpersonens nummer måste vara giltigt enligt Luhn.</td></tr>
+<tr><td>BankID</td><td>Det e-legitimationssystem som patienten använder i Provitalias formulär. Patientens namn i beställningen kommer från den signeringen. För provet används ett påhittat namn.</td></tr>
+<tr><td>Testperson</td><td>En påhittad person som Provitalia lägger upp i sin testmiljö. Inget av dess uppgifter hör till en verklig människa.</td></tr>
+</tbody></table></div>
+
+<h2 id="s4">4. Flödet från start till slut</h2>
+<p>Diagrammet visar bara anropen mellan oss. Pilen går alltid från den som anropar. Provitalia anropar er med beställning, statusfrågor, hämtning och kvittens. Ni anropar Provitalia bara med webhooks (de blå pilarna) till mottagaradressen i avsnitt 6.1. Därtill frågar Provitalia er var 15:e minut som skyddsnät. Alla dessa frågor är inte utritade.</p>
+<div class="diag">
+<svg viewBox="0 0 360 1060" width="100%" role="img" aria-labelledby="diag-t diag-d" xmlns="http://www.w3.org/2000/svg">
+<title id="diag-t">Anropen mellan Provitalia och Galenius</title>
+<desc id="diag-d">Sekvensdiagram. Provitalia anropar Galenius: beställning, statuskontroller, hämtning av PDF och kvittens. Galenius anropar Provitalia med webhooks (referral_sent och result_ready), som Provitalia svarar 200 på och därefter följer med en statusfråga. Provitalia frågar också var 15:e minut som skyddsnät.</desc>
+<defs><marker id="h" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker><marker id="hw" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f4e79"/></marker></defs>
+<rect x="8" y="6" width="100" height="26" rx="4" class="head"/><text x="58" y="23" text-anchor="middle" class="headt">Provitalia</text>
+<rect x="252" y="6" width="100" height="26" rx="4" class="head"/><text x="302" y="23" text-anchor="middle" class="headt">Galenius</text>
+<line x1="58" y1="32" x2="58" y2="1056" class="life"/><line x1="302" y1="32" x2="302" y2="1056" class="life"/>
+<text x="180" y="62" text-anchor="middle" class="lab">POST /partner/orders</text>
+<text x="180" y="75" text-anchor="middle" class="sub">beställning med partner_order_id</text>
+<line x1="58" y1="84" x2="300" y2="84" class="ar" marker-end="url(#h)"/>
+<text x="180" y="108" text-anchor="middle" class="lab">201 received</text>
+<text x="180" y="121" text-anchor="middle" class="sub">order_number, status</text>
+<line x1="302" y1="130" x2="60" y2="130" class="ar" marker-end="url(#h)"/>
+<text x="180" y="154" text-anchor="middle" class="lab">GET /partner/orders/{id}</text>
+<text x="180" y="167" text-anchor="middle" class="sub">direkt därefter, samma körning</text>
+<line x1="58" y1="176" x2="300" y2="176" class="ar" marker-end="url(#h)"/>
+<text x="180" y="200" text-anchor="middle" class="lab">200 received</text>
+<text x="180" y="213" text-anchor="middle" class="sub">inget result än</text>
+<line x1="302" y1="222" x2="60" y2="222" class="ar" marker-end="url(#h)"/>
+<rect x="10" y="236" width="340" height="24" rx="4" class="band"/>
+<text x="180" y="252" text-anchor="middle" class="bandt">Galenius skickar remissen (referral_sent)</text>
+<text x="180" y="280" text-anchor="middle" class="labw">webhook: referral_sent</text>
+<text x="180" y="293" text-anchor="middle" class="sub">POST, signerad, utan personuppgifter</text>
+<line x1="302" y1="302" x2="60" y2="302" class="ar wh" marker-end="url(#hw)"/>
+<text x="180" y="326" text-anchor="middle" class="labw">200</text>
+<text x="180" y="339" text-anchor="middle" class="sub">tomt svar</text>
+<line x1="58" y1="348" x2="300" y2="348" class="ar wh" marker-end="url(#hw)"/>
+<text x="180" y="372" text-anchor="middle" class="lab">GET /partner/orders/{id}</text>
+<text x="180" y="385" text-anchor="middle" class="sub">köad av webhooken</text>
+<line x1="58" y1="394" x2="300" y2="394" class="ar" marker-end="url(#h)"/>
+<text x="180" y="418" text-anchor="middle" class="lab">200 referral_sent</text>
+<line x1="302" y1="440" x2="60" y2="440" class="ar" marker-end="url(#h)"/>
+<rect x="10" y="454" width="340" height="24" rx="4" class="band"/>
+<text x="180" y="470" text-anchor="middle" class="bandt">Uteblir webhooken frågar Provitalia ändå (var 15:e minut)</text>
+<rect x="10" y="492" width="340" height="24" rx="4" class="band"/>
+<text x="180" y="508" text-anchor="middle" class="bandt">Patienten lämnar prov. Galenius laddar upp PDF.</text>
+<text x="180" y="536" text-anchor="middle" class="labw">webhook: result_ready</text>
+<text x="180" y="549" text-anchor="middle" class="sub">POST, signerad, utan personuppgifter</text>
+<line x1="302" y1="558" x2="60" y2="558" class="ar wh" marker-end="url(#hw)"/>
+<text x="180" y="582" text-anchor="middle" class="labw">200</text>
+<text x="180" y="595" text-anchor="middle" class="sub">tomt svar</text>
+<line x1="58" y1="604" x2="300" y2="604" class="ar wh" marker-end="url(#hw)"/>
+<text x="180" y="628" text-anchor="middle" class="lab">GET /partner/orders/{id}</text>
+<text x="180" y="641" text-anchor="middle" class="sub">köad av webhooken</text>
+<line x1="58" y1="650" x2="300" y2="650" class="ar" marker-end="url(#h)"/>
+<text x="180" y="674" text-anchor="middle" class="lab">200 result_ready</text>
+<text x="180" y="687" text-anchor="middle" class="sub">result: sha256, size</text>
+<line x1="302" y1="696" x2="60" y2="696" class="ar" marker-end="url(#h)"/>
+<text x="180" y="720" text-anchor="middle" class="lab">GET /partner/orders/{id}/result</text>
+<text x="180" y="733" text-anchor="middle" class="sub">Accept: application/pdf</text>
+<line x1="58" y1="742" x2="300" y2="742" class="ar" marker-end="url(#h)"/>
+<text x="180" y="766" text-anchor="middle" class="lab">200 + PDF</text>
+<text x="180" y="779" text-anchor="middle" class="sub">X-MBP-Result-Sha256</text>
+<line x1="302" y1="788" x2="60" y2="788" class="ar" marker-end="url(#h)"/>
+<rect x="10" y="802" width="340" height="24" rx="4" class="band"/>
+<text x="180" y="818" text-anchor="middle" class="bandt">Provitalia sparar krypterat och kontrollerar</text>
+<text x="180" y="846" text-anchor="middle" class="lab">POST /partner/orders/{id}/result/ack</text>
+<text x="180" y="859" text-anchor="middle" class="sub">{ "sha256": "…" }</text>
+<line x1="58" y1="868" x2="300" y2="868" class="ar" marker-end="url(#h)"/>
+<text x="180" y="892" text-anchor="middle" class="lab">200 completed</text>
+<text x="180" y="905" text-anchor="middle" class="sub">acked_at, result_available_until</text>
+<line x1="302" y1="914" x2="60" y2="914" class="ar" marker-end="url(#h)"/>
+<rect x="10" y="928" width="340" height="24" rx="4" class="band"/>
+<text x="180" y="944" text-anchor="middle" class="bandt">Galenius raderar patientuppgifter och PDF</text>
+<text x="180" y="972" text-anchor="middle" class="lab">GET /partner/orders/{id}</text>
+<text x="180" y="985" text-anchor="middle" class="sub">var 15:e minut i upp till 10 dygn</text>
+<line x1="58" y1="994" x2="300" y2="994" class="ar" marker-end="url(#h)"/>
+<text x="180" y="1018" text-anchor="middle" class="lab">200 completed</text>
+<text x="180" y="1031" text-anchor="middle" class="sub">result saknas</text>
+<line x1="302" y1="1040" x2="60" y2="1040" class="ar" marker-end="url(#h)"/>
+</svg>
+</div>
+
+<h3>Stegen i ord</h3>
+<div class="tbl"><table>
+<thead><tr><th>Nr</th><th>Vem</th><th>Vad som händer</th><th>Anrop och resultat</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Provitalia</td><td>Läkaren trycker på &rdquo;Beställ blodprov&rdquo; i patientens ärende. Provitalia skapar en beställning med ett nytt <code>partner_order_id</code>. Inget skickas till er ännu.</td><td>Inget anrop.</td></tr>
+<tr><td>2</td><td>Provitalia till er</td><td>Vid nästa avstämning (högst 15 minuter senare) skickas beställningen.</td><td><code>POST /partner/orders</code> &rarr; <code>201</code> med <code>status</code> <code>received</code>.</td></tr>
+<tr><td>3</td><td>Provitalia till er</td><td>Direkt därefter, i samma körning och inom några sekunder, frågar Provitalia efter orderns status.</td><td><code>GET /partner/orders/{partner_order_id}</code> &rarr; <code>200</code>.</td></tr>
+<tr><td>4</td><td>Galenius</td><td>Ni skickar remissen (för hand, enligt ert dokument) och sätter <code>status</code> till <code>referral_sent</code>. Sätt den först när remissen faktiskt är skickad. Därefter skickar er sändare webhooken <code>referral_sent</code> till Provitalias mottagare (avsnitt 6.1).</td><td><code>POST</code> till mottagaradressen med händelsen <code>referral_sent</code> &rarr; <code>200</code> med tom kropp.</td></tr>
+<tr><td>5</td><td>Provitalia</td><td>Mottagaren kontrollerar signaturen, svarar <code>200</code> och köar en avstämning av just den ordern. Avstämningen frågar er om orderns status och ser <code>referral_sent</code>. Då skickar Provitalia patienten ett meddelande i Mitt Provitalia (och ett e-postmeddelande om adress och mall finns) som säger att remissen är skickad. Er text <code>patient_instruction</code> återges ordagrant i meddelandet. Provitalia skickar inget meddelande vid beställningen, bara när ni visar <code>referral_sent</code>. Uteblir webhooken sker samma sak vid nästa schemalagda avstämning (högst 15 minuter senare).</td><td><code>GET /partner/orders/{partner_order_id}</code> &rarr; <code>referral_sent</code>.</td></tr>
+<tr><td>6</td><td>Galenius</td><td>Patienten lämnar prov. Ni laddar upp provsvaret som PDF. <code>status</code> blir <code>result_ready</code> och <code>result</code> finns med <code>sha256</code>, <code>size</code> och <code>uploaded_at</code>. Därefter skickar er sändare webhooken <code>result_ready</code>.</td><td><code>POST</code> till mottagaradressen med händelsen <code>result_ready</code> &rarr; <code>200</code> med tom kropp.</td></tr>
+<tr><td>7</td><td>Provitalia till er</td><td>Mottagaren svarar <code>200</code> och köar en avstämning av ordern, som frågar efter status. Provitalia ser att <code>result</code> finns i svaret på statusfrågan och hämtar PDF:en. Det är förekomsten av <code>result</code>, inte värdet i <code>status</code> och inte webhookens innehåll, som får Provitalia att hämta. Uteblir webhooken sker samma sak vid nästa schemalagda avstämning.</td><td><code>GET /partner/orders/{partner_order_id}</code> &rarr; <code>200</code> med <code>result</code>, därefter <code>GET /partner/orders/{partner_order_id}/result</code> &rarr; <code>200</code> med PDF.</td></tr>
+<tr><td>8</td><td>Provitalia</td><td>Provitalia kontrollerar filen, sparar den krypterad, läser tillbaka den från sin databas och kontrollerar kontrollsumman en gång till.</td><td>Inget anrop.</td></tr>
+<tr><td>9</td><td>Provitalia till er</td><td>Direkt efter lyckad lagring, i samma körning, kvitterar Provitalia med filens kontrollsumma. Det finns ingen väntetid mellan hämtning och kvittens.</td><td><code>POST /partner/orders/{partner_order_id}/result/ack</code> &rarr; <code>200</code> med <code>status</code> <code>completed</code>.</td></tr>
+<tr><td>10</td><td>Galenius</td><td>Ni raderar patientuppgifter och PDF enligt er egen rutin (avsnitt 8 i ert dokument).</td><td>Inget anrop till Provitalia.</td></tr>
+<tr><td>11</td><td>Provitalia till er</td><td>Provitalia fortsätter fråga efter orderns status var 15:e minut i upp till 10 dygn efter kvittensen (skyddsnätet, ingen webhook behövs). Om ni visar en annan kontrollsumma än den Provitalia sparade märks ordern för läkaren.</td><td><code>GET /partner/orders/{partner_order_id}</code> &rarr; <code>200</code>, även efter att ni raderat.</td></tr>
+<tr><td class="intern">12</td><td class="intern">Provitalia</td><td class="intern">Läkaren öppnar PDF:en i ärendet och ser att den gäller patienten. Därefter ska läkaren kunna släppa PDF:en till patienten. Att öppna PDF:en finns på testmiljön. Själva släppet till patienten är inte klart där.</td><td class="intern">Inget anrop till er.</td></tr>
+<tr><td class="intern">13</td><td class="intern">Provitalia</td><td class="intern">Patienten laddar ner PDF:en i Mitt Provitalia. Den delen är inte byggd ännu.</td><td class="intern">Inget anrop till er.</td></tr>
+</tbody></table></div>
+<p class="small">Steg 12 (släpp) och 13 (nedladdning) är Provitalias interna steg. De är inte klara på testmiljön och ingår inte i godkännandet av första provet. Ni behöver inte göra något för dem.</p>
+
+<h2 id="s5">5. Vem gör vad, och vad utbyts</h2>
+<div class="tbl"><table>
+<thead><tr><th>Galenius gör</th><th>Provitalia gör</th><th>Utbyts mellan oss</th></tr></thead>
+<tbody>
+<tr>
+<td><ul>
+<li>Skapar testnyckel och webhook-hemlighet och låser nyckeln till Provitalias IPv4-adress.</li>
+<li>Registrerar mottagaradressen (avsnitt 6.1) och hemligheten i er portal, och trycker på &rdquo;testa webhook&rdquo; när vi kommit överens om tid.</li>
+<li>Bekräftar paketnyckeln och att paketlistan har rätt form.</li>
+<li>Tar emot testordern, skickar (eller låtsas skicka) remissen, sätter <code>referral_sent</code> och skickar webhooken <code>referral_sent</code>.</li>
+<li>Laddar upp en påhittad PDF, sätter <code>result_ready</code> och skickar webhooken <code>result_ready</code>.</li>
+<li>Tar emot kvittensen, raderar testuppgifter och PDF och bekräftar skriftligt.</li>
+<li>Svarar på frågorna i avsnitt 13.</li>
+</ul></td>
+<td><ul>
+<li>Tar emot nyckeln och webhook-hemligheten och lägger dem på sin testserver (ägaren själv, inte via e-post eller kod).</li>
+<li>Tänder mottagaren för era webhooks på testmiljön strax före provet.</li>
+<li>Tar emot och kontrollerar era webhooks och köar en avstämning av ordern. Frågar också själv var 15:e minut som skyddsnät.</li>
+<li>Lämnar sin utgående IPv4-adress (avsnitt 6.2), mottagaradressen (avsnitt 6.1) och testpersonens uppgifter (före provet).</li>
+<li>Förbereder ett testärende och låter en läkare beställa.</li>
+<li>Skickar beställningen, frågar efter status, hämtar och kontrollerar PDF:en, sparar den krypterad och kvitterar.</li>
+<li>Kontrollerar att PDF:en öppnas i läkarens vy och att kontrollsumman stämmer.</li>
+</ul></td>
+<td><ul>
+<li>API-nyckeln och webhook-hemligheten (hemligheter, över överenskommen kanal).</li>
+<li>Provitalias utgående IPv4-adress och mottagaradressen. Era sändande IP-adresser.</li>
+<li>Testpersonens påhittade uppgifter (i beställningen).</li>
+<li>Anropen och svaren i avsnitt 6, och webhooks (<code>POST</code> från er) med svar <code>200</code> med tom kropp.</li>
+<li>PDF-filen (bara via <code>GET .../result</code>).</li>
+<li>Kontrollsumman <code>sha256</code> (åt båda håll).</li>
+<li>Skriftliga bekräftelser och svaren på frågorna.</li>
+</ul></td>
+</tr>
+</tbody></table></div>
+
+<h2 id="s6">6. Så anropar Provitalia er, och så tar vi emot era webhooks</h2>
+<p>Allt i det här avsnittet gäller Provitalias klient och Provitalias mottagare, så som de är byggda. Avsnitt 6.8 sammanfattar det som krav på era svar och era webhooks.</p>
+
+<h3 id="s6-1">6.1 Provitalias mottagare för era webhooks</h3>
+<p>Provitalias klinik tar emot era händelser <code>referral_sent</code>, <code>result_ready</code> och <code>ping</code> så som de beskrivs i avsnitt 5 i ert dokument. Mottagaren är avstängd tills Provitalias ägare tänder den på testmiljön, strax före provet. Innan dess svarar adressen <code>404</code>. Beställningar skickas fortfarande av avstämningen, högst 15 minuter efter att läkaren beställt, och inte av en webhook.</p>
+
+<div class="box">
+<h3>Mottagaradress, testmiljön</h3>
+<pre><code>POST https://administration-provitalia-20-stg.on-forge.com/api/v1/webhooks/mina-blodprover</code></pre>
+<p>Det är den adress ni registrerar i er portal för Provitalias partnerkonto, och den enda. Metoden är <code>POST</code> med <code>Content-Type: application/json</code>. Adressen för produktion lämnas separat före produktion (avsnitt 11).</p>
+</div>
+
+<div class="box">
+<h3>Vi frågar också, som skyddsnät</h3>
+<p>En webhook är en signal, och ibland uteblir en signal. Därför fortsätter Provitalias avstämning att fråga er om status var 15:e minut, så som ert dokument rekommenderar (avsnitt 1 i ert dokument). Missas ett anrop, hos er, på vägen eller hos oss, ser Provitalia läget vid nästa avstämning och ett provsvar tappas aldrig. Båda vägarna är påslagna under provet. Provitalia kan senare glesa ut tätheten när mottagaren har visat sig fungera, men tar aldrig bort den.</p>
+</div>
+
+<h3>Så kontrollerar mottagaren varje anrop</h3>
+<p>Kontrollerna görs i den här ordningen, och ingenting i kroppen läses som JSON före steg 5:</p>
+<ol>
+<li>Är mottagaren avstängd svarar den <code>404</code>.</li>
+<li>Kroppen får vara högst 4 096 byte. Annars svarar den <code>413</code>. Kroppen läses som oförändrade byte.</li>
+<li><code>X-MBP-Timestamp</code> ska bestå av bara siffror (hela sekunder sedan 1970) och ligga högst 300 sekunder från Provitalias klocka. Det stoppar återspelning av gamla anrop.</li>
+<li>Signaturen räknas ut som <code>sha256=</code> följt av hex (gemener) av HMAC-SHA256 med webhook-hemligheten som nyckel över strängen <code>&lt;X-MBP-Timestamp&gt;.&lt;rå kropp&gt;</code>, och jämförs med <code>X-MBP-Signature</code> med en konstanttidsjämförelse. Det är exakt metoden i avsnitt 5 i ert dokument, och Provitalias test av mottagaren innehåller testvektorn från ert dokument. Avviker signaturen eller saknas hemligheten hos oss, svarar mottagaren <code>401</code> med tom kropp, utan att säga varför.</li>
+<li>Först därefter läses kroppen som JSON.</li>
+</ol>
+
+<h3>Vad mottagaren svarar</h3>
+<div class="tbl"><table>
+<thead><tr><th>Läge</th><th>Svar</th><th>Vad som händer hos Provitalia</th></tr></thead>
+<tbody>
+<tr><td>Giltig signatur, <code>referral_sent</code> eller <code>result_ready</code>, och ordern är vår</td><td><code>200</code>, tom kropp, normalt inom en sekund</td><td>En avstämning av just den ordern köas. Den frågar er om orderns status och gör resten som i avsnitt 6.4.</td></tr>
+<tr><td>Giltig signatur, <code>ping</code></td><td><code>200</code>, tom kropp</td><td>Ingenting ändras. En loggrad utan uppgifter.</td></tr>
+<tr><td>Giltig signatur men en order vi inte känner, en händelse vi inte använder eller en kropp vi inte kan läsa</td><td><code>200</code>, tom kropp</td><td>Ingenting. Ett omförsök kunde inte hjälpa, så vi ber inte om något. En loggrad utan uppgifter.</td></tr>
+<tr><td>Samma <code>event_id</code> en gång till</td><td><code>200</code>, tom kropp</td><td>Ignoreras. Vi minns varje <code>event_id</code> i 60 minuter.</td></tr>
+<tr><td>Saknad eller felaktig signatur eller en tidsstämpel utanför 300 sekunder</td><td><code>401</code>, tom kropp, alltid samma svar</td><td>Ingenting. Högst en loggrad per minut, utan uppgifter.</td></tr>
+<tr><td>Mottagaren är avstängd</td><td><code>404</code></td><td>Ingenting.</td></tr>
+<tr><td>Kroppen är större än 4 096 byte</td><td><code>413</code></td><td>Ingenting.</td></tr>
+<tr><td>Fler än 120 anrop per minut från samma adress</td><td><code>429</code></td><td>Ingenting. Normalt kommer bara en handfull anrop per dygn.</td></tr>
+<tr><td>Giltig signatur men Provitalia kunde inte köa avstämningen (internt fel)</td><td><code>503</code></td><td>Ingenting köades. Försök igen enligt era omförsök. Det är det enda svaret utanför 2xx efter en giltig signatur.</td></tr>
+</tbody></table></div>
+
+<h3>Vad mottagaren läser, och vad den aldrig litar på</h3>
+<p>Ur en giltigt signerad webhook läser Provitalia bara tre fält: <code>event</code>, <code>event_id</code> och <code>partner_order_id</code>, vårt eget id för ordern. Allt annat i kroppen ignoreras, även om det skulle finnas där: status, <code>result</code>, kontrollsummor och personuppgifter. Vi litar alltså inte på innehållet i en webhook. Efter signalen frågar avstämningen er (<code>GET /partner/orders/{partner_order_id}</code>), och det är ert svar där som gäller för status och fil. Därför är det ofarligt om händelser kommer i annan ordning eller flera gånger.</p>
+
+<h3>För er betyder det</h3>
+<ul>
+<li>Registrera mottagaradressen ovan och webhook-hemligheten i er portal. Hemligheten lämnas över enligt avsnitt 10.2, och Provitalias ägare lägger den själv på testservern.</li>
+<li>Skicka inga webhooks innan Provitalia har sagt att mottagaren är tänd. Före dess svarar adressen <code>404</code>.</li>
+<li>Steg 4 i avsnitt 9 i ert dokument (&rdquo;vi trycker på testa webhook&rdquo;) görs nu. Det är provsteg T2 i avsnitt 8.3.</li>
+<li>Skicka <code>referral_sent</code> först när remissen faktiskt är skickad (K18), och <code>result_ready</code> först när filen är uppladdad och går att hämta (K10, K12).</li>
+<li>Ge varje omförsök en ny <code>X-MBP-Timestamp</code> (tiden då anropet skickas) men behåll <code>event_id</code> (K29, K31). Annars faller ett omförsök efter 5 minuter på vår tidsgräns (fråga 1).</li>
+<li>Skicka bara fälten <code>event</code>, <code>event_id</code>, <code>occurred_at</code> och, utom för <code>ping</code>, <code>partner_order_id</code>. Inga personuppgifter och inget provsvar (K30).</li>
+<li>Ett nytt läge syns hos oss normalt inom någon minut efter webhooken. Uteblir webhooken syns det vid nästa avstämning, alltså som mest cirka 15 minuter efter att ni ändrat det.</li>
+<li>Vi vill ha era sändande IP-adresser (B4) för att kunna känna igen era anrop och, om ni går med på det, släppa in bara dem i vår brandvägg. Signaturen är det som avgör om ett anrop godtas.</li>
+</ul>
+<h3 id="s6-2">6.2 Grundregler för alla anrop</h3>
+<div class="tbl"><table>
+<thead><tr><th>Sak</th><th>Vad Provitalia gör</th></tr></thead>
+<tbody>
+<tr><td>Basadress</td><td><code>https://minablodprover.se/wp-json/mbp/v1</code>. Värdnamnet måste vara exakt <code>minablodprover.se</code>, utan portnummer och utan användarnamn i adressen, och protokollet måste vara <code>https</code>. Provitalia vägrar skicka något annat. Om ni byter adress måste Provitalia ändra sin kod, så säg till i förväg.</td></tr>
+<tr><td>Autentisering</td><td>Rubriken <code>Authorization: Bearer &lt;TESTNYCKEL&gt;</code> i varje anrop. Provitalia skickar inte <code>X-Api-Key</code>.</td></tr>
+<tr><td><code>Accept</code></td><td><code>application/json</code> i alla anrop utom <code>GET .../result</code>, som har <code>application/pdf</code>.</td></tr>
+<tr><td><code>Accept-Encoding</code></td><td><code>identity</code>. Provitalia ber om okomprimerade svar och avkodar aldrig komprimerade svar. Ett svar i 2xx med <code>Content-Encoding</code> annat än <code>identity</code> avvisas som ogiltigt (tillfälligt fel).</td></tr>
+<tr><td>Kropp i <code>POST</code></td><td><code>Content-Type: application/json</code>. Kroppen är en JSON-text. Tolka den med en vanlig JSON-tolk (tecken som å, ä och ö kan komma som <code>\u</code>-sekvenser).</td></tr>
+<tr><td>Omdirigeringar</td><td>Följs aldrig. Ett svar i 3xx är ett ogiltigt svar (tillfälligt fel). Det får alltså inte finnas någon omdirigering på något <code>/partner/</code>-anrop, till exempel från <code>http</code> till <code>https</code> eller mellan värdnamn.</td></tr>
+<tr><td>TLS</td><td>Provitalia kontrollerar certifikatet på vanligt sätt och stänger inte av kontrollen. Certifikatet måste vara giltigt och kedjan komplett.</td></tr>
+<tr><td>IP-version</td><td>Bara IPv4. Provitalia tvingar IPv4 för anropen. Ni behöver inte tillåta IPv6.</td></tr>
+<tr><td>Provitalias utgående IPv4-adress</td><td><code>77.42.30.117</code> (testservern, uppmätt på servern 2026-11-24). Det är den enda adressen. Lås nyckeln mot just den. Anrop från andra adresser får <code>403 ip_not_allowed</code> enligt ert dokument.</td></tr>
+<tr><td><code>User-Agent</code></td><td>Provitalia sätter ingen egen <code>User-Agent</code>. Filtrera därför inte på den.</td></tr>
+<tr><td>Svarstyp</td><td>Svaren ska vara JSON, utom svaret på <code>GET .../result</code> som är PDF. En HTML-sida (till exempel en spärrsida eller en utmaning från ett botskydd) avvisas som ogiltigt svar, även med status 200.</td></tr>
+<tr><td>Anslutning och svarstid</td><td>Anslutningen måste komma upp inom 3 sekunder. Ett anrop som ger JSON får ta högst 15 sekunder. <code>GET .../result</code> får ta högst 40 sekunder. Därefter avbryter Provitalia och räknar det som ett tillfälligt fel.</td></tr>
+<tr><td>Storlek på svar</td><td>JSON och övriga svar högst 1 048 576 byte (1 MiB). PDF högst 5 242 880 byte (5 MiB).</td></tr>
+<tr><td>Takt</td><td>Normalt ett anrop per öppen order var 15:e minut (skyddsnätet), och därtill ett statusanrop efter varje giltig webhook. Provitalia håller sig själv till högst 100 anrop per minut, under er gräns på 120.</td></tr>
+</tbody></table></div>
+
+<h3 id="s6-3">6.3 De fem anropen</h3>
+
+<h3 id="s6-3a">(a) <code>GET /partner/packages</code></h3>
+<p><strong>Provitalia skickar:</strong> inget innehåll. Anropet görs när läkaren trycker på &rdquo;Beställ blodprov&rdquo; och av ett kontrollkommando som Provitalia kör på sin testserver (det gör bara det här anropet och skriver ut paketnycklar och analyskoder). Svaret sparas hos Provitalia i 600 sekunder.</p>
+<p><strong>Provitalia kräver tillbaka:</strong> <code>200</code> och en JSON-text i formen:</p>
+<pre><code>{"packages":[{"package":"&lt;PAKETNYCKEL&gt;","name":"&lt;PAKETNAMN&gt;","patient_instruction":"&lt;TEXT&gt;","tests":[{"code":"&lt;KOD&gt;","name":"&lt;NAMN&gt;"}]}]}</code></pre>
+<div class="tbl narrow"><table>
+<thead><tr><th>Fält</th><th>Typ</th><th>Krav</th></tr></thead>
+<tbody>
+<tr><td><code>packages</code></td><td>lista</td><td>Obligatorisk, en JSON-lista (inte ett objekt).</td></tr>
+<tr><td><code>package</code></td><td>text</td><td>Obligatorisk. Måste matcha <code>^[a-z0-9][a-z0-9_-]{1,39}$</code>.</td></tr>
+<tr><td><code>name</code></td><td>text</td><td>Obligatorisk.</td></tr>
+<tr><td><code>patient_instruction</code></td><td>text</td><td>Obligatorisk text (får inte vara <code>null</code> eller saknas). Provitalia kopierar den ordagrant vid beställningen och visar den för patienten.</td></tr>
+<tr><td><code>tests</code></td><td>lista</td><td>Obligatorisk, en JSON-lista. Provitalia läser bara <code>code</code> i varje post för att skriva ut analyskoder vid kontrollen. Övriga fält ignoreras.</td></tr>
+</tbody></table></div>
+<p>Om något enda paket i listan bryter mot kraven är hela svaret oanvändbart: läkaren får beskedet att provet inte kunde beställas, och Provitalia försöker igen vid nästa beställning. Provitalia beställer bara paketet vars nyckel finns inställd hos Provitalia. Finns inte den nyckeln i listan går ingen beställning att lägga.</p>
+
+<h3 id="s6-3b">(b) <code>POST /partner/orders</code></h3>
+<p><strong>Provitalia skickar</strong> (ett exempel med platshållare, inte med verkliga värden):</p>
+<pre><code>POST /wp-json/mbp/v1/partner/orders
+Authorization: Bearer &lt;TESTNYCKEL&gt;
+Accept: application/json
+Accept-Encoding: identity
+Content-Type: application/json
+
+{"partner_order_id":"PV-STG-&lt;26 TECKEN&gt;","package":"&lt;PAKETNYCKEL&gt;","patient":{"first_name":"&lt;FÖRNAMN&gt;","last_name":"&lt;EFTERNAMN&gt;","personnummer":"&lt;ÅÅÅÅMMDD-XXXX&gt;","email":"&lt;E-POST&gt;","phone":"+46&lt;NUMMER UTAN INLEDANDE NOLLA&gt;"}}</code></pre>
+<div class="tbl"><table>
+<thead><tr><th>Fält</th><th>Typ</th><th>Obligatoriskt</th><th>Så skapar Provitalia värdet</th></tr></thead>
+<tbody>
+<tr><td><code>partner_order_id</code></td><td>text</td><td>ja</td><td><code>PV-STG-</code> följt av ett ULID med versaler och siffror, 26 tecken (i produktion <code>PV-PROD-</code>). Högst 64 tecken och bara tecken som ert dokument tillåter. Nytt id för varje ny beställning.</td></tr>
+<tr><td><code>package</code></td><td>text</td><td>ja</td><td>Paketnyckeln som är inställd hos Provitalia (och som fanns i er paketlista när beställningen lades). Högst 40 tecken.</td></tr>
+<tr><td><code>patient.first_name</code></td><td>text</td><td>ja</td><td>Förnamn från patientens BankID-signering, beskuret till högst 60 tecken. Tomt förnamn skickas aldrig.</td></tr>
+<tr><td><code>patient.last_name</code></td><td>text</td><td>ja</td><td>Efternamn från BankID, högst 60 tecken. Tomt efternamn skickas aldrig.</td></tr>
+<tr><td><code>patient.personnummer</code></td><td>text</td><td>ja</td><td>Alltid 12 siffror med bindestreck efter de åtta första: <code>ÅÅÅÅMMDD-XXXX</code>. Provitalia skickar aldrig ett nummer med 10 siffror och skickar ingenting om det inte är exakt 12 siffror.</td></tr>
+<tr><td><code>patient.email</code></td><td>text</td><td>ja</td><td>Patientens e-postadress i ärendet. Provitalia kontrollerar att den är en giltig adress innan den skickas.</td></tr>
+<tr><td><code>patient.phone</code></td><td>text</td><td>ja</td><td>Telefonnummer i internationell form med inledande <code>+</code>, utan mellanslag och bindestreck. Ett svenskt nummer som börjar på 0 blir <code>+46</code> följt av numret utan nollan. Nummer som börjar med <code>00</code> blir <code>+</code>. Mellan 7 och 15 siffror efter plustecknet. Ett nummer som inte går att normalisera skickas inte.</td></tr>
+</tbody></table></div>
+<p><strong>Provitalia kräver tillbaka:</strong> <code>201</code> (ny order) eller <code>200</code> (samma <code>partner_order_id</code> fanns redan), båda med en JSON-text som är ett objekt (inte en lista) i formen:</p>
+<pre><code>{"partner_order_id":"PV-STG-&lt;26 TECKEN&gt;","order_number":"&lt;ORDERNUMMER&gt;","package":"&lt;PAKETNYCKEL&gt;","status":"received","created_at":"&lt;ISO 8601&gt;","duplicate":false}</code></pre>
+<div class="tbl narrow"><table>
+<thead><tr><th>Fält</th><th>Krav hos Provitalia</th></tr></thead>
+<tbody>
+<tr><td><code>partner_order_id</code></td><td>Obligatoriskt och exakt lika med det som skickades, tecken för tecken (stora och små bokstäver räknas). Saknas det eller skiljer det sig är svaret ogiltigt och beställningen räknas inte som bekräftad. Provitalia skickar då om vid nästa avstämning.</td></tr>
+<tr><td><code>status</code></td><td>Ett av <code>received</code>, <code>referral_sent</code>, <code>result_ready</code>, <code>completed</code>, <code>cancelled</code>. Annat värde ignoreras (inget ändras hos Provitalia).</td></tr>
+<tr><td><code>order_number</code></td><td>Text. Provitalia sparar de första 32 tecknen. Är det inte en text sparas inget.</td></tr>
+<tr><td><code>duplicate</code></td><td>JSON <code>true</code> eller <code>false</code>. Provitalia behandlar <code>200</code> och <code>201</code> likadant: ordern är bekräftad.</td></tr>
+<tr><td>Övriga fält</td><td>Ignoreras.</td></tr>
+</tbody></table></div>
+
+<h3 id="s6-3c">(c) <code>GET /partner/orders/{partner_order_id}</code></h3>
+<p><strong>Provitalia skickar:</strong> inget innehåll. Anropet görs en gång per avstämning för varje öppen order, första gången direkt efter att beställningen bekräftats och sist upp till 10 dygn efter kvittensen.</p>
+<p><strong>Provitalia kräver tillbaka:</strong> <code>200</code> och ett JSON-objekt:</p>
+<pre><code>{"partner_order_id":"PV-STG-&lt;26 TECKEN&gt;","order_number":"&lt;ORDERNUMMER&gt;","package":"&lt;PAKETNYCKEL&gt;","status":"result_ready","created_at":"&lt;ISO 8601&gt;","result":{"uploaded_at":"&lt;ISO 8601&gt;","size":&lt;HELTAL&gt;,"sha256":"&lt;64 GEMENA HEX-TECKEN&gt;"}}</code></pre>
+<div class="tbl narrow"><table>
+<thead><tr><th>Fält</th><th>Krav hos Provitalia</th></tr></thead>
+<tbody>
+<tr><td><code>partner_order_id</code></td><td>Obligatoriskt och exakt lika med ordern som efterfrågades.</td></tr>
+<tr><td><code>status</code></td><td>Som i (b). Okänt värde ignoreras.</td></tr>
+<tr><td><code>result</code></td><td>Ska finnas bara när PDF:en är uppladdad och inte raderad, annars saknas fältet eller är <code>null</code>. Finns det måste det vara ett objekt med <code>sha256</code>: exakt 64 tecken, bara <code>0-9</code> och <code>a-f</code> (gemener). Annars är hela svaret ogiltigt. <code>size</code> är ett heltal (valfritt). <code>uploaded_at</code> ignoreras. <strong>Förekomsten av <code>result</code> är det som får Provitalia att hämta PDF:en.</strong></td></tr>
+</tbody></table></div>
+
+<h3 id="s6-3d">(d) <code>GET /partner/orders/{partner_order_id}/result</code></h3>
+<p><strong>Provitalia skickar:</strong> inget innehåll, med <code>Accept: application/pdf</code>. Anropet görs bara när <code>result</code> fanns i svaret från (c) och Provitalia inte redan har en sparad kopia.</p>
+<p><strong>Provitalia kräver tillbaka:</strong> <code>200</code> med alla följande villkor uppfyllda. Om något bryts är svaret ogiltigt och filen sparas inte.</p>
+<ul>
+<li><code>Content-Type: application/pdf</code> (tillägg som <code>; charset=...</code> efter typen är tillåtna).</li>
+<li>Rubriken <code>X-MBP-Result-Sha256</code> med exakt 64 tecken, bara <code>0-9</code> och <code>a-f</code> (gemener).</li>
+<li>Kroppen är filens byte, oförändrade, och SHA-256 av dessa byte är lika med rubrikens värde.</li>
+<li>Filen börjar med tecknen <code>%PDF-</code>.</li>
+<li>Filen är högst 5 242 880 byte. Ett <code>Content-Length</code> större än så avbryter överföringen direkt. Är filen större sparas den inte och kvitteras inte, så den ligger kvar hos er.</li>
+<li>Ingen <code>Content-Encoding</code> annan än <code>identity</code>.</li>
+<li>Hela överföringen klar inom 40 sekunder.</li>
+</ul>
+<p>Provitalia skriver aldrig filen till disk under hämtningen. Den hålls i minnet och sparas krypterad i databasen.</p>
+
+<h3 id="s6-3e">(e) <code>POST /partner/orders/{partner_order_id}/result/ack</code></h3>
+<p><strong>Provitalia skickar</strong> efter att filen är sparad och inläst på nytt med oförändrad kontrollsumma:</p>
+<pre><code>POST /wp-json/mbp/v1/partner/orders/PV-STG-&lt;26 TECKEN&gt;/result/ack
+Authorization: Bearer &lt;TESTNYCKEL&gt;
+Content-Type: application/json
+
+{"sha256":"&lt;64 GEMENA HEX-TECKEN&gt;"}</code></pre>
+<p><strong>Provitalia kräver tillbaka:</strong> <code>200</code> med ett JSON-objekt:</p>
+<pre><code>{"partner_order_id":"PV-STG-&lt;26 TECKEN&gt;","status":"completed","acked_at":"&lt;ISO 8601&gt;","result_available_until":"&lt;ISO 8601&gt;"}</code></pre>
+<p><code>partner_order_id</code> ska vara exakt lika med ordern, och <code>status</code> ska vara exakt <code>completed</code>. Annars är svaret ogiltigt och Provitalia försöker kvittera igen vid nästa avstämning. <code>acked_at</code> och <code>result_available_until</code> läses men används inte av Provitalia. Om ni redan visar <code>completed</code> i statusfrågan (till exempel för att en tidigare kvittens kom fram men svaret gick förlorat) kvitterar Provitalia inte en gång till.</p>
+
+<h3 id="s6-4">6.4 Turordning och takt</h3>
+<p>Avstämningen körs av schemat (var 15:e minut) och, för en enskild order, direkt efter en giltig webhook för just den ordern. Stegen är desamma i båda fallen. Schemat går igenom Provitalias öppna ordrar en i taget. För en order gör avstämningen följande steg i den här ordningen och stannar vid första steg som inte lyckas. Nästa försök sker vid nästa webhook eller nästa schemalagda avstämning, vilket som kommer först.</p>
+<ol>
+<li>Har ordern inte bekräftats ännu: <code>POST /partner/orders</code>.</li>
+<li><code>GET /partner/orders/{partner_order_id}</code>, i samma körning som (1) om (1) just gjordes. <strong>Ordern måste alltså gå att läsa inom någon sekund efter att er <code>POST</code> svarat <code>201</code>.</strong></li>
+<li>Provitalia skickar patientmeddelandet (en gång) om <code>status</code> är <code>referral_sent</code>, <code>result_ready</code> eller <code>completed</code>, meddelandet inte redan skickats och ingen PDF ännu är sparad.</li>
+<li>Finns <code>result</code> och ingen sparad kopia: <code>GET .../result</code>, kontroll, lagring och inläsning. <strong>Filen måste gå att hämta direkt när <code>result</code> visas.</strong></li>
+<li>Har filen sparats: <code>POST .../result/ack</code> i samma körning, utan väntetid. <strong>Ni måste alltså kunna ta emot kvittensen direkt efter att filen hämtats.</strong></li>
+<li>Efter kvittensen fortsätter steg 2 var 15:e minut i 10 dygn. Finns <code>result</code> kvar jämförs <code>result.sha256</code> med den sparade kontrollsumman. En avvikelse märker ordern för läkaren och ändrar ingenting i den sparade filen.</li>
+</ol>
+<p>Provitalia har högst en öppen order per patientärende. Det finns alltså högst en öppen testorder åt gången från testärendet.</p>
+
+<h3 id="s6-5">6.5 Så reagerar Provitalia på era svar</h3>
+<p>Först de svar som gäller för alla anrop:</p>
+<div class="tbl"><table>
+<thead><tr><th>Svar eller händelse</th><th>Vad Provitalia gör</th></tr></thead>
+<tbody>
+<tr><td><code>401</code> (till exempel <code>invalid_api_key</code>)</td><td>Pausar alla anrop till er i 60 minuter och larmar sin personal. Ordern lämnas orörd. Efter pausen försöker Provitalia igen. Provitalia kan häva pausen i förtid.</td></tr>
+<tr><td><code>403</code> (till exempel <code>ip_not_allowed</code>)</td><td>Samma som <code>401</code>. Provitalia noterar om felet är <code>ip_not_allowed</code> (fel utgående adress).</td></tr>
+<tr><td><code>429</code> (<code>rate_limited</code>)</td><td>Alla anrop väntar. Väntetiden är värdet i rubriken <code>Retry-After</code> om det är bara siffror och mellan 1 och 3 600 sekunder, annars 60 sekunder. Ordern lämnas orörd.</td></tr>
+<tr><td><code>500</code> eller högre, <code>503 busy</code></td><td>Tillfälligt fel. Ordern lämnas orörd. Nytt försök vid nästa avstämning.</td></tr>
+<tr><td>Timeout eller anslutningsfel</td><td>Tillfälligt fel, som ovan.</td></tr>
+<tr><td>3xx</td><td>Ogiltigt svar (inga omdirigeringar följs). Tillfälligt fel.</td></tr>
+<tr><td>2xx som inte är den väntade (till exempel <code>202</code> eller <code>204</code>)</td><td>Ogiltigt svar. Tillfälligt fel.</td></tr>
+<tr><td>Ogiltigt innehåll i 2xx (fel form, fel <code>partner_order_id</code>, HTML, komprimerat svar)</td><td>Ogiltigt svar. Tillfälligt fel.</td></tr>
+<tr><td>Annan 4xx</td><td>Beror på steget, se nästa tabell.</td></tr>
+</tbody></table></div>
+<p>Övriga 4xx-svar är inte tillfälliga för Provitalia. Därför ska ni aldrig svara 4xx på något som egentligen är ett tillfälligt tillstånd:</p>
+<div class="tbl"><table>
+<thead><tr><th>Anrop</th><th>Svar</th><th>Vad Provitalia gör</th></tr></thead>
+<tbody>
+<tr><td><code>POST /partner/orders</code></td><td><code>422 validation_failed</code>, <code>422 unknown_package</code>, <code>409 partner_order_id_conflict</code>, annan 4xx</td><td>Ordern stoppas. Inget nytt försök.</td></tr>
+<tr><td><code>GET /partner/orders/{id}</code></td><td>Alla 4xx, också <code>404 order_not_found</code></td><td>Ordern stoppas.</td></tr>
+<tr><td><code>GET .../result</code></td><td><code>404 result_not_ready</code></td><td>Inget fel. Provitalia väntar och försöker vid nästa avstämning.</td></tr>
+<tr><td><code>GET .../result</code></td><td><code>410 result_purged</code></td><td>Ordern stoppas (Provitalia har ingen kopia och kan inte få någon).</td></tr>
+<tr><td><code>GET .../result</code></td><td>Annan 4xx</td><td>Ordern stoppas.</td></tr>
+<tr><td><code>GET .../result</code></td><td>200 men filen är ogiltig: SHA-256 av kroppen är inte lika med rubriken, filen börjar inte med <code>%PDF-</code>, eller filen är för stor</td><td>Räknas som ett misslyckat försök. Efter tre avstämningar i rad stoppas ordern. Ingen kvittens skickas, så filen ligger kvar hos er.</td></tr>
+<tr><td><code>GET .../result</code></td><td>200 men fel <code>Content-Type</code>, eller en <code>X-MBP-Result-Sha256</code> som saknas eller inte är 64 gemena hex-tecken</td><td>Ogiltigt svar. Tillfälligt fel som inte räknas: nytt försök vid nästa avstämning, utan gräns.</td></tr>
+<tr><td><code>POST .../result/ack</code></td><td><code>409 not_fetched</code> eller <code>422 sha256_mismatch</code></td><td>Räknas. Efter tre avstämningar i rad stoppas ordern.</td></tr>
+<tr><td><code>POST .../result/ack</code></td><td>Annan 4xx, också <code>404</code></td><td>Ordern stoppas.</td></tr>
+<tr><td><code>GET /partner/orders/{id}</code></td><td>Status <code>completed</code>, men inget <code>result</code> och ingen sparad kopia hos Provitalia</td><td>Ordern stoppas. Sätt därför aldrig <code>completed</code> före kvittensen.</td></tr>
+<tr><td><code>GET /partner/orders/{id}</code></td><td>Status <code>cancelled</code> utan <code>result</code></td><td>Provitalia stänger ordern hos sig (inget fel).</td></tr>
+</tbody></table></div>
+<p>En stoppad order får aldrig ett nytt försök av sig själv. Provitalias personal larmas, stänger ordern hos Provitalia och kontaktar er om något ligger kvar hos er (patientuppgifter eller fil). Stängning hos Provitalia avbokar ingenting hos er, eftersom ert API inte kan avboka (avsnitt 3.2 i ert dokument).</p>
+
+<h3 id="s6-6">6.6 Upprepade anrop (idempotens)</h3>
+<ul>
+<li><strong><code>POST /partner/orders</code> kan komma två gånger med samma <code>partner_order_id</code>.</strong> Det händer om svaret inte kom fram (timeout) eller om Provitalia inte hann spara bekräftelsen. Ni ska då svara <code>200</code> med <code>duplicate: true</code> och inte skapa en andra order, inte svara <code>409</code> och inte skicka en andra remiss. Patientuppgifterna i det andra anropet ignorerar ni enligt ert dokument.</li>
+<li>Provitalia skapar aldrig en ny beställning för samma patient på eget initiativ. En ny beställning får ett nytt <code>partner_order_id</code> och görs bara av en läkare, och först när den förra är avslutad.</li>
+<li><strong><code>GET</code>-anropen</strong> kan upprepas fritt. <code>GET .../result</code> görs normalt en gång per order, men flera gånger om lagringen hos Provitalia misslyckades.</li>
+<li><strong>Kvittensen</strong> görs en gång per lyckad lagring. Kommer den två gånger ska ni svara <code>200</code> med samma svar som första gången (ert dokument avsnitt 3.5).</li>
+</ul>
+
+<h3 id="s6-7">6.7 Sammanfattning av gränser</h3>
+<div class="tbl narrow"><table>
+<thead><tr><th>Gräns</th><th>Värde</th></tr></thead>
+<tbody>
+<tr><td>Största PDF som Provitalia tar emot och kvitterar</td><td>5 242 880 byte (5 MiB)</td></tr>
+<tr><td>Största JSON-svar (och alla svar som inte är PDF)</td><td>1 048 576 byte (1 MiB)</td></tr>
+<tr><td>Tid för att ansluta</td><td>3 sekunder</td></tr>
+<tr><td>Tid för anrop som ger JSON</td><td>15 sekunder</td></tr>
+<tr><td>Tid för <code>GET .../result</code></td><td>40 sekunder</td></tr>
+<tr><td>Avstämning (skyddsnätet)</td><td>Var 15:e minut (minut 00, 15, 30, 45). Tätheten är en inställning hos Provitalia och kan glesas ut senare, men avstämningen tas inte bort.</td></tr>
+<tr><td>Största webhook-kropp som mottagaren tar emot</td><td>4 096 byte</td></tr>
+<tr><td>Tidsfönster för <code>X-MBP-Timestamp</code></td><td>300 sekunder från Provitalias klocka</td></tr>
+<tr><td>Hur länge ett <code>event_id</code> minns</td><td>60 minuter</td></tr>
+<tr><td>Mottagarens svarstid på en webhook</td><td>Normalt under en sekund (ert krav är 8 sekunder)</td></tr>
+<tr><td>Mottagarens gräns för anrop</td><td>120 per minut och avsändaradress</td></tr>
+<tr><td>Uppföljning efter kvittens</td><td>10 dygn, med en statusfråga per avstämning</td></tr>
+<tr><td>Paus efter <code>401</code> eller <code>403</code></td><td>60 minuter</td></tr>
+<tr><td>Väntan efter <code>429</code></td><td><code>Retry-After</code> (1 till 3 600 sekunder), annars 60 sekunder</td></tr>
+<tr><td>Provitalias egen gräns</td><td>100 anrop per minut</td></tr>
+</tbody></table></div>
+
+<h3 id="s6-8">6.8 Kravlista på era svar och era webhooks (K1 till K31)</h3>
+<p>Det här är specifikationen som ni kontrollerar er implementation mot. K25 och K28 till K31 gäller era webhooks, övriga era svar på Provitalias anrop. Numren används i provplanen (avsnitt 8) och i arbetslistan (avsnitt 14). Kolumnen längst till höger säger vad som händer hos Provitalia om kravet inte uppfylls.</p>
+<div class="tbl"><table>
+<thead><tr><th>Nr</th><th>Krav</th><th>Om det inte uppfylls</th></tr></thead>
+<tbody>
+<tr><td>K1</td><td>Basadressen är exakt <code>https://minablodprover.se/wp-json/mbp/v1</code>. Inget <code>/partner/</code>-anrop svarar med en omdirigering (3xx).</td><td>Ogiltigt svar. Ordern kommer aldrig vidare.</td></tr>
+<tr><td>K2</td><td>Alla svar under <code>/partner/</code> är JSON (<code>Content-Type: application/json</code>), utom <code>GET .../result</code> som är PDF. Aldrig HTML, inte heller vid fel eller från ett botskydd.</td><td>HTML med 200 är ogiltigt svar. HTML med 4xx kan stoppa ordern.</td></tr>
+<tr><td>K3</td><td>När anropet har <code>Accept-Encoding: identity</code> är svaret inte komprimerat: ingen <code>Content-Encoding</code> annan än <code>identity</code>.</td><td>Ogiltigt svar. Ordern kommer aldrig vidare.</td></tr>
+<tr><td>K4</td><td>Giltigt TLS-certifikat med komplett kedja.</td><td>Anropen misslyckas (tillfälligt fel).</td></tr>
+<tr><td>K5</td><td>En nyckel som saknas eller är fel ger <code>401</code> med JSON <code>{"code":"invalid_api_key",...}</code>. Ett anrop från en adress som inte är tillåten ger <code>403</code> med <code>{"code":"ip_not_allowed",...}</code>. En giltig nyckel från tillåten adress ger aldrig 401 eller 403.</td><td>Provitalia pausar alla anrop i 60 minuter och larmar.</td></tr>
+<tr><td>K6</td><td><code>GET /partner/packages</code> ger <code>200</code> och objektet i avsnitt 6.3(a). Varje paket har <code>package</code> (enligt mönstret), <code>name</code> (text), <code>patient_instruction</code> (text) och <code>tests</code> (lista).</td><td>Ingen beställning går att lägga.</td></tr>
+<tr><td>K7</td><td><code>POST /partner/orders</code> ger <code>201</code> för en ny order och <code>200</code> för en redan känd. Kroppen är ett objekt med <code>partner_order_id</code> (identiskt), <code>order_number</code> (text), <code>status</code> (ett av de fem värdena) och <code>duplicate</code> (<code>true</code> eller <code>false</code>).</td><td>Ordern räknas inte som bekräftad. Provitalia skickar om.</td></tr>
+<tr><td>K8</td><td>Samma <code>POST</code> en andra gång (samma <code>partner_order_id</code>, samma paket) ger <code>200</code> med <code>duplicate: true</code>. Ingen andra order, ingen andra remiss, ingen <code>409</code>.</td><td>Risk för dubbel beställning eller stoppad order.</td></tr>
+<tr><td>K9</td><td>Ordern går att läsa med <code>GET /partner/orders/{id}</code> inom en sekund efter <code>201</code>.</td><td><code>404</code> stoppar ordern.</td></tr>
+<tr><td>K10</td><td><code>GET /partner/orders/{id}</code> ger <code>200</code> och ett objekt med <code>partner_order_id</code> (identiskt), <code>status</code> och <code>order_number</code>. <code>result</code> finns om och bara om PDF:en är uppladdad och inte raderad, och har då <code>sha256</code> (64 gemena hex-tecken, lika med SHA-256 av filen) och <code>size</code> (heltal).</td><td>Fel form ger ogiltigt svar. Saknas <code>result</code> fastän filen finns hämtar Provitalia aldrig PDF:en.</td></tr>
+<tr><td>K11</td><td><code>GET /partner/orders/{id}</code> fortsätter svara <code>200</code> (utan <code>result</code>) efter att patientuppgifter och PDF raderats, i minst 10 dygn efter kvittensen.</td><td><code>404</code> eller annan 4xx stoppar ordern och larmar.</td></tr>
+<tr><td>K12</td><td><code>GET .../result</code> ger <code>200</code>, <code>Content-Type: application/pdf</code>, rubriken <code>X-MBP-Result-Sha256</code> (64 gemena hex-tecken, lika med SHA-256 av kroppens byte), en kropp som börjar med <code>%PDF-</code>, högst 5 242 880 byte, inom 40 sekunder, okomprimerad.</td><td>Ogiltig fil. Tre försök i rad stoppar ordern. Ingen kvittens.</td></tr>
+<tr><td>K13</td><td><code>GET .../result</code> före uppladdning ger <code>404</code> med <code>{"code":"result_not_ready",...}</code>. Efter radering ger det <code>410</code> med <code>{"code":"result_purged",...}</code>.</td><td>Andra 4xx stoppar ordern.</td></tr>
+<tr><td>K14</td><td><code>GET .../result</code> kan hämtas flera gånger och ger varje gång samma fil och samma kontrollsumma, tills filen raderas.</td><td>Avvikande kontrollsumma märker ordern.</td></tr>
+<tr><td>K15</td><td><code>POST .../result/ack</code> med <code>{"sha256":"..."}</code> ger <code>200</code> med <code>partner_order_id</code> (identiskt), <code>status: "completed"</code>, <code>acked_at</code> och <code>result_available_until</code>. En andra kvittens ger samma <code>200</code>. En kontrollsumma som inte stämmer ger <code>422 sha256_mismatch</code>. Före hämtning ger den <code>409 not_fetched</code>.</td><td>Ordern kvitteras inte, räknas, och stoppas efter tre försök.</td></tr>
+<tr><td>K16</td><td><code>status</code> är alltid exakt ett av <code>received</code>, <code>referral_sent</code>, <code>result_ready</code>, <code>completed</code>, <code>cancelled</code>.</td><td>Okänt värde ignoreras, vilket kan dölja ett läge.</td></tr>
+<tr><td>K17</td><td><code>completed</code> sätts bara av kvittensen.</td><td>Ordern stoppas om Provitalia saknar kopia.</td></tr>
+<tr><td>K18</td><td><code>referral_sent</code> sätts, och webhooken <code>referral_sent</code> skickas, först när remissen faktiskt är skickad.</td><td>Provitalia berättar för patienten att remissen är skickad.</td></tr>
+<tr><td>K19</td><td>Felsvar är JSON med <code>code</code>, <code>message</code> och <code>data.status</code> enligt ert dokument, och <code>code</code> är ett av era 15 kända värden. <code>message</code> och <code>data</code> innehåller inga personuppgifter.</td><td>Okänd kod ger bara en allmän klassning.</td></tr>
+<tr><td>K20</td><td>Ingenting raderas hos er före kvittensen (ert dokument avsnitt 8).</td><td><code>410</code> stoppar ordern.</td></tr>
+<tr><td>K21</td><td><code>429</code> skickas med rubriken <code>Retry-After</code> i hela sekunder när ni kan ange väntetiden.</td><td>Provitalia väntar 60 sekunder.</td></tr>
+<tr><td>K22</td><td>Tillfälliga tillstånd (underhåll, överbelastning, en rad som skrivs just nu) ger <code>5xx</code> eller <code>429</code>, aldrig en annan 4xx.</td><td>Övriga 4xx stoppar ordern.</td></tr>
+<tr><td>K23</td><td>Svarstid för JSON-anrop är normalt under 5 sekunder och alltid under 15. Svarstid för PDF alltid under 40.</td><td>Timeout, tillfälligt fel.</td></tr>
+<tr><td>K24</td><td>JSON-svar är under 1 048 576 byte. PDF är högst 5 242 880 byte.</td><td>Avbruten överföring. En för stor PDF sparas inte.</td></tr>
+<tr><td>K25</td><td>Webhooks skickas bara med <code>POST</code> till mottagaradressen i avsnitt 6.1, med JSON i kroppen, och bara för <code>referral_sent</code>, <code>result_ready</code> och <code>ping</code>.</td><td>Är mottagaren avstängd svarar den <code>404</code>. En händelse vi inte använder ignoreras. Ett läge som ni ändrat syns då först vid nästa avstämning.</td></tr>
+<tr><td>K26</td><td><code>result.sha256</code> är oförändrad så länge filen är oförändrad. Ersätter ni filen (till exempel med ett rättat svar) ändras kontrollsumman och ni meddelar oss (fråga 7).</td><td>Provitalia märker ordern för läkaren.</td></tr>
+<tr><td>K27</td><td>Ordrar pekas ut bara med <code>partner_order_id</code> och jämförs exakt (stora och små bokstäver räknas).</td><td>Ogiltigt svar.</td></tr>
+<tr><td>K28</td><td>Varje webhook har rubrikerna <code>X-MBP-Timestamp</code> (hela sekunder sedan 1970) och <code>X-MBP-Signature</code>. Signaturen är <code>sha256=</code> följt av hex (gemener) av HMAC-SHA256 med webhook-hemligheten som nyckel över <code>&lt;X-MBP-Timestamp&gt;.&lt;rå kropp&gt;</code>, räknad på exakt de byte som skickas.</td><td><code>401</code> med tom kropp. Ingenting görs. Läget syns först vid nästa avstämning.</td></tr>
+<tr><td>K29</td><td><code>X-MBP-Timestamp</code> är tiden då just det anropet skickas, också vid varje omförsök, och er sändares klocka är rätt (högst 300 sekunders avvikelse från Provitalias).</td><td><code>401</code> för ett omförsök som skickas med en gammal tidsstämpel mer än 5 minuter efter att den sattes.</td></tr>
+<tr><td>K30</td><td>Kroppen är ett JSON-objekt med <code>event</code>, <code>event_id</code>, <code>occurred_at</code> och, utom för <code>ping</code>, <code>partner_order_id</code> exakt som Provitalia lämnade det. Inga andra fält med uppgifter: inga personuppgifter, ingen status, inget provsvar.</td><td>Okända fält ignoreras. Saknas <code>partner_order_id</code> eller är det okänt svarar mottagaren <code>200</code> och gör ingenting.</td></tr>
+<tr><td>K31</td><td>Samma händelse har samma <code>event_id</code> vid varje omförsök. Ni skickar om bara efter annat svar än 2xx, en timeout eller ett anslutningsfel, enligt ert schema (1 minut, 5 minuter, 30 minuter, 2 timmar, 12 timmar, 24 timmar).</td><td>En upprepning ignoreras (ofarligt). Ett nytt <code>event_id</code> för samma händelse ger en extra avstämning (också ofarligt).</td></tr>
+</tbody></table></div>
+
+<h2 id="s7">7. Identifiering och uppgifter som aldrig skickas</h2>
+<h3>7.1 Hur en order och en patient hänger ihop</h3>
+<div class="tbl"><table>
+<thead><tr><th>Uppgift</th><th>Hur den används</th></tr></thead>
+<tbody>
+<tr><td><code>partner_order_id</code></td><td>Provitalias id för beställningen. Det är den enda nyckeln i alla anrop, svar och webhooks. Ni lagrar det och svarar med det. I era webhooks är det det enda fält Provitalia använder för att peka ut ordern (utöver händelsens typ och id).</td></tr>
+<tr><td><code>order_number</code></td><td>Ert ordernummer. Provitalia sparar det men använder det inte som nyckel.</td></tr>
+<tr><td>Personnummer</td><td>Skickas bara i beställningen, så att ni kan skicka remissen och koppla provet till rätt person. Provitalia använder det inte för att koppla era svar. Era svar innehåller inget personnummer. PDF:en kan innehålla det (fråga 6).</td></tr>
+<tr><td>Provitalias interna ärendenummer</td><td>Skickas aldrig till er.</td></tr>
+</tbody></table></div>
+
+<h3>7.2 Exakt vad Provitalia skickar till er</h3>
+<p>I en beställning går bara följande: <code>partner_order_id</code>, <code>package</code>, <code>patient.first_name</code>, <code>patient.last_name</code>, <code>patient.personnummer</code>, <code>patient.email</code>, <code>patient.phone</code>. Inget annat. Ingen hälsouppgift, inga svar från formuläret, inga uppgifter om behandlingen, ingen fri text och inget internt id. I övriga anrop går bara <code>partner_order_id</code> (i adressen) och, i kvittensen, <code>sha256</code>.</p>
+
+<h3>7.3 Vad som aldrig får skickas</h3>
+<div class="tbl"><table>
+<thead><tr><th>Från Provitalia</th><th>Från Galenius</th></tr></thead>
+<tbody>
+<tr>
+<td><ul>
+<li>Inga hälsouppgifter, diagnoser, läkemedel, formulärsvar eller anteckningar.</li>
+<li>Inga riktiga patienter i provet. Testmiljön nekar beställning för alla personer utom testpersonen som Provitalia lagt upp i sin interna lista.</li>
+<li>Inga hemligheter i anrop utöver nyckeln i <code>Authorization</code>. Webhook-hemligheten skickas aldrig i något anrop, den används bara för signaturen.</li>
+</ul></td>
+<td><ul>
+<li>Inga enskilda provvärden som data, varken i JSON-fält eller på annat sätt. Provsvaret är PDF-filen och inget mer. Provitalia läser inte PDF:ens innehåll och sparar inga värden.</li>
+<li>Inga personuppgifter i webhooks (kroppen har bara <code>event</code>, <code>event_id</code>, <code>occurred_at</code> och <code>partner_order_id</code>, K30), i felmeddelanden eller i fältet <code>data</code>.</li>
+<li>Ingen PDF inbäddad i JSON. Filen hämtas bara via <code>GET .../result</code>.</li>
+<li>Inga riktiga patientuppgifter i provet, och ingen annan persons order i svar till Provitalia.</li>
+</ul></td>
+</tr>
+</tbody></table></div>
+
+<h2 id="s8">8. Provplan</h2>
+<h3>8.1 Förutsättningar</h3>
+<div class="tbl"><table>
+<thead><tr><th>Nr</th><th>Vem</th><th>Vad</th><th>Klart när</th></tr></thead>
+<tbody>
+<tr><td>F1</td><td>Galenius</td><td>Skapa en testnyckel (<code>mbpk_...</code>) för Provitalias partnerkonto och en webhook-hemlighet (<code>whsec_...</code>) för testmiljön. Lås nyckeln till Provitalias utgående IPv4-adress (avsnitt 6.2 och F5).</td><td>Nyckeln och hemligheten är levererade över den överenskomna kanalen (avsnitt 10.2). Ingen nyckel och ingen hemlighet står i något dokument eller meddelande i klartext.</td></tr>
+<tr><td>F2</td><td>Galenius</td><td>Bekräfta paketnyckeln för viktpaketet. Er text säger <code>obesitas</code>, ert exempel <code>obesitas-bas</code> (fråga 4). Bekräfta att <code>GET /partner/packages</code> uppfyller K6.</td><td>Paketnyckeln är skriftligt bekräftad.</td></tr>
+<tr><td>F3</td><td>Galenius</td><td>Bestäm hur ni känner igen en testorder (ordrar med id som börjar på <code>PV-STG-</code> och testpersonens personnummer), och att ingen riktig provtagning, remiss till verklig adress eller fakturering sker för den (fråga 2, 3 och 5).</td><td>Skriftligt besked från er.</td></tr>
+<tr><td>F4</td><td>Galenius</td><td>Förbered testfilen enligt avsnitt 8.2 och beräkna dess SHA-256.</td><td>Filen finns och kontrollsumman är noterad.</td></tr>
+<tr><td>F5</td><td>Provitalia</td><td>Lämna utgående IPv4-adress från testservern (gjort: adressen står i avsnitt 6.2), mottagaradressen för webhooks (gjort: avsnitt 6.1) och testpersonens uppgifter (avsnitt 8.2).</td><td>Ni har låst nyckeln mot adressen och bekräftat att ni fått testpersonens uppgifter.</td></tr>
+<tr><td>F6</td><td>Provitalia</td><td>Lägga nyckeln och webhook-hemligheten på sin testserver (ägaren själv), ställa in testmiljöns prefix <code>STG</code>, paketnyckeln och testpersonen, och slå på blodprovsfunktionen och mottagaren för webhooks på testmiljön.</td><td>Provitalia bekräftar att nyckeln och hemligheten är på plats och att mottagaren är tänd. Provitalia skriver inte nyckeln eller hemligheten i bekräftelsen.</td></tr>
+<tr><td>F7</td><td>Provitalia</td><td>Förbereda ett testärende för testpersonen (viktbehandling, signerat enligt Provitalias regler) och utse en läkare på testmiljön som beställer.</td><td>Testärendet finns och läkaren kan beställa.</td></tr>
+<tr><td>F8</td><td>Båda</td><td>Komma överens om tidsfönster, kontaktpersoner (avsnitt 2), att båda vägarna är påslagna (webhook och avstämning) och svaren på fråga 1.</td><td>Skriftlig bekräftelse från båda.</td></tr>
+<tr><td>F9</td><td>Galenius</td><td>Registrera mottagaradressen (avsnitt 6.1) och webhook-hemligheten i er portal för Provitalias partnerkonto. Lämna era sändande IP-adresser (B4). Tryck inte på &rdquo;testa webhook&rdquo; före T2.</td><td>Adressen och hemligheten är registrerade och ni har bekräftat det skriftligt, utan att skriva hemligheten.</td></tr>
+</tbody></table></div>
+
+<h3>8.2 Testdata</h3>
+<div class="tbl"><table>
+<thead><tr><th>Uppgift</th><th>Värde eller regel</th></tr></thead>
+<tbody>
+<tr><td>Förnamn och efternamn</td><td>Påhittat förnamn och efternamn. Provitalia lämnar dem skriftligt före provet, tillsammans med övriga testuppgifter, och inte i det här dokumentet.</td></tr>
+<tr><td>Personnummer</td><td>Påhittat personnummer i formen ÅÅÅÅMMDD-XXXX, lämnas på samma sätt.<br>Regler: giltigt datum och giltig Luhn-kontrollsiffra (annars avvisar ni det med <code>422 validation_failed</code>), tillhör ingen riktig person. Ni bekräftar skriftligt att ni accepterar det.</td></tr>
+<tr><td>E-post</td><td>En brevlåda som Provitalia själv kontrollerar, lämnas på samma sätt.<br>Provitalia skickar ett eget e-postmeddelande till den adressen när remissen är skickad.</td></tr>
+<tr><td>Telefon</td><td>Påhittat svenskt mobilnummer, lämnas på samma sätt.</td></tr>
+<tr><td>Paketnyckel</td><td>Den ni bekräftar i F2.</td></tr>
+<tr><td><code>partner_order_id</code></td><td>Skapas av Provitalias system vid beställningen. Börjar på <code>PV-STG-</code>. Ni ser det i er portal när ordern kommer.</td></tr>
+</tbody></table></div>
+<p><strong>Testfilen (PDF):</strong></p>
+<ul>
+<li>En riktig PDF-fil, skapad med ett vanligt PDF-verktyg. Första tecknen är <code>%PDF-</code> och filen slutar med <code>%%EOF</code>.</li>
+<li>Ingen lösenordsskyddad, krypterad eller skriptad PDF. Inga formulärfält.</li>
+<li>Högst 5 242 880 byte. Rekommenderad storlek för första provet: cirka 0,3 till 0,5 MB (ert eget exempel är 384 608 byte).</li>
+<li>Innehållet är tydligt påhittat: rubrik som säger att det är ett testsvar med påhittade uppgifter, testpersonens namn och personnummer (så att läkaren kan kontrollera att filen gäller rätt person), och gärna några påhittade, tydligt märkta provrader. Provitalia läser inte innehållet.</li>
+<li>Filens SHA-256 ska vara beräknad av er på exakt de byte som skickas.</li>
+</ul>
+
+<h3>8.3 Steg för steg</h3>
+<div class="tbl"><table>
+<thead><tr><th>Nr</th><th>Vem</th><th>Åtgärd</th><th>Förväntat resultat</th><th>Hur det bekräftas</th></tr></thead>
+<tbody>
+<tr><td>T1</td><td>Provitalia</td><td>Kör kontrollkommandot som anropar <code>GET /partner/packages</code> från testservern.</td><td>Kommandot skriver ut en eller flera rader <code>paket: &lt;nyckel&gt;</code> och <code>analys: &lt;kod&gt;</code>. Ni ser anropet i er logg med <code>200</code> och Provitalias IP.</td><td>Provitalia: utskriften innehåller paketnyckeln. Galenius: loggrad (tid, sökväg, status, IP, nyckelns id, inte nyckeln).<br>Vid fel skriver kommandot <code>Fel: auth status=403 kod=ip_not_allowed</code> (fel utgående adress) eller <code>Fel: auth status=401 kod=invalid_api_key</code> (fel nyckel). Efter ett sådant fel pausar Provitalia alla anrop i 60 minuter. Rätta orsaken och säg till så att Provitalia häver pausen.</td></tr>
+<tr><td>T2</td><td>Provitalia och Galenius</td><td>Provitalia kontrollerar först själv att mottagaren är tänd och att ett anrop utan signatur får <code>401</code> (det kräver ingen insats från er). Därefter trycker Galenius på &rdquo;testa webhook&rdquo; i er portal.</td><td>Mottagaren svarar <code>200</code> med tom kropp på er <code>ping</code>, och ingenting ändras hos Provitalia (avsnitt 5 i ert dokument, steg 4 i avsnitt 9).</td><td>Galenius: portalen visar leveransen som lyckad (<code>200</code>). Provitalia: en loggrad om webhooken med utfallet ping, utan uppgifter.<br>Vid fel: <code>401</code> betyder fel signatur eller en tidsstämpel utanför 300 sekunder (kontrollera hemligheten, att signaturen räknas på rå kropp och sändarens klocka). <code>404</code> betyder att mottagaren inte är tänd.</td></tr>
+<tr><td>T3</td><td>Provitalia</td><td>Läkaren beställer blodprov i testärendet. Provitalia meddelar klockslaget.</td><td>Beställningen väntar på nästa avstämning. Provitalia kan starta en avstämning för hand.</td><td>Provitalia: raden i ärendet visar &rdquo;Beställningen skickas&rdquo;.</td></tr>
+<tr><td>T4</td><td>Provitalia (system) och Galenius</td><td>Avstämningen skickar <code>POST /partner/orders</code> och därefter <code>GET /partner/orders/{id}</code>.</td><td><code>201</code> med <code>status</code> <code>received</code>, därefter <code>200</code> med samma <code>partner_order_id</code> och <code>status</code> <code>received</code> (K7, K9, K10).</td><td>Galenius: ordern syns i er portal med id <code>PV-STG-...</code>, paketet och testpersonen. Ni meddelar <code>order_number</code>. Provitalia: ärenderaden visar &rdquo;Beställt&rdquo;.</td></tr>
+<tr><td>T5</td><td>Galenius</td><td>Hantera testordern: &ldquo;skicka&rdquo; remissen (eller markera den som skickad utan att något verkligt skickas, enligt F3), sätt <code>status</code> <code>referral_sent</code> och låt er sändare skicka webhooken <code>referral_sent</code>.</td><td>Webhooken får <code>200</code> med tom kropp. Provitalia köar en avstämning av ordern, som frågar er om status och ser <code>referral_sent</code> inom någon minut, utan att vänta på nästa schemalagda avstämning (K18, K25, K28 till K31).</td><td>Galenius: portalen visar webhooken som levererad (<code>200</code>), och ni ser Provitalias statusfråga i loggen strax därefter. Provitalia: ärenderaden visar &rdquo;Remissen är skickad&rdquo;, och ett meddelande till testpersonen har skapats (patienten läser det i Mitt Provitalia) med er <code>patient_instruction</code> ordagrant. Brevlådan i 8.2 har fått Provitalias eget e-postmeddelande.</td></tr>
+<tr><td>T6</td><td>Galenius</td><td>Ladda upp testfilen, sätt <code>result_ready</code> och låt er sändare skicka webhooken <code>result_ready</code>. Meddela filens SHA-256 och storlek till Provitalia.</td><td>Webhooken får <code>200</code>. Provitalia köar en avstämning, och <code>GET /partner/orders/{id}</code> innehåller objektet <code>result</code> med samma <code>sha256</code> och <code>size</code>.</td><td>Galenius: <code>result.sha256</code> är lika med den ni beräknat.</td></tr>
+<tr><td>T7</td><td>Provitalia (system) och Galenius</td><td>Avstämningen efter webhooken hämtar PDF:en och kvitterar direkt.</td><td><code>GET .../result</code> ger <code>200</code> med rätt rubriker (K12). <code>POST .../result/ack</code> med <code>sha256</code> ger <code>200</code> och <code>status</code> <code>completed</code> (K15).</td><td>Galenius: båda anropen syns i loggen i den ordningen, med några sekunders mellanrum, och ordern är <code>completed</code>. Provitalia: ärenderaden visar &rdquo;Provsvaret är hämtat och väntar på din genomgång&rdquo;.</td></tr>
+<tr><td>T8</td><td>Provitalia</td><td>Läkaren öppnar PDF:en i ärendet.</td><td>PDF:en öppnas och visar samma innehåll som den ni laddade upp. Provitalia kontrollerar vid öppnandet att den sparade filen har samma kontrollsumma som den som hämtades.</td><td>Provitalia meddelar att filen öppnades och kontrollsumman stämmer med den ni angav. Ingen annan åtgärd görs på PDF:en i det här provet (inget släpp till patienten).</td></tr>
+<tr><td>T9</td><td>Galenius</td><td>Radera testordern: patientuppgifter och PDF, enligt er rutin.</td><td>Därefter svarar <code>GET /partner/orders/{id}</code> fortfarande <code>200</code>, utan <code>result</code>, och <code>GET .../result</code> svarar <code>410 result_purged</code> (K11, K13).</td><td>Galenius bekräftar raderingen skriftligt med klockslag. Provitalia bekräftar efter nästa avstämning och efter ett dygn att inga fel öppnats.</td></tr>
+<tr><td>T10</td><td>Båda</td><td>Gå igenom checklistorna i 8.4 och skicka varandra sina resultat.</td><td>Alla punkter är uppfyllda, eller så finns en lista över avvikelser med ansvarig och åtgärd.</td><td>Skriftlig bekräftelse från båda. Provet är klart.</td></tr>
+</tbody></table></div>
+
+<h3>8.4 Godkännande: checklistor</h3>
+<p><strong>Galenius bekräftar</strong> (skriv Uppfyllt eller Avviker, med observerat värde):</p>
+<ul class="chk">
+<li><code>GET /partner/packages</code> gav <code>200</code> med rätt form (K6) till nyckeln från den tillåtna adressen, och ingen omdirigering, HTML eller komprimering förekom (K1, K2, K3).</li>
+<li>Beställningen kom med <code>partner_order_id</code> som börjar på <code>PV-STG-</code> och med testpersonens uppgifter, och inga andra uppgifter (avsnitt 7.2).</li>
+<li><code>POST /partner/orders</code> gav <code>201</code> och en andra identisk <code>POST</code> (ni provar mot er egen kod eller testnyckel, inte med Provitalias nyckel) ger <code>200</code> med <code>duplicate: true</code> och ingen andra order (K7, K8).</li>
+<li><code>GET /partner/orders/{id}</code> direkt efter skapandet gav <code>200</code> (K9).</li>
+<li>Statusarna <code>received</code>, <code>referral_sent</code>, <code>result_ready</code>, <code>completed</code> sattes i den ordningen och <code>completed</code> sattes av kvittensen (K16, K17, K18).</li>
+<li><code>GET .../result</code> gav <code>200</code>, <code>application/pdf</code>, <code>X-MBP-Result-Sha256</code> lika med SHA-256 av kroppen, filen börjar med <code>%PDF-</code> och är under 5 242 880 byte, okomprimerad (K12).</li>
+<li><code>POST .../result/ack</code> gav <code>200</code> med <code>status</code> <code>completed</code> (K15).</li>
+<li>Efter radering svarar <code>GET /partner/orders/{id}</code> <code>200</code> utan <code>result</code>, och <code>GET .../result</code> svarar <code>410 result_purged</code> (K11, K13).</li>
+<li>Webhooks skickades till mottagaradressen enligt avsnitt 5 i ert dokument och avsnitt 6.1 här (K25, K28 till K31): <code>ping</code> vid &rdquo;testa webhook&rdquo;, <code>referral_sent</code> när remissen skickats och <code>result_ready</code> när PDF:en laddats upp. Ingen kropp innehöll personuppgifter, och varje omförsök (om något skedde) hade ny tidsstämpel och samma <code>event_id</code>.</li>
+<li>Testuppgifterna och testfilen är raderade och raderingen är bekräftad skriftligt.</li>
+</ul>
+<p><strong>Provitalia bekräftar:</strong></p>
+<ul class="chk">
+<li>Kontrollen listade paketnyckeln.</li>
+<li>Mottagaren tog emot <code>ping</code>, <code>referral_sent</code> och <code>result_ready</code> med giltig signatur och svarade <code>200</code> med tom kropp. Ett anrop utan signatur fick <code>401</code>. Provitalia såg orderns nya läge inom några minuter efter varje webhook, utan att vänta på den schemalagda avstämningen.</li>
+<li>Ärenderaden gick genom lägena Beställt, Remissen är skickad och Provsvaret är hämtat och väntar på din genomgång, i den ordningen.</li>
+<li>Meddelandet till testpersonen (i Mitt Provitalia) skapades när ni satte <code>referral_sent</code> och återgav er <code>patient_instruction</code> ordagrant.</li>
+<li>PDF:en öppnas i läkarens vy, och den sparade filens kontrollsumma är lika med den ni angav.</li>
+<li>Ingen order är stoppad och inget larm är öppet för ordern.</li>
+<li>Provitalias loggar innehåller inga personuppgifter, inga svarskroppar, inga webhook-kroppar och varken nyckel eller hemlighet.</li>
+<li>Statusfrågorna efter kvittensen (skyddsnätet) fortsätter ge <code>200</code> efter att ni raderat, och efter ett dygn har inga fel uppstått.</li>
+</ul>
+
+<h3>8.5 Valfria tilläggsprov (bara om båda är överens)</h3>
+<ul>
+<li><strong>Stor fil.</strong> En andra testorder med en PDF på cirka 1,5 MB, för att kontrollera att svar över 1 MB fungerar (fråga 6).</li>
+<li><strong>Avstängd mottagare (skyddsnätet).</strong> Provitalia stänger mottagaren en kort stund (den svarar då <code>404</code>) medan ni sätter nästa status och skickar webhooken. Ert system försöker om enligt era regler. Förväntat: Provitalia ser det nya läget vid nästa schemalagda avstämning, högst 15 minuter senare, utan att något tappas. Därefter tänds mottagaren igen och er omsändning (eller den som ni skickar för hand) får <code>200</code>.</li>
+<li><strong>Spärrad nyckel.</strong> Ni spärrar nyckeln en kort stund och släpper den igen. Förväntat: Provitalias nästa anrop får <code>401</code>, Provitalia pausar alla anrop i 60 minuter och larmar sin personal, och ordern lämnas orörd. Provitalia häver pausen när nyckeln gäller igen.</li>
+</ul>
+
+<h2 id="s9">9. Felfall</h2>
+<div class="tbl"><table>
+<thead><tr><th>Fall</th><th>Vad Provitalia gör</th><th>Vad Galenius gör</th></tr></thead>
+<tbody>
+<tr><td>Fel eller spärrad nyckel (<code>401</code>)</td><td>Pausar alla anrop 60 minuter och larmar. Ordern orörd.</td><td>Kontrollera nyckeln, skapa en ny vid behov och meddela Provitalia över den överenskomna kanalen.</td></tr>
+<tr><td>Fel IP (<code>403 ip_not_allowed</code>)</td><td>Som ovan.</td><td>Jämför den adress som anropade med den Provitalia lämnat. Be Provitalia mäta om adressen vid skillnad.</td></tr>
+<tr><td>Okänt paket (<code>422 unknown_package</code>)</td><td>Stoppar ordern.</td><td>Bekräfta paketnyckeln. Provitalia stänger ordern och lägger en ny.</td></tr>
+<tr><td>Ogiltigt fält (<code>422 validation_failed</code>)</td><td>Stoppar ordern. Provitalia loggar inte fältets värde.</td><td>Säg vilket fält och varför, utan att skriva värdet. Provitalia rättar och lägger en ny order.</td></tr>
+<tr><td>Dubblett (samma <code>partner_order_id</code> igen)</td><td>Tar <code>200 duplicate: true</code> som bekräftelse.</td><td>Svara <code>200</code> och skapa ingen ny order (K8).</td></tr>
+<tr><td><code>partner_order_id</code> används för annat paket (<code>409</code>)</td><td>Stoppar ordern.</td><td>Ska inte uppstå. Rapportera om det sker.</td></tr>
+<tr><td>Okänd order (<code>404 order_not_found</code>) på statusfrågan</td><td>Stoppar ordern och larmar.</td><td>Ska inte uppstå, inte ens efter radering (K11). Rapportera.</td></tr>
+<tr><td>Provsvaret inte klart (<code>404 result_not_ready</code>)</td><td>Väntar. Inget fel.</td><td>Inget.</td></tr>
+<tr><td>PDF är ingen PDF eller har fel kontrollsumma</td><td>Sparar inte filen, kvitterar inte. Räknar misslyckandet. Efter tre avstämningar i rad stoppas ordern.</td><td>Rätta filen eller rubriken i ert system. Provitalia stänger då ordern och en ny order läggs om det behövs.</td></tr>
+<tr><td>Fel <code>Content-Type</code> eller en felaktig <code>X-MBP-Result-Sha256</code> på <code>GET .../result</code></td><td>Ogiltigt svar. Ordern kommer inte vidare men stoppas inte. Nytt försök var 15:e minut.</td><td>Rätta rubrikerna (K12).</td></tr>
+<tr><td>PDF större än 5 242 880 byte</td><td>Avbryter, sparar inte, kvitterar inte. Behandlas som ogiltig fil.</td><td>Filen ligger kvar hos er. Meddela Provitalia att svaret är för stort (fråga 6).</td></tr>
+<tr><td>Raderad innan kvittens (<code>410 result_purged</code>)</td><td>Stoppar ordern. Provitalia har ingen kopia.</td><td>Ska inte uppstå (K20). Rapportera omedelbart.</td></tr>
+<tr><td>Kvittens avvisas (<code>409 not_fetched</code> eller <code>422 sha256_mismatch</code>)</td><td>Räknar. Efter tre försök stoppas ordern.</td><td>Kontrollera att filen hämtats och att kontrollsumman är lika.</td></tr>
+<tr><td>För många anrop (<code>429</code>)</td><td>Väntar enligt <code>Retry-After</code> eller 60 sekunder.</td><td>Skicka <code>Retry-After</code> (K21).</td></tr>
+<tr><td>Er tjänst otillgänglig (<code>5xx</code>, <code>503 busy</code>, timeout)</td><td>Tillfälligt fel. Nytt försök efter 15 minuter.</td><td>Meddela om avbrottet blir längre än ett avtalat fönster. Radera ingenting före kvittens.</td></tr>
+<tr><td>Provitalias server otillgänglig</td><td>Avstämningen körs inte och era webhooks får fel. Inga anrop kommer till er. När servern är uppe tar avstämningen vid där den slutade.</td><td>Försök om era webhooks enligt era omförsök (K31). Radera inget före kvittens.</td></tr>
+<tr><td>Webhook med ogiltig signatur eller för gammal tidsstämpel (<code>401</code>)</td><td>Svarar <code>401</code> med tom kropp utan att säga varför. Gör ingenting. Avstämningen tar läget vid nästa körning.</td><td>Kontrollera webhook-hemligheten, att signaturen räknas på de oförändrade byten, och sändarens klocka. Sätt ny <code>X-MBP-Timestamp</code> vid varje omförsök (K29). Skicka inte om i en snabb slinga.</td></tr>
+<tr><td>Webhook när mottagaren är avstängd (<code>404</code>)</td><td>Mottagaren är inte tänd. Avstämningen tar läget.</td><td>Vänta på besked om att den är tänd. Era omförsök eller en manuell omsändning får sedan <code>200</code>.</td></tr>
+<tr><td>Provitalia kunde inte köa en webhook (<code>503</code>)</td><td>Ingenting köades och <code>event_id</code> räknas inte som sett. Avstämningen tar läget vid nästa körning.</td><td>Försök igen enligt era omförsök.</td></tr>
+<tr><td>Samma webhook flera gånger</td><td>Svarar <code>200</code> och gör ingenting vid upprepningen.</td><td>Inget. Skicka om bara efter annat svar än 2xx (K31).</td></tr>
+<tr><td>Webhook för en order Provitalia inte känner eller en händelse vi inte använder</td><td>Svarar <code>200</code> och gör ingenting. Loggar bara ett fast ord.</td><td>Rapportera om en order som borde vara vår inte känns igen.</td></tr>
+<tr><td>Fel patients fil i en order</td><td>Läkaren märker att namn eller personnummer i PDF:en inte stämmer, släpper inte filen och avslutar ordern hos Provitalia. Provitalia kontaktar er.</td><td>Hitta orsaken och bekräfta skriftligt vilken patient filen avser.</td></tr>
+<tr><td>Rättat eller kompletterat svar efter kvittens</td><td>Provitalia ser det bara om <code>result.sha256</code> ändras under de 10 dygnen efter kvittensen. Den sparade filen skrivs aldrig över. Ordern märks och läkaren avgör.</td><td>Meddela Provitalia vid varje rättelse, oavsett hur ni levererar den (fråga 7).</td></tr>
+<tr><td>Order lagd av misstag</td><td>Provitalia kan stänga ordern hos sig men inte avboka den hos er.</td><td>Radera eller makulera enligt begäran från Provitalias kontakt (fråga 13).</td></tr>
+<tr><td><code>cancelled</code> hos er</td><td>Provitalia stänger ordern hos sig.</td><td>Sätt bara <code>cancelled</code> när ordern verkligen är makulerad.</td></tr>
+</tbody></table></div>
+
+<h2 id="s10">10. Säkerhet och personuppgifter</h2>
+<h3>10.1 Transport</h3>
+<p>Allt går över HTTPS till <code>minablodprover.se</code>. Provitalia kontrollerar certifikatet, följer inga omdirigeringar och skickar inget till ett annat värdnamn. Nyckeln skickas bara i rubriken <code>Authorization</code>, aldrig i adressen. Era webhooks går över HTTPS till mottagaradressen i avsnitt 6.1 och är signerade. Provitalia läser inget i dem innan signaturen är kontrollerad.</p>
+
+<h3 id="s10-2">10.2 Hur hemligheter byts</h3>
+<ul>
+<li>Det finns två hemligheter: API-nyckeln och webhook-hemligheten (<code>whsec_...</code>). Ni skapar båda. Enligt ert dokument visas de bara en gång för er, och API-nyckeln sparar ni bara en hash av. Provitalia har ingen annan hemlighet som ni behöver.</li>
+<li>Båda lämnas över samma kanal, som vi kommer överens om i förväg (avsnitt 2), och aldrig i klartext i e-post, chatt eller dokument, och inte i samma meddelande som det här dokumentet. Provitalia föreslår en kanal där mottagaren hämtar hemligheten själv och där den försvinner efter första läsning eller efter en kort tid. Ett alternativ är en lösenordshanterare som båda parter godkänner. Provitalia bekräftar mottagandet utan att upprepa hemligheten.</li>
+<li>Provitalias ägare lägger själv nyckeln och webhook-hemligheten på testservern. De skrivs aldrig in i kod, versionshantering, loggar, ärenden eller chattar hos Provitalia.</li>
+<li>Provitalia har en webhook-hemlighet i bruk åt gången. Vid byte avtalar vi ett klockslag. Webhooks som skickas mellan att ni bytt och att Provitalia bytt får <code>401</code> och fångas av skyddsnätet (avstämningen var 15:e minut).</li>
+<li>Misstänker någon part att nyckeln eller hemligheten läckt meddelar den genast den andra parten. Ni spärrar nyckeln och skapar en ny, och byter hemligheten, och de nya lämnas över på samma sätt.</li>
+<li>Efter provet ska testnyckeln spärras eller bytas ut och webhook-hemligheten för testmiljön bytas eller tas bort (avsnitt 11 och fråga 12).</li>
+</ul>
+
+<h3>10.3 Vad som loggas</h3>
+<ul>
+<li><strong>Hos Provitalia</strong> loggas aldrig namn, personnummer, e-post, telefon, PDF-innehåll, svarskroppar från er, webhook-kroppar, webhook-rubriker, ordernyckel, <code>event_id</code>, signatur, hemlighet eller nyckeln. Om en webhook loggas är det bara ett fast ord för utfallet (till exempel köad, upprepning, okänd order, ping eller avvisad) och händelsens typ. Avvisade anrop loggas högst en rad per minut. Fel hos Provitalia får bara ett internt id och en fast felkod. Klientens felmeddelanden innehåller bara en fast kod, aldrig en svarskropp, en rubrik eller en parameter. Revisionsrader hos Provitalia innehåller inga uppgifter om patienten och inget filinnehåll, bara interna id och filens kontrollsumma.</li>
+<li><strong>Hos er</strong> ber vi om samma: inget personnummer, ingen PDF och ingen nyckel i loggar, felrapporter eller kommunikation. Loggrader för provet kan innehålla tid, sökväg, status, IP-adress, nyckelns id (inte nyckeln), ordernummer och <code>partner_order_id</code>.</li>
+</ul>
+
+<h3>10.4 Lagring och åtkomst hos Provitalia</h3>
+<ul>
+<li>PDF:en lagras krypterad i Provitalias databas. Den skrivs inte till fil under hämtningen och läses tillbaka och kontrolleras innan kvittensen skickas.</li>
+<li>Åtkomst till PDF:en i kliniken är begränsad till personal som får arbeta med ärendet, och öppnanden loggas.</li>
+<li>Så länge en order är öppen skyddas ärendet från automatisk gallring. När ordern är avslutad följer PDF:en ärendets gallring hos Provitalia. Hur länge Provitalia sparar provsvar är inte slutligt bestämt. Provet använder bara påhittade personer, så ingenting verkligt sparas.</li>
+</ul>
+
+<h3>10.5 Lagring hos er (enligt ert dokument)</h3>
+<p>Patientuppgifter och PDF raderas hos er efter att Provitalia kvitterat, normalt för hand. Därefter finns bara ordernummer, <code>partner_order_id</code>, paket och belopp kvar, och <code>GET /partner/orders/{id}</code> fungerar fortfarande. Ni raderar aldrig något före kvittensen. Det här är er egen beskrivning (avsnitt 8 i ert dokument). Provitalia utgår från att den gäller (fråga 8).</p>
+
+<h2 id="s11">11. Efter provet</h2>
+<p class="small">Det här avsnittet är bara en översikt och är inte en del av instruktionen för första provet. Ingenting i det ska göras nu.</p>
+<ul>
+<li>Produktion kräver en egen nyckel, låst till Provitalias produktionsservers IPv4-adress, id-prefixet <code>PV-PROD-</code>, en egen mottagaradress och en egen webhook-hemlighet. Provitalia meddelar när och hur.</li>
+<li>Det som i dag är Provitalias interna steg (läkarens släpp av PDF:en till patienten och patientens nedladdning i Mitt Provitalia) byggs och provas av Provitalia före produktion.</li>
+<li>När mottagaren har visat sig fungera i produktion kan Provitalia glesa ut den schemalagda avstämningen. Den tas aldrig bort, eftersom den är skyddsnätet bakom webhooks.</li>
+<li>Avtalsfrågor som fakturering av paket och hantering av incidenter avgörs mellan parterna separat.</li>
+<li>Den här instruktionen uppdateras då till en ny version.</li>
+</ul>
+
+<h2 id="s12">12. Det här behöver vi få av er</h2>
+<div class="tbl"><table>
+<thead><tr><th>Nr</th><th>Vad</th><th>Detaljer</th><th>Svar</th></tr></thead>
+<tbody>
+<tr><td>B1</td><td>Testnyckel</td><td>En API-nyckel (<code>mbpk_...</code>) för Provitalias partnerkonto, över den överenskomna kanalen, aldrig i klartext i e-post. Uppge om den är separat från den framtida produktionsnyckeln (fråga 2), och hur länge den gäller.</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B2</td><td>Bekräftad basadress</td><td>Bekräfta att <code>https://minablodprover.se/wp-json/mbp/v1</code> är den adress som gäller för provet. Har ni en annan adress för test måste Provitalia ändra sin kod, så tala om det först.</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B3</td><td>Paketnyckel</td><td>Nyckeln för viktpaketet (fråga 4).</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B4</td><td>Era sändande IP-adresser</td><td>De adresser som era webhooks skickas från (IPv4, och IPv6 om ni använder det), och om de är fasta eller kan ändras utan förvarning. Vi använder dem för att känna igen era anrop och, om ni går med på det, släppa in bara dem i vår brandvägg. Signaturen är det som avgör om ett anrop godtas.</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B5</td><td>Era endpoint-adresser</td><td>Bekräfta att inga andra adresser än basadressen används av Provitalias klient (inga separata adresser för PDF eller kvittens).</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B6</td><td>Kontakt vid incident</td><td>Namn, e-post, telefon och tider (avsnitt 2).</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B7</td><td>Testmarkering</td><td>Hur ni känner igen och hanterar en testorder, och att ingen riktig provtagning, remiss eller fakturering sker (fråga 2, 3 och 5).</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B8</td><td>Testfil</td><td>Testfilen enligt avsnitt 8.2 med storlek och SHA-256, eller besked om när den är klar.</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B9</td><td>Bekräftelse att mottagaradressen och webhook-hemligheten är registrerade</td><td>Bekräfta att adressen i avsnitt 6.1 (och bara den) är registrerad för Provitalias partnerkonto på testmiljön, och att ni inte skickar något före besked om att mottagaren är tänd. Skriv inte hemligheten.</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B10</td><td>Tidsfönster och namngiven person som hanterar testordern</td><td>Avsnitt 2 och 8.</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B11</td><td>Skriftlig bekräftelse på radering efter provet</td><td>Med klockslag, avsnitt 8.3 T9.</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B12</td><td>Svar på frågorna i avsnitt 13</td><td>Numrerade svar.</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B13</td><td>Webhook-hemlighet</td><td>Webhook-hemligheten (<code>whsec_...</code>) för testmiljön, över den överenskomna kanalen (avsnitt 10.2), aldrig i klartext i e-post. Uppge om den är separat från den framtida produktionshemligheten.</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+<tr><td>B14</td><td>Signaturuppgifter</td><td>Bekräfta signaturmetoden i avsnitt 6.1 (HMAC-SHA256 över <code>&lt;X-MBP-Timestamp&gt;.&lt;rå kropp&gt;</code>, <code>sha256=</code> och hex i gemener), att testvektorn i ert dokument ger samma värde med er sändare, rubrikerna ni skickar, och svar på fråga 1 om omförsök och tidsgräns.</td><td><span class="fyllg">FYLLS I AV GALENIUS</span></td></tr>
+</tbody></table></div>
+
+<h2 id="s13">13. Frågor till Galenius</h2>
+<p>Det här är sådant som ert dokument inte besvarar. Provitalia gör inga egna antaganden som provet hänger på utan att säga vilket. Kolumnen längst till höger är vad vi utgår från tills ni svarat.</p>
+<div class="tbl"><table>
+<thead><tr><th>Nr</th><th>Fråga</th><th>Vi utgår från tills ni svarat</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>Webhook: signatur, omförsök och tidsgräns.</strong> (a) Bekräfta signaturmetoden i avsnitt 6.1: HMAC-SHA256 med webhook-hemligheten som nyckel över <code>&lt;X-MBP-Timestamp&gt;.&lt;rå kropp&gt;</code>, <code>sha256=</code> och hex i gemener, och att testvektorn i ert dokument ger exakt det värdet med er sändare. (b) Får varje omförsök en ny <code>X-MBP-Timestamp</code> (tiden då anropet skickas) och behåller det samma <code>event_id</code>? Annars faller ett omförsök efter 5 minuter på vår tidsgräns. (c) Provitalia godtar en tidsstämpel högst 300 sekunder från vår klocka, så som ert dokument anger: bekräfta att er sändares klocka är synkroniserad. (d) Räknar ni <code>200</code> inom 8 sekunder som levererat, vad händer efter det sjunde försöket, och hur ber vi er skicka om en händelse för hand? (e) Kan en <code>referral_sent</code> komma efter en <code>result_ready</code> för samma order, och kan ni skicka en <code>ping</code> på begäran?</td><td>Som ert dokument (avsnitt 5): HMAC-SHA256 över <code>&lt;X-MBP-Timestamp&gt;.&lt;rå kropp&gt;</code>; 300 sekunders fönster; ny <code>X-MBP-Timestamp</code> och samma <code>event_id</code> vid varje omförsök; sju försök efter 1 minut, 5 minuter, 30 minuter, 2 timmar, 12 timmar och 24 timmar. Ordningen spelar ingen roll för oss, eftersom vi frågar er om status. Vi frågar dessutom var 15:e minut som skyddsnät.</td></tr>
+<tr><td>2</td><td><strong>Testnyckel och fakturering.</strong> Är testnyckeln skild från den framtida produktionsnyckeln? Ert dokument säger att det inte finns någon separat testmiljö och att testordrar markeras och raderas. Faktureras en testorder?</td><td>Separat testnyckel. Testorder faktureras inte.</td></tr>
+<tr><td>3</td><td><strong>Testmarkering.</strong> Ert API har inget testfält och Provitalias klient skickar inget. Räcker det att id:t börjar på <code>PV-STG-</code> och att personnumret är det överenskomna testnumret för att ni ska veta att det är en testorder?</td><td>Ja. Provitalia skickar inget extra fält.</td></tr>
+<tr><td>4</td><td><strong>Paketnyckel.</strong> Heter viktpaketet <code>obesitas</code> (ert startmeddelande) eller <code>obesitas-bas</code> (ert exempel)? Provitalia ställer in det som <code>GET /partner/packages</code> visar.</td><td>Vi använder den nyckel som ni bekräftar och som finns i er paketlista.</td></tr>
+<tr><td>5</td><td><strong>Remiss.</strong> Vem är remittent, och hur når remissen patienten, när ni enligt ert dokument skickar den för hand och aldrig kontaktar patienten? Vad händer med remissen för en testorder?</td><td>För testordern utfärdas ingen verklig remiss och inget skickas till någon verklig adress. Provitalia själv berättar för patienten att remissen är skickad när ni sätter <code>referral_sent</code>.</td></tr>
+<tr><td>6</td><td><strong>PDF.</strong> Hur stor kan en riktig PDF bli (Provitalias gräns är 5 242 880 byte, större fil sparas inte och kvitteras inte)? Är den alltid utan lösenord? Står patientens namn och personnummer alltid i PDF:en, så att läkaren kan kontrollera att filen gäller rätt person?</td><td>Under 5 MiB, utan lösenord, med namn och personnummer i PDF:en.</td></tr>
+<tr><td>7</td><td><strong>Rättade eller kompletterade svar.</strong> Hur levereras de, och hur meddelas vi? Ersätter ni då filen under samma order (ny kontrollsumma i <code>result.sha256</code>) eller skapas en ny order? Hur länge går det efter kvittensen?</td><td>Provitalia märker bara att kontrollsumman ändras under de 10 dygnen efter kvittensen medan filen finns kvar. Annan rättelse märker vi inte, så ni meddelar oss.</td></tr>
+<tr><td>8</td><td><strong>Radering.</strong> När exakt raderas PDF:en (värdet i <code>result_available_until</code>) och när raderas patientuppgifterna? Kan ni bekräfta att <code>GET /partner/orders/{id}</code> fortsätter ge <code>200</code> utan <code>result</code> i minst 10 dygn efter kvittensen, och att <code>GET .../result</code> då ger <code>410 result_purged</code>?</td><td>Ja, som ert dokument avsnitt 8 beskriver.</td></tr>
+<tr><td>9</td><td><strong>Spärr vid för många anrop.</strong> Skickar ni <code>Retry-After</code> (hela sekunder) vid <code>429</code>?</td><td>Nej, då väntar Provitalia 60 sekunder.</td></tr>
+<tr><td>10</td><td><strong>Läs efter skriv.</strong> Går en order att läsa inom en sekund efter att <code>POST</code> svarat <code>201</code>? Går PDF:en att hämta direkt när <code>result</code> visas, och går kvittensen att ta emot direkt efter hämtningen?</td><td>Ja. Provitalia gör dessa anrop inom några sekunder efter varandra (avsnitt 6.4).</td></tr>
+<tr><td>11</td><td><strong>Skydd framför API:t.</strong> Finns ett botskydd, en brandvägg eller en cache framför <code>/wp-json/mbp/v1/partner/</code> som kan svara med en HTML-sida, en omdirigering eller ett komprimerat svar mot ett anrop från Provitalias adress?</td><td>Nej.</td></tr>
+<tr><td>12</td><td><strong>Nyckelns livslängd.</strong> Hur länge gäller testnyckeln, kan den bytas utan avbrott (två nycklar samtidigt), och spärrar ni den efter provet?</td><td>Testnyckeln spärras eller byts efter provet, och en ny nyckel skapas för produktion.</td></tr>
+<tr><td>13</td><td><strong>Order lagd av misstag.</strong> API:t kan inte avboka eller ändra. Vem kontaktar vi för att få en order raderad, och hur snabbt svarar ni?</td><td>Provitalias kontakt hör av sig till er tekniska kontakt, och ni svarar inom provets tidsfönster.</td></tr>
+<tr><td>14</td><td><strong>Driftfönster.</strong> Finns underhållsfönster eller kända avbrott under provet, och vem hos er hanterar testordern för hand och när?</td><td>Inga avbrott inom det avtalade tidsfönstret.</td></tr>
+</tbody></table></div>
+
+<h2 id="s14">14. Till AI-assistenten som läser detta</h2>
+<p>Du är Galenius Health AB:s AI-kodstöd. Du läser en instruktion från Provitalia AB. Följ den bokstavligen. Gissa inte. Saknas en uppgift, eller säger instruktionen emot er verkliga implementation, skriver du det som en öppen fråga i din rapport och stoppar just det steget tills en människa hos Galenius avgjort det. Du arbetar bara inom Galenius egna system. Din enda förbindelse med Provitalias system är era webhooks till mottagaradressen i avsnitt 6.1, och bara när en människa hos Galenius har sagt till. Du har ingen annan väg till Provitalias system och ska inte försöka hitta en.</p>
+
+<h3>14.1 Det här får du inte göra</h3>
+<ol>
+<li><strong>Inga enskilda provvärden.</strong> Lägg inte till fält med analysvärden, enheter, referensintervall eller tolkningar i något svar till Provitalia. Provsvaret är PDF-filen och inget annat.</li>
+<li><strong>Inga riktiga patientuppgifter i provet.</strong> Bara testpersonen i avsnitt 8.2. Kommer en order via Provitalias nyckel med ett annat personnummer, eller med ett <code>partner_order_id</code> som inte börjar på <code>PV-STG-</code>: rör den inte, stoppa och rapportera.</li>
+<li><strong>Inga hemligheter</strong> i kod, konfiguration i versionshantering, loggar, testdata, commit-meddelanden, rapporter eller chattar. Nyckeln läses bara ur en miljövariabel eller er hemlighetshantering. Skriv aldrig ut den, inte heller delvis.</li>
+<li><strong>Skicka bara det instruktionen beskriver, och bara efter ett ja från er mänskliga kontakt.</strong> Det är era webhooks enligt avsnitt 5 i ert dokument till mottagaradressen i avsnitt 6.1, i tidsfönstret. Aldrig ett e-postmeddelande med data, aldrig ett anrop till någon annan adress hos Provitalia, och ingen webhook eller ping på eget initiativ. Skriv aldrig ut webhook-hemligheten, inte heller delvis.</li>
+<li><strong>Gör inga <code>POST /partner/orders</code> med Provitalias nyckel.</strong> Ordern ska skapas av Provitalias system. Kontrollera <code>POST</code>-beteendet (<code>201</code>, <code>200 duplicate</code>, <code>409</code>, <code>422</code>) i er egen kod och med era egna testverktyg.</li>
+<li><strong>Ändra inte</strong> produktionsdata, andra partners ordrar eller andra nycklar.</li>
+<li><strong>Gissa inte</strong> adresser, nycklar, IP-adresser eller personnummer. Saknas uppgiften: skriv SAKNAS i rapporten och stoppa steget.</li>
+<li><strong>Radera inget</strong> på eget initiativ. Radering av testorderns patientuppgifter och PDF görs av en människa hos Galenius eller efter ett uttryckligt ja från er mänskliga kontakt.</li>
+<li><strong>Bygg inget mot något system bakom Galenius</strong> (till exempel ett laboratoriesystem) för det här provet. Provet berör bara er partner-API och er PDF.</li>
+</ol>
+
+<h3>14.2 Arbetslista (utför i ordning)</h3>
+<div class="tbl"><table>
+<thead><tr><th>Nr</th><th>Gör</th><th>Klart när</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Läs hela dokumentet. Jämför avsnitt 6 och kravlistan K1 till K31 med er implementation (kod och er API-beskrivning version 1).</td><td>Rapporten har en tabell med en rad per krav K1 till K31: Uppfyllt eller Avviker, med en mening om avvikelsen.</td></tr>
+<tr><td>2</td><td>Kontrollera adress och skydd (K1, K2, K3, K4). Gör <code>GET /partner/packages</code> utan nyckel mot basadressen.</td><td>Svaret är <code>401</code> med JSON <code>{"code":"invalid_api_key",...}</code>, ingen <code>Location</code>-rubrik, ingen <code>Content-Encoding</code> (när <code>Accept-Encoding: identity</code> skickas), giltigt certifikat. Observerade värden står i rapporten.</td></tr>
+<tr><td>3</td><td>Skapa testnyckeln för Provitalias partnerkonto och webhook-hemligheten (<code>whsec_...</code>) för testmiljön, lås nyckeln till Provitalias IPv4-adress (avsnitt 6.2), och lämna båda till människan som levererar dem över den överenskomna kanalen (avsnitt 10.2).</td><td>Människan har bekräftat att nyckeln och hemligheten levererats. Varken nyckeln eller hemligheten står i rapporten, loggar eller något meddelande.</td></tr>
+<tr><td>4</td><td>Bekräfta viktpaketets nyckel och att <code>GET /partner/packages</code> uppfyller K6 (alla fyra fälten, <code>patient_instruction</code> som text).</td><td>Paketnyckeln (den är inte hemlig) står i rapporten och K6 är markerad Uppfyllt.</td></tr>
+<tr><td>5</td><td>Kontrollera i er kod att <code>POST /partner/orders</code> uppfyller K7 och K8, att ordern är läsbar direkt efter skapandet (K9), och att <code>GET /partner/orders/{id}</code> uppfyller K10, K11 och K26.</td><td>Varje krav är markerat med hänvisning till kodstället eller testet som visar det.</td></tr>
+<tr><td>6</td><td>Kontrollera i er kod att <code>GET .../result</code> uppfyller K12, K13 och K14, och att <code>POST .../result/ack</code> uppfyller K15.</td><td>Samma som punkt 5.</td></tr>
+<tr><td>7</td><td>Kontrollera statusvärdena och när de sätts (K16, K17, K18), felformatet (K19), raderingsordningen (K20), <code>429</code> och <code>Retry-After</code> (K21), att tillfälliga tillstånd ger <code>5xx</code> eller <code>429</code> (K22), svarstider och storlekar (K23, K24).</td><td>Varje krav är markerat med hänvisning.</td></tr>
+<tr><td>8</td><td>Kontrollera er webhook-sändare mot avsnitt 5 i ert dokument, avsnitt 6.1 här och K25 och K28 till K31. Räkna ut signaturen för testvektorn i ert dokument med er egen sändarkod. Registrera mottagaradressen i portalen men skicka ingenting (varken ping eller händelse) förrän en människa hos Galenius sagt till att tidsfönstret börjat (fråga 1).</td><td>Rapporten anger vilket värde er sändarkod gav för testvektorn och om det är lika med värdet i ert dokument, hur ni sätter <code>X-MBP-Timestamp</code> och <code>event_id</code> vid omförsök, och att inget har skickats.</td></tr>
+<tr><td>9</td><td>Förbered testfilen enligt avsnitt 8.2 och beräkna dess SHA-256 på exakt de byte som skickas.</td><td>Rapporten anger filens storlek i byte och SHA-256. Filen uppfyller alla punkter i 8.2.</td></tr>
+<tr><td>10</td><td>Beskriv i rapporten hur en testorder känns igen och hanteras: id-prefixet <code>PV-STG-</code> och testpersonens personnummer, ingen verklig remiss, ingen fakturering (fråga 2, 3 och 5).</td><td>Beskrivningen är skriven och bekräftad av er mänskliga kontakt.</td></tr>
+<tr><td>11</td><td>Under tidsfönstret: bevaka loggen efter anrop från Provitalias IP och efter era webhooks och svaren på dem. Stöd den som hanterar testordern för hand med att sätta <code>referral_sent</code> (efter att remissen markerats) och att ladda upp testfilen och sätta <code>result_ready</code>. Låt er sändare skicka <code>ping</code> när en människa sagt till (T2), och därefter <code>referral_sent</code> och <code>result_ready</code> efter varje statusändring (T5 och T6). Sätt aldrig <code>completed</code> själv, bara kvittensen gör det.</td><td>För varje steg T1 till T9 i 8.3 finns observerat resultat: statuskod (också mottagarens svar på varje webhook), rubriknamn, storlek, klockslag i UTC. Inga svarskroppar och inga webhook-kroppar med personuppgifter.</td></tr>
+<tr><td>12</td><td>När Provitalia bekräftat att provet godkänns: be er mänskliga kontakt radera testordern, patientuppgifterna och PDF:en. Radera inte själv (14.1 punkt 8). Kontrollera efteråt att <code>GET /partner/orders/{id}</code> ger <code>200</code> utan <code>result</code> och <code>GET .../result</code> ger <code>410</code>.</td><td>Människan har bekräftat raderingen. Kontrollerna är noterade.</td></tr>
+<tr><td>13</td><td>Skriv slutrapporten enligt 14.3 och lämna den till er tekniska kontakt för vidarebefordran.</td><td>Rapporten är komplett och innehåller inga personuppgifter eller hemligheter.</td></tr>
+</tbody></table></div>
+
+<h3>14.3 Rapportformat</h3>
+<p>En tabell med kolumnerna: <strong>Id</strong> (K1 till K31, T1 till T9, eller F1 till F9), <strong>Resultat</strong> (Uppfyllt, Avviker, SAKNAS eller Ej utfört), <strong>Observation</strong> (statuskod, namn på rubriker, storlek i byte, klockslag i UTC, hänvisning till kod eller test) och <strong>Avvikelse eller fråga</strong>. Efter tabellen en lista med öppna frågor, numrerade som i avsnitt 13. Rapporten får inte innehålla kroppen i något svar, personnummer, namn, e-post, telefon, nyckeln eller något annat som är en hemlighet.</p>
+<pre><code>Id   | Resultat   | Observation                                              | Avvikelse eller fråga
+K12  | Uppfyllt   | 200; Content-Type application/pdf; X-MBP-Result-Sha256  | -
+     |            | = sha256 av kroppen; 384608 byte; 2026-..-..T..:..Z      |
+K11  | Avviker    | 404 efter radering                                       | Fråga 8</code></pre>
+
+<h3>14.4 Stoppregler</h3>
+<p>Stoppa omedelbart, gör inget mer och skriv till er mänskliga kontakt om något av följande inträffar:</p>
+<ul>
+<li>En order kommer med ett annat personnummer än testpersonens, eller med ett <code>partner_order_id</code> som inte börjar på <code>PV-STG-</code>.</li>
+<li>Du blir ombedd att skicka eller lagra provvärden som data, eller att använda riktiga patientuppgifter.</li>
+<li>Någon ber dig skriva ut, spara eller skicka en nyckel i klartext.</li>
+<li>Anrop kommer från en annan adress än den som Provitalia lämnat, eller i ovanlig mängd (mer än 100 per minut).</li>
+<li>Er portal kräver en annan webhook-adress än den i avsnitt 6.1, eller vill skicka webhooks till fler adresser.</li>
+<li>Mottagaren svarar <code>401</code> på en webhook som ni signerat enligt dokumentet. Skicka inte om i en slinga: stanna och rapportera (hemlighet, klocka eller att signaturen inte räknats på de oförändrade byten).</li>
+<li>Mottagaren svarar <code>404</code>. Den är då inte tänd. Skicka inget mer och vänta på besked.</li>
+<li>Ett krav i K1 till K31 går inte att uppfylla.</li>
+</ul>
+
+<h3>14.5 Läsanvisning för kontrollen (endast läsande anrop)</h3>
+<p>Dessa kommandon läser bara och skapar ingen order. Nyckeln läses ur miljövariabeln <code>MBP_TESTKEY</code>, som sätts i skalet och aldrig skrivs i en fil. Byt <code>&lt;PARTNER_ORDER_ID&gt;</code> mot id:t på testordern först när den finns.</p>
+<pre><code>MBP_BASE="https://minablodprover.se/wp-json/mbp/v1"
+
+# Utan nyckel: förväntat 401 med JSON-koden invalid_api_key
+curl -sS -D - -o /dev/null -H "Accept: application/json" -H "Accept-Encoding: identity" "$MBP_BASE/partner/packages"
+
+# Med nyckel: förväntat 200, Content-Type application/json, ingen Location, ingen Content-Encoding
+curl -sS -D - -o /dev/null -H "Authorization: Bearer $MBP_TESTKEY" -H "Accept: application/json" -H "Accept-Encoding: identity" "$MBP_BASE/partner/packages"
+
+# Status för testordern: förväntat 200, partner_order_id identiskt
+curl -sS -D - -o /dev/null -H "Authorization: Bearer $MBP_TESTKEY" -H "Accept: application/json" -H "Accept-Encoding: identity" "$MBP_BASE/partner/orders/&lt;PARTNER_ORDER_ID&gt;"
+
+# Fil: förväntat 200, application/pdf, X-MBP-Result-Sha256. Spara till en tillfällig fil, räkna SHA-256, radera filen.
+curl -sS -D headers.txt -o provsvar.tmp -H "Authorization: Bearer $MBP_TESTKEY" -H "Accept: application/pdf" -H "Accept-Encoding: identity" "$MBP_BASE/partner/orders/&lt;PARTNER_ORDER_ID&gt;/result"
+shasum -a 256 provsvar.tmp; head -c 5 provsvar.tmp; wc -c &lt; provsvar.tmp; rm provsvar.tmp</code></pre>
+<p class="small">Rubrikerna i <code>headers.txt</code> får du läsa, men skriv aldrig nyckeln eller filens innehåll i rapporten. Radera <code>headers.txt</code> när du är klar.</p>
+
+</main>
+
+<footer>
+<p class="small">Provitalia AB &middot; Instruktion version 2 &middot; 2026-11-24</p>
+</footer>
+
+</div>
+</body>
+</html>
