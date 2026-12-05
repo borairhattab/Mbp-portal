@@ -85,15 +85,14 @@ export interface SalesSummary {
 const cents = (x: number) => Math.round((x || 0) * 100)
 
 /**
- * Försäljning för ett dagintervall. Räknar ordrar efter skapad-datum (svensk dag). Återbetalda ordrar
- * (status aterbetald) räknas inte; delåterbetalningar dras från omsättningen. Avbrutna ordrar finns inte i
- * portalens orderlista. Produktrader summeras på namn med belopp före rabatt.
+ * Försäljning för ett dagintervall. Räknar ordrar efter skapad-datum (svensk dag). Återbetalda och avbrutna
+ * ordrar (status aterbetald/avbruten) räknas inte; delåterbetalningar dras från omsättningen. Produktrader summeras på namn med belopp före rabatt.
  */
 export function salesSummary(orders: Order[], range: DayRange): SalesSummary {
   let revenue = 0, units = 0, n = 0, lineSum = 0
   const by = new Map<string, ProductLine>()
   for (const o of orders) {
-    if (o.status === 'aterbetald') continue
+    if (o.status === 'aterbetald' || o.status === 'avbruten') continue
     const day = orderDay(o.created)
     if (!day) continue
     if (range.from && day < range.from) continue

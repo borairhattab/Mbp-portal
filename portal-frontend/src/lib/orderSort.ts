@@ -9,10 +9,10 @@ export interface SortState { key: SortKey; dir: SortDir }
 
 export const DEFAULT_SORT: SortState = { key: 'date', dir: 'desc' }
 
-/** Riktning vid första klicket på en kolumn (nyast/högst/rapporterat först, text A–Ö). */
+/** Riktning vid första klicket på en kolumn (nyast/högst/rapporterat först, text A–Ö). Provsvar levererat: senast levererat överst. */
 export const FIRST_DIR: Record<SortKey, SortDir> = {
   number: 'desc', name: 'asc', product: 'asc',
-  date: 'desc', total: 'desc', sampling: 'desc', delivered: 'asc', status: 'asc',
+  date: 'desc', total: 'desc', sampling: 'desc', delivered: 'desc', status: 'asc',
 }
 
 const collator = new Intl.Collator('sv', { sensitivity: 'base', numeric: true })

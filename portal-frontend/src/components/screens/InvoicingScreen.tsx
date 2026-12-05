@@ -7,7 +7,8 @@ import { Modal } from '../ui/Modal'
 import { InvoiceRow, InvoicingData } from '../../types'
 import { invoicingApi } from '../../lib/api'
 import { fmtDate } from '../../lib/utils'
-import { buildInvoiceCsv, currentMonth, downloadText, krCents, monthLabel, PARTNER_STATUS_LABEL, shiftMonth } from '../../lib/invoicing'
+import { orderLabel } from '../../lib/brands'
+import { buildInvoiceCsv, buildInvoiceXlsx, currentMonth, downloadBytes, downloadText, krCents, XLSX_MIME, monthLabel, PARTNER_STATUS_LABEL, shiftMonth } from '../../lib/invoicing'
 
 interface Props {
   flash: (msg: string) => void
@@ -67,6 +68,11 @@ export function InvoicingScreen({ flash, onOpenOrder }: Props) {
     if (!rows.length) return
     const suffix = filter === 'open' ? '-ej-fakturerade' : filter === 'invoiced' ? '-fakturerade' : ''
     downloadText(`provitalia-fakturaunderlag-${month}${suffix}.csv`, buildInvoiceCsv(rows))
+  }
+  const excel = () => {
+    if (!rows.length) return
+    const suffix = filter === 'open' ? '-ej-fakturerade' : filter === 'invoiced' ? '-fakturerade' : ''
+    downloadBytes(`provitalia-fakturaunderlag-${month}${suffix}.xlsx`, buildInvoiceXlsx(rows, month), XLSX_MIME)
   }
 
   const t = data?.totals
@@ -163,7 +169,10 @@ export function InvoicingScreen({ flash, onOpenOrder }: Props) {
                   )
                 })}
               </div>
-              <Button variant="secondary" size="sm" icon="download" onClick={csv} disabled={rows.length === 0}>Ladda ner CSV</Button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <Button variant="primary" size="sm" icon="download" onClick={excel} disabled={rows.length === 0}>Ladda ner Excel</Button>
+                <Button variant="secondary" size="sm" icon="download" onClick={csv} disabled={rows.length === 0}>CSV</Button>
+              </div>
             </div>
 
             {selected.size > 0 && (
@@ -198,9 +207,9 @@ export function InvoicingScreen({ flash, onOpenOrder }: Props) {
                     {rows.map(r => (
                       <tr key={r.orderId} style={{ borderBottom: '1px solid var(--line)', background: selected.has(r.orderId) ? 'var(--teal-50)' : undefined }}>
                         <td style={{ padding: '10px 0 10px 20px' }}>
-                          <input type="checkbox" aria-label={`Markera order ${r.orderNumber}`} checked={selected.has(r.orderId)} onChange={() => toggle(r.orderId)} />
+                          <input type="checkbox" aria-label={`Markera order ${orderLabel(r.orderNumber, 'provitalia')}`} checked={selected.has(r.orderId)} onChange={() => toggle(r.orderId)} />
                         </td>
-                        <Td><button type="button" onClick={() => onOpenOrder(r.orderId)} style={{ background: 'none', border: 'none', color: 'var(--teal-700)', fontWeight: 700, cursor: 'pointer', padding: 0, fontFamily: 'inherit', fontSize: 14 }}>#{r.orderNumber}</button></Td>
+                        <Td><button type="button" onClick={() => onOpenOrder(r.orderId)} style={{ background: 'none', border: 'none', color: 'var(--teal-700)', fontWeight: 700, cursor: 'pointer', padding: 0, fontFamily: 'inherit', fontSize: 14 }}>{orderLabel(r.orderNumber, 'provitalia')}</button></Td>
                         <Td><span className="mono" style={{ fontSize: 12.5 }}>{r.partnerOrderId}</span></Td>
                         <Td>{r.packageName || r.packageKey}</Td>
                         <Td>{r.createdAt ? fmtDate(r.createdAt) : ''}</Td>

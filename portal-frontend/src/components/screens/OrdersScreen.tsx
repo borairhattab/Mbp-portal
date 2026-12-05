@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { StatusChip } from '../ui/StatusChip'
@@ -7,9 +7,10 @@ import { Avatar } from '../ui/Avatar'
 import { Menu, MenuItem } from '../ui/Menu'
 import { Button } from '../ui/Button'
 import { ConfirmModal } from '../ui/Modal'
-import { Order, OrderStatus, PortalUser, STATUSES, EVENT_TYPE_LABELS, Brand } from '../../types'
+import { LastSeenModal } from './LastSeenModal'
+import { Order, OrderStatus, OrderEventType, PortalUser, STATUSES, EVENT_TYPE_LABELS, Brand } from '../../types'
 import { kr, fmtDate, daysAgoLabel, surveyState } from '../../lib/utils'
-import { BRANDS, brandOf, provStageKey } from '../../lib/brands'
+import { BRANDS, brandOf, isNewOrder, hasOpenCorrection, provStageKey, orderNo } from '../../lib/brands'
 import { provitaliaApi } from '../../lib/api'
 import geneplanetIcon from '../../assets/geneplanet-icon.svg'
 import { SortKey, SortState, DEFAULT_SORT, FIRST_DIR, compareOrders } from '../../lib/orderSort'
@@ -37,20 +38,36 @@ interface Props {
 
 const FILTERS: { key: string; label: string }[] = [
   { key: 'all',              label: 'Alla' },
+  { key: 'flaggade',         label: 'Flaggade' }, // manuellt flaggade ordrar (alla varumärken, oavsett status)
+  { key: 'remisser',         label: 'Remisser att skicka' }, // saknar bock i Giddir och/eller LabPortalen, och är inte klar med steget
+  { key: 'nokit',            label: 'Saknar Provkit-ID' }, // bara niptonline: betald order utan registrerat Provkit-ID
+  { key: 'unread',           label: 'Olästa meddelanden' }, // bara niptonline: osedda patientmeddelanden/SMS-svar eller manuellt markerad som oläst
   { key: 'behandlas',        label: 'Behandlas' },
   { key: 'fardighbehandlad', label: 'Färdigbehandlad' },
   { key: 'sampled',          label: 'Lämnat prov' },        // bara niptonline: provtagning rapporterad, provsvar inte levererat än
   { key: 'delivered',        label: 'Provsvar levererat' }, // bara niptonline: provsvaret är markerat som levererat
-  { key: 'journal',          label: 'Flyttad till journal' },
   { key: 'aterbetald',       label: 'Återbetald' },
   { key: 'avbruten',         label: 'Avbrutna' },
 ]
 
+/** Osedda meddelanden från patienten (chatt eller SMS-svar) eller tråd som personalen själv markerat som oläst. */
+const UNREAD_TYPES: OrderEventType[] = ['message_received', 'sms_received', 'message_unread']
+const hasUnreadMessage = (o: Order) => o.unseenEventTypes.some(t => UNREAD_TYPES.includes(t))
+/** Etiketten på raden: meddelande/SMS/oläst-markering går före hälsodeklaration m.m. */
+const primaryEvent = (o: Order): OrderEventType => UNREAD_TYPES.find(t => o.unseenEventTypes.includes(t)) ?? o.unseenEventTypes[0]
+
+/** Tooltip på flaggikonen: vem som flaggade och när. Anledningen visas bara i orderdetaljen. */
+const flagTitle = (o: Order) =>
+  ['Flaggad', o.flaggadAv ? `av ${o.flaggadAv}` : '', o.flaggadAt ? fmtDate(o.flaggadAt) : ''].filter(Boolean).join(' ')
+
 // Provitalia-flikens egna filter: efter ärendets steg (inte WooCommerce-status).
 const PV_FILTERS: { key: string; label: string }[] = [
   { key: 'all',        label: 'Alla' },
+  { key: 'flaggade',   label: 'Flaggade' },
+  { key: 'remisser',   label: 'Remisser att skicka' },
+  { key: 'pv_rattelse', label: 'Rättelse begärd' },
   { key: 'pv_ny',      label: 'Nya' },
-  { key: 'pv_remiss',  label: 'Remiss skickad' },
+  { key: 'pv_remiss',  label: 'Väntar provsvar' }, // remisserna skickade, provsvaret inte uppladdat än
   { key: 'pv_svar',    label: 'Svar uppladdat' },
   { key: 'pv_ready',   label: 'Redo att raderas' },
   { key: 'pv_deleted', label: 'Raderade' },
@@ -68,11 +85,33 @@ const SORT_OPTIONS: { label: string; state: SortState }[] = [
   { label: 'Namn A–Ö',     state: { key: 'name',  dir: 'asc' } },
 ]
 
-export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, density = 'luftigt', loading, onRefresh, flash }: Props) {
-  const [search, setSearch]   = useState('')
-  const [filter, setFilter]   = useState('all')
-  const [sortState, setSort] = useState<SortState>(DEFAULT_SORT)
-  const [myOrders, setMyOrders] = useState(false)
+/**
+ * Listans läge (filter, sortering, sökning) sparas när man öppnar en order och återställs en gång
+ * när man kommer tillbaka till listan, så att man hamnar i samma filtrerade lista som man kom ifrån.
+ * App.tsx rensar det när man går till en annan del av portalen (då börjar listan om på "Alla").
+ */
+export const ORDERS_VIEW_KEY = 'mbp_orders_view'
+interface SavedView { filter: string; sort: SortState; search: string }
+export function peekSavedView(): SavedView | null {
+  try {
+    const raw = sessionStorage.getItem(ORDERS_VIEW_KEY)
+    if (!raw) return null
+    const v = JSON.parse(raw)
+    if (typeof v?.filter !== 'string' || typeof v?.sort?.key !== 'string' || (v.sort.dir !== 'asc' && v.sort.dir !== 'desc')) return null
+    return { filter: v.filter, sort: v.sort, search: typeof v.search === 'string' ? v.search : '' }
+  } catch { return null }
+}
+
+export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'luftigt', loading, onRefresh, flash }: Props) {
+  const restored = useRef<SavedView | null | undefined>(undefined)
+  if (restored.current === undefined) restored.current = peekSavedView()
+  const r0 = restored.current
+  // Används en gång: nästa gång listan öppnas utan att man kommer från en order börjar den på "Alla".
+  useEffect(() => { try { sessionStorage.removeItem(ORDERS_VIEW_KEY) } catch { /* ignore */ } }, [])
+  const [search, setSearch]   = useState(r0?.search ?? '')
+  const [filter, setFilter]   = useState(r0?.filter ?? 'all')
+  const [sortState, setSort] = useState<SortState>(r0?.sort ?? DEFAULT_SORT)
+  const [lastSeenOpen, setLastSeenOpen] = useState(false)
   const [brand, setBrandState] = useState<Brand>(loadBrand)
 
   const [selected, setSelected] = useState<Set<number>>(new Set())
@@ -98,8 +137,8 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
   const isPv = brand === 'provitalia'
   const activeFilter = isPv
     ? (PV_FILTERS.some(f => f.key === filter) ? filter : 'all')
-    : (filter.startsWith('pv_') || ((filter === 'sampled' || filter === 'delivered') && !showSampling) ? 'all' : filter)
-  const visibleFilters = isPv ? PV_FILTERS : FILTERS.filter(f => (f.key !== 'sampled' && f.key !== 'delivered') || showSampling)
+    : (filter.startsWith('pv_') || filter === 'journal' || ((filter === 'sampled' || filter === 'delivered' || filter === 'unread' || filter === 'nokit') && !showSampling) ? 'all' : filter)
+  const visibleFilters = isPv ? PV_FILTERS : FILTERS.filter(f => (f.key !== 'sampled' && f.key !== 'delivered' && f.key !== 'unread' && f.key !== 'nokit') || showSampling)
   // Kolumnen "Provsvar levererat" (dagar sedan + enkätstatus) visas bara när det filtret är valt.
   const showDelivered = showSampling && activeFilter === 'delivered'
   // Beloppskolumnen visas bara under "Alla" (annars blir tabellen för bred).
@@ -109,27 +148,36 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
     (sortState.key === 'sampling' && !showSampling) ||
     (sortState.key === 'delivered' && !showDelivered) ||
     (sortState.key === 'total' && !showTotal) ? DEFAULT_SORT : sortState
+  /** Öppna en order från listan och kom ihåg hur listan såg ut. */
+  const openFromList = (id: number) => {
+    try { sessionStorage.setItem(ORDERS_VIEW_KEY, JSON.stringify({ filter: activeFilter, sort: sortState, search })) } catch { /* ignore */ }
+    onOpen(id)
+  }
   const toggleSort = (key: SortKey) =>
     setSort(sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: FIRST_DIR[key] })
 
   const filtered = useMemo(() => {
     let list = brandOrders
 
-    if (myOrders) {
-      list = list.filter(o => o.assignee === currentUser.id)
-    }
-
     if (activeFilter !== 'all') {
-      if (activeFilter.startsWith('pv_')) {
+      if (activeFilter === 'pv_rattelse') {
+        list = list.filter(hasOpenCorrection)
+      } else if (activeFilter.startsWith('pv_')) {
         list = list.filter(o => o.provitalia?.stage === PV_STAGE_OF[activeFilter])
+      } else if (activeFilter === 'flaggade') {
+        list = list.filter(o => o.flaggad)
+      } else if (activeFilter === 'remisser') {
+        list = list.filter(needsRemiss)
+      } else if (activeFilter === 'nokit') {
+        list = list.filter(needsKitId)
       } else if (activeFilter === 'sampled') {
         list = list.filter(isAwaitingResult)
       } else if (activeFilter === 'delivered') {
         list = list.filter(o => !!o.niptResultDeliveredAt)
-      } else if (activeFilter === 'journal') {
-        list = list.filter(o => o.giddir)
+      } else if (activeFilter === 'unread') {
+        list = list.filter(hasUnreadMessage)
       } else {
-        list = list.filter(o => o.status === activeFilter && !o.giddir)
+        list = list.filter(o => activeFilter === 'behandlas' ? isNewOrder(o) : o.status === activeFilter && !o.giddir)
       }
     }
 
@@ -139,26 +187,48 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
         o.customer.name.toLowerCase().includes(q) ||
         o.customer.email.toLowerCase().includes(q) ||
         String(o.number).includes(q) ||
+        orderNo(o).toLowerCase().includes(q.replace(/[\s#]+/g, '')) ||
         (o.kitId ?? '').toLowerCase().includes(q) ||
+        (o.kitIdHistory ?? []).some(h => h.id.toLowerCase().includes(q)) ||
+        matchesSamplingDate(o, q) ||
         (o.customer.shipTo?.city ?? '').toLowerCase().includes(q) ||
         o.items.some(i => i.name.toLowerCase().includes(q))
       )
     }
 
+    // "Saknar Provkit-ID": brådskande (kitet redan skickat / prov lämnat) överst, vald sortering gäller inom respektive grupp.
+    if (activeFilter === 'nokit') {
+      return [...list].sort((a, b) => (kitIdUrgent(b) ? 1 : 0) - (kitIdUrgent(a) ? 1 : 0) || compareOrders(a, b, sort))
+    }
+    // "Lämnat prov": ordrar som ännu inte överförts till Dr.Portal ligger alltid överst, vald sortering gäller inom respektive grupp.
+    if (activeFilter === 'sampled') {
+      return [...list].sort((a, b) => (a.drPortalAt ? 1 : 0) - (b.drPortalAt ? 1 : 0) || compareOrders(a, b, sort))
+    }
+    // "Alla": avbrutna ordrar ligger alltid längst ner, vald sortering gäller inom respektive grupp.
+    if (activeFilter === 'all') {
+      return [...list].sort((a, b) => (a.status === 'avbruten' ? 1 : 0) - (b.status === 'avbruten' ? 1 : 0) || compareOrders(a, b, sort))
+    }
     return [...list].sort((a, b) => compareOrders(a, b, sort))
-  }, [brandOrders, activeFilter, search, sort.key, sort.dir, myOrders, currentUser.id])
+  }, [brandOrders, activeFilter, search, sort.key, sort.dir])
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: brandOrders.length }
+    c.pv_rattelse = brandOrders.filter(hasOpenCorrection).length
     for (const k of Object.keys(PV_STAGE_OF)) c[k] = brandOrders.filter(o => o.provitalia?.stage === PV_STAGE_OF[k]).length
     for (const f of FILTERS.slice(1)) {
-      if (f.key === 'sampled') c[f.key] = brandOrders.filter(isAwaitingResult).length
+      if (f.key === 'flaggade') c[f.key] = brandOrders.filter(o => o.flaggad).length
+      else if (f.key === 'remisser') c[f.key] = brandOrders.filter(needsRemiss).length
+      else if (f.key === 'nokit') c[f.key] = brandOrders.filter(needsKitId).length
+      else if (f.key === 'sampled') c[f.key] = brandOrders.filter(isAwaitingResult).length
       else if (f.key === 'delivered') c[f.key] = brandOrders.filter(o => !!o.niptResultDeliveredAt).length
-      else if (f.key === 'journal') c[f.key] = brandOrders.filter(o => o.giddir).length
-      else c[f.key] = brandOrders.filter(o => o.status === f.key && !o.giddir).length
+      else if (f.key === 'unread') c[f.key] = brandOrders.filter(hasUnreadMessage).length
+      else c[f.key] = brandOrders.filter(o => f.key === 'behandlas' ? isNewOrder(o) : o.status === f.key && !o.giddir).length
     }
     return c
   }, [brandOrders])
+
+  // Ordrar där kitet redan är skickat (Färdigbehandlad) eller patienten lämnat prov men Provkit-ID saknas.
+  const urgentKit = useMemo(() => (showSampling ? brandOrders.filter(kitIdUrgent) : []), [brandOrders, showSampling])
 
   const rowPad = density === 'kompakt' ? '10px 16px' : '15px 16px'
   const avatarSize = density === 'kompakt' ? 28 : 34
@@ -237,17 +307,16 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
-            onClick={() => setMyOrders(v => !v)}
+            onClick={() => setLastSeenOpen(true)}
             style={{
               display: 'flex', alignItems: 'center', gap: 7,
               padding: '9px 14px', borderRadius: 'var(--r-btn)', border: '1.5px solid var(--line)',
-              background: myOrders ? 'var(--teal-50)' : 'var(--surface)',
-              color: myOrders ? 'var(--teal-700)' : 'var(--ink-soft)',
+              background: 'var(--surface)', color: 'var(--ink-soft)',
               fontSize: 13.5, fontWeight: 600, cursor: 'pointer',
             }}
           >
-            <Icon name="userCheck" size={15} />
-            Mina beställningar
+            <Icon name="clock" size={15} />
+            Senast inloggad
           </button>
           <Menu
             trigger={
@@ -271,13 +340,31 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
         </div>
       </div>
 
+      {/* Varning: Provkit-ID saknas på order där kitet redan är på väg / prov är lämnat */}
+      {urgentKit.length > 0 && (
+        <button
+          onClick={() => { setSelected(new Set()); setFilter('nokit') }}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', marginBottom: 14,
+            padding: '12px 16px', borderRadius: 12, cursor: 'pointer',
+            background: 'var(--danger-bg)', border: '1.5px solid var(--danger)', color: 'var(--danger)',
+          }}
+        >
+          <Icon name="alert" size={18} />
+          <span style={{ fontSize: 13.5, fontWeight: 600, flex: 1 }}>
+            {urgentKit.length === 1 ? '1 order saknar' : `${urgentKit.length} ordrar saknar`} Provkit-ID trots att provkitet är skickat eller provet lämnat
+            {' '}({urgentKit.slice(0, 8).map(o => orderNo(o)).join(', ')}{urgentKit.length > 8 ? ' …' : ''}). Klicka för att visa.
+          </span>
+        </button>
+      )}
+
       {/* Sökruta */}
       <div style={{ position: 'relative', marginBottom: 16 }}>
         <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-faint)', display: 'flex', pointerEvents: 'none' }}>
           <Icon name="search" size={17} />
         </span>
         <input
-          placeholder="Sök på namn, e-post, ordernummer, Provkit-ID, stad eller produkt…"
+          placeholder="Sök på namn, e-post, ordernummer, Provkit-ID, provtagningsdatum, stad eller produkt…"
           value={search}
           onChange={e => setSearch(e.target.value)}
           style={{ width: '100%', height: 44, padding: '0 16px 0 44px' }}
@@ -292,24 +379,25 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
             onClick={() => {
               setSelected(new Set())
               setFilter(f.key)
-              // Äldst levererat först: de som väntat längst på en enkät hamnar överst.
+              // Senast levererat överst (klicka på rubriken för att vända på ordningen).
               if (f.key === 'delivered') setSort({ key: 'delivered', dir: FIRST_DIR.delivered })
             }}
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
               padding: '7px 14px', borderRadius: 999,
-              border: '1.5px solid ' + (activeFilter === f.key ? 'var(--teal)' : 'var(--line)'),
+              border: '1.5px solid ' + ((f.key === 'nokit' || f.key === 'flaggade' || f.key === 'pv_rattelse') && (counts[f.key] ?? 0) > 0 ? 'var(--danger)' : activeFilter === f.key ? 'var(--teal)' : 'var(--line)'),
               background: activeFilter === f.key ? 'var(--teal-50)' : 'var(--surface)',
-              color: activeFilter === f.key ? 'var(--teal-700)' : 'var(--ink-soft)',
+              color: (f.key === 'nokit' || f.key === 'flaggade' || f.key === 'pv_rattelse') && (counts[f.key] ?? 0) > 0 ? 'var(--danger)' : activeFilter === f.key ? 'var(--teal-700)' : 'var(--ink-soft)',
               fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
               transition: 'all .12s',
             }}
           >
+            {f.key === 'flaggade' && <Icon name="flag" size={13} />}
             {f.key === 'fardighbehandlad' && brand === 'niptonline' ? 'Provkit skickat' : f.label}
             <span style={{
               fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 999,
-              background: activeFilter === f.key ? 'var(--teal-100)' : 'var(--surface-2)',
-              color: activeFilter === f.key ? 'var(--teal-700)' : 'var(--ink-faint)',
+              background: (f.key === 'nokit' || f.key === 'flaggade' || f.key === 'pv_rattelse') && (counts[f.key] ?? 0) > 0 ? 'var(--danger-bg)' : activeFilter === f.key ? 'var(--teal-100)' : 'var(--surface-2)',
+              color: (f.key === 'nokit' || f.key === 'flaggade' || f.key === 'pv_rattelse') && (counts[f.key] ?? 0) > 0 ? 'var(--danger)' : activeFilter === f.key ? 'var(--teal-700)' : 'var(--ink-faint)',
             }}>
               {counts[f.key] ?? 0}
             </span>
@@ -418,22 +506,23 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                   {filtered.map(o => (
                     <tr
                       key={o.id}
-                      onClick={() => onOpen(o.id)}
+                      onClick={() => openFromList(o.id)}
                       style={{ cursor: 'pointer', borderBottom: '1px solid var(--line)', transition: 'background .1s' }}
                       onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-2)')}
                       onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                     >
                       {isPv && (
                         <td style={{ width: 36, padding: rowPad, paddingRight: 0 }} onClick={e => e.stopPropagation()}>
-                          <input type="checkbox" aria-label={`Markera order ${o.number}`} checked={selected.has(o.id)} disabled={!canSelect(o)} onChange={() => toggleOne(o.id)}
+                          <input type="checkbox" aria-label={`Markera order ${orderNo(o)}`} checked={selected.has(o.id)} disabled={!canSelect(o)} onChange={() => toggleOne(o.id)}
                             title={canSelect(o) ? undefined : 'Kan raderas när Provitalia har kvitterat hämtat provsvar'} />
                         </td>
                       )}
                       <td style={{ padding: rowPad }}>
                         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--teal-700)', fontWeight: 600 }}>
-                          #{o.number}
+                          {orderNo(o)}
                         </span>
-                        {o.flaggad && <Icon name="flag" size={13} style={{ color: 'var(--danger)', marginLeft: 6 }} />}
+                        {o.flaggad && <span title={flagTitle(o)} style={{ display: 'inline-flex', verticalAlign: '-2px' }}><Icon name="flag" size={13} style={{ color: 'var(--danger)', marginLeft: 6 }} /></span>}
+                        {kitIdUrgent(o) && <div style={{ marginTop: 4 }}><KitMissingChip /></div>}
                         {o.fromAds && <div style={{ marginTop: 4 }}><AdsBadge show small /></div>}
                       </td>
                       <td style={{ padding: rowPad }}>
@@ -457,7 +546,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                                 background: 'var(--teal-50)', color: 'var(--teal-700)',
                               }}>
                                 <span style={{ width: 6, height: 6, borderRadius: 999, background: 'var(--teal)' }} />
-                                {EVENT_TYPE_LABELS[o.unseenEventTypes[0]]}
+                                {EVENT_TYPE_LABELS[primaryEvent(o)]}
                               </div>
                             )}
                           </div>
@@ -488,6 +577,11 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                               }}><Icon name="check" size={12} /></span>
                             </span>
+                            {o.samplingDate && (
+                              <div style={{ marginTop: 3, fontSize: 12, color: 'var(--ink-faint)' }}>
+                                {o.samplingDate}{o.samplingTime ? ` kl ${o.samplingTime}` : ''}
+                              </div>
+                            )}
                             <div style={{ marginTop: 5 }}><DrPortalMark o={o} /></div>
                             </>
                           ) : (
@@ -521,7 +615,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
               {filtered.map((o, i) => (
                 <button
                   key={o.id}
-                  onClick={() => onOpen(o.id)}
+                  onClick={() => openFromList(o.id)}
                   style={{
                     display: 'block', width: '100%', textAlign: 'left',
                     padding: '14px 16px', background: 'none', border: 'none', cursor: 'pointer',
@@ -531,30 +625,37 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                   onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-2)')}
                   onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-                    <div style={{ position: 'relative', flexShrink: 0 }}>
-                      <Avatar name={nameOf(o)} size={38} />
-                      {o.unseenEventTypes.length > 0 && (
-                        <span style={{
-                          position: 'absolute', top: -2, right: -2, width: 11, height: 11,
-                          borderRadius: 999, background: 'var(--teal)', border: '2px solid var(--surface)',
-                        }} />
-                      )}
+                  <div style={{ display: 'flex', alignItems: o.fromAds ? 'flex-start' : 'center', gap: 12, marginBottom: 8 }}>
+                    <div style={{ flexShrink: 0, width: 38, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                      <div style={{ position: 'relative' }}>
+                        <Avatar name={nameOf(o)} size={38} />
+                        {o.unseenEventTypes.length > 0 && (
+                          <span style={{
+                            position: 'absolute', top: -2, right: -2, width: 11, height: 11,
+                            borderRadius: 999, background: 'var(--teal)', border: '2px solid var(--surface)',
+                          }} />
+                        )}
+                      </div>
+                      {o.fromAds && <div style={{ marginTop: 5 }}><AdsBadge show small /></div>}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14, fontWeight: 700 }}>{nameOf(o)}</div>
                       <div style={{ fontSize: 12, color: 'var(--ink-faint)' }}>
-                        #{o.number} · {fmtDate(o.created)}
+                        {orderNo(o)} · {fmtDate(o.created)}
+                        {o.flaggad && <Icon name="flag" size={12} style={{ color: 'var(--danger)', marginLeft: 6, verticalAlign: '-1px' }} />}
                       </div>
+                      {kitIdUrgent(o) && <div style={{ marginTop: 4 }}><KitMissingChip /></div>}
                     </div>
                     <div style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>{kr(o.total)}</div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 50, gap: 8 }}>
-                    <span style={{ fontSize: 12.5, color: 'var(--ink-soft)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 }}>
-                      {o.unseenEventTypes.length > 0 ? EVENT_TYPE_LABELS[o.unseenEventTypes[0]] : (o.items[0]?.name ?? '—')}
+                  <div style={showDelivered
+                    ? { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', paddingLeft: 50, gap: 6 }
+                    : { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 50, gap: 8 }}>
+                    <span style={{ fontSize: 12.5, color: 'var(--ink-soft)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: showDelivered ? '100%' : 140 }}>
+                      {o.unseenEventTypes.length > 0 ? EVENT_TYPE_LABELS[primaryEvent(o)] : (o.items[0]?.name ?? '—')}
                     </span>
                     {showDelivered && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--ink-soft)', whiteSpace: 'nowrap' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', fontSize: 12, color: 'var(--ink-soft)' }}>
                         Levererat {daysAgoLabel(o.niptResultDeliveredAt)} <SurveyBadge o={o} />
                       </span>
                     )}
@@ -563,7 +664,7 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
                         <Icon name="check" size={13} />Lämnat prov <DrPortalMark o={o} />
                       </span>
                     )}
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AdsBadge show={!!o.fromAds} small /><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} provStage={provStageKey(o.provitalia)} /></span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} provStage={provStageKey(o.provitalia)} /></span>
                   </div>
                 </button>
               ))}
@@ -585,12 +686,66 @@ export function OrdersScreen({ orders, users, currentUser, onOpen, onAssign, den
             {nPdf < selected.size && <p style={{ marginTop: 10, fontSize: 13, color: 'var(--ink-soft)' }}>{selected.size - nPdf} markerade ordrar saknar PDF eller är redan raderade och hoppas över.</p>}</>
         ) : (
           <>Namn, e-post, telefon, adress och personnummer raderas permanent för {nPatient} {nPatient === 1 ? 'order' : 'ordrar'}
-            {' '}({selectedOrders.filter(o => o.provitalia?.result?.canDeletePatient).slice(0, 12).map(o => '#' + o.number).join(', ')}{nPatient > 12 ? ' …' : ''}).
+            {' '}({selectedOrders.filter(o => o.provitalia?.result?.canDeletePatient).slice(0, 12).map(o => orderNo(o)).join(', ')}{nPatient > 12 ? ' …' : ''}).
             Ordernummer, paket och belopp finns kvar. Det går inte att ångra.
             {nPatient < selected.size && <p style={{ marginTop: 10, fontSize: 13, color: 'var(--ink-soft)' }}>{selected.size - nPatient} markerade ordrar hoppas över (redan raderade).</p>}</>
         )}
       />
+
+      <LastSeenModal open={lastSeenOpen} onClose={() => setLastSeenOpen(false)} orders={orders} onOpen={onOpen} onRefresh={onRefresh} />
     </div>
+  )
+}
+
+/**
+ * "Remisser att skicka": ordrar där remissen ännu inte är markerad som skickad i Giddir och/eller LabPortalen (båda
+ * systemen ska ha den). Ordrar som kommit längre faller bort: patienten har lämnat prov, provsvaret är levererat eller
+ * ärendet är avslutat. Avbrutna och återbetalda ordrar behöver ingen remiss. Provitalia: bara ärenden som är nya
+ * (inte "Remisser skickade" och inte längre fram).
+ */
+function needsRemiss(o: Order): boolean {
+  if (o.status === 'avbruten' || o.status === 'aterbetald') return false
+  if (o.samplingStatus === 'submitted' || o.niptResultDeliveredAt || o.niptClosedAt) return false
+  if (o.provitalia && (o.provitalia.stage !== 'ny' || o.remisserDoneAt)) return false
+  return !o.remissGiddirAt || !o.remissLpAt
+}
+
+/**
+ * Provtagningsdatum som patienten rapporterat (ÅÅÅÅ-MM-DD) matchar söktexten?
+ * Godtar helt datum (2026-11-25), delar (11-25) och svensk dag/månad (25/11 eller 25.11).
+ */
+function matchesSamplingDate(o: Order, q: string): boolean {
+  if (o.samplingStatus !== 'submitted' || !o.samplingDate) return false
+  const dm = q.match(/^(\d{1,2})[/.](\d{1,2})$/)
+  const needle = dm ? `${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}` : q.replace(/[/.]/g, '-')
+  return /\d/.test(needle) && o.samplingDate.includes(needle)
+}
+
+/**
+ * niptonline: betald order som ännu inte är avslutad/journalförd men saknar Provkit-ID.
+ * Obetalda, avbrutna och återbetalda ordrar räknas inte.
+ */
+function needsKitId(o: Order): boolean {
+  return brandOf(o) === 'niptonline'
+    && (o.status === 'behandlas' || o.status === 'fardighbehandlad')
+    && o.payment.status === 'betald'
+    && !o.giddir && !o.niptClosedAt
+    && !(o.kitId ?? '').trim()
+}
+
+/** Provkit-ID saknas fast kitet redan är skickat (Färdigbehandlad) eller patienten har lämnat prov: måste registreras nu. */
+function kitIdUrgent(o: Order): boolean {
+  return needsKitId(o) && (o.status === 'fardighbehandlad' || o.samplingStatus === 'submitted')
+}
+
+function KitMissingChip() {
+  return (
+    <span title="Provkit-ID är inte registrerat. Öppna ordern och fyll i det." style={{
+      display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 999,
+      background: 'var(--danger-bg)', color: 'var(--danger)', fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap',
+    }}>
+      <Icon name="alert" size={11} /> Saknar Provkit-ID
+    </span>
   )
 }
 
@@ -624,6 +779,9 @@ function SurveyBadge({ o }: { o: Order }) {
     return <span style={{ ...base, background: 'var(--surface-2)', color: 'var(--ink-faint)' }}>Ärendet avslutat</span>
   }
   if (st === 'sent') {
+    if (!o.niptSurveySentAt && o.niptSurveyShownAt) {
+      return <span style={{ ...base, background: 'var(--amber-bg)', color: 'var(--amber-fg)' }} title={`Visas för patienten sedan ${fmtDate(o.niptSurveyShownAt)} (inget mejl)`}>Enkät visad {daysAgoLabel(o.niptSurveyShownAt)}</span>
+    }
     return <span style={{ ...base, background: 'var(--amber-bg)', color: 'var(--amber-fg)' }} title={o.niptSurveySentAt ? `Skickad ${fmtDate(o.niptSurveySentAt)}` : undefined}>Enkät skickad {daysAgoLabel(o.niptSurveySentAt)}</span>
   }
   return <span style={{ ...base, background: 'var(--surface-2)', color: 'var(--ink-soft)' }}>Enkät ej skickad</span>

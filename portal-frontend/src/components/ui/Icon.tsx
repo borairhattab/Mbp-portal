@@ -4,7 +4,8 @@ import {
   ShoppingCart, BookOpen, RefreshCw, Copy, Phone, MapPin, LogOut, Shield,
   ArrowLeft, ExternalLink, Flag, Clock, Edit2, X, Droplets, Send, TrendingUp,
   Settings, Package, Download, Info, AlertTriangle, CheckCircle2, Loader2,
-  UserCheck, Archive, Trash2, RotateCcw, FileText, Printer,
+  UserCheck, Archive, Trash2, RotateCcw, FileText, Printer, MessageSquare, PhoneCall,
+  Camera, Flashlight,
 } from 'lucide-react'
 
 const ICONS = {
@@ -54,6 +55,10 @@ const ICONS = {
   reset:      RotateCcw,
   file:       FileText,
   printer:    Printer,
+  sms:        MessageSquare,
+  phoneCall:  PhoneCall,
+  camera:     Camera,
+  flashlight: Flashlight,
 } as const
 
 export type IconName = keyof typeof ICONS

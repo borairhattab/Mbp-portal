@@ -6,10 +6,12 @@ interface Props {
   onNav: (v: View) => void
   newCount: number
   deviationCount?: number
+  telefoniCount?: number
+  shipmentsCount?: number
   isOwner?: boolean
 }
 
-export function BottomNav({ view, onNav, newCount, deviationCount = 0, isOwner = false }: Props) {
+export function BottomNav({ view, onNav, newCount, deviationCount = 0, telefoniCount = 0, shipmentsCount = 0, isOwner = false }: Props) {
   return (
     <nav style={{
       position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50,
@@ -19,7 +21,7 @@ export function BottomNav({ view, onNav, newCount, deviationCount = 0, isOwner =
     }}>
       {navFor(isOwner).filter(n => !n.desktopOnly).map(n => {
         const active = view === n.key || (view === 'detail' && n.key === 'orders')
-        const badge  = n.key === 'orders' ? newCount : n.key === 'deviations' ? deviationCount : 0
+        const badge  = n.key === 'orders' ? newCount : n.key === 'settings' ? deviationCount : n.key === 'telefoni' ? telefoniCount : n.key === 'shipments' ? shipmentsCount : 0
         return (
           <button
             key={n.key}
@@ -47,7 +49,7 @@ export function BottomNav({ view, onNav, newCount, deviationCount = 0, isOwner =
                 </span>
               )}
             </span>
-            <span style={{ fontSize: 11, fontWeight: 600 }}>{n.label}</span>
+            <span style={{ fontSize: 11, fontWeight: 600 }}>{n.short ?? n.label}</span>
           </button>
         )
       })}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query'
 import { Card } from '../ui/Card'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -9,24 +9,31 @@ import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { OtpInput } from '../ui/OtpInput'
 import { PortalUser, Role, AccessLogEntry, CatalogEntry } from '../../types'
 import { usersApi, logsApi, catalogApi, authApi, adsApi, partnerKeysApi, partnerWebhookApi, provitaliaApi, PartnerKey } from '../../lib/api'
+import { PaketScreen } from './PaketScreen'
+import { DeviationsScreen } from './DeviationsScreen'
+import { InvoicingScreen } from './InvoicingScreen'
+import { AutoMessagesTab } from './AutoMessagesTab'
+import { PostNordTab } from './PostNordTab'
 import { userTitle } from '../../lib/userLabel'
 import { fmtDateTime, parseTs, TZ, KATEGORIER, MATERIAL_OPTIONS } from '../../lib/utils'
 
-type Tab = 'anvandare' | 'sakerhet' | 'atkomstlogg' | 'provkatalog' | 'ads' | 'partner'
+type Tab = 'anvandare' | 'sakerhet' | 'atkomstlogg' | 'provkatalog' | 'ads' | 'partner' | 'provpaket' | 'avvikelser' | 'fakturering' | 'utskick' | 'postnord'
 
 interface Props {
   currentUser: PortalUser
   flash: (msg: string) => void
   onLogout?: () => void
+  onOpenOrder: (id: number) => void
+  deviationCount?: number
 }
 
-export function SettingsScreen({ currentUser, flash, onLogout }: Props) {
+export function SettingsScreen({ currentUser, flash, onLogout, onOpenOrder, deviationCount = 0 }: Props) {
   // Aktiv flik sparas i sessionStorage så att refresh landar på samma flik.
   const [tab, setTabState] = useState<Tab>(() => {
-    const ownerTabs: Tab[] = ['anvandare', 'provkatalog', 'ads', 'partner']
+    const ownerTabs: Tab[] = ['anvandare', 'provkatalog', 'ads', 'partner', 'fakturering', 'utskick', 'postnord']
     try {
       const saved = sessionStorage.getItem('mbp_settings_tab') as Tab | null
-      if (saved && ['anvandare', 'sakerhet', 'atkomstlogg', 'provkatalog', 'ads', 'partner'].includes(saved)
+      if (saved && ['anvandare', 'sakerhet', 'atkomstlogg', 'provkatalog', 'ads', 'partner', 'provpaket', 'avvikelser', 'fakturering'].includes(saved)
           && (currentUser.role === 'agare' || !ownerTabs.includes(saved))) return saved
     } catch { /* ignore */ }
     return currentUser.role === 'agare' ? 'anvandare' : 'sakerhet'
@@ -36,13 +43,18 @@ export function SettingsScreen({ currentUser, flash, onLogout }: Props) {
     try { sessionStorage.setItem('mbp_settings_tab', t) } catch { /* ignore */ }
   }
 
-  const tabs: { key: Tab; label: string; ownerOnly?: boolean }[] = [
+  const tabs: { key: Tab; label: string; ownerOnly?: boolean; desktopOnly?: boolean; badge?: number }[] = [
+    { key: 'provpaket',   label: 'Provpaket' },
+    { key: 'avvikelser',  label: 'Avvikelser',     badge: deviationCount },
+    { key: 'fakturering', label: 'Fakturering',    ownerOnly: true, desktopOnly: true },
     { key: 'anvandare',   label: 'Användare',      ownerOnly: true },
     { key: 'sakerhet',    label: 'Säkerhet & 2FA' },
     { key: 'atkomstlogg', label: 'Åtkomstlogg' },
     { key: 'provkatalog', label: 'Provkatalog',    ownerOnly: true },
     { key: 'ads',         label: 'Google Ads',     ownerOnly: true },
     { key: 'partner',     label: 'Partner-API',    ownerOnly: true },
+    { key: 'utskick',     label: 'Automatiska utskick', ownerOnly: true },
+    { key: 'postnord',    label: 'PostNord',       ownerOnly: true },
   ]
 
   return (
@@ -56,8 +68,10 @@ export function SettingsScreen({ currentUser, flash, onLogout }: Props) {
           .map(t => (
             <button
               key={t.key}
+              className={t.desktopOnly ? 'hide-mobile' : undefined}
               onClick={() => setTab(t.key)}
               style={{
+                whiteSpace: 'nowrap',
                 padding: '10px 18px', background: 'none', border: 'none',
                 borderBottom: '2px solid ' + (tab === t.key ? 'var(--teal)' : 'transparent'),
                 fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
@@ -66,16 +80,27 @@ export function SettingsScreen({ currentUser, flash, onLogout }: Props) {
               }}
             >
               {t.label}
+              {!!t.badge && (
+                <span style={{
+                  marginLeft: 7, fontSize: 11.5, fontWeight: 700, padding: '1px 8px', borderRadius: 999,
+                  background: 'var(--amber-bg)', color: 'var(--amber-fg)',
+                }}>{t.badge}</span>
+              )}
             </button>
           ))}
       </div>
 
+      {tab === 'provpaket'   && <PaketScreen currentUser={currentUser} flash={flash} />}
+      {tab === 'avvikelser'  && <DeviationsScreen currentUser={currentUser} flash={flash} onOpenOrder={onOpenOrder} />}
+      {tab === 'fakturering' && currentUser.role === 'agare' && <InvoicingScreen flash={flash} onOpenOrder={onOpenOrder} />}
       {tab === 'anvandare'   && <UsersTab currentUser={currentUser} flash={flash} />}
       {tab === 'sakerhet'    && <SecurityTab currentUser={currentUser} flash={flash} />}
       {tab === 'atkomstlogg' && <LogTab />}
       {tab === 'provkatalog' && currentUser.role === 'agare' && <CatalogTab flash={flash} />}
       {tab === 'ads' && currentUser.role === 'agare' && <AdsTab flash={flash} />}
       {tab === 'partner' && currentUser.role === 'agare' && <PartnerTab flash={flash} />}
+      {tab === 'utskick' && currentUser.role === 'agare' && <AutoMessagesTab flash={flash} />}
+      {tab === 'postnord' && currentUser.role === 'agare' && <PostNordTab flash={flash} />}
 
       {/* Logga ut — visas bara på mobil */}
       {onLogout && (
@@ -277,6 +302,7 @@ function PartnerTab({ flash }: { flash: (msg: string) => void }) {
 
       <WebhookCard flash={flash} />
       <AutoDeleteCard flash={flash} />
+      <CorrectionsCard flash={flash} />
 
       <Modal
         open={createOpen}
@@ -479,6 +505,42 @@ function AutoDeleteCard({ flash }: { flash: (msg: string) => void }) {
         <span style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>dagar efter kvittens</span>
       </div>
       <Button variant="primary" loading={busy} disabled={!dirty} onClick={save}>Spara</Button>
+    </Card>
+  )
+}
+
+/* Rättelse av provsvar på samma order (AV som standard tills Provitalia sagt att de tar emot händelserna) */
+function CorrectionsCard({ flash }: { flash: (msg: string) => void }) {
+  const qc = useQueryClient()
+  const { data } = useQuery({ queryKey: ['partnerCorrections'], queryFn: provitaliaApi.corrections })
+  const [busy, setBusy] = useState(false)
+  const on = data?.enabled ?? false
+
+  const toggle = async (next: boolean) => {
+    setBusy(true)
+    try {
+      await provitaliaApi.setCorrections(next)
+      qc.invalidateQueries({ queryKey: ['partnerCorrections'] })
+      qc.invalidateQueries({ queryKey: ['orders'] })
+      flash(next ? 'Rättelse på samma order är påslagen' : 'Rättelse på samma order är avstängd')
+    } catch (e: any) { flash(e.message ?? 'Kunde inte spara') } finally { setBusy(false) }
+  }
+
+  return (
+    <Card style={{ marginTop: 20 }}>
+      <h2 style={{ marginBottom: 6 }}>Rättelse av provsvar</h2>
+      <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6, maxWidth: 680, marginBottom: 14 }}>
+        När den här är <strong>påslagen</strong> kan Provitalia begära rättelse av ett provsvar de redan kvitterat, och du kan ladda upp en rättad PDF på samma order
+        (ny version, Provitalia får <span className="mono">result_corrected</span> och kvitterar på nytt). Du kan också avslå en begäran. Är den <strong>avstängd</strong> fungerar allt som förut:
+        en kvitterad fil kan inte bytas och begäranden avvisas.
+      </p>
+      <p style={{ fontSize: 13, color: 'var(--amber-fg)', background: 'var(--amber-bg)', padding: '8px 12px', borderRadius: 8, lineHeight: 1.5, maxWidth: 680, marginBottom: 14 }}>
+        Slå inte på den förrän Provitalia har sagt att deras mottagare tar emot <span className="mono">result_corrected</span> och <span className="mono">correction_declined</span>. Okända händelser kan annars gå förlorade.
+      </p>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 600, cursor: busy ? 'wait' : 'pointer' }}>
+        <input type="checkbox" checked={on} disabled={busy || !data} onChange={e => toggle(e.target.checked)} />
+        Tillåt rättelse på samma order
+      </label>
     </Card>
   )
 }
@@ -926,10 +988,14 @@ function SecurityTab({ currentUser, flash }: { currentUser: PortalUser; flash: (
 function LogTab() {
   const [filter, setFilter] = useState<'all' | 'visningar' | 'raderingar'>('all')
   const [exporting, setExporting] = useState(false)
-  const { data: logs = [], isLoading } = useQuery({
+  // Servern ger 50 rader per sida – "Visa fler" hämtar nästa sida så att hela loggen går att nå.
+  const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ['logs', filter],
-    queryFn: () => logsApi.list(filter),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => logsApi.list(filter, pageParam),
+    getNextPageParam: (last, all) => (last.length >= 50 ? all.length + 1 : undefined),
   })
+  const logs = data?.pages.flat() ?? []
 
   const exportPDF = async () => {
     setExporting(true)
@@ -1038,6 +1104,26 @@ td{padding:8px 10px;border-bottom:1px solid #eee;vertical-align:middle}
           </div>
         )}
       </Card>
+      {!isLoading && logs.length > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, marginTop: 16, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 13, color: 'var(--ink-faint)' }}>
+            {hasNextPage ? `Visar de ${logs.length} senaste` : `Visar alla ${logs.length} poster`}
+          </span>
+          {hasNextPage && (
+            <button
+              onClick={() => fetchNextPage()}
+              disabled={isFetchingNextPage}
+              style={{
+                padding: '8px 18px', borderRadius: 999, border: '1.5px solid var(--line)',
+                background: 'transparent', color: 'var(--ink-soft)', fontSize: 13, fontWeight: 600,
+                cursor: isFetchingNextPage ? 'wait' : 'pointer', fontFamily: 'inherit',
+              }}
+            >
+              {isFetchingNextPage ? 'Hämtar…' : 'Visa fler'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

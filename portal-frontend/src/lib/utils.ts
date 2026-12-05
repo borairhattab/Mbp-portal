@@ -137,7 +137,7 @@ export function daysAgoLabel(iso: string | null | undefined): string {
 export type SurveyState = 'answered' | 'sent' | 'not_sent'
 
 /** Enkätens läge för en levererad niptonline-order: besvarad, skickad eller inte skickad. */
-export function surveyState(o: { niptSurveyDone?: boolean; niptSurveySentAt?: string | null }): SurveyState {
+export function surveyState(o: { niptSurveyDone?: boolean; niptSurveySentAt?: string | null; niptSurveyShownAt?: string | null }): SurveyState {
   if (o.niptSurveyDone) return 'answered'
-  return o.niptSurveySentAt ? 'sent' : 'not_sent'
+  return o.niptSurveySentAt || o.niptSurveyShownAt ? 'sent' : 'not_sent'
 }

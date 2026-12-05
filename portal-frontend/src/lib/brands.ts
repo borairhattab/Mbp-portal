@@ -14,6 +14,16 @@ export const BRANDS: { key: Brand; label: string; accent: string; soft: string; 
   { key: 'provitalia',     ...BRAND_META.provitalia },
 ]
 
+/**
+ * Ordernummer i portalen får ett prefix per verksamhet så att de går att skilja åt: niptonline NO3790, Provitalia PV3882,
+ * Mina Blodprover MBP3825. Bara visning. Det riktiga ordernumret (order.number) är oförändrat och används överallt annars
+ * (sortering, sökning mot servern, fraktkoppling, Provitalias API och kundmejl).
+ */
+export const ORDER_PREFIX: Record<Brand, string> = { minablodprover: 'MBP', niptonline: 'NO', provitalia: 'PV' }
+export const orderLabel = (number: string | number, brand?: string | null): string =>
+  `${ORDER_PREFIX[brand === 'niptonline' || brand === 'provitalia' ? brand : 'minablodprover']}${number}`
+export const orderNo = (o: { number: string; brand?: string | null }): string => orderLabel(o.number, o.brand)
+
 /** Omärkta ordrar (lagda innan _mbp_brand fanns) räknas som minablodprover. */
 export const brandOf = (o: Order): Brand => (o.brand === 'niptonline' || o.brand === 'provitalia' ? o.brand : 'minablodprover')
 
@@ -60,3 +70,14 @@ export const PROVITALIA_STAGE: Record<string, { label: string; bg: string; fg: s
 /** Nyckel för statuschippet: samma som steget, men "Svar ej hämtat" när Provitalia dröjt med kvittensen. */
 export const provStageKey = (pv: import('../types').ProvitaliaInfo | null | undefined): string | undefined =>
   !pv ? undefined : pv.stage === 'svar_uppladdat' && pv.result?.noAckWarning ? 'svar_ej_hamtat' : pv.stage
+
+/**
+ * "Ny beställning": väntar på första åtgärden (räknaren på Beställningar, "Nya beställningar" på översikten).
+ * Provitalia har varken fraktsedel, status-ändring eller journalflytt, så deras order blir aldrig annat än
+ * "Behandlas" i WooCommerce. De räknas därför som nya bara tills "Remisser skickade" är satt (steget är då längre fram).
+ */
+export const isNewOrder = (o: import('../types').Order): boolean =>
+  o.status === 'behandlas' && !o.giddir && !(o.provitalia && o.provitalia.stage !== 'ny')
+
+/** Provitalia har begärt rättelse av provsvaret och begäran är obesvarad. Räknas på Beställningar som något som väntar på åtgärd. */
+export const hasOpenCorrection = (o: import('../types').Order): boolean => o.provitalia?.correction?.state === 'open'

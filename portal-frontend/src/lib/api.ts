@@ -37,6 +37,7 @@ export class ApiError extends Error {
 const get  = <T>(path: string)                => req<T>('GET',    path)
 const post = <T>(path: string, body?: unknown) => req<T>('POST',   path, body)
 const patch= <T>(path: string, body?: unknown) => req<T>('PATCH',  path, body)
+const put  = <T>(path: string, body?: unknown) => req<T>('PUT',    path, body)
 const del  = <T>(path: string)                => req<T>('DELETE', path)
 
 /* ---------- Auth ---------- */
@@ -91,8 +92,19 @@ export const ordersApi = {
   setKitId: (id: number, kit_id: string) =>
     post<{ kitId: string | null }>(`/orders/${id}/kit-id`, { kit_id }),
 
+  /** Nytt provkit: det aktuella ID:t arkiveras med kommentar, markeringar och provtagning nollställs. Returnerar hela ordern. */
+  replaceKitId: (id: number, kit_id: string, note?: string) =>
+    post<import('../types').Order>(`/orders/${id}/kit-id/replace`, { kit_id, note: note ?? '' }),
+
   setRemissGiddir: (id: number, sent: boolean) =>
     post<{ remissGiddirAt: string | null; remissGiddirBy: string | null; provitalia?: import('../types').ProvitaliaInfo | null }>(`/orders/${id}/remiss-giddir`, { sent }),
+
+  setRemissLp: (id: number, sent: boolean) =>
+    post<{ remissLpAt: string | null; remissLpBy: string | null }>(`/orders/${id}/remiss-lp`, { sent }),
+
+  /** Provitalia: "Remisser skickade" (kräver Giddir + LabPortalen markerade). Skickar webhooken referral_sent. */
+  setRemisserDone: (id: number, sent: boolean) =>
+    post<{ remisserDoneAt: string | null; remisserDoneBy: string | null; provitalia?: import('../types').ProvitaliaInfo | null }>(`/orders/${id}/remisser-skickade`, { sent }),
 
   /** Skicka en Provitalia-webhook igen (manuellt). */
   resendPartnerEvent: (id: number, eventId: string) =>
@@ -107,8 +119,9 @@ export const ordersApi = {
   assign: (id: number, user_id: number | null) =>
     post<import('../types').Order>(`/orders/${id}/assign`, { user_id }),
 
-  flag: (id: number) =>
-    post<{ flaggad: boolean }>(`/orders/${id}/flag`),
+  /** Sätter (inte växlar) flaggan. `note` är en valfri enradig anledning (max 140 tecken). */
+  flag: (id: number, flagged: boolean, note?: string) =>
+    post<{ flaggad: boolean; flaggadAv: string | null; flaggadAt: string | null; flaggadNot: string | null }>(`/orders/${id}/flag`, { flagged, note: note ?? '' }),
 
   giddir: (id: number) =>
     post<{ ok: boolean; giddirAt: string }>(`/orders/${id}/giddir`),
@@ -143,23 +156,37 @@ export const niptProcessApi = {
   revoke: (orderId: number) =>
     post<{ ok: boolean }>(`/orders/${orderId}/nipt-process/revoke`),
 
-  markResultDelivered: (orderId: number) =>
-    post<{ ok: boolean; deliveredAt: string }>(`/orders/${orderId}/nipt-process/result-delivered`),
+  markResultDelivered: (orderId: number, sendSms = false) =>
+    post<{ ok: boolean; deliveredAt: string; sms: { status: 'sent' | 'skipped' | 'failed'; message: string } | null }>(`/orders/${orderId}/nipt-process/result-delivered`, { sendSms }),
 
   close: (orderId: number) =>
     post<{ ok: boolean; closedAt: string }>(`/orders/${orderId}/nipt-process/close`),
 
   sendSurvey: (orderId: number) =>
     post<{ ok: boolean; sentAt: string }>(`/orders/${orderId}/survey/send`),
+
+  // Gör enkäten synlig på patientsidan utan att skicka mejl
+  showSurvey: (orderId: number) =>
+    post<{ ok: boolean; shownAt: string }>(`/orders/${orderId}/survey/show`),
 }
 
 /* ---------- Aktivitetsmärkning ---------- */
 export const eventsApi = {
   unseen: () =>
-    get<{ count: number; events: import('../types').OrderEvent[] }>('/orders/events/unseen'),
+    get<{ count: number; brandCounts?: Record<import('../types').Brand, number>; events: import('../types').OrderEvent[] }>('/orders/events/unseen'),
 
   markSeen: (orderId: number) =>
     post<{ ok: boolean }>(`/orders/${orderId}/events/mark-seen`),
+
+  /** Klockan: bocka av / gör oläst EN enskild händelse. */
+  markEventSeen: (eventId: number) =>
+    post<{ ok: boolean }>(`/orders/events/${eventId}/mark-seen`),
+  markEventUnread: (eventId: number) =>
+    post<{ ok: boolean }>(`/orders/events/${eventId}/mark-unread`),
+
+  /** Markera ordern (meddelandetråden) som oläst – gemensamt för all personal. */
+  markUnread: (orderId: number) =>
+    post<{ ok: boolean }>(`/orders/${orderId}/events/mark-unread`),
 }
 
 /* ---------- Meddelanden ---------- */
@@ -245,6 +272,101 @@ export const logsApi = {
 }
 
 /* ---------- Google Ads offline-konverteringar ---------- */
+/* ---------- Närmaste provtagningsställen (samma data som patientens sida) ---------- */
+export interface NearClinic {
+  id: string; name: string; addr: string; zip: string; ort: string; distanceKm: number
+  booking: string[]; mobile: boolean; hours: string; phone: string; tel: string; bookUrl: string; mapUrl: string
+}
+export interface NearestClinicsResponse {
+  ok: boolean; reason?: string; mode?: string; label?: string; approx?: boolean; clinics?: NearClinic[]
+}
+export const nearestClinicsApi = {
+  get: (orderId: number) => get<NearestClinicsResponse>(`/orders/${orderId}/nearest-clinics`),
+}
+
+/* ---------- Automatiska utskick (Inställningar) ---------- */
+export interface AutoMessagesSettings {
+  enabled: boolean
+  kitSms: { enabled: boolean; text: string }
+  doctorMsg: { enabled: boolean; day: number; time: string; text: string }
+  reminderSms: { enabled: boolean; day: number; time: string; textHd: string; textSampling: string }
+}
+export const autoMessagesApi = {
+  get: () => get<{ settings: AutoMessagesSettings; defaults: AutoMessagesSettings }>('/settings/auto-messages'),
+  save: (s: AutoMessagesSettings) => put<{ settings: AutoMessagesSettings }>('/settings/auto-messages', s),
+  testSms: (phone: string, text: string) => post<{ ok: boolean; to: string; length: number }>('/settings/auto-messages/test-sms', { phone, text }),
+}
+
+/* ---------- PostNord (Booking API + Track & Trace) ---------- */
+export interface PnState {
+  enabled: boolean; env: 'prod' | 'sandbox'; canBook: boolean; reason: string | null
+  booked: boolean; outId: string | null; retId: string | null; outUrl: string | null; retUrl: string | null
+  bookedAt: string | null; bookedBy: string | null; hasLabels: boolean
+  partial: string | null; warning: string | null; reference: string
+}
+export interface PnTrackEvent { t: string; text: string; place: string; status: string }
+export interface PnTrack { found: boolean; id: string; /** unix-tid då PostNord senast frågades */ at?: number; status?: string; header?: string; body?: string; service?: string; events?: PnTrackEvent[] }
+export interface PnTracking { out: PnTrack | null; ret: PnTrack | null; error: string | null }
+export interface PnSettings {
+  enabled: boolean; env: 'prod' | 'sandbox'; applicationId: number; applicationName: string; customerNumber: string
+  sender: { name: string; street: string; postcode: string; city: string; country: string; email: string }
+  reference: string; serviceOut: string; serviceRet: string; weightKg: number
+  warnOutDays: number; warnInDays: number; retentionDays: number
+  hasKeyProd: boolean; hasKeySandbox: boolean
+}
+export const postnordApi = {
+  state:    (id: number) => get<PnState>(`/orders/${id}/postnord/state`),
+  /** Bokar utgående kit + retur. Klienten måste bekräfta (confirm) eftersom bokningen kostar. */
+  book:     (id: number) => post<PnState>(`/orders/${id}/postnord/book`, { confirm: true }),
+  tracking: (id: number, refresh = false) => get<PnTracking>(`/orders/${id}/postnord/tracking${refresh ? '?refresh=1' : ''}`),
+  labels:   (id: number) => get<{ out: string | null; ret: string | null; orderNumber: string }>(`/orders/${id}/postnord/labels`),
+  getSettings:  () => get<PnSettings>('/settings/postnord'),
+  saveSettings: (s: Partial<PnSettings> & { keys?: { prod?: string; sandbox?: string } }) => put<PnSettings>('/settings/postnord', s),
+  check:        (env: 'prod' | 'sandbox') => post<{ ok: boolean; env: string; message: string }>('/settings/postnord/check', { env }),
+}
+
+/* ---------- Paket på väg (alla PostNord-försändelser) + manuella fraktsedlar ---------- */
+export type ShipFlag = 'problem' | 'late_out' | 'late_in' | 'stalled'
+export interface ShipEvent { t: string; text: string; place: string; status: string }
+export interface Shipment {
+  id: number; dir: 'out' | 'in'; trackingId: string; trackUrl: string
+  source: 'order' | 'manual'; kind: 'label' | 'qr'
+  orderId: number | null; orderNumber: string | null; name: string; purged: boolean; note: string
+  bookedAt: string; bookedBy: string
+  status: string; statusHeader: string
+  lastEventAt: string | null; lastEventPlace: string; lastEventText: string
+  handedInAt: string | null; eta: string | null; deliveredAt: string | null
+  syncedAt: string | null; syncError: string | null
+  final: boolean; flags: ShipFlag[]
+  hasLabels: boolean | null; hasQr: boolean; qrSent: string[]; env: string
+  events?: ShipEvent[]
+}
+export interface ShipmentList { rows: Shipment[]; lastSync: number; thresholds: { out: number; in: number } }
+export interface ShipmentSummary { out: number; in: number; flagged: number; flaggedOut: number; flaggedIn: number; lastSync: number }
+export interface ManualShipmentInput {
+  mode: 'pair' | 'return'; delivery?: 'label' | 'qr'
+  name: string; address1: string; address2: string; postcode: string; city: string; phone: string; email: string
+  note: string; orderNumber: string; requestId: string
+}
+export interface ManualShipmentResult { rows: Shipment[]; mode: 'pair' | 'return'; delivery: 'label' | 'qr'; qr: { png: string; code: string } | null; env: string }
+export interface ShipmentLabels { out: string | null; ret: string | null; qr: { png: string; code: string } | null; orderNumber: string }
+export const shipmentsApi = {
+  list:    (p: { dir?: 'out' | 'in'; scope?: 'active' | 'delivered' | 'all'; orderId?: number }) => {
+    const q = new URLSearchParams()
+    if (p.dir) q.set('dir', p.dir)
+    if (p.scope) q.set('scope', p.scope)
+    if (p.orderId) q.set('orderId', String(p.orderId))
+    return get<ShipmentList>(`/shipments?${q.toString()}`)
+  },
+  summary: () => get<ShipmentSummary>('/shipments/summary'),
+  get:     (id: number) => get<Shipment>(`/shipments/${id}`),
+  refresh: (id?: number) => post<{ skipped: boolean; updated: number; errors: number }>('/shipments/refresh', id ? { id } : {}),
+  /** Skapar manuell fraktsedel. confirm krävs av servern. */
+  book:    (b: ManualShipmentInput) => post<ManualShipmentResult>('/shipments/manual', { ...b, confirm: true }),
+  link:    (id: number, orderNumber: string | null) => patch<Shipment>(`/shipments/${id}`, { orderNumber: orderNumber ?? '' }),
+  labels:  (id: number) => get<ShipmentLabels>(`/shipments/${id}/labels`),
+}
+
 export const adsApi = {
   preview: () => get<{ pending: number; conversionName: string; value: string }>('/ads/conversions'),
   exportCsv: () => post<{ count: number; filename: string; csv: string }>('/ads/conversions'),
@@ -272,14 +394,52 @@ export const partnerKeysApi = {
   revoke: (id: number) => post<PartnerKey>(`/partner-keys/${id}/revoke`),
 }
 
+/* ---------- niptonline: redigerad provsvars-PDF + reveal-kuvert ---------- */
+export const niptDeliveryApi = {
+  /** Laddar upp (eller byter) den redigerade PDF:en. multipart, därför inte via req(). */
+  uploadPdf: async (id: number, file: File): Promise<{ delivery: import('../types').NiptDelivery }> => {
+    const fd = new FormData()
+    fd.append('file', file)
+    const res = await fetch(`${WP}/orders/${id}/nipt-delivery/pdf`, { method: 'POST', credentials: 'include', body: fd })
+    const data = await res.json().catch(() => ({}))
+    if (res.status === 401) throw new Error('Unauthorized')
+    if (!res.ok) throw new ApiError((data as { message?: string }).message ?? `HTTP ${res.status}`, res.status, data)
+    return data as { delivery: import('../types').NiptDelivery }
+  },
+  pdfUrl: (id: number) => `${WP}/orders/${id}/nipt-delivery/pdf`,
+  /** Kön-PDF (bara könsuppgiften): nås via reveal-länken i PDF-läget. */
+  uploadSexPdf: async (id: number, file: File): Promise<{ delivery: import('../types').NiptDelivery }> => {
+    const fd = new FormData()
+    fd.append('file', file)
+    const res = await fetch(`${WP}/orders/${id}/nipt-delivery/sexpdf`, { method: 'POST', credentials: 'include', body: fd })
+    const data = await res.json().catch(() => ({}))
+    if (res.status === 401) throw new Error('Unauthorized')
+    if (!res.ok) throw new ApiError((data as { message?: string }).message ?? `HTTP ${res.status}`, res.status, data)
+    return data as { delivery: import('../types').NiptDelivery }
+  },
+  sexPdfUrl: (id: number) => `${WP}/orders/${id}/nipt-delivery/sexpdf`,
+  deleteSexPdf: (id: number) => post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/sexpdf/delete`),
+  /** Mejlar patienten att provsvaret finns (processlänken, inget om kön). */
+  notify: (id: number) => post<{ delivery: import('../types').NiptDelivery; newLink: boolean }>(`/orders/${id}/nipt-delivery/notify`),
+  deletePdf: (id: number) => post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/pdf/delete`),
+  unlock: (id: number, scope: 'pdf' | 'rv') => post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/unlock`, { scope }),
+  setReveal: (id: number, b: { sex?: 'girl' | 'boy'; confirmed?: boolean; unlockAt: string | null; requirePnr: boolean }) =>
+    post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/reveal`, b),
+  revealValue: (id: number) => get<{ sex: 'girl' | 'boy'; label: string }>(`/orders/${id}/nipt-delivery/reveal/value`),
+  revealLink: (id: number, sendMail: boolean) =>
+    post<{ url: string; mailed: boolean; delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/reveal/link`, { sendMail }),
+  deleteReveal: (id: number) => post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/reveal/delete`),
+}
+
 /* ---------- Provitalia: provsvar (PDF) och radering ---------- */
 export interface BulkDeleteResult { results: { id: number; ok: boolean; error?: string }[]; deleted: number; skipped: number }
 export interface AutoDelete { enabled: boolean; patient_days: number }
 export const provitaliaApi = {
   /** Laddar upp (eller byter) provsvarets PDF. multipart, därför inte via req(). */
-  uploadResult: async (id: number, file: File): Promise<{ provitalia: import('../types').ProvitaliaInfo }> => {
+  uploadResult: async (id: number, file: File, correction = false): Promise<{ provitalia: import('../types').ProvitaliaInfo }> => {
     const fd = new FormData()
     fd.append('file', file)
+    if (correction) fd.append('correction', '1')   // bekräftelse: ny fil efter Provitalias kvittens = rättelse
     const res = await fetch(`${WP}/orders/${id}/provitalia/result`, { method: 'POST', credentials: 'include', body: fd })
     const data = await res.json().catch(() => ({}))
     if (res.status === 401) throw new Error('Unauthorized')
@@ -292,6 +452,16 @@ export const provitaliaApi = {
     post<{ ok: boolean; provitalia: import('../types').ProvitaliaInfo }>(`/orders/${id}/provitalia/delete`, { what }),
   deleteBulk: (order_ids: number[], what: 'patient' | 'pdf') =>
     post<BulkDeleteResult>('/provitalia/delete-bulk', { order_ids, what }),
+  /** Avslår Provitalias begäran om rättelse (filen var rätt). */
+  declineCorrection: (id: number) => post<{ provitalia: import('../types').ProvitaliaInfo }>(`/orders/${id}/provitalia/correction/decline`),
+  /** Avbryter ordern (Provitalia ser status cancelled). Kan ångras. */
+  cancel:  (id: number, reason: import('../types').CancelReason) =>
+    post<{ ok: boolean; provitalia: import('../types').ProvitaliaInfo }>(`/orders/${id}/provitalia/cancel`, { reason }),
+  restore: (id: number) => post<{ ok: boolean; provitalia: import('../types').ProvitaliaInfo }>(`/orders/${id}/provitalia/restore`),
+  /** Raderar hela den avbrutna ordern permanent (bara ägare). `confirm` = ordernumret. */
+  destroy: (id: number, confirm: string) => post<{ ok: boolean; deleted: boolean }>(`/orders/${id}/provitalia/destroy`, { confirm }),
+  corrections:    () => get<{ enabled: boolean }>('/partner-corrections'),
+  setCorrections: (enabled: boolean) => req<{ enabled: boolean }>('PUT', '/partner-corrections', { enabled }),
   autoDelete:    () => get<AutoDelete>('/partner-autodelete'),
   setAutoDelete: (enabled: boolean, patient_days: number) => req<AutoDelete>('PUT', '/partner-autodelete', { enabled, patient_days }),
 }
@@ -333,4 +503,28 @@ export const paketApi = {
 
   update: (id: number, koder: string[]) =>
     patch<{ id: number; koder: string[] }>(`/paket/${id}`, { koder }),
+}
+
+/* ---------- Telefoni (46elks) ---------- */
+export const telephonyApi = {
+  status:      () => get<import('../types').TelephonyStatus>('/telephony/status'),
+  credentials: (username: string, password: string) => post<{ ok: boolean }>('/telephony/credentials', { username, password }),
+  forwarding:  (data: { enabled?: boolean; number?: string }) =>
+    post<{ forwarding: { enabled: boolean; number: string } }>('/telephony/forwarding', data),
+  sync:        () => post<{ ok: boolean }>('/telephony/sync'),
+  alerts:      (data: { newOrderSms?: boolean; mailFailSms?: boolean; number?: string }) =>
+    post<{ alerts: { newOrderSms: boolean; mailFailSms: boolean; number: string } }>('/telephony/alerts', data),
+  alertsTest:  () => post<{ ok: boolean }>('/telephony/alerts/test'),
+  myMobile:    (number: string) => post<{ myMobile: string }>('/telephony/my-mobile', { number }),
+  sms:         (data: { order_id?: number; to?: string; message: string }) => post<{ ok: boolean }>('/telephony/sms', data),
+  call:        (data: { order_id?: number; to?: string }) => post<{ ok: boolean; ringing: string }>('/telephony/call', data),
+  log:         (params?: { order_id?: number; limit?: number }) => {
+    const qs = new URLSearchParams()
+    if (params?.order_id) qs.set('order_id', String(params.order_id))
+    if (params?.limit)    qs.set('limit', String(params.limit))
+    const q = qs.toString()
+    return get<{ items: import('../types').TelephonyItem[]; unread: number }>(`/telephony/log${q ? `?${q}` : ''}`)
+  },
+  markRead:    (data: { order_id?: number; peer?: string }) => post<{ unread: number }>('/telephony/read', data),
+  resultSmsPreview: (orderId: number) => get<import('../types').ResultSmsPreview>(`/telephony/result-sms-preview?order_id=${orderId}`),
 }

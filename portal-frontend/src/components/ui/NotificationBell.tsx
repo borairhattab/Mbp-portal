@@ -1,20 +1,48 @@
+import { useState } from 'react'
 import { Menu } from './Menu'
 import { Icon } from './Icon'
-import { OrderEvent, EVENT_TYPE_LABELS } from '../../types'
+import { Brand, OrderEvent, EVENT_TYPE_LABELS } from '../../types'
+import { BRAND_META, orderLabel } from '../../lib/brands'
 import { fmtDateTime } from '../../lib/utils'
 
 interface Props {
   events: OrderEvent[]
   count: number
+  /** Olästa per verksamhet (exakt, från servern). Saknas den räknas de från listan. */
+  brandCounts?: Record<Brand, number>
   /** focus = 'messages' rullar ner till meddelandena när ordern öppnats (nytt patientmeddelande). */
   onOpenOrder: (orderId: number, focus?: string | null) => void
+  /** Bocka av eller gör en enskild aktivitet oläst. */
+  onToggleSeen: (ev: OrderEvent) => void
 }
 
-export function NotificationBell({ events, count, onOpenOrder }: Props) {
+/** Flikarnas ordning. niptonline först: det är där klockan används mest. Kortnamn så att tre flikar ryms. */
+const TABS: { key: Brand; short: string }[] = [
+  { key: 'niptonline', short: 'niptonline' },
+  { key: 'minablodprover', short: 'MBP' },
+  { key: 'provitalia', short: 'Provitalia' },
+]
+
+const countsFromEvents = (events: OrderEvent[]): Record<Brand, number> => {
+  const c: Record<Brand, number> = { minablodprover: 0, niptonline: 0, provitalia: 0 }
+  for (const e of events) if (!e.seen && e.brand) c[e.brand]++
+  return c
+}
+
+export function NotificationBell({ events, count, brandCounts, onOpenOrder, onToggleSeen }: Props) {
+  // Personalen väljer själv flik. Tills dess öppnas första fliken som har olästa (niptonline först).
+  const [picked, setPicked] = useState<Brand | null>(null)
+
+  const tabbed = events.some(e => e.brand)            // äldre serversvar saknar brand: då visas en enda lista som förut
+  const counts = brandCounts ?? countsFromEvents(events)
+  const auto = TABS.find(t => counts[t.key] > 0)?.key ?? 'niptonline'
+  const tab: Brand = picked ?? auto
+  const shown = tabbed ? events.filter(e => (e.brand ?? 'minablodprover') === tab) : events
+
   return (
     <Menu
       align="right"
-      width={320}
+      width={typeof window !== 'undefined' ? Math.min(340, window.innerWidth - 16) : 340}
       trigger={
         <button style={{
           width: 38, height: 38, borderRadius: 11, background: 'var(--surface)',
@@ -35,36 +63,98 @@ export function NotificationBell({ events, count, onOpenOrder }: Props) {
       }
     >
       <div style={{ padding: '8px 10px 4px', fontSize: 11.5, fontWeight: 700, color: 'var(--ink-faint)', textTransform: 'uppercase', letterSpacing: '.04em' }}>
-        Ny aktivitet
+        Senaste aktivitet
       </div>
-      {events.length === 0 ? (
+
+      {tabbed && (
+        <div role="tablist" aria-label="Verksamhet" style={{ display: 'flex', gap: 4, padding: '4px 6px 8px', borderBottom: '1px solid var(--line)', marginBottom: 4 }}>
+          {TABS.map(t => {
+            const active = t.key === tab
+            const n = counts[t.key]
+            const meta = BRAND_META[t.key]
+            return (
+              <button
+                key={t.key}
+                role="tab"
+                aria-selected={active}
+                title={meta.label}
+                // Menyn stänger sig vid klick inuti den. Fliken ska bara byta vy.
+                onClick={e => { e.stopPropagation(); setPicked(t.key) }}
+                style={{
+                  flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  padding: '7px 6px', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit', fontSize: 12.5, fontWeight: 600,
+                  border: `1.5px solid ${active ? meta.accent : 'var(--line)'}`,
+                  background: active ? meta.soft : 'var(--surface)',
+                  color: active ? meta.softText : 'var(--ink-soft)',
+                }}
+              >
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.short}</span>
+                {n > 0 && (
+                  <span
+                    aria-label={`${n} olästa`}
+                    style={{
+                      minWidth: 17, height: 17, padding: '0 4px', borderRadius: 999, flexShrink: 0,
+                      background: 'var(--danger)', color: '#fff', fontSize: 10, fontWeight: 700,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}
+                  >
+                    {n > 9 ? '9+' : n}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {shown.length === 0 ? (
         <div style={{ padding: '16px 12px 12px', fontSize: 13, color: 'var(--ink-faint)', textAlign: 'center' }}>
-          Inget nytt just nu
+          {tabbed ? `Ingen aktivitet i ${BRAND_META[tab].label}` : 'Ingen aktivitet än'}
         </div>
       ) : (
         <div style={{ maxHeight: 360, overflowY: 'auto' }}>
-          {events.map(ev => (
-            <button
+          {shown.map(ev => (
+            <div
               key={ev.id}
-              onClick={() => onOpenOrder(ev.orderId, ev.type === 'message_received' ? 'messages' : null)}
-              style={{
-                display: 'flex', gap: 10, width: '100%', textAlign: 'left', padding: '10px 12px',
-                border: 'none', background: 'none', cursor: 'pointer', borderRadius: 8, fontFamily: 'inherit',
-              }}
+              style={{ display: 'flex', alignItems: 'stretch', borderRadius: 8, opacity: ev.seen ? 0.62 : 1 }}
               onMouseEnter={e => ((e.currentTarget as HTMLElement).style.background = 'var(--surface-2)')}
               onMouseLeave={e => ((e.currentTarget as HTMLElement).style.background = 'none')}
             >
-              <span style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--teal)', flexShrink: 0, marginTop: 6 }} />
-              <div>
-                <div style={{ fontSize: 13, color: 'var(--ink)' }}>
-                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--teal-700)', fontWeight: 700 }}>#{ev.orderNumber}</span>
-                  {' — '}{EVENT_TYPE_LABELS[ev.type]}
+              <button
+                onClick={() => onOpenOrder(ev.orderId, ev.type === 'message_received' || ev.type === 'message_unread' ? 'messages' : null)}
+                style={{
+                  display: 'flex', gap: 10, flex: 1, minWidth: 0, textAlign: 'left', padding: '10px 6px 10px 12px',
+                  border: 'none', background: 'none', cursor: 'pointer', borderRadius: 8, fontFamily: 'inherit',
+                }}
+              >
+                <span aria-hidden="true" style={{
+                  width: 8, height: 8, borderRadius: 999, flexShrink: 0, marginTop: 6,
+                  background: ev.seen ? 'transparent' : 'var(--teal)',
+                  border: ev.seen ? '1.5px solid var(--ink-faint)' : 'none', boxSizing: 'border-box',
+                }} />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13, color: 'var(--ink)' }}>
+                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--teal-700)', fontWeight: 700 }}>{orderLabel(ev.orderNumber, ev.brand)}</span>
+                    {' — '}{EVENT_TYPE_LABELS[ev.type]}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', marginTop: 2 }}>
+                    {ev.customerName} · {fmtDateTime(ev.createdAt)}{ev.seen ? ' · läst' : ''}
+                  </div>
                 </div>
-                <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', marginTop: 2 }}>
-                  {ev.customerName} · {fmtDateTime(ev.createdAt)}
-                </div>
-              </div>
-            </button>
+              </button>
+              <button
+                onClick={e => { e.stopPropagation(); onToggleSeen(ev) }}
+                title={ev.seen ? 'Markera som oläst' : 'Markera som läst'}
+                aria-label={ev.seen ? `Markera aktivitet på order ${orderLabel(ev.orderNumber, ev.brand)} som oläst` : `Markera aktivitet på order ${orderLabel(ev.orderNumber, ev.brand)} som läst`}
+                style={{
+                  flexShrink: 0, alignSelf: 'center', margin: '0 8px 0 2px', padding: '5px 8px', border: '1px solid var(--line)',
+                  borderRadius: 7, background: 'var(--surface)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 11.5, fontWeight: 600,
+                  color: 'var(--ink-soft)', whiteSpace: 'nowrap',
+                }}
+              >
+                {ev.seen ? 'Oläst' : 'Läst'}
+              </button>
+            </div>
           ))}
         </div>
       )}

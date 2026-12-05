@@ -10,6 +10,7 @@ import {
 } from '../../types'
 import { deviationsApi, ordersApi } from '../../lib/api'
 import { fmtDateTime, fmtDate } from '../../lib/utils'
+import { orderNo } from '../../lib/brands'
 
 interface Props {
   currentUser: PortalUser
@@ -127,7 +128,7 @@ function DeviationList({ tab, setTab, onOpen, onOpenOrder }: {
                           borderRadius: 999, padding: '3px 10px', cursor: 'pointer',
                         }}
                       >
-                        #{d.orderNumber}
+                        {d.orderLabel ?? '#' + d.orderNumber}
                       </button>
                     ) : <span style={{ color: 'var(--ink-faint)', fontSize: 13 }}>—</span>}
                   </td>
@@ -171,7 +172,7 @@ function ReportModal({ open, onClose, flash }: { open: boolean; onClose: () => v
   const [patientRef, setPatientRef]       = useState('')
   const [orderSearch, setOrderSearch]     = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [selectedOrder, setSelectedOrder] = useState<{ id: number; number: string } | null>(null)
+  const [selectedOrder, setSelectedOrder] = useState<{ id: number; number: string; label: string } | null>(null)
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(orderSearch.trim()), 300)
@@ -261,7 +262,7 @@ function ReportModal({ open, onClose, flash }: { open: boolean; onClose: () => v
               padding: '10px 12px', borderRadius: 'var(--r-btn)', border: '1.5px solid var(--teal)',
               background: 'var(--teal-50)',
             }}>
-              <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--teal-700)' }}>#{selectedOrder.number}</span>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--teal-700)' }}>{selectedOrder.label}</span>
               <button onClick={() => setSelectedOrder(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--teal-700)', display: 'flex' }}>
                 <Icon name="x" size={15} />
               </button>
@@ -283,13 +284,13 @@ function ReportModal({ open, onClose, flash }: { open: boolean; onClose: () => v
                   {orderResults.map(o => (
                     <button
                       key={o.id}
-                      onClick={() => { setSelectedOrder({ id: o.id, number: o.number }); setOrderSearch('') }}
+                      onClick={() => { setSelectedOrder({ id: o.id, number: o.number, label: orderNo(o) }); setOrderSearch('') }}
                       style={{
                         display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px',
                         background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
                       }}
                     >
-                      <div style={{ fontSize: 13.5, fontWeight: 600 }}>#{o.number}</div>
+                      <div style={{ fontSize: 13.5, fontWeight: 600 }}>{orderNo(o)}</div>
                       <div style={{ fontSize: 12, color: 'var(--ink-faint)' }}>{o.customer.name}</div>
                     </button>
                   ))}
@@ -378,7 +379,7 @@ function DetailModal({ id, onClose, flash, onOpenOrder }: {
                 fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--teal-700)',
                 background: 'var(--teal-50)', border: 'none', borderRadius: 999, padding: '2px 10px', cursor: 'pointer',
               }}>
-                #{data.orderNumber}
+                {data.orderLabel ?? '#' + data.orderNumber}
               </button>
             )}
           </div>

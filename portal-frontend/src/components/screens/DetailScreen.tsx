@@ -1,22 +1,37 @@
 import { useState, useCallback, useEffect, useRef, Fragment } from 'react'
+import { useQueryClient, useQuery } from '@tanstack/react-query'
 import { Card } from '../ui/Card'
 import { AttributionCard } from '../ui/AttributionCard'
+import { NiptDeliveryCard } from './NiptDeliveryCard'
 import { Icon } from '../ui/Icon'
 import { Button } from '../ui/Button'
 import { StatusChip } from '../ui/StatusChip'
 import { AdsBadge } from '../ui/AdsBadge'
 import { Avatar } from '../ui/Avatar'
 import { CopyButton } from '../ui/CopyButton'
+import { KitIdInput } from '../ui/KitIdInput'
 import { Modal, ConfirmModal } from '../ui/Modal'
 import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { userTitle } from '../../lib/userLabel'
-import { statusLabel, provStageKey } from '../../lib/brands'
-import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ProvitaliaInfo, PartnerEvent } from '../../types'
-import { pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, provitaliaApi, SITE_BASE } from '../../lib/api'
+import { SmsModal, CallModal } from '../telephony/TelephonyModals'
+import { statusLabel, provStageKey, orderNo } from '../../lib/brands'
+import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ProvitaliaInfo, PartnerEvent, ResultSmsPreview, KitHistoryEntry, CancelReason } from '../../types'
+import { telephonyApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, SITE_BASE } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy, daysAgoLabel } from '../../lib/utils'
 import { splitAddress } from '../../lib/address'
 import giddirLogo from '../../assets/giddir-logo.svg'
 import geneplanetIcon from '../../assets/geneplanet-icon.svg'
+import { NearestClinicsCard } from './NearestClinicsCard'
+import { PostNordApiButton, PostNordCard } from './PostNordApi'
+import { LinkedShipments } from './ShipmentsScreen'
+import { StatusTile, StatusStrip, TileMenuButton, EditIconButton } from './StatusTile'
+
+/** Hur ofta en öppen meddelandetråd hämtas om (bara medan fliken syns). */
+const MESSAGE_POLL_MS = 10_000
+
+/** Fingeravtryck för en tråd – id, läst-status och trådstatus. Används för att bara byta state när något ändrats. */
+const threadSig = (res: { status: string; messages: Message[] }) =>
+  res.status + '|' + res.messages.map(m => `${m.id}:${m.readAt ?? ''}`).join(',')
 
 interface Props {
   order: Order | null
@@ -68,66 +83,35 @@ function CollapsibleCard({ title, count, defaultOpen = false, children }: {
   )
 }
 
-/** Liten grön bock i övre högra hörnet på en knapp: markerar att något är registrerat. */
-function CornerCheck({ on, label, children }: { on: boolean; label: string; children: React.ReactNode }) {
-  return (
-    <span style={{ position: 'relative', display: 'inline-flex' }}>
-      {children}
-      {on && (
-        <span
-          role="img"
-          aria-label={label}
-          title={label}
-          style={{
-            position: 'absolute', top: -7, right: -7, width: 20, height: 20, borderRadius: '50%',
-            background: 'var(--green-fg)', color: '#fff', boxShadow: '0 0 0 2px var(--bg, #fff)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
-          }}
-        >
-          <Icon name="check" size={13} />
-        </span>
-      )}
-    </span>
-  )
-}
-
 /**
- * Länkknapp med inbyggd registrering: logotypen öppnar länken (som förut), den smala pilen öppnar en meny där
- * man markerar/tar bort markeringen. Den gröna bocken i hörnet visar att det är registrerat.
+ * Statusbricka med inbyggd registrering: klick på brickan öppnar länken (som förut), den lilla pilen öppnar en meny där
+ * man markerar/tar bort markeringen. Brickan säger i ord om det är gjort ("Remiss skickad") eller inte ("Ej skickad").
  */
-function SplitLink({ logo, logoHeight, linkTitle, linkLabel, href, markText, doneText, at, by, saving, onMark, onUnmark }: {
-  logo: string; logoHeight: number; linkTitle: string; linkLabel: string; href: string
-  markText: string; doneText: string; at: string | null; by: string | null; saving: boolean
+function MarkTile({ logo, logoHeight, label, brandText, href, onOpen, markText, doneText, stateDone, stateTodo, at, by, saving, onMark, onUnmark }: {
+  logo?: string; logoHeight: number; label: string
+  /** Text bredvid logotypen (för logotyper utan ordbild). */
+  brandText?: string
+  href: string
+  /** Ersätter standardbeteendet (öppna href i ny flik) när brickan klickas. */
+  onOpen?: () => void
+  markText: string; doneText: string; stateDone: string; stateTodo: string
+  at: string | null; by: string | null; saving: boolean
   onMark: () => void; onUnmark: () => void
 }) {
   const info = at ? `${doneText} ${fmtDateTime(at)}${by ? ` · ${by}` : ''}` : ''
   return (
-    <CornerCheck on={!!at} label={info}>
-      <span style={{ display: 'inline-flex' }}>
-        <Button
-          variant="secondary"
-          title={at ? `${linkTitle} · ${info}` : linkTitle}
-          aria-label={at ? `${linkLabel} (${doneText.toLowerCase()})` : linkLabel}
-          onClick={() => window.open(href, '_blank', 'noopener,noreferrer')}
-          style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0, borderRight: 'none' }}
-        >
-          <img src={logo} alt="" style={{ height: logoHeight, width: 'auto' }} />
-        </Button>
-        <Menu
-          align="left"
-          width={270}
-          trigger={
-            <Button
-              variant="secondary"
-              loading={saving}
-              title="Registrera"
-              aria-label={`${linkLabel} – registrera`}
-              style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, padding: '0 8px', borderLeft: '1px solid var(--line)' }}
-            >
-              {!saving && <Icon name="chevDown" size={14} />}
-            </Button>
-          }
-        >
+    <StatusTile
+      brand={<>
+        {logo && <img src={logo} alt="" style={{ height: logoHeight, width: 'auto' }} />}
+        {(!logo || brandText) && <span style={{ fontWeight: 700, letterSpacing: '-.01em', fontSize: 15 }}>{brandText ?? label}</span>}
+      </>}
+      kind={at ? 'done' : 'todo'}
+      text={at ? stateDone : stateTodo}
+      title={at ? `${label} · ${info}` : `Öppna ${label}`}
+      ariaLabel={at ? `${label} (${doneText.toLowerCase()})` : label}
+      onMain={() => (onOpen ? onOpen() : window.open(href, '_blank', 'noopener,noreferrer'))}
+      chevron={
+        <Menu align="right" width={270} trigger={<TileMenuButton label={`${label} – registrera`} loading={saving} />}>
           {at ? (
             <>
               <div style={{ padding: '8px 13px 6px', fontSize: 12, lineHeight: 1.35, color: 'var(--green-fg)', fontWeight: 600 }}>
@@ -141,13 +125,101 @@ function SplitLink({ logo, logoHeight, linkTitle, linkLabel, href, markText, don
             <MenuItem icon="check" onClick={onMark}>{markText}</MenuItem>
           )}
         </Menu>
-      </span>
-    </CornerCheck>
+      }
+    />
+  )
+}
+
+/**
+ * Genväg till meddelandesektionen (bara NIPT-ordrar). Röd siffra = antal meddelanden från patienten sedan personalens
+ * senaste svar (tråden öppen). Grå ikon utan siffra = inget väntar på svar, eller tråden är stängd.
+ */
+function MessageJumpButton({ count, closed, onClick, className }: { count: number; closed: boolean; onClick: () => void; className?: string }) {
+  const tip = closed ? 'Meddelanden (tråden är stängd)' : count > 0 ? `${count} ${count === 1 ? 'meddelande väntar' : 'meddelanden väntar'} på svar` : 'Gå till meddelanden'
+  return (
+    <button
+      type="button" className={className} onClick={onClick} title={tip} aria-label={tip}
+      style={{
+        position: 'relative', width: 42, height: 42, borderRadius: 'var(--r-btn)', flexShrink: 0,
+        background: 'var(--surface)', border: '1.5px solid var(--line)', cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        color: count > 0 && !closed ? 'var(--ink)' : 'var(--ink-faint)',
+      }}
+    >
+      <Icon name="sms" size={18} />
+      {count > 0 && !closed && (
+        <span style={{
+          position: 'absolute', top: -7, right: -7, minWidth: 20, height: 20, padding: '0 5px', borderRadius: 999,
+          background: 'var(--danger)', color: '#fff', fontSize: 11.5, fontWeight: 700, lineHeight: '20px',
+          textAlign: 'center', boxShadow: '0 0 0 2px var(--surface)',
+        }}>{count > 9 ? '9+' : count}</span>
+      )}
+    </button>
+  )
+}
+
+/** Provitalia: "Remisser skickade" (skickar notisen till Provitalia). Hela brickan öppnar menyn. */
+function RemisserTile({ doneAt, doneBy, saving, remissAt, lpAt, onSet }: {
+  doneAt: string | null; doneBy: string | null; saving: boolean; remissAt: string | null; lpAt: string | null
+  onSet: (sent: boolean) => void
+}) {
+  const btnRef = useRef<HTMLButtonElement>(null)
+  const ready = !!remissAt && !!lpAt
+  return (
+    <StatusTile
+      brand={<span style={{ fontWeight: 700, letterSpacing: '-.01em', fontSize: 15 }}>Remisser</span>}
+      kind={doneAt ? 'done' : 'todo'}
+      text={doneAt ? 'Remisser skickade' : ready ? 'Redo att markeras' : 'Ej markerad'}
+      hint={!doneAt && !ready ? 'Kräver Giddir och LabPortalen' : undefined}
+      title={doneAt ? `Remisser skickade ${fmtDateTime(doneAt)}${doneBy ? ` · ${doneBy}` : ''}` : 'Markera att remissen är skickad i både Giddir och LabPortalen. Skickar notisen till Provitalia.'}
+      ariaLabel="Remisser skickade"
+      onMain={() => btnRef.current?.click()}
+      loading={saving}
+      chevron={
+        <Menu align="right" width={290} trigger={<TileMenuButton ref={btnRef} label="Remisser skickade – registrera" loading={saving} />}>
+          {doneAt ? (
+            <>
+              <div style={{ padding: '8px 13px 6px', fontSize: 12, lineHeight: 1.35, color: 'var(--green-fg)', fontWeight: 600 }}>
+                <Icon name="check" size={13} style={{ verticalAlign: '-2px', marginRight: 5 }} />Remisser skickade
+                <div style={{ color: 'var(--ink-faint)', fontWeight: 500 }}>{fmtDateTime(doneAt)}{doneBy ? ` · ${doneBy}` : ''}</div>
+              </div>
+              <MenuDivider />
+              <MenuItem icon="x" onClick={() => onSet(false)}>Ångra markering</MenuItem>
+            </>
+          ) : (
+            <>
+              <MenuItem icon="check" disabled={!ready} onClick={() => onSet(true)}>Markera: Remisser skickade</MenuItem>
+              {!ready && (
+                <div style={{ padding: '2px 13px 8px', fontSize: 12, lineHeight: 1.4, color: 'var(--ink-faint)' }}>
+                  Markera först att remissen är skickad i {!remissAt && !lpAt ? 'både Giddir och LabPortalen' : !remissAt ? 'Giddir' : 'LabPortalen'}.
+                </div>
+              )}
+            </>
+          )}
+        </Menu>
+      }
+    />
   )
 }
 
 /** Adressen till din sparade fraktmall hos PostNord (kräver inloggning hos PostNord). Kan åsidosättas vid bygge. */
 const DOCTORS_PORTAL_ADD_URL = 'https://doctors.geneplanet.com/patients/add'
+const LABPORTALEN_URL = 'https://login.labportalen.se/'
+
+// Frågar Tampermonkey-skriptet om en labportalen-flik redan är öppen. Svar inom ~1 s = ja. Äldre skript utan svar = nej.
+function pingLabportalen(): Promise<boolean> {
+  return new Promise((resolve) => {
+    const id = Math.random().toString(36).slice(2) + Date.now().toString(36)
+    window.postMessage({ source: 'mbp-portal', type: 'labportalen-ping', payload: { id } }, window.location.origin)
+    const end = Date.now() + 1000
+    const poll = () => {
+      if (document.documentElement.getAttribute('data-mbp-lp-pong') === id) return resolve(true)
+      if (Date.now() > end) return resolve(false)
+      setTimeout(poll, 50)
+    }
+    poll()
+  })
+}
 
 const POSTNORD_TEMPLATE_URL: string =
   (import.meta.env.VITE_POSTNORD_TEMPLATE_URL as string | undefined) ||
@@ -175,12 +247,6 @@ function PostNordButton({ shipTo, href, at, by, saving, onMark, onUnmark, onOpen
 }) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
-  const ref = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
-    document.addEventListener('mousedown', h)
-    return () => document.removeEventListener('mousedown', h)
-  }, [])
 
   // Delar upp adressen i PostNords fält: "lgh 1102" → Adressrad 2, "c/o …" → C/o, "portkod 1234" → Portkod
   const { address1, co, address2, portkod } = splitAddress(shipTo.address1, shipTo.address2)
@@ -224,31 +290,22 @@ function PostNordButton({ shipTo, href, at, by, saving, onMark, onUnmark, onOpen
   const info = at ? `Fraktsedel skapad ${fmtDateTime(at)}${by ? ` · ${by}` : ''}` : ''
 
   return (
-    <CornerCheck on={!!at} label={info}>
-      <span ref={ref} style={{ display: 'inline-flex', position: 'relative' }}>
-        <Button
-          variant="secondary"
-          title={at ? `Öppna PostNord · ${info}` : 'Öppna PostNord'}
-          aria-label={at ? 'PostNord (fraktsedel skapad)' : 'PostNord'}
-          onClick={openTemplate}
-          style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0, borderRight: 'none' }}
-        >
-          <Icon name="package" size={16} />
-          <span style={{ color: '#0E5A8A', fontWeight: 700, letterSpacing: '-.01em' }}>PostNord</span>
-        </Button>
-        <Button
-          variant="secondary" title="Uppgifter att kopiera" aria-label="PostNord – uppgifter att kopiera"
-          aria-expanded={open} onClick={() => setOpen(v => !v)}
-          style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, padding: '0 8px', borderLeft: '1px solid var(--line)' }}
-        >
-          <Icon name="chevDown" size={14} />
-        </Button>
-        {open && (
-          <div role="dialog" aria-label="Uppgifter till PostNord" style={{
-            position: 'absolute', top: 'calc(100% + 6px)', left: 0, width: 420, zIndex: 200,
-            background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, padding: 6,
-            boxShadow: '0 8px 24px -8px rgba(20,40,45,.18)',
-          }}>
+    <>
+      <StatusTile
+        brand={<>
+          <Icon name="package" size={16} style={{ color: '#0E5A8A' }} />
+          <span style={{ color: '#0E5A8A', fontWeight: 700, letterSpacing: '-.01em', fontSize: 15 }}>PostNord</span>
+        </>}
+        kind={at ? 'done' : 'todo'}
+        text={at ? 'Fraktsedel skapad' : 'Ej skapad'}
+        hint="Klicka för att öppna PostNord-mallen"
+        title={at ? `Öppna PostNord · ${info}` : 'Öppna PostNord'}
+        ariaLabel={at ? 'PostNord (fraktsedel skapad)' : 'PostNord'}
+        onMain={openTemplate}
+        chevron={<TileMenuButton label="PostNord – uppgifter att kopiera" expanded={open} onClick={() => setOpen(v => !v)} />}
+      />
+      <Modal open={open} onClose={() => setOpen(false)} title="Uppgifter till PostNord" maxWidth={460}>
+        <div>
             <div style={{ padding: '8px 10px 6px', fontSize: 12, color: 'var(--ink-faint)', lineHeight: 1.4 }}>
               {document.documentElement.getAttribute('data-mbp-postnord-script')
                 ? 'Uppgifterna fylls i automatiskt när du klickar PostNord. Här kan du kopiera enstaka fält.'
@@ -282,17 +339,34 @@ function PostNordButton({ shipTo, href, at, by, saving, onMark, onUnmark, onOpen
                 {saving ? 'Sparar…' : 'Markera: Fraktsedel skapad'}
               </MenuItem>
             )}
-          </div>
-        )}
-      </span>
-    </CornerCheck>
+        </div>
+      </Modal>
+    </>
   )
+}
+
+/** Paketet patienten valt, ur orderraden ("NIPT test online - NIPT Twins Pro" → "Twins Pro"). Bara NIPT-paket. */
+function packageLabel(items: { name: string }[]): string | null {
+  for (const it of items) {
+    if (!/nipt/i.test(it.name)) continue
+    const m = it.name.match(/\b(twins\s+pro|twins\s+basic|twins|standard|basic|pro)\b/i)
+    if (!m) continue
+    const k = m[1].toLowerCase().replace(/\s+/g, ' ')
+    if (k === 'twins pro') return 'Twins Pro'
+    if (k === 'twins basic' || k === 'twins') return 'Twins'
+    if (k === 'standard') return 'Standard'
+    if (k === 'basic') return 'Basic'
+    if (k === 'pro') return 'Pro'
+  }
+  return null
 }
 
 export function DetailScreen({ order, users, currentUser, onBack, onStatusChange, onToggleGiddir, onAddNote, onSendEmail, onAssign, flash, focusSection }: Props) {
   const [pnr, setPnr]                   = useState<string | null>(null)
   const [pnrLoading, setPnrLoading]     = useState(false)
   const [giddirOpen, setGiddirOpen]     = useState(false)
+  const [smsOpen, setSmsOpen]           = useState(false)
+  const [callOpen, setCallOpen]         = useState(false)
   const [giddirLoading, setGiddirLoading]= useState(false)
   const [refundOpen, setRefundOpen]     = useState(false)
   const [refundLoading, setRefundLoading]= useState(false)
@@ -304,15 +378,46 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [kitIdInput, setKitIdInput]       = useState('')
   const [kitIdEditing, setKitIdEditing]   = useState(false)
   const [kitIdSaving, setKitIdSaving]     = useState(false)
+  // Nytt provkit (kit förbrukat): rutan, fälten och en lokal kopia av historiken tills listan hämtats om
+  const [kitNewOpen, setKitNewOpen]     = useState(false)
+  const [kitNewId, setKitNewId]         = useState('')
+  const [kitNewNote, setKitNewNote]     = useState('')
+  const [kitNewSaving, setKitNewSaving] = useState(false)
+  const [kitHistOverride, setKitHistOverride] = useState<KitHistoryEntry[] | undefined>(undefined)
+  // Spärr: "Färdigbehandlad" (provkit skickat) på niptonline kräver registrerat Provkit-ID.
+  const [kitGuardOpen, setKitGuardOpen]     = useState(false)
+  const [kitGuardInput, setKitGuardInput]   = useState('')
+  const [kitGuardSaving, setKitGuardSaving] = useState(false)
   // "Remiss skickad i Giddir": lokal kopia så att markeringen syns direkt (listan hämtas om i bakgrunden)
   const [remissOverride, setRemissOverride] = useState<{ at: string | null; by: string | null } | undefined>(undefined)
   const [pvOverride, setPvOverride] = useState<ProvitaliaInfo | null | undefined>(undefined)
   const [pvResending, setPvResending] = useState(false)
   const [pvUploading, setPvUploading] = useState(false)
   const [pvConfirm, setPvConfirm] = useState<'patient' | 'pdf' | null>(null)
+  const [pvCorrFile, setPvCorrFile] = useState<File | null>(null)       // rättad PDF som väntar på bekräftelse
+  const [pvDeclineOpen, setPvDeclineOpen] = useState(false)
+  const [pvDeclining, setPvDeclining] = useState(false)
+  const [pvCancelOpen, setPvCancelOpen] = useState(false)               // Avbryt order
+  const [pvCancelReason, setPvCancelReason] = useState<CancelReason | ''>('')
+  const [pvCancelling, setPvCancelling] = useState(false)
+  const [pvRestoring, setPvRestoring] = useState(false)
+  const [pvDestroyOpen, setPvDestroyOpen] = useState(false)             // Radera hela ordern
+  const [pvDestroyText, setPvDestroyText] = useState('')
+  const [pvDestroying, setPvDestroying] = useState(false)
   const [pvDeleting, setPvDeleting] = useState(false)
   const [remissSaving, setRemissSaving]     = useState(false)
+  // "Remiss skickad i LabPortalen": samma slags manuella markering som för Giddir
+  const [lpOverride, setLpOverride]         = useState<{ at: string | null; by: string | null } | undefined>(undefined)
+  const [lpSaving, setLpSaving]             = useState(false)
+  // Provitalia: "Remisser skickade" (båda remissystemen klara) skickar notisen till Provitalia
+  const [doneOverride, setDoneOverride]     = useState<{ at: string | null; by: string | null } | undefined>(undefined)
+  const [doneSaving, setDoneSaving]         = useState(false)
   // "Överförd till Dr.Portal" (Geneplanets läkarportal) – samma slags manuella markering
+  // Flagga: lokal kopia så att den syns direkt (listan hämtas om i bakgrunden). Modalen frågar efter en valfri enradig anledning.
+  const [flagOverride, setFlagOverride] = useState<{ on: boolean; by: string | null; at: string | null; note: string | null } | undefined>(undefined)
+  const [flagOpen, setFlagOpen]         = useState(false)
+  const [flagNote, setFlagNote]         = useState('')
+  const [flagSaving, setFlagSaving]     = useState(false)
   const [drOverride, setDrOverride]         = useState<{ at: string | null; by: string | null } | undefined>(undefined)
   const [drSaving, setDrSaving]             = useState(false)
   const [pnOverride, setPnOverride]         = useState<{ at: string | null; by: string | null } | undefined>(undefined)
@@ -339,7 +444,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [hdStatusOverride, setHdStatusOverride] = useState<Order['hdStatus'] | null>(null)
   const [hdSentAtOverride, setHdSentAtOverride] = useState<string | null>(null)
   const [hdDeletedAtOverride, setHdDeletedAtOverride] = useState<string | null>(null)
-  const [hdAnswers, setHdAnswers]           = useState<{ answers: Record<string, string>; schema: any } | null>(null)
+  const [hdAnswers, setHdAnswers]           = useState<{ answers: Record<string, string>; schema: any; submittedAt?: string } | null>(null)
   const [hdRevealLoading, setHdRevealLoading] = useState(false)
   const [hdDeleteOpen, setHdDeleteOpen]     = useState(false)
   const [hdDeleteLoading, setHdDeleteLoading] = useState(false)
@@ -355,10 +460,15 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [niptSentAtOverride, setNiptSentAtOverride]     = useState<string | null>(null)
   const [niptResultOpen, setNiptResultOpen]             = useState(false)
   const [niptResultLoading, setNiptResultLoading]       = useState(false)
+  const [resultSms, setResultSms]                       = useState<ResultSmsPreview | null>(null)
+  const [resultSmsSend, setResultSmsSend]               = useState(true)
   const [niptResultDeliveredAtOverride, setNiptResultDeliveredAtOverride] = useState<string | null>(null)
   const [niptSurveyOpen, setNiptSurveyOpen]             = useState(false)
   const [niptSurveyLoading, setNiptSurveyLoading]       = useState(false)
   const [niptSurveySentAtOverride, setNiptSurveySentAtOverride] = useState<string | null>(null)
+  const [niptSurveyShowOpen, setNiptSurveyShowOpen]         = useState(false)
+  const [niptSurveyShowLoading, setNiptSurveyShowLoading]   = useState(false)
+  const [niptSurveyShownAtOverride, setNiptSurveyShownAtOverride] = useState<string | null>(null)
   const [niptCloseOpen, setNiptCloseOpen]               = useState(false)
   const [niptCloseLoading, setNiptCloseLoading]         = useState(false)
   const [niptClosedAtOverride, setNiptClosedAtOverride] = useState<string | null>(null)
@@ -366,9 +476,18 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [messages, setMessages]                 = useState<Message[]>([])
   const [messagesStatus, setMessagesStatus]      = useState<'open' | 'closed'>('open')
   const [messagesLoading, setMessagesLoading]    = useState(false)
+  // Tyst omhämtning av tråden (se effekten längre ned)
+  const messagesSigRef      = useRef('')                 // fingeravtryck för det som visas
+  const knownMessageIdsRef  = useRef<Set<number>>(new Set())
+  const messagesVersionRef  = useRef(0)                  // höjs när vi själva skickar, så en sen hämtning inte skriver över
+  const messagesStickRef    = useRef(true)               // true = användaren står längst ner i tråden
+  const flashRef            = useRef(flash)
+  flashRef.current = flash
+  const qc = useQueryClient()
   const [messageText, setMessageText]            = useState('')
   const [messageSending, setMessageSending]      = useState(false)
   const [messageCloseLoading, setMessageCloseLoading] = useState(false)
+  const [markUnreadLoading, setMarkUnreadLoading] = useState(false)
 
   const revealPnr = useCallback(async () => {
     if (!order) return
@@ -428,17 +547,47 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     }
   }
 
-  const handleStatusChange = async (status: OrderStatus) => {
+  const doStatusChange = async (status: OrderStatus) => {
     if (!order || status === 'journal') return
     setStatusLoading(true)
     try {
       await ordersApi.updateStatus(order.id, status)
       onStatusChange(order.id, status)
       flash(`Status ändrad till "${statusLabel(status, order.brand, STATUSES[status].label)}"`)
-    } catch {
-      flash('Statusändringen misslyckades')
+    } catch (e: any) {
+      flash(e?.message || 'Statusändringen misslyckades')
     } finally {
       setStatusLoading(false)
+    }
+  }
+
+  const handleStatusChange = async (status: OrderStatus) => {
+    if (!order || status === 'journal') return
+    // niptonline: "Färdigbehandlad" skickar mejlet "Ditt provkit är på väg". Provkit-ID måste vara registrerat först.
+    if (status === 'fardighbehandlad' && order.brand === 'niptonline' && !(kitIdOverride !== undefined ? kitIdOverride : order.kitId)) {
+      setKitGuardInput('')
+      setKitGuardOpen(true)
+      return
+    }
+    await doStatusChange(status)
+  }
+
+  /** Spärr-dialogen: spara Provkit-ID och markera sedan som skickat i ett svep. */
+  const handleKitGuardSave = async () => {
+    if (!order) return
+    const value = kitGuardInput.trim()
+    if (!value) return
+    setKitGuardSaving(true)
+    try {
+      const res = await ordersApi.setKitId(order.id, value)
+      setKitIdOverride(res.kitId)
+      setKitGuardOpen(false)
+      flash('Provkit-ID sparat')
+      await doStatusChange('fardighbehandlad')
+    } catch (e: any) {
+      flash(e?.message ?? 'Kunde inte spara Provkit-ID')
+    } finally {
+      setKitGuardSaving(false)
     }
   }
 
@@ -494,7 +643,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     setHdRevealLoading(true)
     try {
       const res = await healthDeclarationApi.reveal(order.id)
-      setHdAnswers({ answers: res.answers, schema: res.schema })
+      setHdAnswers({ answers: res.answers, schema: res.schema, submittedAt: res.submittedAt })
       setHdModalOpen(true)
       flash('Hälsodeklaration visad')
     } catch (e: any) {
@@ -520,12 +669,51 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         height_cm: a.height_cm, weight_kg: a.weight_kg, personnummer: a.personnummer,
         edd: a.edd, last_ultrasound_date: a.last_ultrasound_date,
         gravida: a.gravida, para: a.para,
+        // Provkit-ID fylls i i fältet "Provtagningskit-streckkod" (ett sökfält i Doctors Portal)
+        kit_id: kitId,
+        // Ja/nej-svaren (nyckel → 'ja' | 'nej' | 'vet_ej'); skriptet klickar rätt knapp per fråga
+        yn: Object.fromEntries([
+          'ivf', 'heparin', 'genetic_affected_pregnancy', 'family_genetic_history', 'chromosomal_carrier',
+          'cancer_history', 'serum_albumin', 'cellular_immunotherapy', 'stem_cell_therapy', 'transplant', 'blood_transfusion',
+          'reveal_fetal_sex',
+        ].map(k => [k, a[k]])),
         // Provtagningstiden kommer från patientens rapportering av provtagning (inte hälsodeklarationen)
         sampling_date: samplingStatus === 'submitted' ? order?.samplingDate : null,
         sampling_time: samplingStatus === 'submitted' ? order?.samplingTime : null,
       },
     }, window.location.origin)
     window.open(DOCTORS_PORTAL_ADD_URL, '_blank', 'noopener,noreferrer')
+  }
+
+  // LabPortalen-knappen: öppnar labportalen och lämnar personnumret till Tampermonkey-skriptet (bara personnumret, bara inom
+  // webbläsaren). Skriptet visar sedan en ruta i LabPortalen som förbereder remissen till Synlab respektive Unilabs och
+  // skickar aldrig remissen. Personnumret hämtas med samma loggade anrop som "visa personnummer" (inget behöver visas först).
+  const handleLabportalen = async () => {
+    if (!order) return
+    const scriptOn = !!document.documentElement.getAttribute('data-mbp-lp-script')
+    // Finns labportalen redan öppen i en flik (inloggad)? Då öppnas ingen ny: skriptet svarar på en ping från den fliken.
+    // En sida kan inte växla till en annan flik, så användaren hänvisas dit. Utan svar öppnas en flik med fast namn.
+    const alreadyOpen = scriptOn ? await pingLabportalen() : false
+    if (!alreadyOpen) {
+      // 'noopener' utelämnas medvetet (det stänger av återanvändning av namngiven flik); kopplingen kapas i stället här.
+      const lpTab = window.open(LABPORTALEN_URL, 'mbp-labportalen')
+      if (lpTab) { try { lpTab.opener = null } catch { /* ignoreras */ } lpTab.focus() }
+    }
+    if (!document.documentElement.getAttribute('data-mbp-lp-script')) {
+      flash('LabPortalen öppnas utan ifyllnad: skriptet är inte installerat (tools/labportalen-fyll-i.user.js)')
+      return
+    }
+    if (!order.hasPnr || order.redacted) { flash('LabPortalen öppnas utan ifyllnad: personnumret finns inte sparat'); return }
+    try {
+      const personnummer = pnr ?? (await pnrApi.reveal(order.id)).pnr
+      window.postMessage({
+        source: 'mbp-portal', type: 'labportalen-fill',
+        payload: { personnummer },
+      }, window.location.origin)
+      flash(alreadyOpen ? 'LabPortalen är redan öppen: gå till den fliken, remissen förbereds där (rutan nere till höger)' : 'LabPortalen öppnas och remissen förbereds')
+    } catch (e: any) {
+      flash('Kunde inte hämta personnumret till LabPortalen')
+    }
   }
 
   const handleDeleteHd = async () => {
@@ -542,6 +730,29 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       flash('Något gick fel: ' + (e.message ?? 'okänt fel'))
     } finally {
       setHdDeleteLoading(false)
+    }
+  }
+
+  const handleReplaceKit = async () => {
+    if (!order) return
+    const value = kitNewId.trim()
+    if (!value) return
+    setKitNewSaving(true)
+    try {
+      const res = await ordersApi.replaceKitId(order.id, value, kitNewNote.trim())
+      setKitIdOverride(res.kitId ?? null)
+      setKitHistOverride(res.kitIdHistory ?? [])
+      // Visa nollställningen direkt (listan hämtas om i bakgrunden)
+      const none = { at: null, by: null }
+      setPnOverride(none); setRemissOverride(none); setLpOverride(none); setDoneOverride(none); setDrOverride(none)
+      setSamplingStatusOverride('none')
+      setKitNewOpen(false); setKitNewId(''); setKitNewNote('')
+      onStatusChange(order.id, order.status)
+      flash('Nytt provkit registrerat. Remisser, fraktsedel och provtagning är nollställda')
+    } catch (e: any) {
+      flash(e.message ?? 'Kunde inte registrera nytt provkit')
+    } finally {
+      setKitNewSaving(false)
     }
   }
 
@@ -570,20 +781,49 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       setRemissOverride({ at: res.remissGiddirAt, by: res.remissGiddirBy })
       if (res.provitalia !== undefined) setPvOverride(res.provitalia)
       onStatusChange(order.id, order.status) // hämtar om orderlistan så markeringen finns kvar när ordern öppnas igen
-      if (order.brand === 'provitalia') {
-        // Provitalia-ordrar: säg tydligt hur det gick med notisen till Provitalia
-        setUndoBar(null)
-        if (!sent) { flash('Markeringen ångrad') } else {
-          const ev = res.provitalia?.events.find(e => e.event === 'referral_sent')
-          flash(ev?.status === 'delivered' ? 'Remiss markerad. Provitalia är notifierad.'
-              : ev?.status === 'waiting'   ? 'Remiss markerad. Notisen skickas när webhook-adressen är inlagd (Inställningar, Partner-API).'
-              : 'Remiss markerad. Notisen till Provitalia kom inte fram än, nytt försök görs automatiskt.')
-        }
-      } else if (sent) showUndo('Remiss markerad som skickad i Giddir', () => handleRemissGiddir(false)); else { setUndoBar(null); flash('Markeringen ångrad') }
+      if (sent) showUndo('Remiss markerad som skickad i Giddir', () => handleRemissGiddir(false)); else { setUndoBar(null); flash('Markeringen ångrad') }
     } catch (e: any) {
       flash(e.message ?? 'Kunde inte spara markeringen')
     } finally {
       setRemissSaving(false)
+    }
+  }
+
+  // Provitalia: "Remisser skickade". Det är den här markeringen (inte Giddir/LabPortalen) som skickar notisen till Provitalia.
+  const handleRemisserDone = async (sent: boolean) => {
+    if (!order) return
+    setDoneSaving(true)
+    try {
+      const res = await ordersApi.setRemisserDone(order.id, sent)
+      setDoneOverride({ at: res.remisserDoneAt, by: res.remisserDoneBy })
+      if (res.provitalia !== undefined) setPvOverride(res.provitalia)
+      onStatusChange(order.id, order.status)
+      setUndoBar(null)
+      if (!sent) { flash('Markeringen ångrad') } else {
+        const ev = res.provitalia?.events.find(e => e.event === 'referral_sent')
+        flash(ev?.status === 'delivered' ? 'Remisser markerade. Provitalia är notifierad.'
+            : ev?.status === 'waiting'   ? 'Remisser markerade. Notisen skickas när webhook-adressen är inlagd (Inställningar, Partner-API).'
+            : 'Remisser markerade. Notisen till Provitalia kom inte fram än, nytt försök görs automatiskt.')
+      }
+    } catch (e: any) {
+      flash(e.message ?? 'Kunde inte spara markeringen')
+    } finally {
+      setDoneSaving(false)
+    }
+  }
+
+  const handleRemissLp = async (sent: boolean) => {
+    if (!order) return
+    setLpSaving(true)
+    try {
+      const res = await ordersApi.setRemissLp(order.id, sent)
+      setLpOverride({ at: res.remissLpAt, by: res.remissLpBy })
+      onStatusChange(order.id, order.status) // hämtar om orderlistan så markeringen finns kvar när ordern öppnas igen
+      if (sent) showUndo('Remiss markerad som skickad i LabPortalen', () => handleRemissLp(false)); else { setUndoBar(null); flash('Markeringen ångrad') }
+    } catch (e: any) {
+      flash(e.message ?? 'Kunde inte spara markeringen')
+    } finally {
+      setLpSaving(false)
     }
   }
 
@@ -601,20 +841,76 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     } catch (e: any) { flash(e.message ?? 'Kunde inte skicka igen') } finally { setPvResending(false) }
   }
 
-  const handleUploadResult = async (file: File) => {
+  const handleUploadResult = async (file: File, correction = false) => {
     if (!order) return
     if (!(file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) { flash('Välj en PDF-fil'); return }
     if (file.size > 10 * 1024 * 1024) { flash('Filen är för stor (högst 10 MB)'); return }
     setPvUploading(true)
     try {
-      const res = await provitaliaApi.uploadResult(order.id, file)
+      const res = await provitaliaApi.uploadResult(order.id, file, correction)
       setPvOverride(res.provitalia)
       onStatusChange(order.id, order.status)
-      const ev = [...res.provitalia.events].reverse().find(e => e.event === 'result_ready')
-      flash(ev?.status === 'delivered' ? 'Provsvar uppladdat. Provitalia är notifierad.'
-          : ev?.status === 'waiting'   ? 'Provsvar uppladdat. Notisen skickas när webhook-adressen är inlagd (Inställningar, Partner-API).'
-          : 'Provsvar uppladdat. Notisen kom inte fram än, nytt försök görs automatiskt.')
-    } catch (e: any) { flash(e.message ?? 'Kunde inte ladda upp filen') } finally { setPvUploading(false) }
+      const what = correction ? 'Rättat provsvar' : 'Provsvar'
+      const ev = [...res.provitalia.events].reverse().find(e => e.event === (correction ? 'result_corrected' : 'result_ready'))
+      flash(ev?.status === 'delivered' ? `${what} uppladdat. Provitalia är notifierad.`
+          : ev?.status === 'waiting'   ? `${what} uppladdat. Notisen skickas när webhook-adressen är inlagd (Inställningar, Partner-API).`
+          : `${what} uppladdat. Notisen kom inte fram än, nytt försök görs automatiskt.`)
+      return true
+    } catch (e: any) { flash(e.message ?? 'Kunde inte ladda upp filen'); return false } finally { setPvUploading(false) }
+  }
+
+  /** Efter bekräftelsen: ladda upp den rättade PDF:en (rättelse efter Provitalias kvittens). */
+  const handleConfirmCorrection = async () => {
+    if (!pvCorrFile) return
+    const ok = await handleUploadResult(pvCorrFile, true)
+    if (ok) setPvCorrFile(null)
+  }
+
+  const handleDeclineCorrection = async () => {
+    if (!order) return
+    setPvDeclining(true)
+    try {
+      const res = await provitaliaApi.declineCorrection(order.id)
+      setPvOverride(res.provitalia)
+      onStatusChange(order.id, order.status)
+      setPvDeclineOpen(false)
+      flash('Begäran avslagen. Provitalia är notifierad.')
+    } catch (e: any) { flash(e.message ?? 'Kunde inte avslå begäran') } finally { setPvDeclining(false) }
+  }
+
+  const handleCancelOrder = async () => {
+    if (!order || !pvCancelReason) return
+    setPvCancelling(true)
+    try {
+      const res = await provitaliaApi.cancel(order.id, pvCancelReason)
+      setPvOverride(res.provitalia)
+      onStatusChange(order.id, order.status)
+      setPvCancelOpen(false); setPvCancelReason('')
+      flash('Ordern är avbruten. Provitalia ser den som avbruten.')
+    } catch (e: any) { flash(e.message ?? 'Kunde inte avbryta ordern') } finally { setPvCancelling(false) }
+  }
+
+  const handleRestoreOrder = async () => {
+    if (!order) return
+    setPvRestoring(true)
+    try {
+      const res = await provitaliaApi.restore(order.id)
+      setPvOverride(res.provitalia)
+      onStatusChange(order.id, order.status)
+      flash('Avbrytandet är ångrat. Ordern är öppen igen.')
+    } catch (e: any) { flash(e.message ?? 'Kunde inte ångra avbrytandet') } finally { setPvRestoring(false) }
+  }
+
+  const handleDestroyOrder = async () => {
+    if (!order) return
+    setPvDestroying(true)
+    try {
+      await provitaliaApi.destroy(order.id, pvDestroyText.trim())
+      setPvDestroyOpen(false); setPvDestroyText('')
+      flash(`Order ${orderNo(order)} är raderad.`)
+      onStatusChange(order.id, order.status)
+      onBack()
+    } catch (e: any) { flash(e.message ?? 'Kunde inte radera ordern') } finally { setPvDestroying(false) }
   }
 
   const handleDeleteOne = async () => {
@@ -627,6 +923,22 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       flash(pvConfirm === 'patient' ? 'Patientuppgifterna är raderade' : 'PDF:en är raderad')
       setPvConfirm(null)
     } catch (e: any) { flash(e.message ?? 'Kunde inte radera') } finally { setPvDeleting(false) }
+  }
+
+  const handleFlag = async (on: boolean, note?: string) => {
+    if (!order) return
+    setFlagSaving(true)
+    try {
+      const res = await ordersApi.flag(order.id, on, note)
+      setFlagOverride({ on: res.flaggad, by: res.flaggadAv, at: res.flaggadAt, note: res.flaggadNot })
+      onStatusChange(order.id, order.status)
+      setFlagOpen(false); setFlagNote('')
+      flash(res.flaggad ? 'Order flaggad' : 'Flagga borttagen')
+    } catch (e: any) {
+      flash(e.message ?? 'Kunde inte spara flaggan')
+    } finally {
+      setFlagSaving(false)
+    }
   }
 
   const handleDrPortal = async (sent: boolean) => {
@@ -695,14 +1007,25 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     }
   }
 
+  // Förhandsvisning av provsvars-SMS när dialogen öppnas.
+  useEffect(() => {
+    if (!niptResultOpen || !order) return
+    setResultSms(null)
+    telephonyApi.resultSmsPreview(order.id)
+      .then(p => { setResultSms(p); setResultSmsSend(p.canSend) })
+      .catch(() => { setResultSms({ canSend: false, reason: 'Kunde inte hämta förhandsvisningen.', number: '', text: '' }); setResultSmsSend(false) })
+  }, [niptResultOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleMarkResultDelivered = async () => {
     if (!order) return
     setNiptResultLoading(true)
     try {
-      const res = await niptProcessApi.markResultDelivered(order.id)
+      const res = await niptProcessApi.markResultDelivered(order.id, resultSmsSend && !!resultSms?.canSend)
       setNiptResultDeliveredAtOverride(res.deliveredAt)
       setNiptResultOpen(false)
-      flash('Provsvar markerat som rapporterat')
+      if (res.sms?.status === 'sent') flash('Provsvar markerat som rapporterat · SMS skickat till patienten')
+      else if (res.sms?.status === 'failed') flash('Provsvar markerat som rapporterat, men SMS:et kunde inte skickas: ' + res.sms.message)
+      else flash('Provsvar markerat som rapporterat')
     } catch (e: any) {
       flash('Något gick fel: ' + (e.message ?? 'okänt fel'))
     } finally {
@@ -722,6 +1045,22 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       flash('Kunde inte skicka enkäten: ' + (e.message ?? 'okänt fel'))
     } finally {
       setNiptSurveyLoading(false)
+    }
+  }
+
+  // Gör enkäten synlig på patientsidan utan att skicka mejl (läkaren kontaktar patienten själv).
+  const handleShowSurvey = async () => {
+    if (!order) return
+    setNiptSurveyShowLoading(true)
+    try {
+      const res = await niptProcessApi.showSurvey(order.id)
+      setNiptSurveyShownAtOverride(res.shownAt)
+      setNiptSurveyShowOpen(false)
+      flash('Enkäten visas nu på patientens sida (inget mejl skickades)')
+    } catch (e: any) {
+      flash('Kunde inte visa enkäten: ' + (e.message ?? 'okänt fel'))
+    } finally {
+      setNiptSurveyShowLoading(false)
     }
   }
 
@@ -746,6 +1085,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     setMessageSending(true)
     try {
       const res = await messagesApi.send(order.id, messageText.trim())
+      // Svaret är nyare än en eventuell hämtning som pågår – den ska inte skriva över det.
+      messagesVersionRef.current++
+      messagesSigRef.current = threadSig(res)
+      knownMessageIdsRef.current = new Set(res.messages.map(m => m.id))
+      messagesStickRef.current = true // det egna svaret ska alltid synas
       setMessages(res.messages)
       setMessagesStatus(res.status)
       setMessageText('')
@@ -753,6 +1097,23 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       flash('Kunde inte skicka meddelandet: ' + (e.message ?? 'okänt fel'))
     } finally {
       setMessageSending(false)
+    }
+  }
+
+  // "Markera som oläst": ordern får prick/etikett i listan och fångas av filtret "Olästa meddelanden".
+  // Gemensamt för all personal. Nästa gång någon öppnar ordern markeras den som sedd igen.
+  const handleMarkUnread = async () => {
+    if (!order) return
+    setMarkUnreadLoading(true)
+    try {
+      await eventsApi.markUnread(order.id)
+      qc.invalidateQueries({ queryKey: ['unseenEvents'] })
+      qc.invalidateQueries({ queryKey: ['orders'] })
+      flash('Markerad som oläst – finns under Olästa meddelanden i listan')
+    } catch (e: any) {
+      flash('Något gick fel: ' + (e.message ?? 'okänt fel'))
+    } finally {
+      setMarkUnreadLoading(false)
     }
   }
 
@@ -781,34 +1142,92 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     return () => clearTimeout(t)
   }, [focusSection, order?.id])
 
+  // När den omhämtade ordern visar det nya kitet tar vi bort de lokala kopiorna (så att senare ändringar, t.ex. en ny
+  // provtagningsrapport från patienten, inte döljs av en gammal lokal markering).
+  const kitHistLen = order?.kitIdHistory?.length ?? 0
+  useEffect(() => {
+    setKitHistOverride(undefined); setSamplingStatusOverride(null)
+    setRemissOverride(undefined); setLpOverride(undefined); setDoneOverride(undefined); setDrOverride(undefined); setPnOverride(undefined)
+  }, [kitHistLen])
+
   // Nollställ Provkit-ID-fältet när en annan order öppnas i samma vy
   useEffect(() => {
     setKitIdOverride(undefined); setKitIdInput(''); setKitIdEditing(false)
     setRemissOverride(undefined); setDrOverride(undefined); setPnOverride(undefined); setPvOverride(undefined)
   }, [order?.id])
 
+  // Meddelandetråden: första hämtningen visar "Laddar…". Därefter hämtas den tyst var 10:e sekund
+  // medan fliken syns, och direkt när man kommer tillbaka till fliken. State byts bara om något
+  // faktiskt ändrats (nytt meddelande, läst-status, trådstatus), så tråden varken blinkar eller
+  // hoppar. Fel vid tyst hämtning ignoreras – nästa varv försöker igen.
   useEffect(() => {
     if (!order || !order.items.some(item => item.name.toLowerCase().includes('nipt'))) return
+    const orderId = order.id
     let cancelled = false
+    let inFlight = false
+    messagesSigRef.current = ''
+    knownMessageIdsRef.current = new Set()
+    messagesStickRef.current = true
     setMessagesLoading(true)
-    messagesApi.list(order.id)
-      .then(res => {
-        if (cancelled) return
+
+    const load = async (initial: boolean) => {
+      if (inFlight) return
+      inFlight = true
+      const version = messagesVersionRef.current
+      try {
+        const res = await messagesApi.list(orderId)
+        if (cancelled || version !== messagesVersionRef.current) return
+        const sig = threadSig(res)
+        if (sig === messagesSigRef.current) return
+        const known = knownMessageIdsRef.current
+        const fromPatient = initial ? [] : res.messages.filter(m => m.sender === 'patient' && !known.has(m.id))
+        messagesSigRef.current = sig
+        knownMessageIdsRef.current = new Set(res.messages.map(m => m.id))
         setMessages(res.messages)
         setMessagesStatus(res.status)
-      })
-      .catch(() => {})
-      .finally(() => { if (!cancelled) setMessagesLoading(false) })
-    return () => { cancelled = true }
+        if (fromPatient.length) {
+          // Personalen tittar på ordern just nu → händelsen är sedd, klockan ska inte lysa för den.
+          eventsApi.markSeen(orderId)
+            .then(() => {
+              qc.invalidateQueries({ queryKey: ['unseenEvents'] })
+              qc.invalidateQueries({ queryKey: ['orders'] })
+            })
+            .catch(() => {})
+          // Står man och läser äldre meddelanden hoppar vi inte – men säger till att något nytt kommit.
+          if (!messagesStickRef.current) flashRef.current('Nytt meddelande från patienten – längst ned i tråden')
+        }
+      } catch { /* tyst */ } finally {
+        inFlight = false
+        if (initial && !cancelled) setMessagesLoading(false)
+      }
+    }
+
+    load(true)
+    const timer = setInterval(() => { if (!document.hidden) load(false) }, MESSAGE_POLL_MS)
+    const onVisible = () => { if (!document.hidden) load(false) }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [order?.id])
 
-  // Tråden visas äldst först i en scrollbar ruta – scrolla till nyaste meddelandet
-  // när den laddats eller ett svar skickats.
+  // Tråden visas äldst först i en scrollbar ruta. Är man längst ner (eller har själv skickat)
+  // följer den med till nyaste meddelandet; läser man äldre meddelanden ligger den kvar.
   const messagesListRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = messagesListRef.current
-    if (el) el.scrollTop = el.scrollHeight
+    if (el && messagesStickRef.current) el.scrollTop = el.scrollHeight
   }, [messages, messagesLoading])
+
+  // PostNord-API (fraktsedel + spårning): läget hämtas bara för niptonline-ordrar som inte flyttats/raderats.
+  // OBS: hooken måste ligga FÖRE `if (!order)` nedan (hooks får inte köras villkorligt), därför används `order?.`.
+  const pnApiEligible = !!order && order.brand === 'niptonline' && !order.giddir && !order.redacted && !!order.customer.shipTo
+  const { data: pnState, refetch: refetchPnState } = useQuery({
+    queryKey: ['pnState', order?.id], queryFn: () => postnordApi.state(order!.id),
+    enabled: pnApiEligible, staleTime: 60 * 1000, refetchOnWindowFocus: false,
+  })
 
   if (!order) {
     return (
@@ -818,7 +1237,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     )
   }
 
-  const hdStatus    = hdStatusOverride ?? order.hdStatus
+  // Min lokala markering 'skickad' ska inte dölja att patienten sedan har lämnat in – då gäller servern.
+  const hdStatus    = (hdStatusOverride === 'sent' && order.hdStatus === 'submitted') ? order.hdStatus : (hdStatusOverride ?? order.hdStatus)
   const hdSentAt    = hdSentAtOverride ?? order.hdSentAt
   const hdDeletedAt = hdDeletedAtOverride ?? order.hdDeletedAt
 
@@ -827,6 +1247,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const isNiptBrand    = order.brand === 'niptonline'
   // Provitalia-patienter kontaktas aldrig från portalen – all kommunikation går via Provitalia.
   const isProvitaliaBrand = order.brand === 'provitalia'
+  const telPhone = (order.customer.shipTo?.phone || order.customer.phone || '').trim()
+  const telTarget = { orderId: order.id, orderNumber: orderNo(order), name: order.customer.name, phone: telPhone }
   // Förnamn/efternamn för kopiering. Saknar svaret de separata fälten delas hela namnet vid sista mellanslaget.
   const { firstName, lastName } = (() => {
     const c = order.customer
@@ -835,24 +1257,35 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     return i < 0 ? { firstName: c.name, lastName: '' } : { firstName: c.name.slice(0, i), lastName: c.name.slice(i + 1) }
   })()
   const kitId          = kitIdOverride !== undefined ? kitIdOverride : (order.kitId ?? null)
+  const kitHistory     = kitHistOverride ?? order.kitIdHistory ?? []
   const remissAt       = remissOverride !== undefined ? remissOverride.at : (order.remissGiddirAt ?? null)
   const remissBy       = remissOverride !== undefined ? remissOverride.by : (order.remissGiddirBy ?? null)
+  const lpAt           = lpOverride !== undefined ? lpOverride.at : (order.remissLpAt ?? null)
+  const lpBy           = lpOverride !== undefined ? lpOverride.by : (order.remissLpBy ?? null)
+  const doneAt         = doneOverride !== undefined ? doneOverride.at : (order.remisserDoneAt ?? null)
+  const doneBy         = doneOverride !== undefined ? doneOverride.by : (order.remisserDoneBy ?? null)
   const pv             = pvOverride !== undefined ? pvOverride : (order.provitalia ?? null)
   const displayName    = order.customer.name || (pv?.patientDeletedAt ? 'Patientuppgifter raderade' : '—')
+  const flagOn         = flagOverride ? flagOverride.on : !!order.flaggad
+  const flagBy         = flagOverride ? flagOverride.by : (order.flaggadAv ?? null)
+  const flagAtTs       = flagOverride ? flagOverride.at : (order.flaggadAt ?? null)
+  const flagNoteTxt    = flagOverride ? flagOverride.note : (order.flaggadNot ?? null)
   const drAt           = drOverride !== undefined ? drOverride.at : (order.drPortalAt ?? null)
   const drBy           = drOverride !== undefined ? drOverride.by : (order.drPortalBy ?? null)
   const pnAt           = pnOverride !== undefined ? pnOverride.at : (order.postnordAt ?? null)
   const pnBy           = pnOverride !== undefined ? pnOverride.by : (order.postnordBy ?? null)
-  const samplingStatus = samplingStatusOverride ?? order.samplingStatus
+  const samplingStatus = (samplingStatusOverride === 'sent' && order.samplingStatus === 'submitted') ? order.samplingStatus : (samplingStatusOverride ?? order.samplingStatus)
   const samplingSentAt = samplingSentAtOverride ?? order.samplingSentAt
 
   const niptProcessSentAt   = niptSentAtOverride ?? order.niptProcessSentAt
   const niptResultDeliveredAt = niptResultDeliveredAtOverride ?? order.niptResultDeliveredAt
   const niptClosedAt = niptClosedAtOverride ?? order.niptClosedAt
   const niptSurveySentAt = niptSurveySentAtOverride ?? order.niptSurveySentAt ?? null
+  const niptSurveyShownAt = niptSurveyShownAtOverride ?? order.niptSurveyShownAt ?? null
   const niptSurveyDone = !!order.niptSurveyDone
 
   const assignee = users.find(u => u.id === order.assignee) ?? null
+  const pkgLabel = packageLabel(order.items)
 
   const snapshotGroups = order.packageSnapshot
     ? groupBy(order.packageSnapshot, (a: AnalysisEntry) => a.kategori)
@@ -862,6 +1295,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     <div style={{ animation: 'fadeUp .3s ease' }}>
       {/* Tillbaka */}
       <button
+        className="hide-mobile"
         onClick={onBack}
         style={{
           display: 'flex', alignItems: 'center', gap: 7,
@@ -900,9 +1334,28 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 fontFamily: 'var(--font-mono)', fontSize: 12.5, fontWeight: 600,
                 padding: '3px 10px', borderRadius: 999,
                 background: 'var(--surface-2)', color: 'var(--ink-soft)',
-              }}>#{order.number}</span>
+              }}>{orderNo(order)}</span>
+              {pkgLabel && (
+                <span style={{
+                  fontSize: 14, fontWeight: 700, letterSpacing: '.01em',
+                  padding: '4px 13px', borderRadius: 999,
+                  background: 'var(--teal)', color: '#fff',
+                }}>{pkgLabel}</span>
+              )}
               <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={provStageKey(pv)} />
               <AdsBadge show={!!order.fromAds} />
+              {flagOn && (
+                <span
+                  title={['Flaggad', flagBy ? `av ${flagBy}` : '', flagAtTs ? fmtDateTime(flagAtTs) : ''].filter(Boolean).join(' ')}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                    fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999,
+                    background: 'var(--danger-bg)', color: 'var(--danger)',
+                  }}
+                >
+                  <Icon name="flag" size={12} /> Flaggad{flagNoteTxt ? `: ${flagNoteTxt}` : ''}
+                </span>
+              )}
               {order.giddir && (
                 <span style={{
                   display: 'inline-flex', alignItems: 'center', gap: 5,
@@ -919,133 +1372,307 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           </div>
         </div>
 
-        <div className="detail-header-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {isNiptBrand ? (
-            <Menu
-              width={290}
-              align="left"
-              trigger={
-                <Button variant="secondary" icon="mail" iconRight="chevDown">
-                  Mejla patient
-                </Button>
-              }
-            >
-              <MenuItem icon="send" onClick={() => setNiptSendOpen(true)}>
-                {niptProcessSentAt ? 'Skicka ny NIPT-processlänk' : 'Skicka NIPT-processlänk'}
-              </MenuItem>
-              <MenuItem icon="clock" onClick={() => setSamplingSendOpen(true)}>
-                Skicka förfrågan om provtagningstid
-              </MenuItem>
-              {isNiptOrder && (hdStatus === 'none' || hdStatus === 'sent') && (
-                <MenuItem icon="file" onClick={() => setHdSendOpen(true)}>
-                  {hdStatus === 'sent' ? 'Skicka hälsodeklaration igen' : 'Skicka hälsodeklaration'}
-                </MenuItem>
-              )}
-              <MenuDivider />
-              <MenuItem icon="edit" onClick={() => {
-                setEmailTemplate(EMAIL_TEMPLATES[EMAIL_TEMPLATES.length - 1])
-                setEmailSubject('')
-                setEmailBody(NIPT_EMAIL_SIGNATURE)
-                setEmailOpen(true)
-              }}>
-                Eget meddelande
-              </MenuItem>
-            </Menu>
-          ) : isProvitaliaBrand ? null : (
-            <Button variant="secondary" icon="mail" onClick={() => setEmailOpen(true)}>
-              Mejla kund
-            </Button>
-          )}
-
-          <SplitLink
-            logo={giddirLogo} logoHeight={14}
-            linkTitle="Skicka remiss (Giddir)" linkLabel="Skicka remiss – Giddir"
-            href="https://clinicx.giddir.com/login"
-            markText="Markera: Remiss skickad" doneText="Remiss skickad i Giddir"
-            at={remissAt} by={remissBy} saving={remissSaving}
-            onMark={() => handleRemissGiddir(true)} onUnmark={() => handleRemissGiddir(false)}
-          />
-
-          {isNiptBrand && (
-            <SplitLink
-              logo={geneplanetIcon} logoHeight={16}
-              linkTitle="Geneplanet – läkarportal" linkLabel="Geneplanet – läkarportal"
-              href="https://doctors.geneplanet.com/login"
-              markText="Markera: Överförd till Dr.Portal" doneText="Överförd till Dr.Portal"
-              at={drAt} by={drBy} saving={drSaving}
-              onMark={() => handleDrPortal(true)} onUnmark={() => handleDrPortal(false)}
-            />
-          )}
-
-          {isNiptBrand && !order.giddir && !order.redacted && order.customer.shipTo && (
-            <PostNordButton
-              shipTo={order.customer.shipTo}
-              href={POSTNORD_TEMPLATE_URL}
-              onOpened={(autofill) => flash(autofill ? 'PostNord-mallen öppnas och fylls i' : 'PostNord-mallen öppnas. Kopiera uppgifterna från pilen')}
-              at={pnAt} by={pnBy} saving={pnSaving}
-              onMark={() => handlePostnord(true)} onUnmark={() => handlePostnord(false)}
-            />
-          )}
-
-          {!isProvitaliaBrand && <Menu trigger={
-            <Button variant="primary" icon="edit" iconRight="chevDown" loading={statusLoading}>
-              Ändra status
-            </Button>
-          }>
-            {(['behandlas', 'fardighbehandlad'] as OrderStatus[]).map(s => (
-              <MenuItem
-                key={s}
-                icon={order.status === s ? 'check' : undefined}
-                onClick={() => handleStatusChange(s)}
-              >
-                {statusLabel(s, order.brand, STATUSES[s].label)}
-              </MenuItem>
-            ))}
-            <MenuDivider />
-            <MenuItem icon="refund" danger onClick={openRefundModal} disabled={refundRemaining <= 0}>
-              {refundRemaining <= 0 ? 'Fullt återbetald' : 'Återbetala'}
-            </MenuItem>
-          </Menu>}
-
-          <Menu
-            trigger={
-              <button style={{
-                width: 42, height: 42, borderRadius: 'var(--r-btn)',
-                background: 'var(--surface)', border: '1.5px solid var(--line)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                cursor: 'pointer', color: 'var(--ink-soft)',
-              }}>
-                <Icon name="dots" size={18} />
-              </button>
-            }
-          >
-            {isNiptBrand && (
-              <MenuItem icon="receipt" onClick={handleOpenInfoBlankett}>
-                Öppna info-blankett (PDF)
-              </MenuItem>
-            )}
-            {!isProvitaliaBrand && !order.giddir && order.status !== 'aterbetald' && order.status !== 'avbruten' && (
-              <MenuItem icon="journal" onClick={() => setGiddirOpen(true)}>
-                Markera som flyttad till journal
-              </MenuItem>
-            )}
-            {isNiptOrder && !isNiptBrand && !isProvitaliaBrand && (
-              <MenuItem icon="clock" onClick={() => setSamplingSendOpen(true)}>
-                Skicka provtagningstid-förfrågan
-              </MenuItem>
-            )}
-            <MenuItem icon="external" onClick={() => window.open(`${SITE_BASE}/wp-admin/post.php?post=${order.id}&action=edit`, '_blank')}>
-              Öppna i WooCommerce
-            </MenuItem>
-            <MenuItem icon="copy" onClick={() => { navigator.clipboard.writeText('#' + order.number); flash('Ordernummer kopierat') }}>
-              Kopiera ordernr
-            </MenuItem>
-            <MenuItem icon="flag" onClick={async () => { await ordersApi.flag(order.id); flash(order.flaggad ? 'Flagga borttagen' : 'Order flaggad') }}>
-              {order.flaggad ? 'Ta bort flagga' : 'Flagga order'}
-            </MenuItem>
-          </Menu>
-        </div>
       </div>
+
+      {/* Åtgärdskort: ansvarig läkare, Provkit-ID, knappar och statusbrickor samlade i ett kort */}
+      {(() => {
+        // niptonline: betald order som inte är avslutad men saknar Provkit-ID. Rött om kitet redan är skickat / prov lämnat.
+        const kitMissing = isNiptBrand && !kitId && order.payment.status === 'betald'
+          && (order.status === 'behandlas' || order.status === 'fardighbehandlad') && !order.giddir && !niptClosedAt
+        const kitUrgent  = kitMissing && (order.status === 'fardighbehandlad' || samplingStatus === 'submitted')
+        const canNewKit  = isNiptBrand && !!kitId && !niptClosedAt && !niptResultDeliveredAt
+        // Meddelanden från patienten sedan personalens senaste svar
+        let unanswered = 0
+        for (let i = messages.length - 1; i >= 0 && messages[i].sender === 'patient'; i--) unanswered++
+        const messagesClosed = messagesStatus === 'closed'
+        const jumpToMessages = () => messagesAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        const lab: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--ink-faint)', marginBottom: 2 }
+        return (
+          <Card padding={0} style={{ marginBottom: 24, ...(kitUrgent ? { border: '1.5px solid var(--danger)' } : {}) }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 28px', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px 14px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 36px', alignItems: 'center', minWidth: 0 }}>
+                {/* Ansvarig läkare */}
+                <div className="order-panel-doc" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                  {assignee && <Avatar name={assignee.name} size={34} />}
+                  <div style={{ lineHeight: 1.25, minWidth: 0 }}>
+                    <div style={lab}>Ansvarig läkare</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      {assignee
+                        ? <span title={userTitle(assignee)} style={{ fontSize: 14.5, fontWeight: 600 }}>{assignee.name}</span>
+                        : <span style={{ fontSize: 14, color: 'var(--ink-faint)' }}>Ej tilldelad</span>}
+                      <Menu align="left" trigger={<EditIconButton label="Ändra ansvarig läkare" />}>
+                        <MenuItem onClick={() => onAssign(order.id, null)}>Ej tilldelad</MenuItem>
+                        <MenuDivider />
+                        {users.filter(u => u.status === 'active').map(u => (
+                          <MenuItem key={u.id} icon={order.assignee === u.id ? 'check' : undefined} onClick={() => onAssign(order.id, u.id)}>
+                            {u.name}
+                          </MenuItem>
+                        ))}
+                      </Menu>
+                    </div>
+                  </div>
+                  {isNiptOrder && (
+                    <span className="hide-desktop" style={{ marginLeft: 'auto', display: 'inline-flex' }}>
+                      <MessageJumpButton count={unanswered} closed={messagesClosed} onClick={jumpToMessages} />
+                    </span>
+                  )}
+                </div>
+
+                {/* Provkit-ID – numret på kitet som skickats hem till patienten (identifierar patienten hos labbet) */}
+                {isNiptOrder && (
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ ...lab, color: kitUrgent ? 'var(--danger)' : 'var(--ink-faint)' }}>Provkit ID</div>
+                    {kitId && !kitIdEditing ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 28 }}>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600, letterSpacing: '.03em', marginRight: 4 }}>{kitId}</span>
+                        <CopyButton value={kitId} />
+                        <EditIconButton label="Ändra Provkit-ID" onClick={() => { setKitIdInput(kitId); setKitIdEditing(true) }} />
+                      </div>
+                    ) : (
+                      <form
+                        onSubmit={e => { e.preventDefault(); handleSaveKitId() }}
+                        style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}
+                      >
+                        <KitIdInput value={kitIdInput} onChange={setKitIdInput} placeholder="Ange nummer" width={190} />
+                        <Button type="submit" variant="primary" size="sm" loading={kitIdSaving} disabled={!kitIdInput.trim() && !kitId}>
+                          Spara
+                        </Button>
+                        {kitIdEditing && (
+                          <Button type="button" variant="ghost" size="sm" onClick={() => setKitIdEditing(false)}>Avbryt</Button>
+                        )}
+                      </form>
+                    )}
+                    {kitUrgent && (
+                      <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--danger)', marginTop: 4 }}>
+                        Saknas fast kitet är skickat eller provet lämnat. Fyll i nu.
+                      </div>
+                    )}
+                    {kitMissing && !kitUrgent && (
+                      <div style={{ fontSize: 12.5, color: 'var(--amber-fg)', marginTop: 4 }}>
+                        Fyll i Provkit-ID innan provkitet skickas.
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Knappar */}
+              <div className="order-panel-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                {isNiptBrand ? (
+                  <Menu
+                    width={290}
+                    align="left"
+                    trigger={
+                      <Button variant="secondary" icon="mail" iconRight="chevDown">
+                        <span>Mejla<span className="hide-mobile"> patient</span></span>
+                      </Button>
+                    }
+                  >
+                    <MenuItem icon="send" onClick={() => setNiptSendOpen(true)}>
+                      {niptProcessSentAt ? 'Skicka ny NIPT-processlänk' : 'Skicka NIPT-processlänk'}
+                    </MenuItem>
+                    <MenuItem icon="clock" onClick={() => setSamplingSendOpen(true)}>
+                      Skicka förfrågan om provtagningstid
+                    </MenuItem>
+                    {isNiptOrder && (hdStatus === 'none' || hdStatus === 'sent') && (
+                      <MenuItem icon="file" onClick={() => setHdSendOpen(true)}>
+                        {hdStatus === 'sent' ? 'Skicka hälsodeklaration igen' : 'Skicka hälsodeklaration'}
+                      </MenuItem>
+                    )}
+                    <MenuDivider />
+                    <MenuItem icon="edit" onClick={() => {
+                      setEmailTemplate(EMAIL_TEMPLATES[EMAIL_TEMPLATES.length - 1])
+                      setEmailSubject('')
+                      setEmailBody(NIPT_EMAIL_SIGNATURE)
+                      setEmailOpen(true)
+                    }}>
+                      Eget meddelande
+                    </MenuItem>
+                  </Menu>
+                ) : isProvitaliaBrand ? null : (
+                  <Button variant="secondary" icon="mail" onClick={() => setEmailOpen(true)}>
+                    Mejla kund
+                  </Button>
+                )}
+
+                {isNiptOrder && (
+                  <MessageJumpButton className="hide-mobile" count={unanswered} closed={messagesClosed} onClick={jumpToMessages} />
+                )}
+
+                {!isProvitaliaBrand && <Menu trigger={
+                  <Button variant="primary" iconRight="chevDown" loading={statusLoading}>
+                    Ändra status
+                  </Button>
+                }>
+                  {(['behandlas', 'fardighbehandlad'] as OrderStatus[]).map(s => (
+                    <MenuItem
+                      key={s}
+                      icon={order.status === s ? 'check' : undefined}
+                      onClick={() => handleStatusChange(s)}
+                    >
+                      {statusLabel(s, order.brand, STATUSES[s].label)}
+                    </MenuItem>
+                  ))}
+                  <MenuDivider />
+                  <MenuItem icon="refund" danger onClick={openRefundModal} disabled={refundRemaining <= 0}>
+                    {refundRemaining <= 0 ? 'Fullt återbetald' : 'Återbetala'}
+                  </MenuItem>
+                </Menu>}
+
+                <Menu
+                  trigger={
+                    <button className="dots-btn" aria-label="Fler åtgärder" style={{
+                      width: 42, height: 42, borderRadius: 'var(--r-btn)',
+                      background: 'var(--surface)', border: '1.5px solid var(--line)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: 'pointer', color: 'var(--ink-soft)',
+                    }}>
+                      <Icon name="dots" size={18} />
+                    </button>
+                  }
+                >
+                  {isNiptBrand && !order.redacted && telPhone && (
+                    <>
+                      <MenuItem icon="phoneCall" onClick={() => setCallOpen(true)}>
+                        Ring upp patient
+                      </MenuItem>
+                      <MenuItem icon="sms" onClick={() => setSmsOpen(true)}>
+                        Skicka SMS
+                      </MenuItem>
+                      <MenuDivider />
+                    </>
+                  )}
+                  {canNewKit && (
+                    <MenuItem icon="package" onClick={() => { setKitNewId(''); setKitNewNote(''); setKitNewOpen(true) }}>
+                      Nytt kit (patienten får nytt Provkit-ID)
+                    </MenuItem>
+                  )}
+                  {isNiptBrand && (
+                    <MenuItem icon="receipt" onClick={handleOpenInfoBlankett}>
+                      Öppna info-blankett (PDF)
+                    </MenuItem>
+                  )}
+                  {!isProvitaliaBrand && !order.giddir && order.status !== 'aterbetald' && order.status !== 'avbruten' && (
+                    <MenuItem icon="journal" onClick={() => setGiddirOpen(true)}>
+                      Markera som flyttad till journal
+                    </MenuItem>
+                  )}
+                  {isNiptOrder && !isNiptBrand && !isProvitaliaBrand && (
+                    <MenuItem icon="clock" onClick={() => setSamplingSendOpen(true)}>
+                      Skicka provtagningstid-förfrågan
+                    </MenuItem>
+                  )}
+                  <MenuItem icon="external" onClick={() => window.open(`${SITE_BASE}/wp-admin/post.php?post=${order.id}&action=edit`, '_blank')}>
+                    Öppna i WooCommerce
+                  </MenuItem>
+                  <MenuItem icon="copy" onClick={() => { navigator.clipboard.writeText(orderNo(order)); flash('Ordernummer kopierat') }}>
+                    Kopiera ordernr
+                  </MenuItem>
+                  <MenuItem icon="flag" onClick={() => { if (flagOn) handleFlag(false); else { setFlagNote(''); setFlagOpen(true) } }}>
+                    {flagOn ? 'Ta bort flagga' : 'Flagga order'}
+                  </MenuItem>
+                </Menu>
+              </div>
+            </div>
+
+            {/* Statusbrickor */}
+            <StatusStrip>
+              <MarkTile
+                logo={giddirLogo} logoHeight={14} label="Giddir"
+                href="https://clinicx.giddir.com/login"
+                markText="Markera: Remiss skickad" doneText="Remiss skickad i Giddir"
+                stateDone="Remiss skickad" stateTodo="Ej skickad"
+                at={remissAt} by={remissBy} saving={remissSaving}
+                onMark={() => handleRemissGiddir(true)} onUnmark={() => handleRemissGiddir(false)}
+              />
+
+              <MarkTile
+                logoHeight={14} label="LabPortalen"
+                href={LABPORTALEN_URL} onOpen={handleLabportalen}
+                markText="Markera: Remiss skickad" doneText="Remiss skickad i LabPortalen"
+                stateDone="Remiss skickad" stateTodo="Ej skickad"
+                at={lpAt} by={lpBy} saving={lpSaving}
+                onMark={() => handleRemissLp(true)} onUnmark={() => handleRemissLp(false)}
+              />
+
+              {isProvitaliaBrand && (
+                <RemisserTile
+                  doneAt={doneAt} doneBy={doneBy} saving={doneSaving} remissAt={remissAt} lpAt={lpAt}
+                  onSet={handleRemisserDone}
+                />
+              )}
+
+              {isNiptBrand && (
+                <MarkTile
+                  logo={geneplanetIcon} logoHeight={16} label="Dr.Portal" brandText="Dr.Portal"
+                  href="https://doctors.geneplanet.com/login"
+                  markText="Markera: Överförd till Dr.Portal" doneText="Överförd till Dr.Portal"
+                  stateDone="Överförd" stateTodo="Ej överförd"
+                  at={drAt} by={drBy} saving={drSaving}
+                  onMark={() => handleDrPortal(true)} onUnmark={() => handleDrPortal(false)}
+                />
+              )}
+
+              {isNiptBrand && !order.giddir && !order.redacted && order.customer.shipTo && (() => {
+                const legacyBtn = (
+                  <PostNordButton
+                    shipTo={order.customer.shipTo!}
+                    href={POSTNORD_TEMPLATE_URL}
+                    onOpened={(autofill) => flash(autofill ? 'PostNord-mallen öppnas och fylls i' : 'PostNord-mallen öppnas. Kopiera uppgifterna från pilen')}
+                    at={pnAt} by={pnBy} saving={pnSaving}
+                    onMark={() => handlePostnord(true)} onUnmark={() => handlePostnord(false)}
+                  />
+                )
+                if (!pnState?.enabled) return legacyBtn
+                return (
+                  <PostNordApiButton
+                    order={order} state={pnState} manualAt={pnState.booked ? null : pnAt}
+                    onChanged={() => { refetchPnState(); qc.invalidateQueries({ queryKey: ['pnTrack', order.id] }); onStatusChange(order.id, order.status) }}
+                    flash={flash} legacy={legacyBtn}
+                  />
+                )
+              })()}
+            </StatusStrip>
+          </Card>
+        )
+      })()}
+
+      {/* Återbetalning: ordern kan ha ändrats (t.ex. paketbyte) trots att orderraden står kvar som köpt */}
+      {(order.totalRefunded || 0) > 0 && order.status !== 'avbruten' && (() => {
+        const fullyRefunded = order.totalRefunded >= order.total - 0.005
+        return (
+          <div style={{
+            display: 'flex', alignItems: 'flex-start', gap: 12,
+            padding: '16px 20px', borderRadius: 14,
+            background: 'var(--amber-bg)', border: '1.5px solid rgba(153,104,15,.35)',
+            color: 'var(--amber-fg)', marginBottom: 24,
+          }}>
+            <Icon name="alert" size={18} style={{ flexShrink: 0, marginTop: 1 }} />
+            <div style={{ fontSize: 13.5, lineHeight: 1.55, flex: 1 }}>
+              <strong>
+                {fullyRefunded
+                  ? `Hela ordern är återbetald (${kr(order.totalRefunded)}).`
+                  : `Delvis återbetald: ${kr(order.totalRefunded)} av ${kr(order.total)}. Patienten har betalat ${kr(order.total - order.totalRefunded)}.`}
+              </strong>
+              {!fullyRefunded && (
+                <div>Orderraden och remissens analyser visar fortfarande vad som först beställdes. Kontrollera anledningen nedan, den kan betyda att paketet ändrats.</div>
+              )}
+              {(order.refunds || []).map(r => {
+                const m = (r.reason || '').match(/^(.*?)\s*\[([^\]]+)\]\s*$/)
+                const why = (m ? m[1] : r.reason || '').trim()
+                const by = m ? m[2] : ''
+                return (
+                  <div key={r.id} style={{ marginTop: 6, color: 'var(--ink)' }}>
+                    <strong>−{kr(r.amount)}</strong>
+                    {r.t ? ` · ${fmtDateTime(r.t)}` : ''}{by ? ` · ${by}` : ''}
+                    {' – '}{why || <em style={{ color: 'var(--ink-faint)' }}>ingen anledning angiven</em>}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )
+      })()}
 
       {/* Avbruten/misslyckad beställning */}
       {order.status === 'avbruten' && (
@@ -1127,95 +1754,6 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         </div>
       )}
 
-      {/* Ansvarig läkare – litet kort överst till vänster, över NIPT-processen */}
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'stretch', marginBottom: 16 }}>
-      <Card style={{ width: 'fit-content', maxWidth: '100%', padding: '12px 16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--ink-faint)' }}>
-            Ansvarig läkare
-          </div>
-          {assignee ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Avatar name={assignee.name} size={26} />
-              <div style={{ lineHeight: 1.25 }}>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{assignee.name}</div>
-                <div style={{ fontSize: 11.5, color: 'var(--ink-faint)' }}>{userTitle(assignee)}</div>
-              </div>
-            </div>
-          ) : (
-            <span style={{ fontSize: 13, color: 'var(--ink-faint)' }}>Ej tilldelad</span>
-          )}
-          <Menu
-            align="left"
-            trigger={
-              <button style={{
-                background: 'var(--surface-2)', border: 'none', borderRadius: 8,
-                color: 'var(--teal-700)', fontSize: 12, fontWeight: 600,
-                cursor: 'pointer', padding: '4px 9px',
-              }}>
-                Ändra
-              </button>
-            }
-          >
-            <MenuItem onClick={() => onAssign(order.id, null)}>Ej tilldelad</MenuItem>
-            <MenuDivider />
-            {users.filter(u => u.status === 'active').map(u => (
-              <MenuItem key={u.id} icon={order.assignee === u.id ? 'check' : undefined} onClick={() => onAssign(order.id, u.id)}>
-                {u.name}
-              </MenuItem>
-            ))}
-          </Menu>
-        </div>
-      </Card>
-
-      {/* Provkit-ID – numret på kitet som skickats hem till patienten (identifierar patienten hos labbet) */}
-      {isNiptOrder && (
-        <Card style={{ width: 'fit-content', maxWidth: '100%', padding: '12px 16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minHeight: 36 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--ink-faint)' }}>
-              Provkit ID
-            </div>
-            {kitId && !kitIdEditing ? (
-              <>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600, letterSpacing: '.03em' }}>{kitId}</span>
-                <CopyButton value={kitId} />
-                <button
-                  onClick={() => { setKitIdInput(kitId); setKitIdEditing(true) }}
-                  style={{
-                    background: 'var(--surface-2)', border: 'none', borderRadius: 8,
-                    color: 'var(--teal-700)', fontSize: 12, fontWeight: 600, cursor: 'pointer', padding: '4px 9px',
-                  }}
-                >
-                  Ändra
-                </button>
-              </>
-            ) : (
-              <form
-                onSubmit={e => { e.preventDefault(); handleSaveKitId() }}
-                style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-              >
-                <input
-                  value={kitIdInput}
-                  onChange={e => setKitIdInput(e.target.value)}
-                  placeholder="Ange nummer"
-                  autoComplete="off"
-                  spellCheck={false}
-                  maxLength={40}
-                  style={{ width: 170, height: 34, padding: '0 10px', fontFamily: 'var(--font-mono)', fontSize: 14 }}
-                />
-                <Button type="submit" variant="primary" size="sm" loading={kitIdSaving} disabled={!kitIdInput.trim() && !kitId}>
-                  Spara
-                </Button>
-                {kitIdEditing && (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setKitIdEditing(false)}>Avbryt</Button>
-                )}
-              </form>
-            )}
-          </div>
-        </Card>
-      )}
-
-      </div>
 
       {/* NIPT-process – samma steg som patienten ser på sin sida */}
       {isNiptOrder && (() => {
@@ -1292,9 +1830,12 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
 
       {/* Provitalia-ärendet: steg och notis till Provitalia */}
       {isProvitaliaBrand && pv && (
-        <ProvitaliaCard pv={pv} orderId={order.id} createdAt={order.created} remissAt={remissAt} remissBy={remissBy}
-          resending={pvResending} onResend={handleResendPartnerEvent} uploading={pvUploading} onUpload={handleUploadResult}
-          onDelete={setPvConfirm} flash={flash} />
+        <ProvitaliaCard pv={pv} orderId={order.id} createdAt={order.created} remissAt={remissAt} remissBy={remissBy} lpAt={lpAt} lpBy={lpBy} doneAt={doneAt} doneBy={doneBy}
+          resending={pvResending} onResend={handleResendPartnerEvent} uploading={pvUploading} onUpload={f => { void handleUploadResult(f) }}
+          onPickCorrection={setPvCorrFile} onDecline={() => setPvDeclineOpen(true)}
+          onDelete={setPvConfirm} flash={flash}
+          isOwner={currentUser.role === 'agare'} restoring={pvRestoring}
+          onCancel={() => { setPvCancelReason(''); setPvCancelOpen(true) }} onRestore={handleRestoreOrder} onDestroy={() => { setPvDestroyText(''); setPvDestroyOpen(true) }} />
       )}
 
       {/* Tvåkolumns-layout */}
@@ -1347,6 +1888,16 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               }}>
                 <span>Totalt</span><span>{kr(order.total)}</span>
               </div>
+              {(order.totalRefunded || 0) > 0 && (
+                <>
+                  <div style={{ display: 'flex', gap: 32, fontSize: 13.5, color: 'var(--amber-fg)' }}>
+                    <span>Återbetalat</span><span>−{kr(order.totalRefunded)}</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 32, fontSize: 14.5, fontWeight: 700, color: 'var(--ink)' }}>
+                    <span>Netto</span><span>{kr(order.total - order.totalRefunded)}</span>
+                  </div>
+                </>
+              )}
             </div>
           </Card>
 
@@ -1406,13 +1957,31 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             <Card>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
                 <h2>Meddelanden</h2>
-                <span style={{
-                  fontSize: 11.5, fontWeight: 700, padding: '3px 10px', borderRadius: 999,
-                  background: messagesStatus === 'open' ? 'var(--teal-50)' : 'var(--slate-bg)',
-                  color: messagesStatus === 'open' ? 'var(--teal-700)' : 'var(--slate-fg)',
-                }}>
-                  {messagesStatus === 'open' ? 'Öppen' : 'Stängd'}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  {order.unseenEventTypes.includes('message_unread') ? (
+                    <span style={{ fontSize: 12, color: 'var(--ink-faint)' }}>Markerad som oläst</span>
+                  ) : (
+                    <button
+                      onClick={handleMarkUnread}
+                      disabled={markUnreadLoading}
+                      title="Ordern visas som oläst i listan tills någon öppnar den igen"
+                      style={{
+                        background: 'none', border: 'none', color: 'var(--ink-faint)', fontSize: 12.5, fontWeight: 600,
+                        cursor: markUnreadLoading ? 'default' : 'pointer', padding: 0, textDecoration: 'underline',
+                        opacity: markUnreadLoading ? .6 : 1,
+                      }}
+                    >
+                      Markera som oläst
+                    </button>
+                  )}
+                  <span style={{
+                    fontSize: 11.5, fontWeight: 700, padding: '3px 10px', borderRadius: 999,
+                    background: messagesStatus === 'open' ? 'var(--teal-50)' : 'var(--slate-bg)',
+                    color: messagesStatus === 'open' ? 'var(--teal-700)' : 'var(--slate-fg)',
+                  }}>
+                    {messagesStatus === 'open' ? 'Öppen' : 'Stängd'}
+                  </span>
+                </div>
               </div>
 
               {messagesLoading ? (
@@ -1420,7 +1989,14 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               ) : messages.length === 0 ? (
                 <p style={{ fontSize: 13, color: 'var(--ink-faint)', marginBottom: 14 }}>Inga meddelanden än.</p>
               ) : (
-                <div ref={messagesListRef} style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 340, overflowY: 'auto', marginBottom: 14 }}>
+                <div
+                  ref={messagesListRef}
+                  onScroll={e => {
+                    const el = e.currentTarget
+                    messagesStickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60
+                  }}
+                  style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 340, overflowY: 'auto', marginBottom: 14 }}
+                >
                   {messages.map(m => (
                     <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: m.sender === 'staff' ? 'flex-end' : 'flex-start' }}>
                       <div style={{
@@ -1472,6 +2048,35 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 </Button>
               </div>
             </Card>
+          )}
+
+          {/* Närmaste provtagningsställen (niptonline), samma uppgifter som patienten ser */}
+          {pnApiEligible && pnState?.enabled && pnState.booked && <PostNordCard key={`pn-${order.id}`} orderId={order.id} state={pnState} />}
+          {pnApiEligible && pnState?.enabled && <LinkedShipments key={`ls-${order.id}`} orderId={order.id} />}
+
+          {isNiptBrand && <NearestClinicsCard key={order.id} orderId={order.id} />}
+
+          {/* Tidigare provkit (ersatta kit). Medvetet långt från det aktuella Provkit-ID:t och gråmarkerade. */}
+          {isNiptBrand && kitHistory.length > 0 && (
+            <CollapsibleCard title="Tidigare provkit" count={kitHistory.length}>
+              {kitHistory.map((h, i) => (
+                <div key={h.id + i} style={{
+                  padding: '10px 14px', borderRadius: 11, marginBottom: 10,
+                  background: 'var(--surface-2)', border: '1px solid var(--line)', color: 'var(--ink-faint)',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, fontWeight: 600, textDecoration: 'line-through', letterSpacing: '.03em' }}>{h.id}</span>
+                    <CopyButton value={h.id} />
+                    <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--line)' }}>Ersatt</span>
+                  </div>
+                  {h.note && <div style={{ fontSize: 13, marginTop: 6, color: 'var(--ink-soft)' }}>{h.note}</div>}
+                  <div style={{ fontSize: 11.5, marginTop: 4 }}>
+                    Ersatt {fmtDateTime(h.replacedAt)}{h.replacedBy ? ` · ${h.replacedBy}` : ''}
+                    {h.samplingDate ? ` · Provtagning ${h.samplingDate}${h.samplingTime ? ` kl ${h.samplingTime}` : ''}` : ''}
+                  </div>
+                </div>
+              ))}
+            </CollapsibleCard>
           )}
 
           {/* Anteckningar */}
@@ -1819,10 +2424,12 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   </span>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 13, color: niptSurveySentAt ? 'var(--amber-fg)' : 'var(--ink-faint)', fontWeight: niptSurveySentAt ? 600 : 400 }}>
+                    <span style={{ fontSize: 13, color: (niptSurveySentAt || niptSurveyShownAt) ? 'var(--amber-fg)' : 'var(--ink-faint)', fontWeight: (niptSurveySentAt || niptSurveyShownAt) ? 600 : 400 }}>
                       {niptSurveySentAt
                         ? `Skickad ${fmtDateTime(niptSurveySentAt)} (${daysAgoLabel(niptSurveySentAt)}) · ej besvarad`
-                        : 'Inte skickad ännu'}
+                        : niptSurveyShownAt
+                          ? `Visas på patientens sida sedan ${fmtDateTime(niptSurveyShownAt)} (${daysAgoLabel(niptSurveyShownAt)}), inget mejl skickat · ej besvarad`
+                          : 'Inte skickad ännu'}
                     </span>
                     <button
                       onClick={() => setNiptSurveyOpen(true)}
@@ -1834,6 +2441,19 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                     >
                       <Icon name="send" size={13} /> {niptSurveySentAt ? 'Skicka igen' : 'Skicka enkät'}
                     </button>
+                    {!niptSurveySentAt && !niptSurveyShownAt && (
+                      <button
+                        onClick={() => setNiptSurveyShowOpen(true)}
+                        title="Visar enkäten på patientens sida utan att skicka något mejl"
+                        style={{
+                          background: 'transparent', border: '1px solid var(--line)', borderRadius: 8,
+                          color: 'var(--ink-soft)', fontSize: 12.5, fontWeight: 600,
+                          cursor: 'pointer', padding: '5px 10px', display: 'flex', alignItems: 'center', gap: 5,
+                        }}
+                      >
+                        <Icon name="eye" size={13} /> Visa enkät
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -1956,6 +2576,12 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 </span>
               </div>
               <InfoRow icon="card" label="Belopp" value={kr(order.total)} />
+              {(order.totalRefunded || 0) > 0 && (
+                <>
+                  <InfoRow icon="card" label="Återbetalat" value={'−' + kr(order.totalRefunded)} />
+                  <InfoRow icon="card" label="Netto" value={kr(order.total - order.totalRefunded)} />
+                </>
+              )}
             </div>
           </Card>}
 
@@ -1999,6 +2625,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         </div>
       </div>
 
+      {/* niptonline: redigerad provsvars-PDF och reveal-kuvert (allra längst ner) */}
+      {isNiptBrand && <NiptDeliveryCard key={order.id} orderId={order.id} initial={order.niptDelivery} flash={flash} />}
+
       {undoBar && (
         <div role="status" style={{
           position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 9999,
@@ -2031,7 +2660,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         body={
           <div>
             <p style={{ fontSize: 14, color: 'var(--ink)', marginBottom: 16, lineHeight: 1.6 }}>
-              Du håller på att permanent radera känslig data för order <strong>#{order.number}</strong>. Det här kan <strong>inte ångras</strong>.
+              Du håller på att permanent radera känslig data för order <strong>{orderNo(order)}</strong>. Det här kan <strong>inte ångras</strong>.
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[
@@ -2054,11 +2683,114 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         }
       />
 
+      {isNiptBrand && (
+        <>
+          <SmsModal open={smsOpen} onClose={() => setSmsOpen(false)} target={telTarget} flash={flash} />
+          <CallModal open={callOpen} onClose={() => setCallOpen(false)} target={telTarget} flash={flash} />
+        </>
+      )}
+
       {/* Hälsodeklaration – visningsmodal */}
+      <Modal
+        open={kitNewOpen}
+        onClose={() => !kitNewSaving && setKitNewOpen(false)}
+        title="Nytt provkit"
+        maxWidth={500}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setKitNewOpen(false)} disabled={kitNewSaving}>Avbryt</Button>
+            <Button variant="primary" loading={kitNewSaving} disabled={!kitNewId.trim()} onClick={handleReplaceKit}>Registrera nytt kit</Button>
+          </>
+        }
+      >
+        <p style={{ fontSize: 14, color: 'var(--ink-soft)', marginBottom: 14 }}>
+          Det nuvarande ID:t <strong style={{ fontFamily: 'var(--font-mono)' }}>{kitId}</strong> sparas som tidigare provkit (gråmarkerat längre ner på ordern).
+        </p>
+        <form onSubmit={e => { e.preventDefault(); if (!kitNewSaving) handleReplaceKit() }}>
+          <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', marginBottom: 6 }}>Nytt Provkit-ID</label>
+          <KitIdInput autoFocus value={kitNewId} onChange={setKitNewId} placeholder="Ange nummer" height={40} fontSize={15} />
+          <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', margin: '14px 0 6px' }}>Kommentar om det gamla kitet (valfritt)</label>
+          <input
+            value={kitNewNote}
+            maxLength={140}
+            onChange={e => setKitNewNote(e.target.value.replace(/[\r\n]+/g, ' '))}
+            placeholder="T.ex. Förbrukat, nytt kit skickat"
+            style={{ width: '100%', height: 40, padding: '0 12px' }}
+          />
+          <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', marginTop: 5 }}>En rad. Syns bara här på ordern. Skriv inte personnummer eller hälsouppgifter.</div>
+        </form>
+        <div style={{
+          marginTop: 16, padding: '12px 14px', borderRadius: 11, background: 'var(--amber-bg)', color: 'var(--amber-fg)',
+          fontSize: 13, lineHeight: 1.5,
+        }}>
+          <strong>Det här nollställs på ordern:</strong>
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+            <li>Fraktsedel skapad (PostNord)</li>
+            <li>Remiss skickad i Giddir och LabPortalen, samt Överförd till Dr.Portal. Ordern hamnar i "Remisser att skicka" igen</li>
+            {samplingStatus === 'submitted' && <li>Patientens rapporterade provtagning. Patienten är tillbaka på steget Provtagning</li>}
+          </ul>
+          <div style={{ marginTop: 6 }}>Hälsodeklarationen gäller fortfarande. Ingen avisering skickas till patienten.</div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={flagOpen}
+        onClose={() => !flagSaving && setFlagOpen(false)}
+        title={`Flagga order ${orderNo(order)}`}
+        maxWidth={460}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setFlagOpen(false)} disabled={flagSaving}>Avbryt</Button>
+            <Button variant="primary" icon="flag" loading={flagSaving} onClick={() => handleFlag(true, flagNote)}>Flagga order</Button>
+          </>
+        }
+      >
+        <p style={{ fontSize: 14, color: 'var(--ink-soft)', marginBottom: 14 }}>
+          Flaggade ordrar syns för hela personalen och går att filtrera fram under "Flaggade" i orderlistan.
+        </p>
+        <form onSubmit={e => { e.preventDefault(); if (!flagSaving) handleFlag(true, flagNote) }}>
+          <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', marginBottom: 6 }}>Anledning (valfritt)</label>
+          <input
+            autoFocus
+            value={flagNote}
+            maxLength={140}
+            onChange={e => setFlagNote(e.target.value.replace(/[\r\n]+/g, ' '))}
+            placeholder="T.ex. Väntar på svar från labbet"
+            style={{ width: '100%', height: 40, padding: '0 12px' }}
+          />
+          <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', marginTop: 5 }}>
+            En rad. Skriv inte personnummer eller hälsouppgifter här.
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={kitGuardOpen}
+        onClose={() => setKitGuardOpen(false)}
+        title="Provkit-ID saknas"
+        maxWidth={460}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setKitGuardOpen(false)}>Avbryt</Button>
+            <Button variant="primary" loading={kitGuardSaving} disabled={!kitGuardInput.trim()} onClick={handleKitGuardSave}>
+              Spara ID och markera som skickat
+            </Button>
+          </>
+        }
+      >
+        <p style={{ fontSize: 14, color: 'var(--ink-soft)', marginBottom: 14 }}>
+          "Provkit skickat" mejlar patienten att provkitet är på väg. Ordern får inte markeras som skickad innan Provkit-ID är registrerat,
+          annars vet vi inte vilket kit patienten fått. Fyll i numret på kitet som skickas.
+        </p>
+        <form onSubmit={e => { e.preventDefault(); handleKitGuardSave() }}>
+          <KitIdInput autoFocus value={kitGuardInput} onChange={setKitGuardInput} placeholder="Ange Provkit-ID" height={40} fontSize={15} />
+        </form>
+      </Modal>
+
       <Modal
         open={hdModalOpen}
         onClose={() => setHdModalOpen(false)}
-        title={`Hälsodeklaration – #${order.number}`}
+        title={`Hälsodeklaration – ${orderNo(order)}`}
         maxWidth={760}
         footer={
           <>
@@ -2095,17 +2827,22 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   </div>
                   {section.fields.map((f: any) => {
                     const isJa = f.type === 'yesno' && hdAnswers.answers[f.key] === 'ja'
+                    // "Vill du veta fostrets kön?": Ja = grönt, Nej = rött (samma färgkodning som i orderkortet).
+                    const sexAns = f.key === 'reveal_fetal_sex' ? String(hdAnswers.answers[f.key] ?? '').trim().toLowerCase() : ''
+                    const tone: 'red' | 'green' | null = isJa || sexAns === 'nej' ? 'red' : sexAns === 'ja' ? 'green' : null
+                    const toneFg = tone === 'green' ? 'var(--green-fg)' : 'var(--danger)'
                     return (
                       <div key={f.key} style={{
                         padding: '7px 10px', borderBottom: '1px solid var(--line)',
-                        background: isJa ? 'var(--danger-bg)' : 'transparent',
-                        borderRadius: isJa ? 8 : 0,
-                        margin: isJa ? '2px 0' : 0,
+                        background: tone === 'green' ? 'var(--green-bg)' : tone === 'red' ? 'var(--danger-bg)' : 'transparent',
+                        borderRadius: tone ? 8 : 0,
+                        margin: tone ? '2px 0' : 0,
                       }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, fontSize: 14 }}>
-                          <span style={{ color: isJa ? 'var(--danger)' : 'var(--ink-soft)' }}>{f.label}</span>
+                          <span style={{ color: tone ? toneFg : 'var(--ink-soft)' }}>{f.label}</span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                            <span style={{ fontWeight: 700, textAlign: 'right', color: isJa ? 'var(--danger)' : 'var(--ink)' }}>
+                            {f.key === 'edd' && <HdGaBadge answers={hdAnswers.answers} submittedAt={hdAnswers.submittedAt} />}
+                            <span style={{ fontWeight: 700, textAlign: 'right', color: tone ? toneFg : 'var(--ink)' }}>
                               {formatHdValue(f, hdAnswers.answers[f.key])}
                             </span>
                             <CopyButton value={formatHdValue(f, hdAnswers.answers[f.key])} size={13} />
@@ -2114,6 +2851,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                         {f.type === 'yesno' && f.yes_followup && hdAnswers.answers[f.yes_followup.key] && (
                           <div style={{ fontSize: 12.5, color: 'var(--ink-soft)', marginTop: 4 }}>
                             {f.yes_followup.label}: <strong>{hdAnswers.answers[f.yes_followup.key]}</strong>
+                          </div>
+                        )}
+                        {f.type === 'radio' && f.value_followup && hdAnswers.answers[f.value_followup.key] && (
+                          <div style={{ fontSize: 12.5, color: 'var(--ink-soft)', marginTop: 4 }}>
+                            {f.value_followup.label}: <strong>{hdAnswers.answers[f.value_followup.key]}</strong>
                           </div>
                         )}
                         {f.type === 'yesno' && hdAnswers.answers[f.key + '_info'] && (
@@ -2126,6 +2868,31 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   })}
                 </div>
               ))}
+            </div>
+
+            {/* Paket och Provkit-ID: egen sektion längst ner, precis ovanför knapparna */}
+            <div style={{ marginTop: 22, paddingTop: 16, borderTop: '2px solid var(--line)' }}>
+              <div style={{
+                fontSize: 11.5, fontWeight: 700, color: 'var(--ink-faint)',
+                textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 8,
+              }}>
+                Paket och provkit
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderBottom: '1px solid var(--line)', fontSize: 14 }}>
+                <span style={{ color: 'var(--ink-soft)' }}>Paket</span>
+                <span style={{ fontWeight: 700, fontSize: 15 }}>{pkgLabel ?? 'Okänt'}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', fontSize: 14 }}>
+                <span style={{ color: 'var(--ink-soft)' }}>Provkit ID</span>
+                {kitId ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 15, letterSpacing: '.03em' }}>{kitId}</span>
+                    <CopyButton value={kitId} size={13} />
+                  </div>
+                ) : (
+                  <span style={{ fontWeight: 600, color: 'var(--danger)' }}>Saknas</span>
+                )}
+              </div>
             </div>
           </>
         )}
@@ -2170,9 +2937,32 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         confirmLabel="Markera som rapporterat"
         loading={niptResultLoading}
         body={
+          <>
           <p style={{ fontSize: 14, lineHeight: 1.6 }}>
             Provsvaret rapporteras via det externa journalsystemet, inte härifrån. Bekräfta bara när du har rapporterat svaret till patienten där, så uppdateras patientens processida till att visa att provsvaret är klart.
           </p>
+          {isNiptBrand && (
+            <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: 'var(--teal-50)' }}>
+              {!resultSms ? (
+                <span style={{ fontSize: 13, color: 'var(--ink-faint)' }}>Hämtar SMS-förhandsvisning…</span>
+              ) : resultSms.canSend ? (
+                <>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+                    <input type="checkbox" checked={resultSmsSend} onChange={e => setResultSmsSend(e.target.checked)} />
+                    Skicka SMS till patienten ({resultSms.number})
+                  </label>
+                  {resultSmsSend && (
+                    <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.55, color: 'var(--ink-soft)', whiteSpace: 'pre-line', background: 'var(--card)', borderRadius: 8, padding: '8px 10px' }}>
+                      {resultSms.text}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <span style={{ fontSize: 13, color: 'var(--ink-soft)' }}>Inget SMS skickas: {resultSms.reason}</span>
+              )}
+            </div>
+          )}
+          </>
         }
       />
 
@@ -2196,6 +2986,26 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         }
       />
 
+      {/* Enkät – visa utan mejl */}
+      <ConfirmModal
+        open={niptSurveyShowOpen}
+        onClose={() => setNiptSurveyShowOpen(false)}
+        onConfirm={handleShowSurvey}
+        title="Visa enkäten för patienten"
+        confirmLabel="Visa enkät"
+        loading={niptSurveyShowLoading}
+        body={
+          <div>
+            <p style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 12 }}>
+              Enkäten (steg 5) blir synlig på patientens egen sida. <strong>Inget mejl skickas.</strong> Använd det här när du själv vill be patienten besvara enkäten, till exempel i ett meddelande.
+            </p>
+            <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6 }}>
+              Patienten ser enkäten överst på sidan nästa gång hen öppnar den. Vill du hellre skicka ett mejl väljer du Skicka enkät.
+            </p>
+          </div>
+        }
+      />
+
       {/* Avsluta ärende-modal */}
       <ConfirmModal
         open={niptCloseOpen}
@@ -2208,7 +3018,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         body={
           <div>
             <p style={{ fontSize: 14, color: 'var(--ink)', marginBottom: 16, lineHeight: 1.6 }}>
-              Patientens processlänk för order <strong>#{order.number}</strong> spärras permanent och meddelandetråden stängs. Patienten kan inte längre nå sin sida eller skicka meddelanden — de hänvisas till kundtjänst om de behöver hjälp.
+              Patientens processlänk för order <strong>{orderNo(order)}</strong> spärras permanent och meddelandetråden stängs. Patienten kan inte längre nå sin sida eller skicka meddelanden — de hänvisas till kundtjänst om de behöver hjälp.
             </p>
             <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6 }}>
               Använd det här efter att provsvaret är rapporterat och enkäten är besvarad (eller inte ska skickas). Går inte att ångra, men en ny länk kan skickas manuellt igen om det behövs.
@@ -2244,7 +3054,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         body={
           <div>
             <p style={{ fontSize: 14, color: 'var(--ink)', marginBottom: 16, lineHeight: 1.6 }}>
-              Du håller på att permanent radera hälsodeklarationen för order <strong>#{order.number}</strong>. Bekräfta bara efter att uppgifterna förts in i journalsystemet. Det här kan <strong>inte ångras</strong>.
+              Du håller på att permanent radera hälsodeklarationen för order <strong>{orderNo(order)}</strong>. Bekräfta bara efter att uppgifterna förts in i journalsystemet. Det här kan <strong>inte ångras</strong>.
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[
@@ -2278,6 +3088,88 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         body={pvConfirm === 'pdf'
           ? <>PDF:en raderas från servern. Provitalia kan då inte hämta den igen. Det går inte att ångra.</>
           : <>Namn, e-post, telefon, adress och personnummer raderas permanent. Ordernummer, paket och belopp finns kvar. Det går inte att ångra.</>}
+      />
+
+      {/* Provitalia: bekräfta rättelse (ny fil efter kvittens) */}
+      <ConfirmModal
+        open={pvCorrFile !== null}
+        onClose={() => !pvUploading && setPvCorrFile(null)}
+        onConfirm={handleConfirmCorrection}
+        title="Ladda upp rättat provsvar"
+        confirmLabel="Ladda upp rättelse"
+        loading={pvUploading}
+        body={<>
+          <p style={{ margin: '0 0 8px' }}>Provitalia har redan hämtat och kvitterat det första provsvaret. Den nya filen <strong>{pvCorrFile?.name}</strong> blir version {(pv?.result?.version ?? 1) + 1}.</p>
+          <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6 }}>
+            <li>Den gamla filen raderas från servern. Bara uppgift om version, tid och kontrollsumma sparas.</li>
+            <li>Provitalia får notisen <span className="mono">result_corrected</span> och ska hämta och kvittera på nytt.</li>
+            <li>Ingen ny remiss skickas, patienten kontaktas inte och rättelsen debiteras inte.</li>
+            <li>Patientuppgifter och PDF kan inte raderas förrän Provitalia kvitterat den nya filen.</li>
+          </ul>
+          {pv?.correction?.state === 'open' && pv.correction.reason === 'wrong_patient' && (
+            <p style={{ margin: '10px 0 0', color: 'var(--red-fg)', fontWeight: 600 }}>Orsak: fel patient. Rapportera en avvikelse och be Provitalia spärra den felaktiga filen.</p>
+          )}
+        </>}
+      />
+
+      {/* Provitalia: avslå begäran om rättelse */}
+      <ConfirmModal
+        open={pvDeclineOpen}
+        onClose={() => !pvDeclining && setPvDeclineOpen(false)}
+        onConfirm={handleDeclineCorrection}
+        title="Avslå begäran om rättelse"
+        confirmLabel="Avslå begäran"
+        loading={pvDeclining}
+        body={<>Du bedömer att provsvaret som redan skickats är rätt. Provitalia får notisen <span className="mono">correction_declined</span>. Provsvaret ligger kvar oförändrat och radering går att göra igen.</>}
+      />
+
+      {/* Provitalia: avbryt order */}
+      <ConfirmModal
+        open={pvCancelOpen}
+        onClose={() => !pvCancelling && setPvCancelOpen(false)}
+        onConfirm={() => { if (pvCancelReason) void handleCancelOrder(); else flash('Välj en anledning först') }}
+        title="Avbryt order"
+        confirmLabel="Avbryt ordern"
+        danger
+        loading={pvCancelling}
+        body={<>
+          <p style={{ margin: '0 0 10px' }}>Provitalia ser ordern som avbruten (<span className="mono">cancelled</span>) när de frågar om den. Ordern faktureras inte. Patienten kontaktas inte från oss.</p>
+          {pv?.remissSent && <p style={{ margin: '0 0 10px', color: 'var(--red-fg)', fontWeight: 600 }}>Remissen är redan skickad. Dra tillbaka den i Giddir och LabPortalen om provet inte ska tas. En remiss som inte används kostar inget.</p>}
+          <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }} htmlFor="pv-cancel-reason">Anledning</label>
+          <select id="pv-cancel-reason" value={pvCancelReason} onChange={e => setPvCancelReason(e.target.value as CancelReason | '')}
+            style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)', fontSize: 14 }}>
+            <option value="">Välj anledning…</option>
+            <option value="duplicate">Dubblett (samma patient lagd två gånger)</option>
+            <option value="wrong_order">Felaktig order</option>
+            <option value="patient_declined">Patienten ska inte provtas</option>
+            <option value="test">Testorder</option>
+            <option value="other">Annan anledning</option>
+          </select>
+          <p style={{ margin: '10px 0 0', fontSize: 12.5, color: 'var(--ink-faint)' }}>Du kan ångra avbrytandet så länge ordern inte raderats.</p>
+        </>}
+      />
+
+      {/* Provitalia: radera hela ordern */}
+      <ConfirmModal
+        open={pvDestroyOpen}
+        onClose={() => !pvDestroying && setPvDestroyOpen(false)}
+        onConfirm={() => { if ((t => t === String(order.number) || t === orderNo(order))(pvDestroyText.replace(/[\s#]/g, '').toUpperCase())) void handleDestroyOrder(); else flash('Ordernumret stämmer inte') }}
+        title="Radera hela ordern"
+        confirmLabel="Radera ordern permanent"
+        danger
+        loading={pvDestroying}
+        body={<>
+          <p style={{ margin: '0 0 8px' }}>Order <strong>{orderNo(order)}</strong> raderas permanent, med patientens uppgifter, personnummer, PDF, händelser och meddelanden. Det går inte att ångra.</p>
+          <ul style={{ margin: '0 0 10px', paddingLeft: 18, lineHeight: 1.6 }}>
+            <li>Provitalia ser fortsatt ordern som <span className="mono">cancelled</span> (bara deras eget order-id och tidpunkter sparas, inga personuppgifter).</li>
+            <li>Samma order-id kan inte användas för en ny order.</li>
+            <li>Åtkomstloggen sparas.</li>
+            {pv?.remissSent && <li><strong>Remissen är skickad.</strong> Dra tillbaka den i Giddir och LabPortalen.</li>}
+          </ul>
+          <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }} htmlFor="pv-destroy-confirm">Skriv ordernumret ({orderNo(order)}) för att bekräfta</label>
+          <input id="pv-destroy-confirm" value={pvDestroyText} onChange={e => setPvDestroyText(e.target.value)} autoComplete="off" inputMode="numeric"
+            style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)', fontSize: 14 }} />
+        </>}
       />
 
       {/* Återbetalnings-modal */}
@@ -2469,7 +3361,38 @@ html, body { margin: 0; padding: 0; font-family: -apple-system, 'Helvetica Neue'
 const NIPT_EMAIL_SIGNATURE = '\n\nMed vänliga hälsningar,\nNiptonline.se'
 
 // Samma fil och samma URL som patienten ser (niptonline.se), oberoende av SITE_BASE.
-const INFO_BLANKETT_URL = 'https://niptonline.se/wp-content/uploads/2026/10/Information-till-provtagare-niptonline.pdf'
+const INFO_BLANKETT_URL = 'https://niptonline.se/wp-content/uploads/2026/10/Information-till-provtagare-niptonline.pdf?v=20261125'
+
+/** Graviditetsvecka bredvid beräknat förlossningsdatum i hälsodeklarationsvyn (bara för personalen, följer inte med till
+ *  Doctors Portal eller kopieringstexten). Nya deklarationer: grön bock + veckan datumet ger den dag patienten skickade in
+ *  (patienten har klickat Ja på "Stämmer det?", servern kräver det). Äldre: veckan patienten själv angav (ga_weeks/ga_days). */
+function HdGaBadge({ answers, submittedAt }: { answers: Record<string, string>; submittedAt?: string }) {
+  const pill = (bg: string, fg: string): React.CSSProperties => ({
+    display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12.5, fontWeight: 700,
+    padding: '2px 9px', borderRadius: 999, background: bg, color: fg, whiteSpace: 'nowrap',
+  })
+  if (answers.edd_confirmed === 'ja' && answers.edd && submittedAt) {
+    const day = submittedAt.slice(0, 10)
+    const diff = Math.round((Date.parse(answers.edd + 'T00:00:00Z') - Date.parse(day + 'T00:00:00Z')) / 86400000)
+    const ga = 280 - diff
+    if (Number.isFinite(ga)) {
+      return (
+        <span style={pill('var(--green-bg)', 'var(--green-fg)')}
+          title={`Patienten klickade Ja på att veckan stämmer (vecka ${Math.floor(ga / 7)}+${ga % 7} den ${day})`}>
+          <Icon name="check" size={13} /> Vecka {Math.floor(ga / 7)}+{ga % 7}
+        </span>
+      )
+    }
+  }
+  if (answers.ga_weeks !== undefined && answers.ga_weeks !== '') {
+    return (
+      <span style={pill('var(--slate-bg)', 'var(--slate-fg)')} title="Äldre hälsodeklaration: patienten skrev veckan själv, ingen bekräftelse">
+        Angav vecka {answers.ga_weeks}+{answers.ga_days ?? 0}
+      </span>
+    )
+  }
+  return null
+}
 
 const HD_YESNO_LABELS: Record<string, string> = { ja: 'Ja', nej: 'Nej', vet_ej: 'Vet ej' }
 
@@ -2488,6 +3411,9 @@ function formatHdAnswersText(schema: Record<string, any>, answers: Record<string
       if (f.type === 'yesno' && f.yes_followup && answers[f.yes_followup.key]) {
         lines.push(`  ${f.yes_followup.label}: ${answers[f.yes_followup.key]}`)
       }
+      if (f.type === 'radio' && f.value_followup && answers[f.value_followup.key]) {
+        lines.push(`  ${f.value_followup.label}: ${answers[f.value_followup.key]}`)
+      }
       if (f.type === 'yesno' && answers[f.key + '_info']) {
         lines.push(`  Mer info: ${answers[f.key + '_info']}`)
       }
@@ -2500,21 +3426,29 @@ function formatHdAnswersText(schema: Record<string, any>, answers: Record<string
 const EV_LABEL: Record<string, string> = {
   referral_sent: 'Notis till Provitalia: remiss skickad',
   result_ready:  'Notis till Provitalia: provsvar klart',
+  result_corrected: 'Notis till Provitalia: rättat provsvar klart',
+  correction_declined: 'Notis till Provitalia: begäran om rättelse avslagen',
 }
 
 /** Provitalia-ärendets steg: remiss, provsvar (PDF), kvittens från Provitalia och radering. */
-function ProvitaliaCard({ pv, orderId, createdAt, remissAt, remissBy, resending, onResend, uploading, onUpload, onDelete, flash }: {
+function ProvitaliaCard({ pv, orderId, createdAt, remissAt, remissBy, lpAt, lpBy, doneAt, doneBy, resending, onResend, uploading, onUpload, onPickCorrection, onDecline, onDelete, flash, isOwner, restoring, onCancel, onRestore, onDestroy }: {
   pv: ProvitaliaInfo; orderId: number; createdAt: string; remissAt: string | null; remissBy: string | null
+  lpAt: string | null; lpBy: string | null; doneAt: string | null; doneBy: string | null
   resending: boolean; onResend: (eventId: string) => void
   uploading: boolean; onUpload: (file: File) => void; onDelete: (what: 'patient' | 'pdf') => void
+  onPickCorrection: (file: File) => void; onDecline: () => void
   flash: (m: string) => void
+  isOwner: boolean; restoring: boolean; onCancel: () => void; onRestore: () => void; onDestroy: () => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
+  const corrRef = useRef<HTMLInputElement>(null)
   const r = pv.result
+  const corr = pv.correction ?? null
+  const corrOpen = corr?.state === 'open'
   const ackedAt = r?.ackedAt ?? null
 
   const step = (done: boolean, title: string, sub?: React.ReactNode, right?: React.ReactNode, warn?: boolean) => (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '10px 0' }}>
+    <div style={{ display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, padding: '10px 0' }}>
       <div style={{
         width: 22, height: 22, borderRadius: '50%', flexShrink: 0, marginTop: 1,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -2524,11 +3458,12 @@ function ProvitaliaCard({ pv, orderId, createdAt, remissAt, remissBy, resending,
       }}>
         {done ? <Icon name="check" size={12} /> : warn ? <Icon name="alert" size={12} /> : null}
       </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
+      {/* Basis 200 px: på smal skärm får texten aldrig pressas ihop av knappen, knappen hamnar i stället under texten. */}
+      <div style={{ flex: '1 1 200px', minWidth: 0 }}>
         <div style={{ fontSize: 14, fontWeight: 600, color: done || warn ? 'var(--ink)' : 'var(--ink-soft)' }}>{title}</div>
         {sub && <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 2, lineHeight: 1.5 }}>{sub}</div>}
       </div>
-      {right && <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>{right}</div>}
+      {right && <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end', marginLeft: 34 }}>{right}</div>}
     </div>
   )
 
@@ -2549,6 +3484,8 @@ function ProvitaliaCard({ pv, orderId, createdAt, remissAt, remissBy, resending,
   const kb = (n: number) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} kB`
   const pdfThere = !!r && !r.purgedAt
   const canReplace = !!r && !ackedAt && !pv.patientDeletedAt
+  // Efter Provitalias kvittens: bara som rättelse, och bara om ägaren slagit på rättelser (Inställningar, Partner-API).
+  const canCorrect = !!r && !!ackedAt && !pv.patientDeletedAt && !!pv.correctionsEnabled
 
   return (
     <Card style={{ marginBottom: 20 }}>
@@ -2568,46 +3505,115 @@ function ProvitaliaCard({ pv, orderId, createdAt, remissAt, remissBy, resending,
         </div>
       )}
 
+      {pv.cancelled && (
+        <div style={{ padding: '12px 14px', borderRadius: 10, marginBottom: 8, background: 'var(--red-bg)', color: 'var(--red-fg)', fontSize: 13, lineHeight: 1.5 }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+            <Icon name="x" size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <strong>Ordern är avbruten.</strong>{' '}
+              {pv.cancel
+                ? <>{pv.cancel.reasonLabel ?? 'Ingen anledning angiven'} · {fmtDateTime(pv.cancel.cancelledAt)}{pv.cancel.cancelledBy ? ` av ${pv.cancel.cancelledBy}` : ''}.</>
+                : <>Den avbröts utanför portalen.</>}
+              {' '}Provitalia ser status <span className="mono">cancelled</span> när de frågar om ordern. Ingen fakturering. Patienten kontaktas inte från oss.
+              {pv.remissSent && <div style={{ marginTop: 6, fontWeight: 600 }}>Remissen var redan skickad. Dra tillbaka den i Giddir och LabPortalen om provet inte ska tas.</div>}
+              {pv.canDestroy && <div style={{ marginTop: 6 }}>Ordern behöver inte sparas hos oss. Du kan radera den helt eller radera bara patientuppgifter och PDF nedan.</div>}
+              {!pv.canDestroy && pv.destroyBlocked && isOwner && <div style={{ marginTop: 6 }}>Kan inte raderas helt: {pv.destroyBlocked}</div>}
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10, marginLeft: 26 }}>
+            {pv.canRestore && <Button variant="secondary" size="sm" loading={restoring} onClick={onRestore}>Ångra avbrytandet</Button>}
+            {pv.canDestroy && isOwner && <Button variant="danger" size="sm" icon="trash" onClick={onDestroy}>Radera hela ordern</Button>}
+          </div>
+        </div>
+      )}
+
       <input ref={fileRef} type="file" accept="application/pdf,.pdf" style={{ display: 'none' }}
         onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f) }} />
+      <input ref={corrRef} type="file" accept="application/pdf,.pdf" style={{ display: 'none' }}
+        onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPickCorrection(f) }} />
+
+      {corrOpen && corr && (
+        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '12px 14px', borderRadius: 10, marginBottom: 8, background: 'var(--amber-bg)', color: 'var(--amber-fg)', fontSize: 13, lineHeight: 1.5 }}>
+          <Icon name="alert" size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+          <div style={{ minWidth: 0 }}>
+            <strong>Provitalia har begärt rättelse av provsvaret</strong> ({fmtDateTime(corr.requestedAt ?? '')}). Orsak: <strong>{corr.reasonLabel}</strong>.
+            <div style={{ marginTop: 4 }}>Ladda upp en rättad PDF eller avslå begäran om filen var rätt. Ingen ny remiss ska skickas och patienten kontaktas inte. Inget raderas medan begäran är öppen.</div>
+            {corr.reason === 'wrong_patient' && (
+              <div style={{ marginTop: 6, fontWeight: 700 }}>Fel patient: det kan betyda att en annan patients provsvar har skickats. Rapportera en avvikelse och be Provitalia spärra den felaktiga filen.</div>
+            )}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+              {canCorrect && (
+                <Button variant="primary" size="sm" icon="file" loading={uploading} onClick={() => corrRef.current?.click()}>Ladda upp rättad PDF</Button>
+              )}
+              <Button variant="secondary" size="sm" onClick={onDecline}>Avslå begäran</Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div style={{ borderTop: '1px solid var(--line)' }}>
         {step(true, 'Beställning mottagen', fmtDateTime(createdAt))}
         {step(!!remissAt, 'Remiss skickad i Giddir',
-          remissAt ? `${fmtDateTime(remissAt)}${remissBy ? ` av ${remissBy}` : ''}` : 'Skicka remissen i Giddir och tryck sedan på "Markera: Remiss skickad" ovan. Då får Provitalia besked att patienten kan gå och provta.')}
-        {remissAt && eventStep('referral_sent')}
+          remissAt ? `${fmtDateTime(remissAt)}${remissBy ? ` av ${remissBy}` : ''}` : 'Skicka remissen i Giddir och tryck sedan på "Markera: Remiss skickad" vid Giddir-knappen ovan.')}
+        {step(!!lpAt, 'Remiss skickad i LabPortalen',
+          lpAt ? `${fmtDateTime(lpAt)}${lpBy ? ` av ${lpBy}` : ''}` : 'Skicka remissen i LabPortalen (Synlab och Unilabs) och tryck sedan på "Markera: Remiss skickad" vid LabPortalen-knappen ovan.')}
+        {step(!!doneAt, 'Remisser skickade',
+          doneAt ? `${fmtDateTime(doneAt)}${doneBy ? ` av ${doneBy}` : ''}` : 'När remissen är skickad i både Giddir och LabPortalen: tryck på "Remisser skickade" ovan. Då får Provitalia besked att patienten kan gå och provta.')}
+        {doneAt && eventStep('referral_sent')}
 
-        {remissAt && step(!!r, 'Provsvar uppladdat',
-          r ? `${fmtDateTime(r.uploadedAt ?? '')}${r.uploadedBy ? ` av ${r.uploadedBy}` : ''} · ${kb(r.size)}${r.purgedAt ? ' · PDF raderad' : ''}`
+        {doneAt && step(!!r, 'Provsvar uppladdat',
+          r ? <>
+              {`${fmtDateTime(r.uploadedAt ?? '')}${r.uploadedBy ? ` av ${r.uploadedBy}` : ''} · ${kb(r.size)}${r.version > 1 ? ` · version ${r.version}` : ''}${r.purgedAt ? ' · PDF raderad' : ''}`}
+              {r.history.length > 0 && (
+                <div style={{ marginTop: 2 }}>
+                  Tidigare versioner (filerna är raderade): {r.history.map(h => `v${h.version} ${fmtDateTime(h.uploadedAt ?? '')}${h.ackedAt ? ', kvitterad' : ''}`).join('; ')}
+                </div>
+              )}
+            </>
             : 'När svaret kommit i Giddir: ladda ner PDF:en där och ladda upp den här. Då får Provitalia besked att hämta den.',
           <>
             {pdfThere && <Button variant="secondary" size="sm" icon="eye" onClick={() => window.open(provitaliaApi.resultUrl(orderId), '_blank', 'noopener')}>Visa PDF</Button>}
-            {(!r || canReplace) && !pv.patientDeletedAt && (
+            {(!r || canReplace) && !pv.patientDeletedAt && !pv.cancelled && (
               <Button variant={r ? 'secondary' : 'primary'} size="sm" icon="file" loading={uploading} onClick={() => fileRef.current?.click()}>
                 {r ? 'Byt fil' : 'Ladda upp provsvar (PDF)'}
               </Button>
             )}
+            {canCorrect && !corrOpen && (
+              <Button variant="secondary" size="sm" icon="file" loading={uploading} onClick={() => corrRef.current?.click()}>
+                Ladda upp rättad PDF
+              </Button>
+            )}
           </>)}
         {r && eventStep('result_ready')}
+        {r && eventStep('result_corrected')}
+        {r && eventStep('correction_declined')}
 
         {r && step(!!ackedAt, 'Hämtat av Provitalia',
           ackedAt ? `Kvitterat ${fmtDateTime(ackedAt)}`
             : r.fetchedAt ? `Hämtad ${fmtDateTime(r.fetchedAt)}, väntar på kvittens från Provitalia`
             : 'Väntar på att Provitalia hämtar filen', undefined, r.noAckWarning)}
 
-        {ackedAt && step(!!pv.patientDeletedAt, pv.patientDeletedAt ? 'Patientuppgifter raderade' : 'Patientuppgifter kan raderas',
+        {(ackedAt || pv.cancelled) && step(!!pv.patientDeletedAt, pv.patientDeletedAt ? 'Patientuppgifter raderade' : 'Patientuppgifter kan raderas',
           pv.patientDeletedAt ? `${fmtDateTime(pv.patientDeletedAt)}${pv.patientDeletedBy ? ` (${pv.patientDeletedBy})` : ''}`
             : 'Namn, e-post, telefon, adress och personnummer finns kvar tills du raderar dem. Ordernummer, paket och belopp finns kvar efter radering.',
-          !pv.patientDeletedAt && r?.canDeletePatient ? <Button variant="danger" size="sm" icon="trash" onClick={() => onDelete('patient')}>Radera patientuppgifter</Button> : undefined,
+          !pv.patientDeletedAt && (r?.canDeletePatient ?? pv.canDeletePatient) ? <Button variant="danger" size="sm" icon="trash" onClick={() => onDelete('patient')}>Radera patientuppgifter</Button> : undefined,
           !pv.patientDeletedAt)}
 
-        {ackedAt && r && step(!!r.purgedAt, r.purgedAt ? 'PDF raderad' : 'PDF finns kvar på servern',
+        {(ackedAt || pv.cancelled) && r && step(!!r.purgedAt, r.purgedAt ? 'PDF raderad' : 'PDF finns kvar på servern',
           r.purgedAt ? fmtDateTime(r.purgedAt) : `Provitalia kan hämta den igen. Raderas tidigast ${fmtDate(r.deleteAfter ?? '')} om du vill ge dem tid.`,
           !r.purgedAt && r.canDeletePdf ? <Button variant="secondary" size="sm" icon="trash" onClick={() => onDelete('pdf')}>Radera PDF</Button> : undefined)}
 
         {step(!!pv.invoicedAt, pv.invoicedAt ? 'Fakturerad' : 'Inte fakturerad än',
           pv.invoicedAt ? `${fmtDateTime(pv.invoicedAt)}${pv.invoiceRef ? ` · ${pv.invoiceRef}` : ''}` : 'Faktureras till Provitalia i efterhand (se Fakturering i menyn).')}
       </div>
+      {!pv.cancelled && (pv.canCancel || pv.cancelBlocked) && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+          <Button variant="secondary" size="sm" icon="x" disabled={!pv.canCancel} onClick={onCancel}>Avbryt order</Button>
+          <span style={{ fontSize: 12, color: 'var(--ink-faint)', flex: '1 1 220px', lineHeight: 1.5 }}>
+            {pv.canCancel ? 'Om ordern inte ska finnas kvar, till exempel dubblett eller felaktig order. Går att ångra.' : pv.cancelBlocked}
+          </span>
+        </div>
+      )}
       <div style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 8, lineHeight: 1.5 }}>
         Patienten kontaktas aldrig från portalen. All kommunikation går via Provitalia. Inget raderas innan Provitalia har kvitterat, och raderingen gör du själv (eller flera ordrar åt gången i orderlistan).
       </div>

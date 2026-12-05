@@ -7,7 +7,7 @@ export type LogAction = 'PNR-DEKRYPTERING' | 'RADERING' | 'HD-SKICKAT' | 'HD-DEK
   | 'PROVTAGNINGSTID-SKICKAT' | 'NIPT-LANK-SKICKAT' | 'NIPT-LANK-SPARRAD' | 'NIPT-SVAR-LEVERERAT' | 'NIPT-ARENDE-AVSLUTAT'
   | 'AVVIKELSE-RAPPORTERAD' | 'AVVIKELSE-OPPNAD' | 'AVVIKELSE-HANTERAD'
 export type HdStatus = 'none' | 'sent' | 'submitted' | 'deleted'
-export type OrderEventType = 'hd_submitted' | 'sampling_submitted' | 'message_received'
+export type OrderEventType = 'hd_submitted' | 'sampling_submitted' | 'message_received' | 'sms_received' | 'message_unread' | 'email_failed' | 'delivery_locked' | 'nipt_link_resent' | 'correction_requested'
 export type MessageThreadStatus = 'open' | 'closed'
 export type MessageSender = 'patient' | 'staff'
 
@@ -18,6 +18,10 @@ export interface OrderEvent {
   customerName: string
   type: OrderEventType
   createdAt: string
+  /** Avbockad. Klockan visar de senaste aktiviteterna även när de är sedda (dämpade). */
+  seen?: boolean
+  /** Ordens verksamhet (klockans flikar). Saknas på äldre svar. */
+  brand?: Brand
 }
 
 export interface Message {
@@ -32,6 +36,12 @@ export const EVENT_TYPE_LABELS: Record<OrderEventType, string> = {
   hd_submitted: 'Hälsodeklaration inkommen',
   sampling_submitted: 'Provtagning registrerad',
   message_received: 'Nytt meddelande',
+  sms_received: 'SMS-svar från patient',
+  message_unread: 'Markerad som oläst',
+  email_failed: 'Ordermejl kunde inte skickas',
+  delivery_locked: 'Patientens nedladdning/reveal spärrad (fel personnummer)',
+  nipt_link_resent: 'Patienten begärde sin portallänk igen',
+  correction_requested: 'Provitalia begärde rättelse av provsvaret',
 }
 
 export type DeviationSeverity = 'none' | 'lindrig' | 'mattlig' | 'allvarlig'
@@ -55,6 +65,8 @@ export interface Deviation {
   summary: string
   orderId: number | null
   orderNumber: string | null
+  /** Ordernumret med prefix (PV3882). Saknas på äldre svar. */
+  orderLabel?: string | null
 }
 
 export interface DeviationAssessment {
@@ -82,6 +94,8 @@ export interface DeviationDetail {
   assessedAt: string | null
   orderId: number | null
   orderNumber: string | null
+  /** Ordernumret med prefix (PV3882). Saknas på äldre svar. */
+  orderLabel?: string | null
 }
 
 export const SEVERITY_LABELS: Record<DeviationSeverity, string> = {
@@ -184,6 +198,7 @@ export interface Order {
   totalTax: number
   total: number
   totalRefunded: number
+  refunds?: { id: number; amount: number; reason: string; t: string | null }[]
   payment: {
     method: string
     status: 'betald' | 'vantar'
@@ -207,17 +222,30 @@ export interface Order {
   samplingSubmittedAt: string | null
   /** Provkit-ID (numret på kitet som skickats hem till patienten) – identifierar patienten hos labbet. */
   kitId?: string | null
+  /** Tidigare (ersatta) provkit, nyast först. Kommentaren visas bara i orderns egen vy. */
+  kitIdHistory?: KitHistoryEntry[]
   /** Provitalia-order: partnerns order-id, paketnyckel, steg och webhook-händelser (null/saknas för andra ordrar). */
   provitalia?: ProvitaliaInfo | null
+  /** niptonline: redigerad provsvars-PDF och reveal-kuvert (bara status, aldrig könet). null/saknas för andra ordrar. */
+  niptDelivery?: NiptDelivery | null
   /** Remissen är manuellt markerad som skickad i Giddir (tidpunkt + vem). Giddir pratar inte med portalen. */
   remissGiddirAt?: string | null
   remissGiddirBy?: string | null
+  /** Remissen är manuellt markerad som skickad i LabPortalen (Synlab + Unilabs): tidpunkt + vem. */
+  remissLpAt?: string | null
+  remissLpBy?: string | null
+  /** Provitalia: "Remisser skickade" (Giddir + LabPortalen klara). Skickar webhooken referral_sent. */
+  remisserDoneAt?: string | null
+  remisserDoneBy?: string | null
   /** Patienten manuellt markerad som överförd till Geneplanets Dr.Portal (tid + vem). */
   drPortalAt?: string | null
   drPortalBy?: string | null
   /** Fraktsedel skapad hos PostNord (manuell markering: tid + vem). */
   postnordAt?: string | null
   postnordBy?: string | null
+  /** Fraktsedel skapad via PostNord-API: försändelsenummer utgående kit / retur (null = ej bokad via API). */
+  pnOutId?: string | null
+  pnRetId?: string | null
   /** Ordern har ett sparat Google Ads-klick-ID (gclid). Frånvaro betyder inte säkert 'inte från Ads' – gclid sparas bara om besökaren godkänt marknadsföring. */
   fromAds?: boolean
   /** Första/sista annonsklicket (kampanj, sökord, landningssida). Servern skickar det bara till ägare; annars null/saknas. */
@@ -230,6 +258,7 @@ export interface Order {
   niptResultDeliveredAt: string | null
   niptClosedAt: string | null
   niptSurveySentAt?: string | null
+  niptSurveyShownAt?: string | null
   niptSurveyDone?: boolean
   messageThreadStatus: MessageThreadStatus
   unseenEventTypes: OrderEventType[]
@@ -237,7 +266,21 @@ export interface Order {
   notes: OrderNote[]
   assignee: number | null
   flaggad: boolean
+  /** Vem som flaggade, när (serverns lokala tid) och en valfri enradig anledning. */
+  flaggadAv?: string | null
+  flaggadAt?: string | null
+  flaggadNot?: string | null
   packageSnapshot: AnalysisEntry[] | null
+}
+
+export interface KitHistoryEntry {
+  id: string
+  note: string | null
+  replacedAt: string
+  replacedBy: string
+  /** Provtagningen som gjordes med det gamla kitet (om patienten hunnit rapportera den). */
+  samplingDate: string | null
+  samplingTime: string | null
 }
 
 export interface AccessLogEntry {
@@ -365,6 +408,10 @@ export interface ProvitaliaResult {
   uploadedBy: string | null
   size: number
   sha256: string | null
+  /** Filversion (1 = första filen). Varje byte efter uppladdning ger en ny version. */
+  version: number
+  /** Äldre versioner: bara metadata, själva filerna är raderade. */
+  history: { version: number; sha256: string | null; size: number; uploadedAt: string | null; uploadedBy: string | null; ackedAt: string | null; replacedAt: string | null }[]
   fetchedAt: string | null
   ackedAt: string | null
   purgedAt: string | null
@@ -373,12 +420,67 @@ export interface ProvitaliaResult {
   canDeletePatient: boolean
   canDeletePdf: boolean
 }
+/** Provitalias begäran om rättelse av provsvaret (senaste begäran på ordern). */
+export type CorrectionReason = 'wrong_file' | 'wrong_patient' | 'unreadable' | 'incomplete' | 'other'
+export interface ProvitaliaCorrection {
+  requestId: string
+  reason: CorrectionReason
+  reasonLabel: string
+  state: 'open' | 'corrected' | 'declined'
+  requestedAt: string | null
+  resolvedAt: string | null
+  resolvedBy: string | null
+  /** Antal begäranden på ordern totalt. */
+  count: number
+}
+export interface NiptDeliveryPdf {
+  uploadedAt: string | null; uploadedBy: string | null; size: number
+  firstDownloadAt: string | null; downloads: number
+  purgedAt: string | null; purgeAt: string | null; locked: boolean
+  /** När patienten mejlades att provsvaret finns (bara provsvars-PDF:en). */
+  notifiedAt?: string | null
+}
+export interface NiptDeliveryReveal {
+  isSet: boolean; mode: 'animation' | 'pdf' | 'choice'; hasText: boolean; hasPdf: boolean; setAt: string | null; setBy: string | null
+  unlockAt: string | null; requirePnr: boolean
+  hasLink: boolean; linkSentAt: string | null
+  firstOpenAt: string | null; expiresAt: string | null; purgeAt: string | null; deletedAt: string | null
+  locked: boolean
+  /** Länk som patienten själv delat med anhöriga (null om ingen skapats). */
+  share: { createdAt: string | null; expiresAt: string | null; expired: boolean; firstOpenAt: string | null; opens: number } | null
+}
+export interface NiptDelivery { hasPnr: boolean; pdf: NiptDeliveryPdf | null; sexPdf: NiptDeliveryPdf | null; reveal: NiptDeliveryReveal | null }
+/** Anledning när en Provitalia-order avbryts (fast lista, ingen fritext). */
+export type CancelReason = 'duplicate' | 'wrong_order' | 'patient_declined' | 'test' | 'other'
+export interface ProvitaliaCancel {
+  cancelledAt: string
+  cancelledBy: string | null
+  reason: CancelReason | null
+  reasonLabel: string | null
+}
 export interface ProvitaliaInfo {
   partnerOrderId: string
+  /** Avbruten (av oss eller i WooCommerce): Provitalia ser status cancelled. */
+  cancelled?: boolean
+  cancel?: ProvitaliaCancel | null
+  canCancel?: boolean
+  /** Varför ordern inte går att avbryta (null om den kan, eller redan är avbruten). */
+  cancelBlocked?: string | null
+  canRestore?: boolean
+  canDestroy?: boolean
+  destroyBlocked?: string | null
+  /** Remissen är redan skickad (påminn om att dra tillbaka den i Giddir och LabPortalen). */
+  remissSent?: boolean
+  /** Patientuppgifterna kan raderas nu (kvitterad eller avbruten order). */
+  canDeletePatient?: boolean
   packageKey: string
   stage: ProvitaliaStage
   events: PartnerEvent[]
   result: ProvitaliaResult | null
+  /** Senaste begäran om rättelse (null om ingen). */
+  correction?: ProvitaliaCorrection | null
+  /** Ägarbrytaren: får filen bytas efter kvittens och tas begäranden emot? */
+  correctionsEnabled?: boolean
   patientDeletedAt: string | null
   patientDeletedBy: string | null
   /** Markerad som fakturerad (tid) och ev. fakturareferens. */
@@ -426,4 +528,40 @@ export interface InvoiceMarkResult {
   results: { id: number; ok: boolean; error?: string }[]
   changed: number
   skipped: number
+}
+
+
+/* ---------- Telefoni (46elks) ---------- */
+export interface TelephonyStatus {
+  configured: boolean
+  number: string
+  smsSender: string
+  linked: boolean
+  forwarding: { enabled: boolean; number: string }
+  myMobile: string
+  callbackTo: string | null
+  unread: number
+  alerts: { newOrderSms: boolean; mailFailSms: boolean; number: string } | null
+}
+
+export interface ResultSmsPreview {
+  canSend: boolean
+  reason: string
+  number: string
+  text: string
+}
+
+export interface TelephonyItem {
+  id: number
+  kind: 'sms' | 'call'
+  direction: 'in' | 'out'
+  orderId: number | null
+  orderNumber?: string
+  customerName?: string
+  peer: string
+  text: string | null
+  status: string
+  userName: string
+  read: boolean
+  createdAt: string
 }

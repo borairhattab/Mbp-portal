@@ -9,7 +9,7 @@ import { kr, fmtDate, fmtDateLong, parseTs, TZ } from '../../lib/utils'
 import { Period, defaultPeriod, periodLabel, periodRange, salesSummary, stockholmDay } from '../../lib/period'
 import { krCents } from '../../lib/invoicing'
 import { PeriodSales } from './PeriodSales'
-import { BRANDS, BRAND_META, brandOf } from '../../lib/brands'
+import { BRANDS, BRAND_META, brandOf, orderNo } from '../../lib/brands'
 
 type DashBrand = 'all' | Brand
 
@@ -96,7 +96,9 @@ function BarChart({ orders }: { orders: Order[] }) {
   )
 }
 
-export function DashboardScreen({ orders, onOpen, onGoOrders, userName }: Props) {
+export function DashboardScreen({ orders: allOrders, onOpen, onGoOrders, userName }: Props) {
+  // Avbrutna/misslyckade beställningsförsök är inga riktiga ordrar – de räknas inte på översikten.
+  const orders = useMemo(() => allOrders.filter(o => o.status !== 'avbruten'), [allOrders])
   const now = new Date()
   const hour = now.getHours()
   const greeting = hour < 12 ? 'God morgon' : hour < 17 ? 'God dag' : 'God kväll'
@@ -114,7 +116,7 @@ export function DashboardScreen({ orders, onOpen, onGoOrders, userName }: Props)
     [orders, brand],
   )
 
-  const behandlas       = scoped.filter(o => o.status === 'behandlas')
+  const behandlas       = scoped.filter(o => o.status === 'behandlas' && !(o.provitalia && o.provitalia.stage !== 'ny')) // Provitalia: ny tills "Remisser skickade"
   const fardiga         = scoped.filter(o => o.status === 'fardighbehandlad')
   const journalOrders   = scoped.filter(o => o.giddir)
   // Försäljning för vald period (standard: innevarande månad). Räknar på svensk kalenderdag.
@@ -267,7 +269,7 @@ export function DashboardScreen({ orders, onOpen, onGoOrders, userName }: Props)
                       {o.customer.name}
                     </div>
                     <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      {brand === 'all' && <BrandDot order={o} />}#{o.number} · {fmtDate(o.created)}
+                      {brand === 'all' && <BrandDot order={o} />}{orderNo(o)} · {fmtDate(o.created)}
                     </div>
                   </div>
                   <Icon name="chevRight" size={14} style={{ color: 'var(--ink-faint)', flexShrink: 0 }} />
@@ -312,7 +314,7 @@ export function DashboardScreen({ orders, onOpen, onGoOrders, userName }: Props)
                 >
                   <td style={{ padding: '13px 12px', fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--teal-700)', borderBottom: '1px solid var(--line)' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                      {brand === 'all' && <BrandDot order={o} />}#{o.number}
+                      {brand === 'all' && <BrandDot order={o} />}{orderNo(o)}
                     </span>
                   </td>
                   <td style={{ padding: '13px 12px', fontSize: 13.5, borderBottom: '1px solid var(--line)' }}>

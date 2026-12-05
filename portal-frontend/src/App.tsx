@@ -4,26 +4,26 @@ import { Sidebar, View } from './components/layout/Sidebar'
 import { BottomNav } from './components/layout/BottomNav'
 import { LoginScreen } from './components/screens/LoginScreen'
 import { DashboardScreen } from './components/screens/DashboardScreen'
-import { OrdersScreen } from './components/screens/OrdersScreen'
+import { OrdersScreen, ORDERS_VIEW_KEY } from './components/screens/OrdersScreen'
 import { DetailScreen } from './components/screens/DetailScreen'
 import { SettingsScreen } from './components/screens/SettingsScreen'
-import { PaketScreen } from './components/screens/PaketScreen'
-import { DeviationsScreen } from './components/screens/DeviationsScreen'
 import { SurveyScreen } from './components/screens/SurveyScreen'
-import { InvoicingScreen } from './components/screens/InvoicingScreen'
+import { TelefoniScreen } from './components/screens/TelefoniScreen'
+import { ShipmentsScreen } from './components/screens/ShipmentsScreen'
 import { Toast } from './components/ui/Toast'
 import { Avatar } from './components/ui/Avatar'
 import { Icon } from './components/ui/Icon'
 import { Menu, MenuItem, MenuDivider } from './components/ui/Menu'
 import { NotificationBell } from './components/ui/NotificationBell'
-import { PortalUser, Order, OrderEvent } from './types'
-import { authApi, ordersApi, usersApi, eventsApi, deviationsApi } from './lib/api'
+import { PortalUser, Order, OrderEvent, TelephonyStatus, Brand } from './types'
+import { authApi, ordersApi, usersApi, eventsApi, deviationsApi, telephonyApi, shipmentsApi, ShipmentSummary } from './lib/api'
 import { useInactivityLogout } from './hooks/useInactivityLogout'
+import { isNewOrder, hasOpenCorrection } from './lib/brands'
 
 // Webbläsarens refresh ska landa på samma ställe: aktuell vy, öppnad order och
 // scrollposition sparas i sessionStorage (gäller bara den här fliken och rensas vid utloggning).
 const NAV_KEY = 'mbp_portal_nav'
-const VALID_VIEWS = ['dashboard', 'orders', 'detail', 'products', 'deviations', 'survey', 'invoicing', 'settings']
+const VALID_VIEWS = ['dashboard', 'orders', 'detail', 'survey', 'telefoni', 'shipments', 'settings']
 type SavedNav = { view: string; selectedId: number | null; scroll?: number }
 function readNav(): SavedNav | null {
   try {
@@ -88,6 +88,9 @@ export default function App() {
     enabled: !!user,
     refetchInterval: 60_000,
     staleTime: 30_000,
+    // Kommer man tillbaka till fliken hämtas listan direkt (om den är äldre än 30 s) i stället
+    // för att man väntar på nästa intervall. Datan byts på plats – ingen omladdning, ingen scroll.
+    refetchOnWindowFocus: true,
   })
   const orders: Order[] = Array.isArray(rawOrders) ? rawOrders : []
 
@@ -98,11 +101,34 @@ export default function App() {
   })
   const portalUsers: PortalUser[] = Array.isArray(rawUsers) ? rawUsers : []
 
-  const { data: unseenEvents } = useQuery<{ count: number; events: OrderEvent[] }>({
+  const { data: unseenEvents } = useQuery<{ count: number; brandCounts?: Record<Brand, number>; events: OrderEvent[] }>({
     queryKey: ['unseenEvents'],
     queryFn: eventsApi.unseen,
     enabled: !!user,
-    refetchInterval: 60_000,
+    // Den här frågan är liten och billig, så den körs ofta (bara medan fliken syns) och direkt när
+    // man kommer tillbaka till fliken. Ändras den hämtas den tunga orderlistan om (se nedan).
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
+  })
+
+  // Ny aktivitet från en patient (hälsodeklaration, provtagningstid, meddelande, SMS-svar) →
+  // hämta orderlistan direkt i stället för att vänta på 60-sekundersintervallet.
+  // (Bara osedda räknas: att klockan även visar sedda händelser ska inte hämta om orderlistan i onödan.)
+  const unseenSig = unseenEvents ? `${unseenEvents.count}|${unseenEvents.events.filter(e => !e.seen).map(e => e.id).join(',')}` : null
+  const prevUnseenSig = useRef<string | null>(null)
+  useEffect(() => {
+    if (unseenSig === null) return
+    if (prevUnseenSig.current !== null && prevUnseenSig.current !== unseenSig) {
+      qc.invalidateQueries({ queryKey: ['orders'] })
+    }
+    prevUnseenSig.current = unseenSig
+  }, [unseenSig, qc])
+
+  const { data: telephonyStatus } = useQuery<TelephonyStatus>({
+    queryKey: ['telephonyStatus'],
+    queryFn: telephonyApi.status,
+    enabled: !!user,
+    refetchInterval: 30_000,
   })
 
   const { data: unhandledDeviations } = useQuery<{ count: number }>({
@@ -112,12 +138,20 @@ export default function App() {
     refetchInterval: 60_000,
   })
 
+  // Paket på väg: antal som kräver åtgärd (oinlämnat kit, retur som uteblir, stoppade paket) visas som siffra i menyn.
+  const { data: shipSummary } = useQuery<ShipmentSummary>({
+    queryKey: ['shipSummary'],
+    queryFn: shipmentsApi.summary,
+    enabled: !!user,
+    refetchInterval: 60_000,
+  })
+
   const logout = useCallback(async () => {
     try { await authApi.logout() } catch {}
     setUser(null)
     setView('dashboard')
     setSelectedId(null)
-    try { sessionStorage.removeItem(NAV_KEY); sessionStorage.removeItem('mbp_settings_tab') } catch { /* ignore */ }
+    try { sessionStorage.removeItem(NAV_KEY); sessionStorage.removeItem('mbp_settings_tab'); sessionStorage.removeItem(ORDERS_VIEW_KEY) } catch { /* ignore */ }
     setInactiveWarn(false)
     qc.clear()
   }, [qc])
@@ -244,7 +278,25 @@ export default function App() {
       .catch(() => {})
   }, [view, selectedId])
 
+  // Klockan: bocka av eller gör en enskild händelse oläst. Visas direkt (optimistiskt) och hämtas sedan om.
+  const toggleEventSeen = useCallback((ev: OrderEvent) => {
+    const makeSeen = !ev.seen
+    qc.setQueryData<{ count: number; brandCounts?: Record<Brand, number>; events: OrderEvent[] }>(['unseenEvents'], old => old && ({
+      count: Math.max(0, old.count + (makeSeen ? -1 : 1)),
+      brandCounts: old.brandCounts && ev.brand ? { ...old.brandCounts, [ev.brand]: Math.max(0, old.brandCounts[ev.brand] + (makeSeen ? -1 : 1)) } : old.brandCounts,
+      events: old.events.map(e => e.id === ev.id ? { ...e, seen: makeSeen } : e),
+    }))
+    ;(makeSeen ? eventsApi.markEventSeen(ev.id) : eventsApi.markEventUnread(ev.id))
+      .catch(() => flash('Kunde inte uppdatera aktiviteten'))
+      .finally(() => {
+        qc.invalidateQueries({ queryKey: ['unseenEvents'] })
+        qc.invalidateQueries({ queryKey: ['orders'] })
+      })
+  }, [qc, flash])
+
   const handleNav = (v: View) => {
+    // Orderlistans filter/sortering ska följa med tillbaka från en order, men inte hänga kvar när man går till en annan del.
+    if (!((view as string) === 'detail' && v === 'orders')) { try { sessionStorage.removeItem(ORDERS_VIEW_KEY) } catch { /* ignore */ } }
     history.pushState({ view: v, selectedId: null }, '')
     setView(v)
     setDetailFocus(null)
@@ -274,7 +326,7 @@ export default function App() {
     )
   }
 
-  const newOrderCount = orders.filter((o: Order) => o.status === 'behandlas' && !o.giddir).length
+  const newOrderCount = orders.filter(o => isNewOrder(o) || hasOpenCorrection(o)).length
 
   return (
     <div style={{ display: 'flex', height: '100vh', background: 'var(--bg)' }}>
@@ -286,6 +338,8 @@ export default function App() {
           onLogout={logout}
           newCount={newOrderCount}
           deviationCount={unhandledDeviations?.count ?? 0}
+          telefoniCount={telephonyStatus?.unread ?? 0}
+          shipmentsCount={shipSummary?.flagged ?? 0}
         />
       </div>
 
@@ -310,6 +364,36 @@ export default function App() {
           </div>
         )}
 
+        {/* Toppbar – mobil: bara notisklockan (användarmenyn finns under Inställningar) */}
+        <div className="hide-desktop" style={{
+          position: 'sticky', top: 0, zIndex: 10,
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          padding: 'calc(8px + env(safe-area-inset-top)) 16px 8px',
+          background: 'var(--bg)',
+          borderBottom: '1px solid var(--line)',
+        }}>
+          {(view as string) === 'detail' ? (
+            <button
+              onClick={() => { setView('orders'); setSelectedId(null); setDetailFocus(null) }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 7,
+                background: 'none', border: 'none', cursor: 'pointer',
+                fontSize: 14, fontWeight: 600, color: 'var(--ink-soft)',
+                padding: '8px 4px 8px 0',
+              }}
+            >
+              <Icon name="arrowLeft" size={16} /> Alla beställningar
+            </button>
+          ) : <span />}
+          <NotificationBell
+            events={unseenEvents?.events ?? []}
+            count={unseenEvents?.count ?? 0}
+            brandCounts={unseenEvents?.brandCounts}
+            onOpenOrder={openOrder}
+            onToggleSeen={toggleEventSeen}
+          />
+        </div>
+
         {/* Toppbar */}
         <div className="hide-mobile" style={{
           position: 'sticky', top: 0, zIndex: 10,
@@ -321,7 +405,9 @@ export default function App() {
           <NotificationBell
             events={unseenEvents?.events ?? []}
             count={unseenEvents?.count ?? 0}
+            brandCounts={unseenEvents?.brandCounts}
             onOpenOrder={openOrder}
+            onToggleSeen={toggleEventSeen}
           />
           <Menu
             align="right"
@@ -391,6 +477,9 @@ export default function App() {
         )}
         {(view as string) === 'detail' && (
           <DetailScreen
+            // key: ny order = ny komponent. Annars ligger per-order-state kvar (öppnad hälsodeklaration, visat personnummer,
+            // lokala markeringar, meddelandeutkast) när man hoppar mellan ordrar, t.ex. från klockan.
+            key={selectedId ?? 'none'}
             order={selectedOrder}
             users={portalUsers}
             currentUser={user}
@@ -409,26 +498,23 @@ export default function App() {
             focusSection={detailFocus}
           />
         )}
-        {view === 'products' && (
-          <PaketScreen currentUser={user} flash={flash} />
+        {view === 'shipments' && (
+          <ShipmentsScreen flash={flash} onOpenOrder={openOrder} />
         )}
-        {view === 'deviations' && (
-          <DeviationsScreen currentUser={user} flash={flash} onOpenOrder={openOrder} />
+        {view === 'telefoni' && (
+          <TelefoniScreen currentUser={user} flash={flash} onOpenOrder={openOrder} />
         )}
         {view === 'survey' && user.role === 'agare' && (
           <SurveyScreen flash={flash} />
         )}
-        {view === 'invoicing' && user.role === 'agare' && (
-          <InvoicingScreen flash={flash} onOpenOrder={openOrder} />
-        )}
         {view === 'settings' && (
-          <SettingsScreen currentUser={user} flash={flash} onLogout={logout} />
+          <SettingsScreen currentUser={user} flash={flash} onLogout={logout} onOpenOrder={openOrder} deviationCount={unhandledDeviations?.count ?? 0} />
         )}
         </div>
       </main>
 
       <div className="hide-desktop">
-        <BottomNav view={view} onNav={handleNav} newCount={newOrderCount} deviationCount={unhandledDeviations?.count ?? 0} isOwner={user.role === 'agare'} />
+        <BottomNav view={view} onNav={handleNav} newCount={newOrderCount} deviationCount={unhandledDeviations?.count ?? 0} telefoniCount={telephonyStatus?.unread ?? 0} shipmentsCount={shipSummary?.flagged ?? 0} isOwner={user.role === 'agare'} />
       </div>
 
       <Toast message={toast} />
