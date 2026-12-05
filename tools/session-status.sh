@@ -38,8 +38,7 @@ if [ "${SHIP_OFFLINE:-0}" != 1 ]; then
 fi
 if git -C "$MAIN" remote | grep -q '^origin$'; then
   u="$(git -C "$MAIN" rev-list --count origin/main..main 2>/dev/null)"
-  [ -n "$u" ] && [ "$u" != "0" ] && say "$u commits i main väntar på auto-push till GitHub (körs var femte minut)"
-  launchctl list 2>/dev/null | grep -q 'se.mbp.auto-push' || flag "Auto-push-jobbet är inte installerat/laddat: GitHub uppdateras inte. Se tools/launchd/se.mbp.auto-push.plist"
+  [ -n "$u" ] && [ "$u" != "0" ] && say "$u commits i main väntar på push till GitHub (användaren pushar manuellt: ge honom kommandot)"
   tail -1 "$HOME/Library/Logs/mbp-auto-push.log" 2>/dev/null | grep -q 'LARM' && flag "Auto-push larmade senast: $(tail -1 "$HOME/Library/Logs/mbp-auto-push.log" | cut -c1-150)"
 fi
 [ $W -eq 0 ] && say "Inga varningar."

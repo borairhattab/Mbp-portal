@@ -14,7 +14,7 @@ Git täcker kod (plugins, tema, mu-plugins, portalens frontend, utvalda filer). 
 - **Uppladdade filer** i `wp-content/uploads` (utom de som jämförs i `tools/live-sync.sh`).
 - **galenius.se:** Elementor HTML-widget `6da843e` på sida 7 ("Välj tjänst"-korten). SSH-nyckel `~/.ssh/galenius_portal`.
 - **gotavaccin.se:** mu-plugin `disable-blog.php` (blogg avstängd). SSH-nyckel `~/.ssh/gotavaccin`.
-- **Server-backuper:** `mbp-backups/` (skapas av deploy-skripten), samt hostens egna nattliga backuper (verifiera med leverantören).
+- **Server-backuper:** `mbp-backups/` (skapas av deploy-skripten), samt Simply.com:s dagliga backuper av webbplatserna och databasen (bekräftat av ägaren 2026-12-05).
 - **Cron/schemalagda jobb** i WordPress (t.ex. nattlig Provio-synk av kliniklistor, avisering, webhook-omförsök).
 
 ## Så uppdaterar du
