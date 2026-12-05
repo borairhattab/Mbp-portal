@@ -8,7 +8,7 @@
 # Före deploy kontrolleras: egen gren (inte main), allt committat, grenen innehåller senaste main, main-ytan ren,
 # inget annat deploy pågår (lås) och att live är identisk med main (ingen drift).
 # Efter lyckad deploy kontrolleras att live == grenen; sedan fast-forward av main, tagg live-<datum-tid>,
-# markör på servern (mbp-backups/DEPLOYED_COMMIT) och push till origin om en remote finns.
+# markör på servern (mbp-backups/DEPLOYED_COMMIT) och push av main + den nya taggen till origin om en remote finns.
 # Misslyckas deploy-skriptet slås ingenting ihop (skripten återställer själva).
 # Provkörning utan server: SHIP_OFFLINE=1 (hoppar över drift-kontroll, markör och push).
 set -u
@@ -81,7 +81,9 @@ if [ "$NO_DEPLOY" = 0 ]; then
 fi
 
 if [ "$OFFLINE" != 1 ] && git remote | grep -q '^origin$'; then
-  git -C "$MAIN" push -q origin main --tags && info "pushat till origin" || warn "push till origin misslyckades (försök: git push origin main --tags)"
+  # Två vanliga pushar (main, sedan den nya taggen) i stället för --tags: samma resultat, och enklare att tillåta i Claude Codes behörigheter.
+  { git -C "$MAIN" push -q origin main && { [ -z "${TAG:-}" ] || git -C "$MAIN" push -q origin "$TAG"; }; } && info "pushat till origin (main${TAG:+ och $TAG})" \
+    || warn "push till origin misslyckades. Kör själv: git push origin main${TAG:+ ; git push origin $TAG}"
 fi
 echo
 echo "KLART. Städa sessionen när du är färdig med den: tools/end-session.sh ${BR#feat/}"
