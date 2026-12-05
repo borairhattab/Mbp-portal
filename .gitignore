@@ -3,3 +3,19 @@ node_modules
 ._*
 **/_backups/
 portal-frontend/.env.local
+
+# Hemligheter och personuppgifter: aldrig i repot (tillagt vid synken 2026-12-05)
+.secrets/
+**/.secrets/
+.local-backups/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+consent-*.pdf
+# Felskrivna scp-mål (fil som heter som värden, t.ex. minablodprover.se@ssh.simply.com)
+*@ssh.*
+# Byggda bundles ligger kvar på servern och byggs om från källan (byte-lika, verifierat 2026-12-05).
+# dist/index.html och statiska filer (logotyper, ikoner, typsnitt) är fortfarande spårade.
+portal-frontend/dist/assets/
