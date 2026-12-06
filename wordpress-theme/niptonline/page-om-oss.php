@@ -27,6 +27,29 @@
     </div>
   </section>
 
+  <!-- TRUST -->
+  <section class="omoss-trust">
+    <div class="wrap">
+      <div class="omoss-trust-card reveal">
+        <p class="eyebrow omoss-trust-kicker">Trygghet</p>
+        <h2 class="omoss-trust-title">Under tillsyn och ackrediterat</h2>
+        <div class="omoss-trust-grid">
+          <div class="omoss-trust-seal">
+            <span class="omoss-trust-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3.2v5.1c0 4.7-3.2 8.4-7.5 10.4-4.3-2-7.5-5.7-7.5-10.4V6.2L12 3Z"/><path d="M12 8.5v5M9.5 11h5"/></svg></span>
+            <h3>Registrerad vårdgivare</h3>
+            <p>Vi står under tillsyn av Inspektionen för vård och omsorg (IVO).</p>
+          </div>
+          <div class="omoss-trust-seal">
+            <span class="omoss-trust-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.2 17.2A2.4 2.4 0 0 0 7.3 21h9.4a2.4 2.4 0 0 0 2.1-3.8L14 8.5V3"/><path d="M8 15h8"/></svg></span>
+            <h3>Swedac-ackrediterat labb</h3>
+            <p>Analysen görs enligt ISO 15189 hos Sveriges enda privatägda ackrediterade NIPT-laboratorium.</p>
+          </div>
+        </div>
+        <p class="omoss-trust-foot">Kontrollera själv: <a href="https://www.swedac.se/tjanster/ackreditering/hitta-ackrediterade-organ/" target="_blank" rel="noopener noreferrer">Swedacs sök över ackrediterade organ &#8599;</a></p>
+      </div>
+    </div>
+  </section>
+
   <!-- HOW IT WORKS, DIGITALLY -->
   <section style="background:var(--blush);padding:80px 0;">
     <div class="wrap" style="max-width:760px;margin:0 auto;">
