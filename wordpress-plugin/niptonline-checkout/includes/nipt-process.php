@@ -461,6 +461,46 @@ function mbp_nipt_render_assets(): void {
         .mbp-nipt-near-fine { font-size: 12px; color: var(--nipt-text-muted); margin: 12px 0 0; line-height: 1.5; }
         .mbp-nipt-near-fine a { color: inherit; }
 
+        /* Paketkort (PostNord): kit på väg / provet på väg till labbet. En kolumn, ingen karta. */
+        .mbp-nipt-pk { margin-top: 18px; }
+        .mbp-nipt-pk h3 { margin: 0 0 4px; font-size: 18px; line-height: 1.25; }
+        .mbp-nipt-pk-sub { margin: 0 0 16px; font-size: 14px; color: var(--nipt-text-muted); }
+        .mbp-nipt-pk-lead { margin: 12px 0 0; font-size: 15px; line-height: 1.5; }
+        .mbp-nipt-pk-trk { list-style: none; margin: 14px 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+        .mbp-nipt-pk-trk li { position: relative; text-align: center; font-size: 12.5px; font-weight: 600; color: #9d9489; }
+        .mbp-nipt-pk-trk li::before { content: ""; position: absolute; top: 13px; left: -50%; width: 100%; height: 3px; background: #ebe5de; z-index: 0; }
+        .mbp-nipt-pk-trk li:first-child::before { display: none; }
+        .mbp-nipt-pk-trk li.done::before, .mbp-nipt-pk-trk li.now::before { background: var(--nipt-success); }
+        .mbp-nipt-pk-trk.warn li.now::before { background: var(--nipt-warning); }
+        .mbp-nipt-pk-dot { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; margin: 0 auto 7px; display: flex; align-items: center; justify-content: center; background: #ebe5de; color: #9d9489; font-size: 13px; font-weight: 700; }
+        .mbp-nipt-pk-trk li.done { color: #176d48; }
+        .mbp-nipt-pk-trk li.done .mbp-nipt-pk-dot { background: var(--nipt-success); color: #fff; }
+        .mbp-nipt-pk-trk li.now { color: var(--nipt-primary-dark); }
+        .mbp-nipt-pk-trk li.now .mbp-nipt-pk-dot { width: 34px; height: 34px; margin: -3px auto 4px; background: #fff; border: 3px solid var(--nipt-primary); color: var(--nipt-primary); box-shadow: 0 0 0 6px rgba(181, 103, 122, .12); }
+        .mbp-nipt-pk-trk li.now.ok { color: #176d48; }
+        .mbp-nipt-pk-trk li.now.ok .mbp-nipt-pk-dot { background: var(--nipt-success); border-color: var(--nipt-success); color: #fff; box-shadow: 0 0 0 6px rgba(79, 122, 95, .15); }
+        .mbp-nipt-pk-trk.warn li.now { color: #7a5a14; }
+        .mbp-nipt-pk-trk.warn li.now .mbp-nipt-pk-dot { border-color: var(--nipt-warning); color: var(--nipt-warning); box-shadow: 0 0 0 6px rgba(185, 138, 46, .14); }
+        .mbp-nipt-pk-stat { border-radius: 12px; padding: 14px; background: var(--nipt-primary-soft); border: 1px solid var(--nipt-border); }
+        .mbp-nipt-pk-stat.ok { background: var(--nipt-success-soft); border-color: #d3e3d8; }
+        .mbp-nipt-pk-stat.warn { background: var(--nipt-warning-soft); border-color: #efdcb0; }
+        .mbp-nipt-pk-stat strong { display: block; font-size: 17px; line-height: 1.3; }
+        .mbp-nipt-pk-stat p { margin: 5px 0 0; font-size: 15px; line-height: 1.5; }
+        .mbp-nipt-pk-when { display: block; margin-top: 6px; font-size: 13.5px; color: var(--nipt-text-muted); }
+        .mbp-nipt-pk-more { margin-top: 12px; border-top: 1px solid var(--nipt-border); padding-top: 2px; }
+        .mbp-nipt-pk-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0; background: none; border: 0; font-size: 14px; font-weight: 600; color: var(--nipt-primary-dark); cursor: pointer; text-align: left; }
+        .mbp-nipt-pk-toggle:focus-visible { outline: 2px solid var(--nipt-primary); outline-offset: 2px; border-radius: 6px; }
+        .mbp-nipt-pk-toggle i { font-style: normal; transition: transform .15s; }
+        .mbp-nipt-pk-toggle[aria-expanded="true"] i { transform: rotate(180deg); }
+        .mbp-nipt-pk-ev { list-style: none; margin: 0; padding: 0 0 4px; }
+        .mbp-nipt-pk-ev li { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 7px 0; font-size: 13.5px; border-top: 1px solid var(--nipt-border); }
+        .mbp-nipt-pk-ev li:first-child { border-top: 0; }
+        .mbp-nipt-pk-ev time { color: var(--nipt-text-muted); font-variant-numeric: tabular-nums; }
+        .mbp-nipt-pk-ev span { min-width: 0; overflow-wrap: anywhere; }
+        .mbp-nipt-pk-track { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin-top: 14px; border: 1.5px solid var(--nipt-primary); border-radius: 12px; color: var(--nipt-primary-dark); font-weight: 600; font-size: 15px; text-decoration: none; }
+        .mbp-nipt-pk-track:focus-visible { outline: 2px solid var(--nipt-primary); outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) { .mbp-nipt-pk-toggle i { transition: none; } }
+
         /* Formulär */
         .mbp-nipt-form-section { margin-top: 22px; padding: 26px; background: var(--nipt-surface); border: 1px solid var(--nipt-border); border-radius: 16px; }
         .mbp-nipt-form-section h2 { margin: 0 0 6px; color: var(--nipt-heading); font-size: 20px; }
@@ -853,6 +893,77 @@ function mbp_nipt_render_assets(): void {
             }
 
             if ( /^\d{5}$/.test( postcode || '' ) ) load( 'postcode' );
+            return card;
+        }
+
+        /* =========================================================
+           Paketkort (PostNord). Servern (mbp_pnp_build) har redan översatt status till
+           steg, rubrik och text; här ritas bara kortet. Kit och retur visas aldrig samtidigt.
+           ========================================================= */
+        const PK_DAYS = [ 'sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör' ];
+        const PK_MONTHS = [ 'jan', 'feb', 'mars', 'apr', 'maj', 'juni', 'juli', 'aug', 'sep', 'okt', 'nov', 'dec' ];
+
+        // "2026-12-02T08:59:37" (svensk lokal tid från PostNord) -> "tis 2 dec 08:59". Tolkas för hand så att tidszon inte flyttar tiden.
+        function fmtPkTime( iso ) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec( iso || '' );
+            if ( ! m ) return '';
+            const wd = new Date( Date.UTC( +m[1], +m[2] - 1, +m[3] ) ).getUTCDay();
+            return PK_DAYS[ wd ] + ' ' + ( +m[3] ) + ' ' + PK_MONTHS[ +m[2] - 1 ] + ' ' + m[4] + ':' + m[5];
+        }
+
+        function renderPackageCard( pkg ) {
+            const isKit = pkg.phase === 'kit';
+            const card = el( 'section', { class: 'mbp-nipt-card mbp-nipt-pk', 'aria-label': isKit ? 'Ditt test-kit' : 'Följ ditt blodprovs väg till labbet' } );
+            card.appendChild( el( 'h3', { text: isKit ? 'Ditt test-kit' : 'Följ ditt blodprovs väg till labbet' } ) );
+            if ( isKit ) card.appendChild( el( 'p', { class: 'mbp-nipt-pk-sub', text: 'Skickas med PostNord Home Small Prio' } ) );
+
+            if ( pkg.wait ) {
+                card.appendChild( el( 'p', { class: 'mbp-nipt-pk-lead', text: 'Här följer du provet när du lämnat in det. Du behöver inte göra något förrän du har tagit provet.' } ) );
+                return card;
+            }
+
+            const trk = el( 'ol', { class: 'mbp-nipt-pk-trk' + ( pkg.warn ? ' warn' : '' ), 'aria-label': 'Var paketet är' } );
+            ( pkg.steps || [] ).forEach( ( label, i ) => {
+                const cls = i < pkg.now ? 'done' : ( i === pkg.now ? 'now' + ( pkg.ok ? ' ok' : '' ) : '' );
+                const mark = ( cls === 'done' || cls.indexOf( 'ok' ) > -1 ) ? '✓' : String( i + 1 );
+                const li = el( 'li', { class: cls }, [ el( 'div', { class: 'mbp-nipt-pk-dot', text: mark } ), document.createTextNode( label ) ] );
+                if ( i === pkg.now ) li.setAttribute( 'aria-current', 'step' );
+                trk.appendChild( li );
+            } );
+            card.appendChild( trk );
+
+            const stat = el( 'div', { class: 'mbp-nipt-pk-stat' + ( pkg.ok ? ' ok' : '' ) + ( pkg.warn ? ' warn' : '' ), role: 'status' } );
+            stat.appendChild( el( 'strong', { text: pkg.head } ) );
+            if ( pkg.body ) stat.appendChild( el( 'p', { text: pkg.body } ) );
+            const when = pkg.whenAt ? fmtPkTime( pkg.whenAt ) : '';
+            if ( when ) stat.appendChild( el( 'span', { class: 'mbp-nipt-pk-when', text: pkg.whenPrefix + ': ' + when } ) );
+            card.appendChild( stat );
+
+            if ( pkg.events && pkg.events.length > 1 ) {
+                const more = el( 'div', { class: 'mbp-nipt-pk-more' } );
+                const btn = el( 'button', { type: 'button', class: 'mbp-nipt-pk-toggle', 'aria-expanded': 'false' }, [ el( 'span', { text: 'Visa alla händelser' } ), el( 'i', { text: '▾', 'aria-hidden': 'true' } ) ] );
+                const list = el( 'ul', { class: 'mbp-nipt-pk-ev' } );
+                list.hidden = true;
+                pkg.events.forEach( e => {
+                    list.appendChild( el( 'li', {}, [ el( 'time', { text: fmtPkTime( e.at ) } ), el( 'span', { text: e.text } ) ] ) );
+                } );
+                btn.addEventListener( 'click', () => {
+                    const open = btn.getAttribute( 'aria-expanded' ) !== 'true';
+                    btn.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+                    list.hidden = ! open;
+                } );
+                more.appendChild( btn );
+                more.appendChild( list );
+                card.appendChild( more );
+            }
+
+            if ( pkg.trackUrl ) {
+                const a = el( 'a', { class: 'mbp-nipt-pk-track', href: pkg.trackUrl, target: '_blank', rel: 'noopener noreferrer' } );
+                a.appendChild( document.createTextNode( 'Spåra ditt paket hos PostNord ' ) );
+                a.appendChild( el( 'span', { text: '↗', 'aria-hidden': 'true' } ) );
+                card.appendChild( a );
+            }
+            card.appendChild( el( 'p', { class: 'mbp-nipt-near-fine', text: 'Statusen kommer från PostNord och kan ligga några minuter efter.' } ) );
             return card;
         }
 
@@ -1967,10 +2078,14 @@ function mbp_nipt_render_assets(): void {
             }
             // Formuläret öppnas direkt under kortet det hör till (hälsodeklaration/provtagning), före kortet med provtagningsställen.
             panelProcess.appendChild( formHost );
+            // Paketkort (PostNord). Kit-kortet ligger före klinikkortet, retur-kortet efter det. Aldrig båda.
+            const pkgCard = data.package && /^(kit|return)$/.test( data.package.phase ) ? renderPackageCard( data.package ) : null;
+            if ( pkgCard && data.package.phase === 'kit' ) panelProcess.appendChild( pkgCard );
             // Kliniker nära dig: från att kitet är på väg tills provtagningen är rapporterad.
             if ( data.paid && data.sampling.status !== 'submitted' && /^\d{5}$/.test( data.postcode || '' ) ) {
                 panelProcess.appendChild( renderNearestClinics( data.postcode ) );
             }
+            if ( pkgCard && data.package.phase === 'return' ) panelProcess.appendChild( pkgCard );
             if ( data.delivery && data.delivery.pdf && data.delivery.pdf.available ) {
                 panelProcess.appendChild( renderDeliveryCard( token, data.delivery.pdf ) );
             }
