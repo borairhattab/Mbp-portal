@@ -55,7 +55,7 @@
           <div>
             <span class="omoss-trust-k">Laboratorium</span>
             <h3>Swedac-ackrediterat enligt ISO 15189</h3>
-            <p>Swedac, Sveriges ackrediteringsmyndighet, granskar löpande laboratoriets kompetens och metoder. Det är Sveriges enda privatägda ackrediterade NIPT-laboratorium.</p>
+            <p>Swedac, Sveriges ackrediteringsmyndighet, granskar löpande laboratoriets kompetens och metoder. Life Genomics är Sveriges enda privatägda ackrediterade NIPT-laboratorium.</p>
           </div>
         </div>
       </div>
