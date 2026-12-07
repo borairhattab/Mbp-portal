@@ -51,12 +51,23 @@
             <span class="omoss-trust-k">Vårdgivare</span>
             <h3>Under tillsyn av Inspektionen för vård och omsorg</h3>
             <p>IVO är den statliga myndighet som granskar att svensk vård är säker och håller god kvalitet. Det gäller även oss.</p>
+            <span class="omoss-trust-logo"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/ivo-logo.svg" alt="Inspektionen för vård och omsorg (IVO)" width="117" height="34" loading="lazy" decoding="async"></span>
           </div>
           <div>
             <span class="omoss-trust-k">Laboratorium</span>
             <h3>Swedac-ackrediterat enligt ISO 15189</h3>
             <p>Swedac, Sveriges ackrediteringsmyndighet, granskar löpande laboratoriets kompetens och metoder. Life Genomics är Sveriges enda privatägda ackrediterade NIPT-laboratorium.</p>
           </div>
+        </div>
+        <div class="omoss-trust-doc">
+          <span class="omoss-trust-k">Laboratoriet</span>
+          <h3>Life Genomics i Göteborg</h3>
+          <p>Det största privata NIPT-laboratoriet i Norden. Verksamt sedan 2014 och har utfört tiotusentals NIPT-tester genom åren.</p>
+        </div>
+        <div class="omoss-trust-doc">
+          <span class="omoss-trust-k">Läkare</span>
+          <h3>Egen läkare hela vägen</h3>
+          <p>Varje patient tilldelas en egen läkare som ansvarar för hela processen fram till provsvar och vid behov remiss för vidare undersökning.</p>
         </div>
       </div>
     </div>
