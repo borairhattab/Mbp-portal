@@ -16,6 +16,7 @@
 
 set -u
 cd "$(cd "$(dirname "$0")/.." && pwd)" || exit 2
+. tools/lib-health.sh   # partner-kontroller utan anrop som räknas som felförsök (se filen)
 MODE="${1:-check}"
 
 SSH_KEY="$HOME/.ssh/mbp_portal"
@@ -58,13 +59,13 @@ snap() {
   echo "auth_me=$(http $API/auth/me)"
   echo "packages_code=$(http $API/niptonline/packages)"
   echo "packages=$(curl -s -m 20 $API/niptonline/packages | md5s)"
-  echo "partner_noauth=$(http $API/partner/packages)"
+  echo "partner_guard=$(mbp_partner_guard)"
   echo "nipt_home=$(http $NIPT/)"
   echo "nipt_chain=$(curl -s -m 20 -w ' %{http_code}' "$NIPT/wp-json/niptco/v1/nipt/nipt-process/status?token=ogiltig" | grep -o 'mbp_nipt_invalid_link\| [0-9]*$' | tr -d '\n')"
 }
 echo "== Utgångsläge på live (före)"
 BEFORE="$(snap)"; echo "$BEFORE" | sed 's/^/  /'
-echo "$BEFORE" | grep -q "home=200" && echo "$BEFORE" | grep -q "packages_code=200" && echo "$BEFORE" | grep -q "portal=200" && echo "$BEFORE" | grep -q "partner_noauth=401" && echo "$BEFORE" | grep -q "nipt_home=200" && echo "$BEFORE" | grep -q "nipt_chain=mbp_nipt_invalid_link 404" \
+echo "$BEFORE" | grep -q "home=200" && echo "$BEFORE" | grep -q "packages_code=200" && echo "$BEFORE" | grep -q "portal=200" && echo "$BEFORE" | grep -q "partner_guard=ok" && echo "$BEFORE" | grep -q "nipt_home=200" && echo "$BEFORE" | grep -q "nipt_chain=mbp_nipt_invalid_link 404" \
   && ok "utgångsläget är friskt" || fail_pre "utgångsläget är inte friskt – avbryter"
 
 if [ "$pre_ok" -ne 1 ]; then echo; echo "FÖRKONTROLLERNA MISSLYCKADES – inget har laddats upp."; exit 1; fi
@@ -82,7 +83,7 @@ rollback() {
     mk "cp -p $b/$(basename $f) $PLUG/$f" && echo "  återställt: $f" || echo "  ÅTERSTÄLLNINGEN AV $f MISSLYCKADES – gör det för hand, backup: $b"
   done
   mk "rm -f $PLUG/$NEWF" && echo "  borttagen: $NEWF"
-  echo "  efter: home=$(http $SITE/) portal=$(http $SITE/portal/) packages=$(http $API/niptonline/packages) partner=$(http $API/partner/packages)"
+  echo "  efter: home=$(http $SITE/) portal=$(http $SITE/portal/) packages=$(http $API/niptonline/packages) partner=$(mbp_partner_guard)"
 }
 if [ "$MODE" = "rollback" ]; then rollback "${2:?ange backupmapp}"; exit 0; fi
 [ "$MODE" = "deploy" ] || { echo "okänt läge: $MODE"; exit 2; }
@@ -107,9 +108,9 @@ for f in $NEWF mbp-portal-api.php includes/partner-api.php includes/partner-webh
   ok "uppladdad och lintad: $f"
 done
 sleep 2; check_same "efter uppladdning"
-ok "sajt, portal, niptonline-kassa och partner-API (401 utan nyckel) oförändrade"
-C="$(curl -s -o /dev/null -m 20 -X POST -w '%{http_code}' $API/partner/orders/PV-X/correction-request)"
-[ "$C" = "401" ] && ok "nya adressen /correction-request svarar 401 utan nyckel" || die "nya adressen svarar $C (väntade 401)"
+ok "sajt, portal, niptonline-kassa och partner-API oförändrade"
+C="$(mbp_partner_guard /mbp/v1/partner/orders/PV-X/correction-request)"
+[ "$C" = "ok" ] && ok "nya adressen /correction-request finns och kräver nyckel" || die "nya adressen: kontrollen gav $C"
 
 w="$(mk "cd public_html && wp eval 'echo (function_exists(\"mbp_pv_corr_enabled\") ? \"fn-ok\" : \"fn-saknas\") . (mbp_pv_corr_enabled() ? \"-PA\" : \"-AV\");' 2>/dev/null | tail -1")"
 [ "$w" = "fn-ok-AV" ] && ok "pluginet laddar de nya funktionerna och brytaren är AV (wp eval)" || echo "  obs   wp eval gav: '$w' (wp-cli kan ha avbrutits av värden)"

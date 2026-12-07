@@ -14,6 +14,7 @@
 # Kör via tools/ship.sh.
 set -u
 cd "$(cd "$(dirname "$0")/.." && pwd)" || exit 2
+. tools/lib-health.sh   # partner-kontroller utan anrop som räknas som felförsök (se filen)
 MODE="${1:-check}"
 MKEY="$HOME/.ssh/mbp_portal"; NKEY="$HOME/.ssh/niptonline_portal"
 MH="minablodprover.se@ssh.simply.com"; NH="niptonline.se@ssh.simply.com"
@@ -42,11 +43,11 @@ tools/run-php-tests.sh >/dev/null 2>&1 && ok "PHP-testerna är gröna" || fail_p
 snap() {
   echo "home=$(http $SITE/)"; echo "portal=$(http $SITE/portal/)"; echo "auth_me=$(http $API/auth/me)"
   echo "packages_code=$(http $API/niptonline/packages)"; echo "packages=$(curl -s -m 20 $API/niptonline/packages | md5s)"
-  echo "partner_noauth=$(http $API/partner/packages)"; echo "nipt_home=$(http $NIPT/)"
+  echo "partner_guard=$(mbp_partner_guard)"; echo "nipt_home=$(http $NIPT/)"
   echo "nipt_chain=$(curl -s -m 20 -w ' %{http_code}' "$NIPT/wp-json/niptco/v1/nipt/nipt-process/status?token=ogiltig" | grep -o 'mbp_nipt_invalid_link\| [0-9]*$' | tr -d '\n')"
 }
 echo "== Utgångsläge på live (före)"; BEFORE="$(snap)"; echo "$BEFORE" | sed 's/^/  /'
-echo "$BEFORE" | grep -q "home=200" && echo "$BEFORE" | grep -q "portal=200" && echo "$BEFORE" | grep -q "packages_code=200" && echo "$BEFORE" | grep -q "partner_noauth=401" && echo "$BEFORE" | grep -q "nipt_home=200" && echo "$BEFORE" | grep -q "nipt_chain=mbp_nipt_invalid_link 404" \
+echo "$BEFORE" | grep -q "home=200" && echo "$BEFORE" | grep -q "portal=200" && echo "$BEFORE" | grep -q "packages_code=200" && echo "$BEFORE" | grep -q "partner_guard=ok" && echo "$BEFORE" | grep -q "nipt_home=200" && echo "$BEFORE" | grep -q "nipt_chain=mbp_nipt_invalid_link 404" \
   && ok "utgångsläget är friskt" || fail_pre "utgångsläget är inte friskt – avbryter"
 [ "$(mk "ls $MPLUG/includes/postnord-patient.php 2>/dev/null | wc -l" | tr -d ' ')" = "0" ] && ok "postnord-patient.php finns inte på live än" || ok "postnord-patient.php finns redan på live (omdeploy)"
 if [ "$pre_ok" -ne 1 ]; then echo; echo "FÖRKONTROLLERNA MISSLYCKADES – inget har laddats upp."; exit 1; fi
