@@ -429,7 +429,6 @@ Author: niptonline.se
     .omoss-trust-seal{flex:0 0 84px;width:84px;height:84px;color:var(--rose);font-family:var(--font-sans);}
     .omoss-trust-kicker{margin:0;color:var(--rose-pale);opacity:.9;}
     .omoss-trust-title{font-family:var(--font-serif);font-weight:300;font-variation-settings:"SOFT" 60,"wght" 300;text-wrap:wrap;font-size:30px;line-height:1.15;letter-spacing:-0.015em;margin:8px 0 0;color:var(--white);}
-    .omoss-trust-title em{font-style:italic;color:var(--rose-pale);}
     .omoss-trust-cols{display:grid;grid-template-columns:1fr 1fr;margin-top:30px;padding-bottom:12px;border-top:1px solid rgba(255,255,255,0.14);position:relative;z-index:1;}
     .omoss-trust-cols>div{padding:24px 26px 6px 0;}
     .omoss-trust-cols>div+div{padding-left:28px;padding-right:0;border-left:1px solid rgba(255,255,255,0.14);}

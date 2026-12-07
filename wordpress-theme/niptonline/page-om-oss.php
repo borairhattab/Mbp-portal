@@ -43,7 +43,7 @@
           </svg>
           <div>
             <p class="eyebrow omoss-trust-kicker">Trygghet</p>
-            <h2 class="omoss-trust-title">Under <em>tillsyn</em> och ackrediterat</h2>
+            <h2 class="omoss-trust-title">Under tillsyn och ackrediterat</h2>
           </div>
         </div>
         <div class="omoss-trust-cols">
