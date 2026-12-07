@@ -63,6 +63,7 @@
           <span class="omoss-trust-k">Laboratoriet</span>
           <h3>Life Genomics i Göteborg</h3>
           <p>Det största privata NIPT-laboratoriet i Norden. Verksamt sedan 2014 och har utfört tiotusentals NIPT-tester genom åren.</p>
+          <span class="omoss-trust-logo"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/life-genomics-logo.svg" alt="Life Genomics" width="129" height="34" loading="lazy" decoding="async"></span>
         </div>
         <div class="omoss-trust-doc">
           <span class="omoss-trust-k">Läkare</span>

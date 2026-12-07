@@ -14,7 +14,7 @@ MODE="${1:-check}"
 NKEY="$HOME/.ssh/niptonline_portal"; NH="niptonline.se@ssh.simply.com"
 NIPT="https://niptonline.se"
 TH="public_html/wp-content/themes/niptonline"; LT="wordpress-theme/niptonline"
-ASSET="assets/images/ivo-logo.svg"                  # NY fil: IVO:s logotyp (rensad SVG, ca 11 kB), laddas upp först
+ASSETS="assets/images/ivo-logo.svg assets/images/life-genomics-logo.svg"   # NYA filer: logotyper (rena SVG), laddas upp först
 FILES="style.css page-om-oss.php functions.php"   # functions.php sist (höjer versionen när CSS redan ligger där)
 nk()  { ssh -i "$NKEY" -o BatchMode=yes -o ConnectTimeout=30 "$NH" "$@"; }
 nup() { scp -q -i "$NKEY" -o BatchMode=yes "$1" "$NH:$2"; }
@@ -24,9 +24,9 @@ http() { curl -s -o /dev/null -m 20 -w "%{http_code}" "$1"; }
 pre_ok=1; fail_pre() { bad "$*"; pre_ok=0; }
 
 echo "== Förkontroller"
-for f in $ASSET $FILES; do [ -f "$LT/$f" ] && ok "finns lokalt: $f" || fail_pre "saknas lokalt: $f"; done
-grep -q "ivo-logo.svg" "$LT/page-om-oss.php" && ok "sidan visar IVO-loggan" || fail_pre "page-om-oss.php saknar IVO-loggan"
-grep -q -i "<svg" "$LT/$ASSET" && ! grep -q -i -E "<script|<image|foreignObject|onload" "$LT/$ASSET" && ok "loggan är ren SVG (inga skript eller inbäddade bilder)" || fail_pre "loggan innehåller skript/inbäddat innehåll"
+for f in $ASSETS $FILES; do [ -f "$LT/$f" ] && ok "finns lokalt: $f" || fail_pre "saknas lokalt: $f"; done
+for a in $ASSETS; do grep -q "$(basename $a)" "$LT/page-om-oss.php" && ok "sidan visar $(basename $a)" || fail_pre "page-om-oss.php refererar inte $(basename $a)"; done
+for a in $ASSETS; do grep -q -i "<svg" "$LT/$a" && ! grep -q -i -E "<script|<image|foreignObject|onload" "$LT/$a" && ok "$(basename $a) är ren SVG (inga skript eller inbäddade bilder)" || fail_pre "$(basename $a) innehåller skript/inbäddat innehåll"; done
 grep -q "omoss-trust-card" "$LT/page-om-oss.php" && ok "sidan innehåller trust-kortet" || fail_pre "page-om-oss.php saknar kortet"
 grep -q "\.omoss-trust-card" "$LT/style.css" && ok "style.css innehåller kortets stil" || fail_pre "style.css saknar kortets stil"
 grep -q "'NIPT_THEME_VERSION', '1.38.7'" "$LT/functions.php" && ok "temaversionen är 1.38.7" || fail_pre "functions.php har inte version 1.38.7"
@@ -43,21 +43,20 @@ rollback() {
   for f in functions.php page-om-oss.php style.css; do
     nk "cp -p $b/$f $TH/$f" && echo "  återställt: $f" || echo "  ÅTERSTÄLLNINGEN AV $f MISSLYCKADES – backup: $b"
   done
-  nk "if [ -f $b/NYFIL_ivo-logo ]; then rm -f $TH/$ASSET && echo '  loggan borttagen (fanns inte före)'; elif [ -f $b/ivo-logo.svg ]; then cp -p $b/ivo-logo.svg $TH/$ASSET && echo '  loggan återställd'; fi"
+  for a in $ASSETS; do n="$(basename $a)"; nk "if [ -f $b/NYFIL_$n ]; then rm -f $TH/$a && echo '  $n borttagen (fanns inte före)'; elif [ -f $b/$n ]; then cp -p $b/$n $TH/$a && echo '  $n återställd'; fi"; done
   echo "  efter: home=$(http $NIPT/) om-oss=$(http $NIPT/om-oss/)"
 }
 if [ "$MODE" = "rollback" ]; then rollback "${2:?ange tidsstämpel}"; exit 0; fi
 [ "$MODE" = "deploy" ] || { echo "okänt läge: $MODE"; exit 2; }
 
 echo "== Backup (mapp $BK)"
-nk "mkdir -p $BK && for f in $FILES; do cp -p $TH/\$f $BK/\$f || exit 1; done; if [ ! -f $TH/$ASSET ]; then touch $BK/NYFIL_ivo-logo; else cp -p $TH/$ASSET $BK/ivo-logo.svg; fi; ls $BK" || { echo "BACKUP MISSLYCKADES – avbryter"; exit 1; }
+nk "mkdir -p $BK && for f in $FILES; do cp -p $TH/\$f $BK/\$f || exit 1; done; for a in $ASSETS; do n=\$(basename \$a); if [ ! -f $TH/\$a ]; then touch $BK/NYFIL_\$n; else cp -p $TH/\$a $BK/\$n; fi; done; ls $BK" || { echo "BACKUP MISSLYCKADES – avbryter"; exit 1; }
 die() { bad "$*"; rollback "$TS"; echo; echo "DRIFTSÄTTNINGEN AVBRÖTS OCH ÅTERSTÄLLDES."; exit 1; }
 check_same() { local a i; for i in 1 2 3; do a="$(snap)"; [ "$a" = "$BEFORE" ] && return 0; echo "  (försök $i avvek, väntar och provar igen)"; sleep 6; done; echo "$a" | sed 's/^/  efter: /'; die "$1: svaren skiljer från utgångsläget"; }
 
 echo "== Logotyp (ny fil)"
-nup "$LT/$ASSET" "$TH/$ASSET" || die "uppladdning $ASSET"
-LC="$(curl -s -o /dev/null -m 20 -w '%{http_code} %{content_type}' "$NIPT/wp-content/themes/niptonline/$ASSET")"
-case "$LC" in "200 image/svg+xml"*) ok "loggan serveras som image/svg+xml";; *) die "loggan serveras inte som SVG (svar: $LC)";; esac
+for a in $ASSETS; do nup "$LT/$a" "$TH/$a" || die "uppladdning $a"; done
+for a in $ASSETS; do LC="$(curl -s -o /dev/null -m 20 -w '%{http_code} %{content_type}' "$NIPT/wp-content/themes/niptonline/$a")"; case "$LC" in "200 image/svg+xml"*) ok "$(basename $a) serveras som image/svg+xml";; *) die "$(basename $a) serveras inte som SVG (svar: $LC)";; esac; done
 echo "== Temafiler"
 for f in $FILES; do
   nup "$LT/$f" "$TH/$f" || die "uppladdning $f"
@@ -66,7 +65,7 @@ for f in $FILES; do
 done
 sleep 2; check_same "efter uppladdning"; ok "startsida, om-oss, kassa och vanliga frågor svarar 200"
 curl -s -m 20 "$NIPT/om-oss/" | grep -q "omoss-trust-card" && ok "Om oss visar trust-kortet" || die "Om oss visar inte kortet (cache? fel fil?)"
-curl -s -m 20 "$NIPT/om-oss/" | grep -q "ivo-logo.svg" && ok "Om oss refererar IVO-loggan" || die "Om oss refererar inte loggan"
+for a in $ASSETS; do curl -s -m 20 "$NIPT/om-oss/" | grep -q "$(basename $a)" && ok "Om oss refererar $(basename $a)" || die "Om oss refererar inte $(basename $a)"; done
 curl -s -m 20 "$NIPT/om-oss/" | grep -q "style.css?ver=1.38.7" && ok "sidan hämtar style.css?ver=1.38.7" || die "sidan hämtar inte nya versionen av style.css"
 junk="$(nk "find $TH -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
 echo; echo "KLART. Backup-tidsstämpel: $TS   (återställ med: tools/deploy-om-oss-trust.sh rollback $TS)"
