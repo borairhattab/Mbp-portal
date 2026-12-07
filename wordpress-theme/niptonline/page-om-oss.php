@@ -58,7 +58,6 @@
             <p>Swedac, Sveriges ackrediteringsmyndighet, granskar löpande laboratoriets kompetens och metoder. Det är Sveriges enda privatägda ackrediterade NIPT-laboratorium.</p>
           </div>
         </div>
-        <p class="omoss-trust-foot">Kontrollera själv: <a href="https://www.swedac.se/tjanster/ackreditering/hitta-ackrediterade-organ/" target="_blank" rel="noopener noreferrer">Swedacs sök över ackrediterade organ &#8599;</a></p>
       </div>
     </div>
   </section>

@@ -430,14 +430,12 @@ Author: niptonline.se
     .omoss-trust-kicker{margin:0;color:var(--rose-pale);opacity:.9;}
     .omoss-trust-title{font-family:var(--font-serif);font-weight:300;font-variation-settings:"SOFT" 60,"wght" 300;text-wrap:wrap;font-size:30px;line-height:1.15;letter-spacing:-0.015em;margin:8px 0 0;color:var(--white);}
     .omoss-trust-title em{font-style:italic;color:var(--rose-pale);}
-    .omoss-trust-cols{display:grid;grid-template-columns:1fr 1fr;margin-top:30px;border-top:1px solid rgba(255,255,255,0.14);position:relative;z-index:1;}
+    .omoss-trust-cols{display:grid;grid-template-columns:1fr 1fr;margin-top:30px;padding-bottom:12px;border-top:1px solid rgba(255,255,255,0.14);position:relative;z-index:1;}
     .omoss-trust-cols>div{padding:24px 26px 6px 0;}
     .omoss-trust-cols>div+div{padding-left:28px;padding-right:0;border-left:1px solid rgba(255,255,255,0.14);}
     .omoss-trust-k{display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:var(--rose-pale);opacity:.85;}
     .omoss-trust-cols h3{font-family:var(--font-serif);font-weight:400;font-variation-settings:"SOFT" 60,"wght" 400;text-wrap:wrap;font-size:21px;line-height:1.25;margin:10px 0 8px;letter-spacing:-0.005em;color:var(--white);}
     .omoss-trust-cols p{margin:0;font-size:13.5px;line-height:1.6;color:rgba(255,255,255,0.72);}
-    .omoss-trust-foot{margin:24px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,0.14);font-size:12px;line-height:1.6;color:rgba(255,255,255,0.6);position:relative;z-index:1;}
-    .omoss-trust-foot a{color:var(--white);font-weight:600;text-decoration:underline;text-underline-offset:2px;}
     @media (max-width:600px){
       .omoss-trust{padding:0 0 56px;}
       .omoss-trust-card{padding:30px 22px 24px;border-radius:18px;}
