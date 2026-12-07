@@ -31,18 +31,31 @@
   <section class="omoss-trust">
     <div class="wrap">
       <div class="omoss-trust-card reveal">
-        <p class="eyebrow omoss-trust-kicker">Trygghet</p>
-        <h2 class="omoss-trust-title">Under tillsyn och ackrediterat</h2>
-        <div class="omoss-trust-grid">
-          <div class="omoss-trust-seal">
-            <span class="omoss-trust-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3.2v5.1c0 4.7-3.2 8.4-7.5 10.4-4.3-2-7.5-5.7-7.5-10.4V6.2L12 3Z"/><path d="M12 8.5v5M9.5 11h5"/></svg></span>
-            <h3>Registrerad vårdgivare</h3>
-            <p>Vi står under tillsyn av Inspektionen för vård och omsorg (IVO).</p>
+        <div class="omoss-trust-head">
+          <svg class="omoss-trust-seal" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <path d="M98.90,50.00 L98.39,51.19 L97.14,52.32 L95.87,53.38 L95.28,54.46 L95.65,55.63 L96.69,56.93 L97.69,58.27 L97.96,59.54 L97.23,60.60 L95.79,61.47 L94.33,62.27 L93.54,63.21 L93.68,64.43 L94.44,65.90 L95.16,67.42 L95.18,68.71 L94.25,69.61 L92.67,70.18 L91.09,70.68 L90.13,71.45 L90.02,72.67 L90.48,74.27 L90.89,75.89 L90.66,77.17 L89.57,77.87 L87.91,78.12 L86.26,78.30 L85.17,78.86 L84.83,80.04 L84.97,81.70 L85.06,83.38 L84.58,84.58 L83.38,85.06 L81.70,84.97 L80.04,84.83 L78.86,85.17 L78.30,86.26 L78.12,87.91 L77.87,89.57 L77.17,90.66 L75.89,90.89 L74.27,90.48 L72.67,90.02 L71.45,90.13 L70.68,91.09 L70.18,92.67 L69.61,94.25 L68.71,95.18 L67.42,95.16 L65.90,94.44 L64.43,93.68 L63.21,93.54 L62.27,94.33 L61.47,95.79 L60.60,97.23 L59.54,97.96 L58.27,97.69 L56.93,96.69 L55.63,95.65 L54.46,95.28 L53.38,95.87 L52.32,97.14 L51.19,98.39 L50.00,98.90 L48.81,98.39 L47.68,97.14 L46.62,95.87 L45.54,95.28 L44.37,95.65 L43.07,96.69 L41.73,97.69 L40.46,97.96 L39.40,97.23 L38.53,95.79 L37.73,94.33 L36.79,93.54 L35.57,93.68 L34.10,94.44 L32.58,95.16 L31.29,95.18 L30.39,94.25 L29.82,92.67 L29.32,91.09 L28.55,90.13 L27.33,90.02 L25.73,90.48 L24.11,90.89 L22.83,90.66 L22.13,89.57 L21.88,87.91 L21.70,86.26 L21.14,85.17 L19.96,84.83 L18.30,84.97 L16.62,85.06 L15.42,84.58 L14.94,83.38 L15.03,81.70 L15.17,80.04 L14.83,78.86 L13.74,78.30 L12.09,78.12 L10.43,77.87 L9.34,77.17 L9.11,75.89 L9.52,74.27 L9.98,72.67 L9.87,71.45 L8.91,70.68 L7.33,70.18 L5.75,69.61 L4.82,68.71 L4.84,67.42 L5.56,65.90 L6.32,64.43 L6.46,63.21 L5.67,62.27 L4.21,61.47 L2.77,60.60 L2.04,59.54 L2.31,58.27 L3.31,56.93 L4.35,55.63 L4.72,54.46 L4.13,53.38 L2.86,52.32 L1.61,51.19 L1.10,50.00 L1.61,48.81 L2.86,47.68 L4.13,46.62 L4.72,45.54 L4.35,44.37 L3.31,43.07 L2.31,41.73 L2.04,40.46 L2.77,39.40 L4.21,38.53 L5.67,37.73 L6.46,36.79 L6.32,35.57 L5.56,34.10 L4.84,32.58 L4.82,31.29 L5.75,30.39 L7.33,29.82 L8.91,29.32 L9.87,28.55 L9.98,27.33 L9.52,25.73 L9.11,24.11 L9.34,22.83 L10.43,22.13 L12.09,21.88 L13.74,21.70 L14.83,21.14 L15.17,19.96 L15.03,18.30 L14.94,16.62 L15.42,15.42 L16.62,14.94 L18.30,15.03 L19.96,15.17 L21.14,14.83 L21.70,13.74 L21.88,12.09 L22.13,10.43 L22.83,9.34 L24.11,9.11 L25.73,9.52 L27.33,9.98 L28.55,9.87 L29.32,8.91 L29.82,7.33 L30.39,5.75 L31.29,4.82 L32.58,4.84 L34.10,5.56 L35.57,6.32 L36.79,6.46 L37.73,5.67 L38.53,4.21 L39.40,2.77 L40.46,2.04 L41.73,2.31 L43.07,3.31 L44.37,4.35 L45.54,4.72 L46.62,4.13 L47.68,2.86 L48.81,1.61 L50.00,1.10 L51.19,1.61 L52.32,2.86 L53.38,4.13 L54.46,4.72 L55.63,4.35 L56.93,3.31 L58.27,2.31 L59.54,2.04 L60.60,2.77 L61.47,4.21 L62.27,5.67 L63.21,6.46 L64.43,6.32 L65.90,5.56 L67.42,4.84 L68.71,4.82 L69.61,5.75 L70.18,7.33 L70.68,8.91 L71.45,9.87 L72.67,9.98 L74.27,9.52 L75.89,9.11 L77.17,9.34 L77.87,10.43 L78.12,12.09 L78.30,13.74 L78.86,14.83 L80.04,15.17 L81.70,15.03 L83.38,14.94 L84.58,15.42 L85.06,16.62 L84.97,18.30 L84.83,19.96 L85.17,21.14 L86.26,21.70 L87.91,21.88 L89.57,22.13 L90.66,22.83 L90.89,24.11 L90.48,25.73 L90.02,27.33 L90.13,28.55 L91.09,29.32 L92.67,29.82 L94.25,30.39 L95.18,31.29 L95.16,32.58 L94.44,34.10 L93.68,35.57 L93.54,36.79 L94.33,37.73 L95.79,38.53 L97.23,39.40 L97.96,40.46 L97.69,41.73 L96.69,43.07 L95.65,44.37 L95.28,45.54 L95.87,46.62 L97.14,47.68 L98.39,48.81 L98.90,50.00Z" fill="currentColor"/>
+            <circle cx="50" cy="50" r="41.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".7"/>
+            <circle cx="50" cy="50" r="27" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".7"/>
+            <path id="omoss-seal-ring" d="M13,50 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0" fill="none"/>
+            <text font-size="5.4" font-weight="600" fill="#fff"><textPath href="#omoss-seal-ring" textLength="226" lengthAdjust="spacing">UNDER TILLSYN ✦ ACKREDITERAT ✦ GRANSKAT ✦ </textPath></text>
+            <path d="M50 38.5l9.5 3.8v6.6c0 6-4 10.6-9.5 13.2-5.5-2.6-9.5-7.2-9.5-13.2v-6.6L50 38.5z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M45.6 49.4l3.2 3.2 5.8-6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <p class="eyebrow omoss-trust-kicker">Trygghet</p>
+            <h2 class="omoss-trust-title">Under <em>tillsyn</em> och ackrediterat</h2>
           </div>
-          <div class="omoss-trust-seal">
-            <span class="omoss-trust-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.2 17.2A2.4 2.4 0 0 0 7.3 21h9.4a2.4 2.4 0 0 0 2.1-3.8L14 8.5V3"/><path d="M8 15h8"/></svg></span>
-            <h3>Swedac-ackrediterat labb</h3>
-            <p>Analysen görs enligt ISO 15189 hos Sveriges enda privatägda ackrediterade NIPT-laboratorium.</p>
+        </div>
+        <div class="omoss-trust-cols">
+          <div>
+            <span class="omoss-trust-k">Vårdgivare</span>
+            <h3>Under tillsyn av Inspektionen för vård och omsorg</h3>
+            <p>IVO är den statliga myndighet som granskar att svensk vård är säker och håller god kvalitet. Det gäller även oss.</p>
+          </div>
+          <div>
+            <span class="omoss-trust-k">Laboratorium</span>
+            <h3>Swedac-ackrediterat enligt ISO 15189</h3>
+            <p>Swedac, Sveriges ackrediteringsmyndighet, granskar löpande laboratoriets kompetens och metoder. Det är Sveriges enda privatägda ackrediterade NIPT-laboratorium.</p>
           </div>
         </div>
         <p class="omoss-trust-foot">Kontrollera själv: <a href="https://www.swedac.se/tjanster/ackreditering/hitta-ackrediterade-organ/" target="_blank" rel="noopener noreferrer">Swedacs sök över ackrediterade organ &#8599;</a></p>

@@ -24,7 +24,7 @@ pre_ok=1; fail_pre() { bad "$*"; pre_ok=0; }
 
 echo "== Förkontroller"
 for f in $FILES; do [ -f "$LT/$f" ] && ok "finns lokalt: $f" || fail_pre "saknas lokalt: $f"; done
-grep -q "Under tillsyn och ackrediterat" "$LT/page-om-oss.php" && ok "sidan innehåller trust-kortet" || fail_pre "page-om-oss.php saknar kortet"
+grep -q "och ackrediterat" "$LT/page-om-oss.php" && ok "sidan innehåller trust-kortet" || fail_pre "page-om-oss.php saknar kortet"
 grep -q "\.omoss-trust-card" "$LT/style.css" && ok "style.css innehåller kortets stil" || fail_pre "style.css saknar kortets stil"
 grep -q "'NIPT_THEME_VERSION', '1.38.7'" "$LT/functions.php" && ok "temaversionen är 1.38.7" || fail_pre "functions.php har inte version 1.38.7"
 snap() { echo "home=$(http $NIPT/)"; echo "om_oss=$(http $NIPT/om-oss/)"; echo "kassa=$(http $NIPT/kassa/)"; echo "vanliga=$(http $NIPT/vanliga-fragor/)"; }
@@ -57,7 +57,7 @@ for f in $FILES; do
   ok "uppladdad och lintad: $f"
 done
 sleep 2; check_same "efter uppladdning"; ok "startsida, om-oss, kassa och vanliga frågor svarar 200"
-curl -s -m 20 "$NIPT/om-oss/" | grep -q "Under tillsyn och ackrediterat" && ok "Om oss visar trust-kortet" || die "Om oss visar inte kortet (cache? fel fil?)"
+curl -s -m 20 "$NIPT/om-oss/" | grep -q "och ackrediterat" && ok "Om oss visar trust-kortet" || die "Om oss visar inte kortet (cache? fel fil?)"
 curl -s -m 20 "$NIPT/om-oss/" | grep -q "style.css?ver=1.38.7" && ok "sidan hämtar style.css?ver=1.38.7" || die "sidan hämtar inte nya versionen av style.css"
 junk="$(nk "find $TH -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
 echo; echo "KLART. Backup-tidsstämpel: $TS   (återställ med: tools/deploy-om-oss-trust.sh rollback $TS)"
