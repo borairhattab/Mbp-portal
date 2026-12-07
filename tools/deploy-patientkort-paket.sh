@@ -81,8 +81,8 @@ for f in $MFILES; do
   ok "uppladdad och lintad: $f"
 done
 sleep 2; check_same "efter MBP-backend"; ok "sajt, portal, niptonline-kassa och partner-API oförändrade"
-FN="$(mk "cd public_html && wp eval 'echo function_exists(\"mbp_pnp_for_order\") ? \"ja\" : \"nej\";' 2>/dev/null | tail -1")"
-[ "$FN" = "ja" ] && ok "mbp_pnp_for_order är laddad på live" || die "mbp_pnp_for_order saknas på live (svar: $FN)"
+FN="$(mk "cd public_html && wp eval 'echo function_exists(\"mbp_pnp_for_order\") ? \"FN=ja\" : \"FN=nej\";' 2>/dev/null | grep -o 'FN=[a-z]*' | head -1")"
+[ "$FN" = "FN=ja" ] && ok "mbp_pnp_for_order är laddad på live" || die "mbp_pnp_for_order saknas på live (svar: $FN)"
 C="$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$API/nipt-process/status?token=ogiltig")"
 [ "$C" = "404" ] && ok "status-rutten ger 404 för ogiltig länk (som förut)" || die "status-rutten svarar $C för ogiltig länk (väntade 404)"
 
