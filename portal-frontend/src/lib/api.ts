@@ -146,6 +146,9 @@ export const pnrApi = {
 export const samplingTimeApi = {
   send: (orderId: number) =>
     post<{ ok: boolean; status: string; sentAt: string }>(`/orders/${orderId}/sampling-time/send`),
+  /** Raderar patientens rapporterade provtagning. Patienten kan sedan rapportera på nytt. */
+  delete: (orderId: number) =>
+    post<{ ok: boolean; status: 'none' | 'sent'; sentAt?: string | null; already?: boolean }>(`/orders/${orderId}/sampling-time/delete`),
 }
 
 /* ---------- NIPT-processlänk ---------- */

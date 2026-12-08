@@ -455,6 +455,10 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [samplingSendLoading, setSamplingSendLoading]   = useState(false)
   const [samplingStatusOverride, setSamplingStatusOverride] = useState<Order['samplingStatus'] | null>(null)
   const [samplingSentAtOverride, setSamplingSentAtOverride] = useState<string | null>(null)
+  // Raderad provtagningsrapport: status efter raderingen (vinner över order.samplingStatus tills listan hämtats om)
+  const [samplingDeleted, setSamplingDeleted] = useState<{ status: Order['samplingStatus']; submittedAt: string | null } | null>(null)
+  const [samplingDeleteOpen, setSamplingDeleteOpen]       = useState(false)
+  const [samplingDeleteLoading, setSamplingDeleteLoading] = useState(false)
 
   const [niptSendOpen, setNiptSendOpen]                 = useState(false)
   const [niptSendLoading, setNiptSendLoading]           = useState(false)
@@ -995,6 +999,24 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     }
   }
 
+  const handleDeleteSampling = async () => {
+    if (!order) return
+    setSamplingDeleteLoading(true)
+    try {
+      const res = await samplingTimeApi.delete(order.id)
+      setSamplingStatusOverride(null)
+      setSamplingDeleted({ status: res.status, submittedAt: order.samplingSubmittedAt ?? null })
+      if (res.sentAt) setSamplingSentAtOverride(res.sentAt)
+      setSamplingDeleteOpen(false)
+      onStatusChange(order.id, order.status) // hämtar om ordern så att noteringen och statusen syns överallt
+      flash(res.already ? 'Det fanns ingen rapporterad provtagning att radera' : 'Provtagningen är raderad. Patienten kan rapportera på nytt')
+    } catch (e: any) {
+      flash('Kunde inte radera provtagningen: ' + (e.message ?? 'okänt fel'))
+    } finally {
+      setSamplingDeleteLoading(false)
+    }
+  }
+
   const handleSendNiptProcess = async () => {
     if (!order) return
     setNiptSendLoading(true)
@@ -1295,7 +1317,12 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const drBy           = drOverride !== undefined ? drOverride.by : (order.drPortalBy ?? null)
   const pnAt           = pnOverride !== undefined ? pnOverride.at : (order.postnordAt ?? null)
   const pnBy           = pnOverride !== undefined ? pnOverride.by : (order.postnordBy ?? null)
-  const samplingStatus = (samplingStatusOverride === 'sent' && order.samplingStatus === 'submitted') ? order.samplingStatus : (samplingStatusOverride ?? order.samplingStatus)
+  // Gäller bara den rapport som raderades: rapporterar patienten på nytt (ny submittedAt) visas den nya.
+  const samplingDeletedActive = !!samplingDeleted && samplingStatusOverride == null
+    && order.samplingStatus === 'submitted' && (order.samplingSubmittedAt ?? null) === samplingDeleted.submittedAt
+  const samplingStatus = samplingDeletedActive
+    ? samplingDeleted!.status
+    : (samplingStatusOverride === 'sent' && order.samplingStatus === 'submitted') ? order.samplingStatus : (samplingStatusOverride ?? order.samplingStatus)
   const samplingSentAt = samplingSentAtOverride ?? order.samplingSentAt
 
   const niptProcessSentAt   = niptSentAtOverride ?? order.niptProcessSentAt
@@ -2358,6 +2385,17 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                         {order.samplingDate} kl {order.samplingTime}
                       </span>
                     </div>
+                    <button
+                      onClick={() => setSamplingDeleteOpen(true)}
+                      title="Radera patientens rapporterade provtagning (t.ex. fel datum eller tid)"
+                      style={{
+                        background: 'var(--danger-bg)', border: 'none', borderRadius: 8,
+                        color: 'var(--danger)', fontSize: 12.5, fontWeight: 600,
+                        cursor: 'pointer', padding: '5px 10px', display: 'flex', alignItems: 'center', gap: 5,
+                      }}
+                    >
+                      <Icon name="trash" size={13} /> Radera
+                    </button>
                     {!isNiptBrand && (
                       <button
                       onClick={() => setSamplingSendOpen(true)}
@@ -2964,6 +3002,28 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           <p style={{ fontSize: 14, lineHeight: 1.6 }}>
             Ett mejl med en länk skickas till <strong>{order.customer.email}</strong> där patienten kan ange (eller ändra) datum och tid för provtagningen. Länken är giltig i 7 dagar och kan användas flera gånger.
           </p>
+        }
+      />
+
+      {/* Provtagning – radera-modal */}
+      <ConfirmModal
+        open={samplingDeleteOpen}
+        onClose={() => setSamplingDeleteOpen(false)}
+        onConfirm={handleDeleteSampling}
+        title="Radera rapporterad provtagning?"
+        confirmLabel="Radera"
+        danger
+        loading={samplingDeleteLoading}
+        body={
+          <div style={{ fontSize: 14, lineHeight: 1.6 }}>
+            <p style={{ margin: '0 0 8px' }}>
+              Patientens provtagning <strong>{order.samplingDate} kl {order.samplingTime}</strong>{order.samplingComment ? ' och kommentaren' : ''} tas bort.
+              Patienten hamnar på steget Provtagning igen och kan rapportera rätt tid via sin vanliga länk.
+            </p>
+            <p style={{ margin: 0, color: 'var(--ink-soft)' }}>
+              De gamla uppgifterna sparas i en intern ordernotering. Inget meddelande skickas till patienten.
+            </p>
+          </div>
         }
       />
 

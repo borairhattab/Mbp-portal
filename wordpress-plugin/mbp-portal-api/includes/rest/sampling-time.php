@@ -13,6 +13,13 @@ function mbp_portal_register_sampling_time_routes(): void {
         'permission_callback' => $auth,
     ] );
 
+    // Personalen raderar en felaktig provtagningsrapport (patienten kan sedan rapportera på nytt).
+    register_rest_route( $ns, '/orders/(?P<id>\d+)/sampling-time/delete', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_sampling_delete',
+        'permission_callback' => $auth,
+    ] );
+
     register_rest_route( $ns, '/sampling-time/form', [
         'methods'             => 'GET',
         'callback'            => 'mbp_portal_sampling_get_form',
@@ -147,6 +154,48 @@ function mbp_portal_sampling_send( WP_REST_Request $req ): WP_REST_Response|WP_E
     $order->save();
 
     return rest_ensure_response( [ 'ok' => true, 'status' => 'sent', 'sentAt' => $sent_at ] );
+}
+
+/**
+ * Radera patientens rapporterade provtagning (t.ex. fel datum/tid). Datum, tid, kommentar och
+ * inskickningstid tas bort och patienten är tillbaka på steget "Provtagning" och kan rapportera igen.
+ * De gamla värdena sparas i en privat ordernotering så att det går att se/återställa vad som stod.
+ * Status blir "sent" om en förfrågan tidigare skickats (gamla MBP-flödet), annars "none".
+ * Idempotent: finns ingen rapport svarar den ok + already.
+ */
+function mbp_portal_sampling_delete( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+
+    $sent_at = (string) $order->get_meta( '_mbp_sampling_sent_at' );
+    $status  = $sent_at !== '' ? 'sent' : 'none';
+
+    if ( ( $order->get_meta( '_mbp_sampling_status' ) ?: 'none' ) !== 'submitted' ) {
+        return rest_ensure_response( [ 'ok' => true, 'already' => true, 'status' => $order->get_meta( '_mbp_sampling_status' ) ?: 'none' ] );
+    }
+
+    $old_date    = (string) $order->get_meta( '_mbp_sampling_date' );
+    $old_time    = (string) $order->get_meta( '_mbp_sampling_time' );
+    $old_sub     = (string) $order->get_meta( '_mbp_sampling_submitted_at' );
+    $old_comment = trim( (string) $order->get_meta( '_mbp_sampling_comment' ) );
+
+    foreach ( [ '_mbp_sampling_date', '_mbp_sampling_time', '_mbp_sampling_comment', '_mbp_sampling_submitted_at' ] as $k ) {
+        $order->delete_meta_data( $k );
+    }
+    $order->update_meta_data( '_mbp_sampling_status', $status );
+    $order->save();
+
+    $operator = mbp_portal_get_current_user();
+    $order->add_order_note( sprintf(
+        'Rapporterad provtagning raderad av %s. Tidigare: %s %s (inskickad %s)%s.',
+        $operator['name'], $old_date ?: '?', $old_time ?: '?', $old_sub ?: '?',
+        $old_comment !== '' ? ', kommentar: ' . ( function_exists( 'mb_substr' ) ? mb_substr( $old_comment, 0, 300 ) : substr( $old_comment, 0, 300 ) ) : ''
+    ), false );
+    mbp_portal_write_extended_log( 'PROVTAGNING-RADERAD', $order->get_id(), $operator );
+
+    return rest_ensure_response( [ 'ok' => true, 'status' => $status, 'sentAt' => $sent_at !== '' ? $sent_at : null ] );
 }
 
 /* =============================================================
