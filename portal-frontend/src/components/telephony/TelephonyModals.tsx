@@ -121,18 +121,18 @@ export function SmsModal({ open, onClose, target, flash }: {
       )}
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-        {target.niptonline && (
-          <button onClick={fillDoctorTemplate} disabled={tplBusy} style={{
-            fontSize: 12, padding: '4px 10px', borderRadius: 999, border: '1px solid var(--teal-100)',
-            background: 'var(--teal-50)', color: 'var(--ink)', cursor: tplBusy ? 'wait' : 'pointer', fontFamily: 'inherit', fontWeight: 600,
-          }}>{tplBusy ? 'Hämtar…' : 'Nytt meddelande från läkare'}</button>
-        )}
         {TEMPLATES.map(t => (
           <button key={t.label} onClick={() => setText(t.text)} style={{
             fontSize: 12, padding: '4px 10px', borderRadius: 999, border: '1px solid var(--line)',
             background: 'var(--surface)', color: 'var(--ink-soft)', cursor: 'pointer', fontFamily: 'inherit',
           }}>{t.label}</button>
         ))}
+        {target.niptonline && (
+          <button onClick={fillDoctorTemplate} disabled={tplBusy} style={{
+            fontSize: 12, padding: '4px 10px', borderRadius: 999, border: '1px solid var(--line)',
+            background: 'var(--surface)', color: 'var(--ink-soft)', cursor: tplBusy ? 'wait' : 'pointer', fontFamily: 'inherit',
+          }}>{tplBusy ? 'Hämtar…' : 'Nytt meddelande från läkare'}</button>
+        )}
       </div>
       <textarea value={text} onChange={e => setText(e.target.value.slice(0, msgLimit))} rows={4}
         placeholder="Skriv ditt SMS…" style={textareaStyle} />
