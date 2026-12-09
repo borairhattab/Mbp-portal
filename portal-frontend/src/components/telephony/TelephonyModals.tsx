@@ -12,6 +12,8 @@ export interface TelTarget {
   orderNumber: string
   name: string
   phone: string
+  /** niptonline-ordrar får mallen "Nytt meddelande från din läkare" (fylls i med förnamn + kortlänk). */
+  niptonline?: boolean
 }
 
 const TEMPLATES: { label: string; text: string }[] = [
@@ -41,6 +43,7 @@ export function SmsModal({ open, onClose, target, flash }: {
   const qc = useQueryClient()
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
+  const [tplBusy, setTplBusy] = useState(false)
   const { data: status } = useQuery<TelephonyStatus>({ queryKey: ['telephonyStatus'], queryFn: telephonyApi.status, enabled: open })
 
   const { data } = useQuery({
@@ -72,6 +75,17 @@ export function SmsModal({ open, onClose, target, flash }: {
       qc.invalidateQueries({ queryKey: ['telephonyLog'] })
     } catch (e: any) { flash(e.message) }
     setSending(false)
+  }
+
+  // Hämtas först vid klick: texten innehåller patientens kortlänk (skapas första gången). Fyller bara i rutan, personalen skickar själv.
+  const fillDoctorTemplate = async () => {
+    if (tplBusy) return
+    setTplBusy(true)
+    try {
+      const r = await telephonyApi.doctorSmsTemplate(target.orderId)
+      setText(r.text)
+    } catch (e: any) { flash(e.message ?? 'Kunde inte hämta mallen') }
+    setTplBusy(false)
   }
 
   const parts = smsParts(text)
@@ -107,6 +121,12 @@ export function SmsModal({ open, onClose, target, flash }: {
       )}
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+        {target.niptonline && (
+          <button onClick={fillDoctorTemplate} disabled={tplBusy} style={{
+            fontSize: 12, padding: '4px 10px', borderRadius: 999, border: '1px solid var(--teal-100)',
+            background: 'var(--teal-50)', color: 'var(--ink)', cursor: tplBusy ? 'wait' : 'pointer', fontFamily: 'inherit', fontWeight: 600,
+          }}>{tplBusy ? 'Hämtar…' : 'Nytt meddelande från läkare'}</button>
+        )}
         {TEMPLATES.map(t => (
           <button key={t.label} onClick={() => setText(t.text)} style={{
             fontSize: 12, padding: '4px 10px', borderRadius: 999, border: '1px solid var(--line)',

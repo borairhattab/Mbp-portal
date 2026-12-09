@@ -345,6 +345,32 @@ function mbp_tel_route_result_sms_preview( WP_REST_Request $req ) {
     return rest_ensure_response( [ 'canSend' => $ok, 'reason' => $why, 'number' => $to, 'text' => $text ] );
 }
 
+/**
+ * Färdig SMS-mall "Nytt meddelande från din läkare" (niptonline). Skickas bara manuellt:
+ * personalen klickar på mallen i SMS-fönstret, texten fylls i med förnamn + kortlänk och
+ * personalen trycker själv på Skicka (vanliga /telephony/sms). Inget skickas här.
+ */
+function mbp_tel_doctor_message_sms_text( string $first_name, string $link ): string {
+    $name = mbp_tel_sms_first_name( $first_name );
+    $hej  = $name !== '' ? 'Hej ' . $name . '!' : 'Hej!';
+    return $hej . "\n"
+        . "Du har ett nytt meddelande från din läkare på Nipt Online.\n"
+        . "Vänligen logga in i patientportalen för att läsa och besvara. Följ länken:\n"
+        . $link . "\n"
+        . "Vänliga hälsningar\n"
+        . 'Nipt Online';
+}
+
+function mbp_tel_route_doctor_sms_template( WP_REST_Request $req ) {
+    $order = wc_get_order( (int) $req->get_param( 'order_id' ) );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) return new WP_Error( 'mbp_tel_no_order', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    if ( $order->get_meta( '_mbp_brand' ) !== 'niptonline' ) return new WP_Error( 'mbp_tel_not_nipt', 'Mallen finns bara för niptonline-ordrar.', [ 'status' => 400 ] );
+    if ( $order->get_meta( '_mbp_pv_data_deleted_at' ) ) return new WP_Error( 'mbp_tel_deleted', 'Patientuppgifterna är raderade.', [ 'status' => 400 ] );
+    $link = function_exists( 'mbp_nipt_short_link_for_order' ) ? mbp_nipt_short_link_for_order( $order ) : null;
+    if ( ! $link ) return new WP_Error( 'mbp_tel_no_link', 'Ordern har ingen aktiv portallänk (länken har gått ut eller ordern är avslutad). Skicka en ny länk först.', [ 'status' => 409 ] );
+    return rest_ensure_response( [ 'text' => mbp_tel_doctor_message_sms_text( (string) $order->get_billing_first_name(), $link ) ] );
+}
+
 /* ---------- REST ---------- */
 
 function mbp_portal_register_telephony_routes(): void {
@@ -363,6 +389,7 @@ function mbp_portal_register_telephony_routes(): void {
         [ '/telephony/log',         'GET',  'mbp_tel_route_log',         $auth  ],
         [ '/telephony/read',        'POST', 'mbp_tel_route_read',        $auth  ],
         [ '/telephony/result-sms-preview', 'GET', 'mbp_tel_route_result_sms_preview', $auth ],
+        [ '/telephony/doctor-sms-template', 'GET', 'mbp_tel_route_doctor_sms_template', $auth ],
     ];
     foreach ( $routes as [ $path, $method, $cb, $perm ] ) {
         register_rest_route( $ns, $path, [ 'methods' => $method, 'callback' => $cb, 'permission_callback' => $perm ] );

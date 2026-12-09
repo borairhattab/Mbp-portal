@@ -526,6 +526,7 @@ export const telephonyApi = {
   alertsTest:  () => post<{ ok: boolean }>('/telephony/alerts/test'),
   myMobile:    (number: string) => post<{ myMobile: string }>('/telephony/my-mobile', { number }),
   sms:         (data: { order_id?: number; to?: string; message: string }) => post<{ ok: boolean }>('/telephony/sms', data),
+  doctorSmsTemplate: (orderId: number) => get<{ text: string }>(`/telephony/doctor-sms-template?order_id=${orderId}`),
   call:        (data: { order_id?: number; to?: string }) => post<{ ok: boolean; ringing: string }>('/telephony/call', data),
   log:         (params?: { order_id?: number; limit?: number }) => {
     const qs = new URLSearchParams()

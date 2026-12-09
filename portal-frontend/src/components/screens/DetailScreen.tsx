@@ -1291,7 +1291,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   // Provitalia-patienter kontaktas aldrig från portalen – all kommunikation går via Provitalia.
   const isProvitaliaBrand = order.brand === 'provitalia'
   const telPhone = (order.customer.shipTo?.phone || order.customer.phone || '').trim()
-  const telTarget = { orderId: order.id, orderNumber: orderNo(order), name: order.customer.name, phone: telPhone }
+  const telTarget = { orderId: order.id, orderNumber: orderNo(order), name: order.customer.name, phone: telPhone, niptonline: isNiptBrand }
   // Förnamn/efternamn för kopiering. Saknar svaret de separata fälten delas hela namnet vid sista mellanslaget.
   const { firstName, lastName } = (() => {
     const c = order.customer
