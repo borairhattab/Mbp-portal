@@ -1935,14 +1935,9 @@ function mbp_nipt_render_assets(): void {
                 return;
             }
 
-            if ( data.cancelled ) {
-                renderFatal( root, 'Beställningen har avbrutits', 'Kontakta supporten om du behöver hjälp.', null );
-                // En remiss som personalen lagt upp ska gå att hämta även på en avbruten/återbetald order (samma personnummerkontroll).
-                if ( data.delivery && data.delivery.remiss && data.delivery.remiss.available ) {
-                    root.appendChild( renderDeliveryCard( token, data.delivery.remiss, 'remiss' ) );
-                }
-                return;
-            }
+            // Avbruten/återbetald order: patienten ska ändå nå sin sida (meddelanden, remiss, filer) tills personalen
+            // avslutat ärendet. Det är där den krypterade kontakten med läkaren sker. Bara förloppet döljs.
+            const cancelled = !! data.cancelled;
 
             const process = computeProcess( data );
 
@@ -1950,7 +1945,7 @@ function mbp_nipt_render_assets(): void {
 
             const headingSection = el( 'section', { class: 'mbp-nipt-heading' } );
             headingSection.appendChild( el( 'h1', { text: 'Din NIPT-undersökning' } ) );
-            headingSection.appendChild( el( 'p', { text: 'Följ ditt test steg för steg, ' + ( data.firstName || '' ) + '.' } ) );
+            headingSection.appendChild( el( 'p', { text: cancelled ? 'Hej ' + ( data.firstName || '' ) + '.' : 'Följ ditt test steg för steg, ' + ( data.firstName || '' ) + '.' } ) );
             root.appendChild( headingSection );
 
             /* ---------- Flikar: Process / Meddelanden ---------- */
@@ -1965,7 +1960,7 @@ function mbp_nipt_render_assets(): void {
             }
             const visDefs = visibleStepDefs( process );
             const activeIdx = visDefs.findIndex( d => process.steps[ d.id ].state === 'active' );
-            const processSubText = activeIdx >= 0
+            const processSubText = cancelled ? 'Beställningen är avbruten' : activeIdx >= 0
                 ? 'Steg ' + ( activeIdx + 1 ) + ' av ' + visDefs.length + ' · ' + visDefs[ activeIdx ].label
                 : 'Alla steg är klara';
             const tabProcessBtn  = el( 'button', { type: 'button', class: 'mbp-nipt-tab-btn active', role: 'tab', 'aria-selected': 'true' } );
@@ -2008,6 +2003,19 @@ function mbp_nipt_render_assets(): void {
             tabMessagesBtn.addEventListener( 'click', () => selectTab( 'messages' ) );
 
             /* ---------- Process-panel ---------- */
+            if ( cancelled ) {
+                // Remiss och filer som personalen lagt upp (samma personnummerkontroll), sedan beskedet om beställningen.
+                if ( data.delivery && data.delivery.remiss && data.delivery.remiss.available ) {
+                    panelProcess.appendChild( renderDeliveryCard( token, data.delivery.remiss, 'remiss' ) );
+                }
+                if ( data.delivery && data.delivery.pdf && data.delivery.pdf.available ) {
+                    panelProcess.appendChild( renderDeliveryCard( token, data.delivery.pdf ) );
+                }
+                const cancelBox = el( 'section', { class: 'mbp-nipt-fatal', style: 'margin-top:16px;' } );
+                cancelBox.appendChild( el( 'h1', { text: 'Beställningen har avbrutits' } ) );
+                cancelBox.appendChild( el( 'p', { text: 'Du kan fortfarande läsa och skriva meddelanden till din läkare under fliken "Meddelanden" här ovanför. Kontakta oss om du har frågor.' } ) );
+                panelProcess.appendChild( cancelBox );
+            } else {
             panelProcess.appendChild( renderSteps( process ) );
             // Remissen kommer sist i processen: syns först när den finns, och då allra överst under förloppet.
             if ( data.delivery && data.delivery.remiss && data.delivery.remiss.available ) {
@@ -2117,6 +2125,7 @@ function mbp_nipt_render_assets(): void {
             infoGrid.appendChild( renderTimeline( process ) );
             panelProcess.appendChild( infoGrid );
 
+            }
             root.appendChild( panelProcess );
 
             /* ---------- Meddelanden-panel ---------- */
