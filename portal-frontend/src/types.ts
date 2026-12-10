@@ -250,6 +250,8 @@ export interface Order {
   pnRetId?: string | null
   /** Ordern har ett sparat Google Ads-klick-ID (gclid). Frånvaro betyder inte säkert 'inte från Ads' – gclid sparas bara om besökaren godkänt marknadsföring. */
   fromAds?: boolean
+  /** Ekonomi: markerad som test, räknas inte i översiktens siffror (sätts av ägare). */
+  financeExcluded?: boolean
   /** Första/sista annonsklicket (kampanj, sökord, landningssida). Servern skickar det bara till ägare; annars null/saknas. */
   attribution?: OrderAttribution | null
   /** Kampanj-id och sökord för orderlistan (sista klicket, annars första). Bara ägare. */
@@ -566,4 +568,30 @@ export interface TelephonyItem {
   userName: string
   read: boolean
   createdAt: string
+}
+
+/* ---------- Ekonomi (ägare) ---------- */
+export interface FinanceBrandRow { revenueCents: number; purchaseCents: number; expensesCents: number; resultCents: number; orders: number }
+export interface FinanceMonthRow { month: string; revenueCents: number; purchaseCents: number; expensesCents: number; resultCents: number }
+export interface FinancePackageRow {
+  key: string; name: string; qty: number; revenueCents: number; purchaseCents: number
+  missingQty: number; marginCents: number | null; marginPct: number | null
+}
+export interface FinanceSummary {
+  revenueCents: number; purchaseCents: number; expensesCents: number; resultCents: number; marginPct: number | null
+  orders: number; excludedOrders: number; commonExpensesCents: number
+  expensesByCategory: { category: string; cents: number }[]
+  byBrand: Record<Brand, FinanceBrandRow>
+  byMonth: FinanceMonthRow[]
+  byPackage: FinancePackageRow[]
+  missingCost: { key: string; name: string; qty: number }[]
+  range: { from: string | null; to: string | null; brand: string; endMonth: string }
+}
+export interface FinanceProduct {
+  key: string; name: string; qty: number; currentCents: number | null; excluded: boolean
+  history: { id: number; from: string; cents: number }[]
+}
+export interface FinanceExpense {
+  id: number; date: string; category: string; brand: '' | Brand; cents: number; note: string
+  recurring: boolean; rfrom: string; rto: string
 }

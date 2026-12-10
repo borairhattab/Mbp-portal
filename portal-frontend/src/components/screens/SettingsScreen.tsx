@@ -14,10 +14,11 @@ import { DeviationsScreen } from './DeviationsScreen'
 import { InvoicingScreen } from './InvoicingScreen'
 import { AutoMessagesTab } from './AutoMessagesTab'
 import { PostNordTab } from './PostNordTab'
+import { EconomyTab } from './EconomyTab'
 import { userTitle } from '../../lib/userLabel'
 import { fmtDateTime, parseTs, TZ, KATEGORIER, MATERIAL_OPTIONS } from '../../lib/utils'
 
-type Tab = 'anvandare' | 'sakerhet' | 'atkomstlogg' | 'provkatalog' | 'ads' | 'partner' | 'provpaket' | 'avvikelser' | 'fakturering' | 'utskick' | 'postnord'
+type Tab = 'anvandare' | 'sakerhet' | 'atkomstlogg' | 'provkatalog' | 'ads' | 'partner' | 'provpaket' | 'avvikelser' | 'fakturering' | 'utskick' | 'postnord' | 'ekonomi'
 
 interface Props {
   currentUser: PortalUser
@@ -30,10 +31,10 @@ interface Props {
 export function SettingsScreen({ currentUser, flash, onLogout, onOpenOrder, deviationCount = 0 }: Props) {
   // Aktiv flik sparas i sessionStorage så att refresh landar på samma flik.
   const [tab, setTabState] = useState<Tab>(() => {
-    const ownerTabs: Tab[] = ['anvandare', 'provkatalog', 'ads', 'partner', 'fakturering', 'utskick', 'postnord']
+    const ownerTabs: Tab[] = ['anvandare', 'provkatalog', 'ads', 'partner', 'fakturering', 'utskick', 'postnord', 'ekonomi']
     try {
       const saved = sessionStorage.getItem('mbp_settings_tab') as Tab | null
-      if (saved && ['anvandare', 'sakerhet', 'atkomstlogg', 'provkatalog', 'ads', 'partner', 'provpaket', 'avvikelser', 'fakturering'].includes(saved)
+      if (saved && ['anvandare', 'sakerhet', 'atkomstlogg', 'provkatalog', 'ads', 'partner', 'provpaket', 'avvikelser', 'fakturering', 'ekonomi'].includes(saved)
           && (currentUser.role === 'agare' || !ownerTabs.includes(saved))) return saved
     } catch { /* ignore */ }
     return currentUser.role === 'agare' ? 'anvandare' : 'sakerhet'
@@ -47,6 +48,7 @@ export function SettingsScreen({ currentUser, flash, onLogout, onOpenOrder, devi
     { key: 'provpaket',   label: 'Provpaket' },
     { key: 'avvikelser',  label: 'Avvikelser',     badge: deviationCount },
     { key: 'fakturering', label: 'Fakturering',    ownerOnly: true, desktopOnly: true },
+    { key: 'ekonomi',     label: 'Ekonomi',        ownerOnly: true },
     { key: 'anvandare',   label: 'Användare',      ownerOnly: true },
     { key: 'sakerhet',    label: 'Säkerhet & 2FA' },
     { key: 'atkomstlogg', label: 'Åtkomstlogg' },
@@ -93,6 +95,7 @@ export function SettingsScreen({ currentUser, flash, onLogout, onOpenOrder, devi
       {tab === 'provpaket'   && <PaketScreen currentUser={currentUser} flash={flash} />}
       {tab === 'avvikelser'  && <DeviationsScreen currentUser={currentUser} flash={flash} onOpenOrder={onOpenOrder} />}
       {tab === 'fakturering' && currentUser.role === 'agare' && <InvoicingScreen flash={flash} onOpenOrder={onOpenOrder} />}
+      {tab === 'ekonomi' && currentUser.role === 'agare' && <EconomyTab flash={flash} />}
       {tab === 'anvandare'   && <UsersTab currentUser={currentUser} flash={flash} />}
       {tab === 'sakerhet'    && <SecurityTab currentUser={currentUser} flash={flash} />}
       {tab === 'atkomstlogg' && <LogTab />}

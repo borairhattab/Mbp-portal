@@ -68,7 +68,7 @@ export function PeriodPicker({ period, onPeriod, today }: { period: Period; onPe
 }
 
 /** Omsättning (exkl. moms) och antal sålda produkter för vald period (och vald verksamhet i översikten). */
-export function PeriodSales({ summary, today, period }: { summary: SalesSummary; today: string; period: Period }) {
+export function PeriodSales({ summary, today, period, hideProducts }: { summary: SalesSummary; today: string; period: Period; hideProducts?: boolean }) {
   const avg = summary.orders > 0 ? Math.round(summary.revenueCents / summary.orders) : 0
 
   return (
@@ -84,7 +84,7 @@ export function PeriodSales({ summary, today, period }: { summary: SalesSummary;
       </div>
 
       {/* Per produkt */}
-      {summary.byProduct.length === 0 ? (
+      {hideProducts ? null : summary.byProduct.length === 0 ? (
         <p style={{ fontSize: 14, color: 'var(--ink-soft)' }}>Inga beställningar i {periodLabel(period, today)}.</p>
       ) : (
         <div style={{ overflowX: 'auto' }}>

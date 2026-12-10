@@ -33,10 +33,12 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
 }
 
 /** Tre verksamhetskort: intäkt för vald period, andel, antal beställningar, snitt och 12-månaderskurva. */
-export function BrandCards({ sales, series, periodText }: {
+export function BrandCards({ sales, series, periodText, results }: {
   sales: Record<Brand, BrandSales>
   series: MonthPoint[]
   periodText: string
+  /** Bara för ägare: resultat per verksamhet (intäkt minus inköp och egna utgifter). */
+  results?: Record<Brand, { resultCents: number }>
 }) {
   const total = BRANDS.reduce((s, b) => s + sales[b.key].cents, 0)
   return (
@@ -61,9 +63,17 @@ export function BrandCards({ sales, series, periodText }: {
               </div>
               <Sparkline values={series.map(p => p.byBrand[b.key])} color={BRAND_COLOR[b.key]} />
             </div>
+            {results && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line)', fontSize: 13 }}>
+                <span style={{ color: 'var(--ink-soft)' }}>Resultat</span>
+                <b style={{ color: results[b.key].resultCents < 0 ? '#B3402A' : '#1E7A4C' }}>
+                  {money(results[b.key].resultCents)}{s.cents > 0 ? ` · ${Math.round((results[b.key].resultCents / s.cents) * 100)} %` : ''}
+                </b>
+              </div>
+            )}
             <div style={{
-              display: 'flex', justifyContent: 'space-between', marginTop: 12, paddingTop: 12,
-              borderTop: '1px solid var(--line)', fontSize: 13,
+              display: 'flex', justifyContent: 'space-between', marginTop: results ? 6 : 12, paddingTop: results ? 0 : 12,
+              borderTop: results ? 'none' : '1px solid var(--line)', fontSize: 13,
             }}>
               <span style={{ color: 'var(--ink-soft)' }}>Beställningar</span>
               <b>{s.orders}</b>

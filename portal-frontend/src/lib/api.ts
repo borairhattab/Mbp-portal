@@ -381,6 +381,26 @@ export const adsApi = {
   exportCsv: () => post<{ count: number; filename: string; csv: string }>('/ads/conversions'),
 }
 
+/* ---------- Ekonomi (bara ägare, kontrolleras på servern) ---------- */
+export const financeApi = {
+  summary: (p: { from: string | null; to: string | null; brand: string; endMonth: string }) => {
+    const q = new URLSearchParams({ brand: p.brand, end_month: p.endMonth })
+    if (p.from) q.set('from', p.from)
+    if (p.to) q.set('to', p.to)
+    return get<import('../types').FinanceSummary>(`/finance/summary?${q.toString()}`)
+  },
+  products:     () => get<{ products: import('../types').FinanceProduct[] }>('/finance/products'),
+  setPrice:     (key: string, name: string, priceKr: string, validFrom: string) =>
+    put<{ products: import('../types').FinanceProduct[] }>('/finance/cost-price', { key, name, priceKr, validFrom }),
+  deletePrice:  (id: number) => del<{ products: import('../types').FinanceProduct[] }>(`/finance/cost-price/${id}`),
+  setExcluded:  (key: string, excluded: boolean) => put<{ products: import('../types').FinanceProduct[] }>('/finance/product-excluded', { key, excluded }),
+  expenses:     () => get<{ expenses: import('../types').FinanceExpense[] }>('/finance/expenses'),
+  addExpense:   (e: { date: string; category: string; brand: string; amountKr: string; note: string; recurring: boolean; recurringTo: string }) =>
+    post<{ expenses: import('../types').FinanceExpense[] }>('/finance/expenses', e),
+  deleteExpense:(id: number) => del<{ expenses: import('../types').FinanceExpense[] }>(`/finance/expenses/${id}`),
+  excludeOrder: (id: number, exclude: boolean) => post<{ excluded: boolean }>(`/finance/orders/${id}/exclude`, { exclude }),
+}
+
 /* ---------- Partner-API (Provitalia): nycklar ---------- */
 export interface PartnerKey {
   id: number

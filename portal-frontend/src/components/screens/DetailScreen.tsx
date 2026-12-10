@@ -16,7 +16,7 @@ import { userTitle } from '../../lib/userLabel'
 import { SmsModal, CallModal } from '../telephony/TelephonyModals'
 import { statusLabel, provStageKey, orderNo } from '../../lib/brands'
 import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ProvitaliaInfo, PartnerEvent, ResultSmsPreview, KitHistoryEntry, CancelReason, AutoDoctorMsg } from '../../types'
-import { telephonyApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, SITE_BASE } from '../../lib/api'
+import { telephonyApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, SITE_BASE, financeApi } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy, daysAgoLabel } from '../../lib/utils'
 import { splitAddress } from '../../lib/address'
 import giddirLogo from '../../assets/giddir-logo.svg'
@@ -932,6 +932,17 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     } catch (e: any) { flash(e.message ?? 'Kunde inte radera') } finally { setPvDeleting(false) }
   }
 
+  // Ekonomi (ägare): markera ordern som test så att den inte räknas i översiktens siffror.
+  const handleFinanceExclude = async (exclude: boolean) => {
+    if (!order) return
+    try {
+      await financeApi.excludeOrder(order.id, exclude)
+      qc.invalidateQueries({ queryKey: ['orders'] })
+      qc.invalidateQueries({ queryKey: ['finance-summary'] })
+      flash(exclude ? 'Ordern räknas inte i ekonomin' : 'Ordern räknas i ekonomin igen')
+    } catch (e: any) { flash(e.message ?? 'Kunde inte spara') }
+  }
+
   const handleFlag = async (on: boolean, note?: string) => {
     if (!order) return
     setFlagSaving(true)
@@ -1619,6 +1630,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   <MenuItem icon="flag" onClick={() => { if (flagOn) handleFlag(false); else { setFlagNote(''); setFlagOpen(true) } }}>
                     {flagOn ? 'Ta bort flagga' : 'Flagga order'}
                   </MenuItem>
+                  {currentUser.role === 'agare' && (
+                    <MenuItem icon="trend" onClick={() => handleFinanceExclude(!order.financeExcluded)}>
+                      {order.financeExcluded ? 'Räkna i ekonomin igen' : 'Räkna inte i ekonomin (test)'}
+                    </MenuItem>
+                  )}
                 </Menu>
               </div>
             </div>

@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Icon } from '../ui/Icon'
 import { Order, Brand } from '../../types'
 import { fmtDateLong } from '../../lib/utils'
 import { Period, defaultPeriod, periodLabel, periodRange, salesSummary, stockholmDay } from '../../lib/period'
 import { PeriodPicker, PeriodSales } from './PeriodSales'
 import { BrandCards, MonthChart } from './DashboardCharts'
+import { FinanceMonthChart, FinanceNotices, PackageProfit, ResultHero } from './FinanceSection'
+import { financeApi } from '../../lib/api'
 import { BRANDS, brandOf } from '../../lib/brands'
 import { brandSales, chartEndMonth, monthlySeries } from '../../lib/revenue'
 
@@ -15,9 +18,12 @@ interface Props {
   onOpen?: (id: number) => void
   onGoOrders: (brand?: Brand) => void
   userName?: string
+  /** Bara ägare ser ekonomin (resultat, inköp, utgifter). Servern kontrollerar det också. */
+  isOwner?: boolean
+  onGoEconomy?: () => void
 }
 
-export function DashboardScreen({ orders: allOrders, onGoOrders }: Props) {
+export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEconomy }: Props) {
   // Avbrutna/misslyckade beställningsförsök är inga riktiga ordrar – de räknas inte på översikten.
   const orders = useMemo(() => allOrders.filter(o => o.status !== 'avbruten'), [allOrders])
   const now = new Date()
@@ -47,6 +53,16 @@ export function DashboardScreen({ orders: allOrders, onGoOrders }: Props) {
   const sales = useMemo(() => brandSales(orders, range), [orders, range])
   const endMonth = chartEndMonth(range, today)
   const series = useMemo(() => monthlySeries(orders, endMonth, 12), [orders, endMonth])
+
+  // Ekonomi (ägare): servern räknar intäkt, inköp, utgifter och resultat. Följer period och verksamhetsfilter.
+  const fin = useQuery({
+    queryKey: ['finance-summary', range.from, range.to, brand, endMonth],
+    queryFn: () => financeApi.summary({ from: range.from, to: range.to, brand, endMonth }),
+    enabled: !!isOwner,
+    staleTime: 30_000,
+    refetchInterval: 120_000,
+  })
+  const finance = isOwner ? fin.data : undefined
 
   return (
     <div style={{ animation: 'fadeUp .35s ease' }}>
@@ -114,13 +130,24 @@ export function DashboardScreen({ orders: allOrders, onGoOrders }: Props) {
         <PeriodPicker period={period} onPeriod={setPeriod} today={today} />
       </div>
 
-      {/* Intäkter per verksamhet (exkl. moms) */}
-      <BrandCards sales={sales} series={series} periodText={periodLabel(period, today)} />
+      {isOwner && fin.isError && (
+        <div style={{ background: '#F8E6E1', color: '#8A2E1D', borderRadius: 12, padding: '10px 14px', fontSize: 13.5, marginBottom: 20 }}>
+          Kunde inte hämta ekonomin just nu. Intäkterna nedan visas ändå.
+        </div>
+      )}
+      {finance && <FinanceNotices s={finance} onGoEconomy={onGoEconomy} />}
 
-      {/* Intäkter per månad, staplat per verksamhet */}
-      <MonthChart series={series} brand={brand} />
+      {/* Intäkter per verksamhet (exkl. moms), för ägare även resultat */}
+      <BrandCards sales={sales} series={series} periodText={periodLabel(period, today)} results={finance?.byBrand} />
 
-      <PeriodSales period={period} summary={summary} today={today} />
+      {finance && <ResultHero s={finance} periodText={periodLabel(period, today)} />}
+
+      {/* Per månad: ägare ser intäkt mot kostnad och resultat, övriga intäkter per verksamhet */}
+      {finance ? <FinanceMonthChart s={finance} /> : <MonthChart series={series} brand={brand} />}
+
+      {finance && <PackageProfit s={finance} onGoEconomy={onGoEconomy} />}
+
+      <PeriodSales period={period} summary={summary} today={today} hideProducts={!!finance} />
     </div>
   )
 }

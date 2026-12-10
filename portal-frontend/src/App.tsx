@@ -456,6 +456,8 @@ export default function App() {
               handleNav('orders')
             }}
             userName={user.name}
+            isOwner={user.role === 'agare'}
+            onGoEconomy={() => { try { sessionStorage.setItem('mbp_settings_tab', 'ekonomi') } catch { /* ignore */ } handleNav('settings') }}
           />
         )}
         {view === 'orders' && (
