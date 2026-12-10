@@ -65,7 +65,9 @@ export function BrandCards({ sales, series, periodText, results }: {
             </div>
             {results && (
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line)', fontSize: 13 }}>
-                <span style={{ color: 'var(--ink-soft)' }}>Resultat</span>
+                <span style={{ color: 'var(--ink-soft)' }}>
+                  Resultat{b.key !== 'niptonline' && <span style={{ fontSize: 11.5, color: 'var(--ink-faint)' }}> (före inköp)</span>}
+                </span>
                 <b style={{ color: results[b.key].resultCents < 0 ? '#B3402A' : '#1E7A4C' }}>
                   {money(results[b.key].resultCents)}{s.cents > 0 ? ` · ${Math.round((results[b.key].resultCents / s.cents) * 100)} %` : ''}
                 </b>

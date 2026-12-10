@@ -576,6 +576,8 @@ export interface FinanceMonthRow { month: string; revenueCents: number; purchase
 export interface FinancePackageRow {
   key: string; name: string; qty: number; revenueCents: number; purchaseCents: number
   missingQty: number; marginCents: number | null; marginPct: number | null
+  /** Inköpspriset varierar (Mina Blodprover/Provitalia): ingen marginal och ingen varning. */
+  costVaries: boolean
 }
 export interface FinanceSummary {
   revenueCents: number; purchaseCents: number; expensesCents: number; resultCents: number; marginPct: number | null
@@ -588,7 +590,7 @@ export interface FinanceSummary {
   range: { from: string | null; to: string | null; brand: string; endMonth: string }
 }
 export interface FinanceProduct {
-  key: string; name: string; qty: number; currentCents: number | null; excluded: boolean
+  key: string; name: string; qty: number; currentCents: number | null; excluded: boolean; costVaries: boolean
   history: { id: number; from: string; cents: number }[]
 }
 export interface FinanceExpense {

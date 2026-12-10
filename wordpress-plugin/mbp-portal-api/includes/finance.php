@@ -187,11 +187,12 @@ function mbp_fin_route_products( WP_REST_Request $req ) {
     $by = [];
     foreach ( $orders as $o ) foreach ( $o['items'] as $it ) {
         $k = $it['key'];
-        if ( ! isset( $by[ $k ] ) ) $by[ $k ] = [ 'key' => $k, 'name' => $it['name'], 'qty' => 0, 'last' => '' ];
+        if ( ! isset( $by[ $k ] ) ) $by[ $k ] = [ 'key' => $k, 'name' => $it['name'], 'qty' => 0, 'last' => '', 'brands' => [] ];
         $by[ $k ]['qty'] += $it['qty'];
+        $by[ $k ]['brands'][ $o['brand'] ] = true;
         if ( $o['day'] >= $by[ $k ]['last'] ) { $by[ $k ]['last'] = $o['day']; $by[ $k ]['name'] = $it['name']; }
     }
-    foreach ( $prices as $p ) if ( ! isset( $by[ $p['key'] ] ) ) $by[ $p['key'] ] = [ 'key' => $p['key'], 'name' => $p['name'], 'qty' => 0, 'last' => '' ];
+    foreach ( $prices as $p ) if ( ! isset( $by[ $p['key'] ] ) ) $by[ $p['key'] ] = [ 'key' => $p['key'], 'name' => $p['name'], 'qty' => 0, 'last' => '', 'brands' => [] ];
     $list = [];
     foreach ( $by as $k => $p ) {
         $hist = array_values( array_filter( $prices, static fn( $x ) => $x['key'] === $k ) );
@@ -200,6 +201,8 @@ function mbp_fin_route_products( WP_REST_Request $req ) {
         $list[] = [
             'key' => $k, 'name' => $p['name'], 'qty' => $p['qty'], 'currentCents' => $cur,
             'excluded' => isset( $excl[ $k ] ),
+            // Alla ordrar för produkten kommer från verksamheter där inköpspriset varierar: saknat pris är då ingen varning.
+            'costVaries' => $p['brands'] && ! array_diff( array_keys( $p['brands'] ), MBP_FIN_COST_FREE_BRANDS ),
             'history' => array_map( static fn( $h ) => [ 'id' => $h['id'], 'from' => $h['from'], 'cents' => $h['cents'] ], $hist ),
         ];
     }

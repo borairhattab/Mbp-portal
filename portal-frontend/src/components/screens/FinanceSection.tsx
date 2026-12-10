@@ -233,11 +233,15 @@ export function PackageProfit({ s, onGoEconomy }: { s: FinanceSummary; onGoEcono
                   <td style={td}>{p.qty}</td>
                   <td style={td}>{money(p.revenueCents)}</td>
                   {p.marginCents === null ? (
-                    <td colSpan={3} style={{ ...td, color: '#99680F' }}>
-                      <button type="button" onClick={onGoEconomy} style={{
-                        background: '#FBF0DC', color: '#99680F', border: 'none', borderRadius: 999, padding: '3px 11px',
-                        fontSize: 12, fontWeight: 700, cursor: onGoEconomy ? 'pointer' : 'default', fontFamily: 'inherit',
-                      }}>Saknar inköpspris</button>
+                    <td colSpan={3} style={{ ...td, color: 'var(--ink-faint)' }}>
+                      {p.costVaries ? (
+                        <span style={{ fontSize: 12.5 }}>Inköpspriset varierar, ingen marginal</span>
+                      ) : (
+                        <button type="button" onClick={onGoEconomy} style={{
+                          background: '#FBF0DC', color: '#99680F', border: 'none', borderRadius: 999, padding: '3px 11px',
+                          fontSize: 12, fontWeight: 700, cursor: onGoEconomy ? 'pointer' : 'default', fontFamily: 'inherit',
+                        }}>Saknar inköpspris</button>
+                      )}
                     </td>
                   ) : (
                     <>
@@ -253,7 +257,7 @@ export function PackageProfit({ s, onGoEconomy }: { s: FinanceSummary; onGoEcono
         </div>
       )}
       <p style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 12, lineHeight: 1.5 }}>
-        Intäkt per paket är före rabatt och återbetalning, exklusive moms. Inköpspriserna ställer du in under Inställningar, Ekonomi.
+        Intäkt per paket är före rabatt och återbetalning, exklusive moms. Inköpspriserna ställer du in under Inställningar, Ekonomi. För Mina Blodprover och Provitalia räknas inget inköpspris (det varierar för mycket), så deras resultat är före inköp.
       </p>
     </Card>
   )

@@ -30,7 +30,7 @@ function PricesCard({ flash }: { flash: (msg: string) => void }) {
   const { data, isLoading, isError } = useQuery({ queryKey: ['finance-products'], queryFn: financeApi.products })
   const refresh = () => qc.invalidateQueries({ queryKey: ['finance-summary'] })
   const products = data?.products ?? []
-  const missing = products.filter(p => !p.excluded && p.currentCents === null && p.qty > 0).length
+  const missing = products.filter(p => !p.excluded && !p.costVaries && p.currentCents === null && p.qty > 0).length
 
   return (
     <Card>
@@ -38,7 +38,7 @@ function PricesCard({ flash }: { flash: (msg: string) => void }) {
       <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6, marginBottom: 14, maxWidth: 720 }}>
         Vad varje produkt kostar er att köpa in (till exempel labbets pris), <strong>exklusive moms</strong>. Resultatet i översikten räknas som
         intäkt minus det här priset. Ändrar du ett pris väljer du från vilket datum det gäller: äldre ordrar behåller sitt gamla pris.
-        Produkter som bara är tester markerar du som &quot;Räknas inte&quot;, då tas de bort ur alla siffror.
+        Produkter som bara är tester markerar du som &quot;Räknas inte&quot;, då tas de bort ur alla siffror. Mina Blodprover och Provitalia behöver inget inköpspris (det varierar för mycket): deras produkter visas som &quot;Varierar&quot; och räknas utan inköp.
       </p>
       {missing > 0 && (
         <div style={{ background: '#FBF0DC', color: '#7A520C', borderRadius: 12, padding: '10px 14px', fontSize: 13.5, marginBottom: 14 }}>
@@ -107,7 +107,9 @@ function PriceRow({ p, flash, onChange }: { p: FinanceProduct; flash: (m: string
         <td style={{ padding: '10px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{p.qty}</td>
         <td style={{ padding: '10px 8px', fontVariantNumeric: 'tabular-nums' }}>
           {p.currentCents === null
-            ? <span style={{ background: '#FBF0DC', color: '#99680F', fontSize: 12, fontWeight: 700, borderRadius: 999, padding: '3px 10px' }}>Saknas</span>
+            ? (p.costVaries
+                ? <span style={{ background: 'var(--surface-2)', color: 'var(--ink-faint)', fontSize: 12, fontWeight: 700, borderRadius: 999, padding: '3px 10px' }}>Varierar, behövs ej</span>
+                : <span style={{ background: '#FBF0DC', color: '#99680F', fontSize: 12, fontWeight: 700, borderRadius: 999, padding: '3px 10px' }}>Saknas</span>)
             : <b>{money(p.currentCents)}</b>}
         </td>
         <td style={{ padding: '10px 8px' }}>

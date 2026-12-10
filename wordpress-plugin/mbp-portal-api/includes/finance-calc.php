@@ -12,6 +12,8 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 const MBP_FIN_BRANDS = [ 'minablodprover', 'niptonline', 'provitalia' ];
+/** Verksamheter där inköpspriset varierar för mycket för att sättas per produkt: saknat pris är ingen varning, inköp räknas som 0. */
+const MBP_FIN_COST_FREE_BRANDS = [ 'minablodprover', 'provitalia' ];
 
 /** Intäkt för en order i öre exkl. moms: total minus moms, minus återbetalt (delåterbetalning dras av i samma proportion). */
 function mbp_fin_net_cents( float $total, float $tax, float $refunded ): int {
@@ -137,9 +139,10 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
 
         $b = in_array( $o['brand'], MBP_FIN_BRANDS, true ) ? $o['brand'] : 'minablodprover';
         $purchase = 0; $order_missing = [];
+        $cost_free = in_array( $b, MBP_FIN_COST_FREE_BRANDS, true );
         foreach ( $o['items'] as $it ) {
             $p = mbp_fin_price_at( $prices, $it['key'], $day );
-            if ( $p === null ) { $order_missing[] = $it; continue; }
+            if ( $p === null ) { if ( ! $cost_free ) $order_missing[] = $it; continue; }
             $purchase += $p * (int) $it['qty'];
         }
         $brand_ok = ( $brand === 'all' || $brand === $b );
@@ -160,12 +163,12 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
         $tot['orders']++;
         foreach ( $o['items'] as $it ) {
             $k = $it['key'];
-            if ( ! isset( $pk[ $k ] ) ) $pk[ $k ] = [ 'key' => $k, 'name' => $it['name'], 'qty' => 0, 'revenueCents' => 0, 'purchaseCents' => 0, 'missingQty' => 0 ];
+            if ( ! isset( $pk[ $k ] ) ) $pk[ $k ] = [ 'key' => $k, 'name' => $it['name'], 'qty' => 0, 'revenueCents' => 0, 'purchaseCents' => 0, 'missingQty' => 0, 'varyingQty' => 0 ];
             $pk[ $k ]['name'] = $it['name'];
             $pk[ $k ]['qty'] += (int) $it['qty'];
             $pk[ $k ]['revenueCents'] += (int) $it['line'];
             $pr = mbp_fin_price_at( $prices, $k, $day );
-            if ( $pr === null ) $pk[ $k ]['missingQty'] += (int) $it['qty'];
+            if ( $pr === null ) $pk[ $k ][ $cost_free ? 'varyingQty' : 'missingQty' ] += (int) $it['qty'];
             else $pk[ $k ]['purchaseCents'] += $pr * (int) $it['qty'];
         }
         foreach ( $order_missing as $it ) {
@@ -197,7 +200,8 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
 
     $packages = [];
     foreach ( $pk as $p ) {
-        $has_cost = $p['missingQty'] === 0;
+        $has_cost = $p['missingQty'] === 0 && $p['varyingQty'] === 0;
+        $p['costVaries'] = $p['missingQty'] === 0 && $p['varyingQty'] > 0;   // inköpspriset varierar (Mina Blodprover/Provitalia): ingen marginal, ingen varning
         $p['marginCents'] = $has_cost ? $p['revenueCents'] - $p['purchaseCents'] : null;
         $p['marginPct']   = ( $has_cost && $p['revenueCents'] > 0 ) ? round( 100 * ( $p['revenueCents'] - $p['purchaseCents'] ) / $p['revenueCents'], 1 ) : null;
         $packages[] = $p;

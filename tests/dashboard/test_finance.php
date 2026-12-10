@@ -92,7 +92,7 @@ t( 'december: inköp = 2800+2900 (order 3 saknar pris)', $r['purchaseCents'], 28
 t( 'december: antal ordrar (uteslutna räknas inte)', $r['orders'], 3 );
 t( 'december: utgifter = 3000 hyra + 1000 marknad', $r['expensesCents'], 400000 );
 t( 'december: resultat', $r['resultCents'], 997000 - 570000 - 400000 );
-t( 'december: saknade inköpspriser listas', $r['missingCost'], [ [ 'key' => 'p24', 'name' => 'Sköldkörteltest', 'qty' => 1 ] ] );
+t( 'december: Mina Blodprover utan pris är ingen varning (inköpspriset varierar)', $r['missingCost'], [] );
 t( 'december: 2 uteslutna ordrar (testprodukt + manuell)', $r['excludedOrders'], 2 );
 t( 'december: gemensamma utgifter separat', $r['commonExpensesCents'], 300000 );
 t( 'december: marginal i procent', $r['marginPct'], round( 100 * 27000 / 997000, 1 ) );
@@ -108,7 +108,14 @@ t( 'paket: NIPT Basic 1 st, marginal 1490', [ $r['byPackage'][0]['name'], $r['by
 $basic = array_values( array_filter( $r['byPackage'], fn( $p ) => $p['key'] === 'v2716' ) )[0];
 t( 'paket: Basic marginal', $basic['marginCents'], 429000 - 280000 );
 $sk = array_values( array_filter( $r['byPackage'], fn( $p ) => $p['key'] === 'p24' ) )[0];
-t( 'paket utan inköpspris har ingen marginal (null, inte 0)', [ $sk['marginCents'], $sk['marginPct'], $sk['missingQty'] ], [ null, null, 1 ] );
+t( 'paket i Mina Blodprover utan pris: ingen marginal (null, inte 0), markerat som varierande', [ $sk['marginCents'], $sk['marginPct'], $sk['missingQty'], $sk['costVaries'] ], [ null, null, 0, true ] );
+$rmiss = mbp_fin_summarize( [ $O( 20, '2026-12-08', 'niptonline', 100000, [ $I( 'v9999', 'NIPT Nytt', 2, 100000 ) ] ), $O( 21, '2026-12-08', 'provitalia', 50000, [ $I( 'p500', 'Provitalia-paket', 1, 50000 ) ] ) ], $prices, [], $opts );
+t( 'niptonline-produkt utan pris ger varning', $rmiss['missingCost'], [ [ 'key' => 'v9999', 'name' => 'NIPT Nytt', 'qty' => 2 ] ] );
+t( 'Provitalia utan pris ger ingen varning', count( $rmiss['missingCost'] ), 1 );
+$pv = array_values( array_filter( $rmiss['byPackage'], fn( $p ) => $p['key'] === 'p500' ) )[0];
+t( 'Provitalia-paket: varierar, ingen marginal', [ $pv['costVaries'], $pv['marginCents'] ], [ true, null ] );
+$nn = array_values( array_filter( $rmiss['byPackage'], fn( $p ) => $p['key'] === 'v9999' ) )[0];
+t( 'niptonline-paket utan pris: saknas (inte varierar)', [ $nn['costVaries'], $nn['marginCents'], $nn['missingQty'] ], [ false, null, 2 ] );
 t( 'utgiftskategorier', $r['expensesByCategory'], [ [ 'category' => 'Lokal', 'cents' => 300000 ], [ 'category' => 'Marknadsföring', 'cents' => 100000 ] ] );
 
 $rn = mbp_fin_summarize( $orders, $prices, $expenses, array_merge( $opts, [ 'brand' => 'niptonline' ] ) );
