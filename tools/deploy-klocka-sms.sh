@@ -32,16 +32,7 @@ PLUG="public_html/wp-content/plugins/mbp-portal-api"
 LP="wordpress-plugin/mbp-portal-api"
 # brand.php först: övriga filer anropar funktionerna i den.
 OLDF="includes/brand.php includes/partner-corrections.php includes/rest/order-events.php includes/rest/orders.php includes/rest/deviations.php includes/order-alerts.php includes/partner-cancel.php"
-# md5 för live-filerna som ändringen byggdes på (läst 2026-12-05). Ändrar en annan session någon av dem avbryts allt.
-live_base() { case "$1" in
-  includes/brand.php) echo 35decfb74f4ee40ec73750dbc9e22360;;
-  includes/partner-corrections.php) echo b47c0cbce546d12b0517129dd2aaf23a;;
-  includes/rest/order-events.php) echo 9c2c5dc6e5ad55915411ae818d01cf91;;
-  includes/rest/orders.php) echo dc477a893b36223d49544680116ea2c5;;
-  includes/rest/deviations.php) echo d71dd7e49341439c7a68a9d2615cd3b4;;
-  includes/order-alerts.php) echo aecf6b0f8eaa99c222ee1e86de465bbf;;
-  includes/partner-cancel.php) echo 70848527a249232206883c91013549c0;;
-esac; }
+# Ingen md5-jämförelse mot live här: tools/ship.sh har redan kontrollerat att live == main innan skriptet körs.
 
 mk()  { ssh -i "$SSH_KEY" -o BatchMode=yes -o ConnectTimeout=30 "$HOST" "$@"; }
 up()  { scp -q -i "$SSH_KEY" -o BatchMode=yes "$1" "$HOST:$2"; }
@@ -55,10 +46,7 @@ fail_pre() { bad "$*"; pre_ok=0; }
 
 echo "== Förkontroller"
 for f in $OLDF; do
-  base="$(live_base "$f")"
-  live="$(mk "md5sum $PLUG/$f" | cut -c1-32)"
-  [ "$live" = "$base" ] && ok "live $f är samma som basen (md5 $base)" || fail_pre "live $f har ändrats sedan basen (live $live, bas $base): hämta live och bygg om"
-  [ -f "$LP/$f" ] || fail_pre "saknas lokalt: $f"
+  [ -f "$LP/$f" ] && ok "finns lokalt: $f" || fail_pre "saknas lokalt: $f"
 done
 tools/run-php-tests.sh >/dev/null 2>&1 && ok "PHP-testerna är gröna" || fail_pre "PHP-testerna är inte gröna (kör tools/run-php-tests.sh)"
 
