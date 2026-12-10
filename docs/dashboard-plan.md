@@ -93,17 +93,17 @@ Varje fas: PHP-tester (summering, avrundning, återbetalningar, saknade priser, 
 - **B · Resultatbrygga:** ett stort resultatnummer med en resultatbrygga som visar vad som dras av på vägen, tre verksamhetskort med sparkline, inmatning av utgifter och inköpspriser på samma sida, "Betalar annonserna sig?".
 - **Rekommendation:** A som grund (bäst överblick över tid) med B:s resultatbrygga som hjälte överst. Inställningarna för utgifter och inköpspris hör hemma under Inställningar, inte i översikten.
 
-## 6. Beslut som behövs från ägaren
+## 6. Beslut från ägaren (tagna 2026-12-10)
 
-1. **Moms:** ska intäkter visas inklusive eller exklusive moms? Resultat ska räknas på exklusive moms. Hur ser momsen ut för NIPT och blodprover (sjukvård är ofta momsfri)? Fråga revisorn. `totalTax` finns på ordern.
-2. KPI "Nya beställningar" och "Färdigbehandlad": behåll som liten statusrad, eller ta bort?
-3. Google Ads: väg A (skript), B eller C?
-4. **Provitalia:** intäkt när ordern skapas eller när den faktureras? (Påverkar vilken månad den hamnar i.)
-5. Vilka fasta utgifter finns, och ska de ligga per verksamhet eller gemensamt?
-6. **Inköpspris** per paket (du anger, vi bygger inmatningen). Provitalia: vilket pris betalar vi labbet?
-7. Diagram: egna SVG-komponenter eller `recharts` (hover-tooltips)?
-8. Testordrar: ska ordrar som är tester uteslutas ur ekonomin? Hur markeras de?
-9. Design: A, B eller blandning.
+1. **Moms:** allt visas **exklusive moms** (resultatet ska stämma med bokföringen). Kvar att kolla: vilka paket som har moms (sjukvård är ofta momsfri). `totalTax` finns på ordern.
+2. **Nyckeltalskort:** de gamla korten tas bort, verksamhetskorten ersätter dem.
+3. **Google Ads:** väg A, ett Google Ads-skript som skickar dagens kostnad till portalen varje natt (hemlig nyckel, inte i repot).
+4. **Provitalia:** intäkten räknas den dag ordern skapas.
+5. **Egna utgifter:** ja, inklusive återkommande månadsutgifter. Kvar: lista på fasta utgifter, och om de ska ligga per verksamhet eller gemensamt.
+6. **Inköpspris:** prislista i portalen med giltigt-från-datum. Kvar: ägaren anger priserna per paket (inkl. vad Provitalia-paketet kostar hos labbet).
+7. **Diagram:** egna SVG-komponenter (ingen ny dependency).
+8. **Testordrar:** uteslutas automatiskt (kända prefix/teststatus) plus manuell markering per order.
+9. **Design:** C (verksamhetskorten överst, resultatbrygga, månadsdiagram, lönsamhet per paket, Google Ads; hovervärde på staplar; på pekskärm tryck för att visa värdet).
 
 ## 7. Risker och fallgropar
 
