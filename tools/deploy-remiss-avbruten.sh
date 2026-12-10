@@ -12,6 +12,7 @@ MODE="${1:-check}"
 NKEY="$HOME/.ssh/niptonline_portal"; NH="niptonline.se@ssh.simply.com"
 SITE="https://minablodprover.se"; NIPT="https://niptonline.se"; API="$SITE/wp-json/mbp/v1"
 NPLUG="public_html/wp-content/plugins/niptonline-checkout"; LN="wordpress-plugin/niptonline-checkout"; F="includes/nipt-process.php"
+mk()  { ssh -i "$HOME/.ssh/mbp_portal" -o BatchMode=yes -o ConnectTimeout=30 "minablodprover.se@ssh.simply.com" "$@"; }   # krävs av mbp_partner_guard
 nk()  { ssh -i "$NKEY" -o BatchMode=yes -o ConnectTimeout=30 "$NH" "$@"; }
 nup() { scp -q -i "$NKEY" -o BatchMode=yes "$1" "$NH:$2"; }
 ok()  { echo "  ok    $*"; }
