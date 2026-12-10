@@ -30,7 +30,7 @@ pre_ok=1; fail_pre() { bad "$*"; pre_ok=0; }
 
 echo "== Förkontroller"
 for f in $NEWF $OLDF; do [ -f "$LP/$f" ] && ok "finns lokalt: $f" || fail_pre "saknas lokalt: $f"; done
-grep -q "includes/ads.php" "$LP/includes/finance.php" && ok "finance.php laddar ads.php" || fail_pre "finance.php saknar require-raden"
+grep -q "'/ads.php'" "$LP/includes/finance.php" && ok "finance.php laddar ads.php" || fail_pre "finance.php saknar require-raden"
 JS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' portal-frontend/dist/index.html | head -1)"
 CSS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.css' portal-frontend/dist/index.html | head -1)"
 [ -n "$JS" ] && [ -f "portal-frontend/dist/$JS" ] && ok "bundle $JS finns" || fail_pre "dist saknar bundle"
