@@ -88,7 +88,7 @@ C="$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$API/finance/products")"
 [ "$C" = "401" ] && ok "prislistan kräver inloggning (401)" || die "prislistan svarar $C utan inloggning"
 R="$(curl -s -m 20 "$API" | grep -Ec 'finance\\?/summary')"
 [ "$R" != "0" ] && ok "ekonomirutterna är registrerade" || die "ekonomirutterna finns inte i REST-indexet"
-G="$(mbp_partner_guard /mbp/v1/partner/orders/PV-FINNS-INTE)"
+for i in 1 2 3; do G="$(mbp_partner_guard /mbp/v1/partner/orders/PV-FINNS-INTE)"; [ "$G" = "ok" ] && break; echo "  (partner-kontroll försök $i: $G, provar igen)"; sleep 8; done   # ssh kan tillfälligt strula
 [ "$G" = "ok" ] && ok "partner-API:t kräver fortsatt nyckel" || die "partner-kontrollen gav: $G"
 
 echo "== Startpriser (bara produkter som saknar pris) och kontroll av beräkningen"
