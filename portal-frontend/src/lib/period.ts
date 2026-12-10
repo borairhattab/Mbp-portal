@@ -73,7 +73,7 @@ export function periodLabel(p: Period, today: string): string {
 export interface ProductLine { name: string; quantity: number; cents: number }
 export interface SalesSummary {
   orders: number
-  /** Omsättning i öre: ordertotal minus återbetalt (inkl. frakt, efter rabatter). */
+  /** Omsättning i öre exklusive moms: ordertotal minus moms minus återbetalt (inkl. frakt, efter rabatter). */
   revenueCents: number
   /** Antal sålda produkter (summan av radernas antal). */
   units: number
@@ -84,6 +84,20 @@ export interface SalesSummary {
 
 const cents = (x: number) => Math.round((x || 0) * 100)
 
+/** Beställningen räknas som försäljning (inte återbetald eller avbruten). */
+export const countsAsSale = (o: Order): boolean => o.status !== 'aterbetald' && o.status !== 'avbruten'
+
+/**
+ * Intäkt för en order i öre, EXKLUSIVE moms: ordertotal minus moms, minus återbetalt (delåterbetalning dras av
+ * i samma proportion, eftersom återbetalningens moms inte är känd). Saknas moms på ordern (momsfritt) är det totalen.
+ */
+export function netCents(o: Order): number {
+  const total = cents(o.total), tax = cents(o.totalTax), refunded = cents(o.totalRefunded)
+  const exTax = total - tax
+  if (refunded <= 0 || total <= 0) return exTax
+  return exTax - Math.round((refunded * exTax) / total)
+}
+
 /**
  * Försäljning för ett dagintervall. Räknar ordrar efter skapad-datum (svensk dag). Återbetalda och avbrutna
  * ordrar (status aterbetald/avbruten) räknas inte; delåterbetalningar dras från omsättningen. Produktrader summeras på namn med belopp före rabatt.
@@ -92,13 +106,13 @@ export function salesSummary(orders: Order[], range: DayRange): SalesSummary {
   let revenue = 0, units = 0, n = 0, lineSum = 0
   const by = new Map<string, ProductLine>()
   for (const o of orders) {
-    if (o.status === 'aterbetald' || o.status === 'avbruten') continue
+    if (!countsAsSale(o)) continue
     const day = orderDay(o.created)
     if (!day) continue
     if (range.from && day < range.from) continue
     if (range.to && day > range.to) continue
     n++
-    revenue += cents(o.total) - cents(o.totalRefunded)
+    revenue += netCents(o)
     for (const it of o.items ?? []) {
       const q = Number(it.quantity) || 0
       const c = cents(it.subtotal)

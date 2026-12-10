@@ -3,13 +3,6 @@ import { Button } from '../ui/Button'
 import { Period, PeriodMode, SalesSummary, periodLabel } from '../../lib/period'
 import { krCents, shiftMonth, monthLabel } from '../../lib/invoicing'
 
-interface Props {
-  period: Period
-  onPeriod: (p: Period) => void
-  summary: SalesSummary
-  today: string
-}
-
 const MODES: { key: PeriodMode; label: string }[] = [
   { key: 'month', label: 'Månad' },
   { key: 'year', label: 'År' },
@@ -22,31 +15,25 @@ const inputStyle: React.CSSProperties = {
   padding: '8px 10px', border: '1.5px solid var(--line)', borderRadius: 10, fontSize: 13.5, fontFamily: 'inherit', background: 'var(--surface)', color: 'var(--ink)',
 }
 
-/** Omsättning och antal sålda produkter för vald period (och vald verksamhet i översikten). */
-export function PeriodSales({ period, onPeriod, summary, today }: Props) {
+/** Val av period (månad, år, senaste 30 dagarna, hela tiden, eget intervall). Styr hela översikten. */
+export function PeriodPicker({ period, onPeriod, today }: { period: Period; onPeriod: (p: Period) => void; today: string }) {
   const set = (patch: Partial<Period>) => onPeriod({ ...period, ...patch })
-  const avg = summary.orders > 0 ? Math.round(summary.revenueCents / summary.orders) : 0
-
   return (
-    <Card style={{ marginBottom: 28 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-        <h2 style={{ color: 'var(--ink)' }}>Försäljning</h2>
-        <div style={{ display: 'flex', gap: 4, padding: 4, background: 'var(--surface-2)', borderRadius: 'var(--r-btn)', flexWrap: 'wrap' }}>
-          {MODES.map(m => {
-            const on = period.mode === m.key
-            return (
-              <button key={m.key} type="button" onClick={() => set({ mode: m.key })} aria-pressed={on} style={{
-                padding: '7px 13px', borderRadius: 'calc(var(--r-btn) - 3px)', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-                background: on ? 'var(--surface)' : 'transparent', boxShadow: on ? '0 1px 3px rgba(15,23,42,.10)' : 'none',
-                color: on ? 'var(--ink)' : 'var(--ink-faint)', fontSize: 13, fontWeight: 700,
-              }}>{m.label}</button>
-            )
-          })}
-        </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', gap: 4, padding: 4, background: 'var(--surface-2)', borderRadius: 'var(--r-btn)', flexWrap: 'wrap', width: 'fit-content', maxWidth: '100%' }}>
+        {MODES.map(m => {
+          const on = period.mode === m.key
+          return (
+            <button key={m.key} type="button" onClick={() => set({ mode: m.key })} aria-pressed={on} style={{
+              padding: '7px 13px', borderRadius: 'calc(var(--r-btn) - 3px)', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+              background: on ? 'var(--surface)' : 'transparent', boxShadow: on ? '0 1px 3px rgba(15,23,42,.10)' : 'none',
+              color: on ? 'var(--ink)' : 'var(--ink-faint)', fontSize: 13, fontWeight: 700,
+            }}>{m.label}</button>
+          )
+        })}
       </div>
-
       {/* Val av period */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 18, minHeight: 38 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', minHeight: 38 }}>
         {period.mode === 'month' && (
           <>
             <Button variant="secondary" size="sm" icon="chevLeft" aria-label="Föregående månad" onClick={() => set({ month: shiftMonth(period.month, -1) })} />
@@ -76,9 +63,21 @@ export function PeriodSales({ period, onPeriod, summary, today }: Props) {
         )}
       </div>
 
+    </div>
+  )
+}
+
+/** Omsättning (exkl. moms) och antal sålda produkter för vald period (och vald verksamhet i översikten). */
+export function PeriodSales({ summary, today, period }: { summary: SalesSummary; today: string; period: Period }) {
+  const avg = summary.orders > 0 ? Math.round(summary.revenueCents / summary.orders) : 0
+
+  return (
+    <Card style={{ marginBottom: 28 }}>
+      <h2 style={{ color: 'var(--ink)', marginBottom: 16 }}>Försäljning, {periodLabel(period, today)}</h2>
+
       {/* Nyckeltal */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 14, marginBottom: 20 }}>
-        <Stat label="Omsättning" value={krCents(summary.revenueCents)} />
+        <Stat label="Omsättning (exkl. moms)" value={krCents(summary.revenueCents)} />
         <Stat label="Beställningar" value={String(summary.orders)} />
         <Stat label="Sålda produkter" value={String(summary.units)} />
         <Stat label="Snitt per beställning" value={summary.orders > 0 ? krCents(avg) : '–'} />
@@ -123,7 +122,7 @@ export function PeriodSales({ period, onPeriod, summary, today }: Props) {
       )}
       <p style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 12, lineHeight: 1.5 }}>
         Beställningar räknas efter orderdatum (svensk tid). Återbetalda beställningar räknas inte, och delåterbetalningar dras av.
-        Belopp per produkt är före rabatt. Urvalet följer verksamhetsfiltret ovan.
+        Alla belopp är exklusive moms; belopp per produkt är före rabatt. Urvalet följer verksamhetsfiltret ovan.
       </p>
     </Card>
   )
