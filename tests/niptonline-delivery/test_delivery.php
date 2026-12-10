@@ -483,6 +483,84 @@ t( 'bara den utgångna ordern berördes', count( glob( MBP_DL_DIR . '/*.bin' ) )
 t( 'raderad reveal-länk fungerar inte längre', is_wp_error( rv_status( str_repeat( 'a', 64 ) ) ) );
 t( 'kör man igen händer inget', mbp_dl_run_cleanup() === 0 );
 
+echo "Allmänremiss (eget fack, eget lås, eget mejl)\n";
+function remiss_upload( WC_Order $o, string $bytes ) {
+    $tmp = tempnam( sys_get_temp_dir(), 'dlrm' ); file_put_contents( $tmp, $bytes );
+    $r = mbp_dl_rest_remiss_upload( new WP_REST_Request( [ 'id' => $o->get_id() ], [ 'file' => [ 'tmp_name' => $tmp, 'error' => 0, 'size' => strlen( $bytes ), 'name' => 'r.pdf' ] ] ) );
+    @unlink( $tmp ); return $r;
+}
+function dl_remiss( $token, $pnr ) { $GLOBALS['sent'] = null; return mbp_dl_rest_patient_remiss( new WP_REST_Request( [], [], [ 'token' => $token, 'pnr' => $pnr ] ) ); }
+reset_world(); $o = mk( 600 ); $other = new WC_Order( 601, [ '_mbp_brand' => 'provitalia' ] );
+$r = remiss_upload( $other, $PDF );
+t( 'remiss: order som inte är niptonline: 404', is_wp_error( $r ) && $r->status() === 404 );
+$r = remiss_upload( $o, 'inte en pdf' );
+t( 'remiss: fel filtyp: 422', is_wp_error( $r ) && $r->status() === 422 );
+$r = remiss_upload( $o, $PDF );
+t( 'remiss: giltig PDF godkänns', ! is_wp_error( $r ) && $r->data['delivery']['remiss']['size'] === strlen( $PDF ), $r instanceof WP_Error ? $r->message : '' );
+t( 'remiss: provsvars-PDF:en och kön-PDF:en berörs inte', $r->data['delivery']['pdf'] === null && $r->data['delivery']['sexPdf'] === null );
+$files = glob( MBP_DL_DIR . '/*.bin' );
+t( 'remiss: en krypterad fil på disk utan klartext', count( $files ) === 1 && strpos( file_get_contents( $files[0] ), '%PDF' ) === false );
+t( 'remiss: egen krypteringsnyckel (provsvarsfacket kan inte läsa den)', mbp_dl_decrypt( 'pdf', file_get_contents( $files[0] ) ) === false && mbp_dl_decrypt( 'remisspdf', file_get_contents( $files[0] ) ) === $PDF );
+t( 'remiss: raderas senast om 30 dagar', abs( strtotime( $o->get_meta( '_mbp_dl_remiss_purge_at' ) ) - ( time() + 30 * 86400 ) ) < 5 );
+t( 'remiss: anteckning och logg utan personnummer', ! preg_match( '/\d{10}/', implode( ' ', $o->notes ) . implode( ' ', $GLOBALS['logs'] ) ) && in_array( 'NIPT-LEVERANS-REMISS-UPPLADDAD:600', $GLOBALS['logs'], true ) );
+$st = mbp_dl_patient_status( $o );
+t( 'remiss: patientstatus visar remiss men inget provsvar', $st['remiss']['available'] === true && $st['pdf']['available'] === false );
+// Hämtning
+$GLOBALS['sent'] = null; $r = mbp_dl_rest_remiss_view( new WP_REST_Request( [ 'id' => 600 ] ) );
+t( 'remiss: personalens visning är inline med remissnamn', $GLOBALS['sent'] && $GLOBALS['sent']['inline'] === true && strpos( $GLOBALS['sent']['filename'], 'allmanremiss-600' ) === 0 );
+$r = dl_remiss( 'x', '9001011234' );
+t( 'remiss: okänd token: 404', is_wp_error( $r ) && $r->status() === 404 );
+foreach ( [ 1, 2, 3, 4 ] as $i ) $r = dl_remiss( $TOKEN, '9001010000' );
+t( 'remiss: fyra fel: 403, inte låst', is_wp_error( $r ) && $r->status() === 403 && ! mbp_dl_is_locked( $o, 'remiss' ) );
+$r = dl_remiss( $TOKEN, '9001010000' );
+t( 'remiss: femte fel: 423 och låst', is_wp_error( $r ) && $r->status() === 423 && mbp_dl_is_locked( $o, 'remiss' ) );
+t( 'remiss: låset gäller bara remissen, inte provsvar eller reveal', ! mbp_dl_is_locked( $o, 'pdf' ) && ! mbp_dl_is_locked( $o, 'rv' ) );
+t( 'remiss: lås syns i status och personalvy', mbp_dl_patient_status( $o )['remiss']['locked'] === true && mbp_dl_order_view( $o )['remiss']['locked'] === true && mbp_dl_order_view( $o )['pdf'] === null );
+$r = dl_remiss( $TOKEN, '9001011234' );
+t( 'remiss: rätt personnummer hjälper inte när låst', is_wp_error( $r ) && $r->status() === 423 && $GLOBALS['sent'] === null );
+mbp_dl_rest_unlock( new WP_REST_Request( [ 'id' => 600, 'scope' => 'remiss' ] ) );
+t( 'remiss: personal kan låsa upp', ! mbp_dl_is_locked( $o, 'remiss' ) );
+$r = dl_remiss( $TOKEN, '900101-1234' ); $sent = $GLOBALS['sent'];
+t( 'remiss: rätt personnummer levererar PDF som bilaga med remissnamn', $sent && $sent['pdf'] === $PDF && $sent['inline'] === false && $sent['filename'] === 'remiss-600.pdf' );
+$m = mbp_dl_json( $o->get_meta( '_mbp_dl_remiss' ) );
+t( 'remiss: första nedladdning registrerad, raderas om 7 dagar', $m['downloads'] === 1 && abs( strtotime( $o->get_meta( '_mbp_dl_remiss_purge_at' ) ) - ( time() + 7 * 86400 ) ) < 5 );
+t( 'remiss: loggen heter REMISS-NEDLADDAD', in_array( 'NIPT-LEVERANS-REMISS-NEDLADDAD:600', $GLOBALS['logs'], true ) );
+t( 'remiss: provsvarsfacket påverkades inte av nedladdningen', $o->get_meta( '_mbp_dl_pdf' ) === '' && $o->get_meta( '_mbp_dl_pdf_purge_at' ) === '' );
+$GLOBALS['closed'][] = 600; $r = dl_remiss( $TOKEN, '9001011234' );
+t( 'remiss: avslutat ärende: 404', is_wp_error( $r ) && $r->status() === 404 ); $GLOBALS['closed'] = [];
+// Provsvars-PDF och remiss samtidigt
+upload( $o, $PDF . "%p\n" );
+$r = dl_pdf( $TOKEN, '9001011234' );
+t( 'remiss: provsvars-PDF och remiss kan finnas samtidigt, var sin fil', $GLOBALS['sent'] && strlen( $GLOBALS['sent']['pdf'] ) === strlen( $PDF ) + 3 && count( glob( MBP_DL_DIR . '/*.bin' ) ) === 2 );
+$r = dl_remiss( $TOKEN, '9001011234' );
+t( 'remiss: och remissen ger fortfarande sin egen fil', $GLOBALS['sent'] && $GLOBALS['sent']['pdf'] === $PDF );
+// Mejl
+$GLOBALS['mails'] = []; $o->f['email'] = 'pat@example.com';
+$r = mbp_dl_rest_remiss_notify( new WP_REST_Request( [ 'id' => 600 ] ) );
+t( 'remiss: mejlet skickas med remisstext och processlänk', ! is_wp_error( $r ) && count( $GLOBALS['mails'] ) === 1 && $GLOBALS['mails'][0]['h'] === 'Din remiss finns nu' && strpos( $GLOBALS['mails'][0]['bu'], '/nipt-process/?token=' ) !== false );
+t( 'remiss: mejlet säger inget om provsvar', stripos( json_encode( $GLOBALS['mails'][0], JSON_UNESCAPED_UNICODE ), 'provsvar' ) === false );
+t( 'remiss: markerat som aviserat bara för remissen', $r->data['delivery']['remiss']['notifiedAt'] !== null && $r->data['delivery']['pdf']['notifiedAt'] === null );
+t( 'remiss: logg för avisering', in_array( 'NIPT-LEVERANS-REMISS-AVISERING:600', $GLOBALS['logs'], true ) );
+upload( $o, $PDF . "%q\n" );
+t( 'remiss: ny provsvars-PDF nollställer inte remissens aviserad-status', mbp_dl_order_view( $o )['remiss']['notifiedAt'] !== null );
+remiss_upload( $o, $PDF . "%ny\n" );
+t( 'remiss: ny remissfil nollställer "aviserad" och ersätter filen', mbp_dl_order_view( $o )['remiss']['notifiedAt'] === null && count( glob( MBP_DL_DIR . '/*.bin' ) ) === 2 );
+$e = mk( 602 ); $e->f['email'] = 'pat@example.com';
+$r = mbp_dl_rest_remiss_notify( new WP_REST_Request( [ 'id' => 602 ] ) );
+t( 'remiss: mejla utan uppladdad remiss: 409', is_wp_error( $r ) && $r->status() === 409 );
+// Radering
+$r = mbp_dl_rest_remiss_delete( new WP_REST_Request( [ 'id' => 600 ] ) );
+t( 'remiss: personal kan radera, filen försvinner, provsvaret finns kvar', ! is_wp_error( $r ) && $r->data['delivery']['remiss']['purgedAt'] !== null && $r->data['delivery']['pdf']['purgedAt'] === null && count( glob( MBP_DL_DIR . '/*.bin' ) ) === 1 );
+$r = dl_remiss( $TOKEN, '9001011234' );
+t( 'remiss: efter radering: 410', is_wp_error( $r ) && $r->status() === 410 );
+$r = mbp_dl_rest_remiss_delete( new WP_REST_Request( [ 'id' => 600 ] ) );
+t( 'remiss: radera igen: 409', is_wp_error( $r ) && $r->status() === 409 );
+// Automatisk radering
+reset_world(); $o = mk( 610 ); $o2 = mk( 611 ); remiss_upload( $o, $PDF ); remiss_upload( $o2, $PDF );
+t( 'remiss: inget raderas i förtid', mbp_dl_run_cleanup() === 0 && count( glob( MBP_DL_DIR . '/*.bin' ) ) === 2 );
+$o->update_meta_data( '_mbp_dl_remiss_purge_at', gmdate( 'c', time() - 10 ) );
+t( 'remiss: utgången remiss rensas av cron, bara den', mbp_dl_run_cleanup() === 1 && count( glob( MBP_DL_DIR . '/*.bin' ) ) === 1 && mbp_dl_order_view( $o )['remiss']['purgedAt'] !== null && mbp_dl_order_view( $o2 )['remiss']['purgedAt'] === null );
+
 echo "\n$pass ok, $fail fel\n";
 function rrmdir( $d ) { foreach ( glob( $d . '/{,.}*', GLOB_BRACE ) ?: [] as $f ) { if ( in_array( basename( $f ), [ '.', '..' ] ) ) continue; is_dir( $f ) ? rrmdir( $f ) : @unlink( $f ); } @rmdir( $d ); }
 rrmdir( $TMP );

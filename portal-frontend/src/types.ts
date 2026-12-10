@@ -441,7 +441,7 @@ export interface NiptDeliveryPdf {
   uploadedAt: string | null; uploadedBy: string | null; size: number
   firstDownloadAt: string | null; downloads: number
   purgedAt: string | null; purgeAt: string | null; locked: boolean
-  /** När patienten mejlades att provsvaret finns (bara provsvars-PDF:en). */
+  /** När patienten mejlades att provsvaret/remissen finns (inte kön-PDF:en). */
   notifiedAt?: string | null
 }
 export interface NiptDeliveryReveal {
@@ -453,7 +453,7 @@ export interface NiptDeliveryReveal {
   /** Länk som patienten själv delat med anhöriga (null om ingen skapats). */
   share: { createdAt: string | null; expiresAt: string | null; expired: boolean; firstOpenAt: string | null; opens: number } | null
 }
-export interface NiptDelivery { hasPnr: boolean; pdf: NiptDeliveryPdf | null; sexPdf: NiptDeliveryPdf | null; reveal: NiptDeliveryReveal | null }
+export interface NiptDelivery { hasPnr: boolean; pdf: NiptDeliveryPdf | null; sexPdf: NiptDeliveryPdf | null; remiss?: NiptDeliveryPdf | null; reveal: NiptDeliveryReveal | null }
 /** Anledning när en Provitalia-order avbryts (fast lista, ingen fritext). */
 export type CancelReason = 'duplicate' | 'wrong_order' | 'patient_declined' | 'test' | 'other'
 export interface ProvitaliaCancel {

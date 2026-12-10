@@ -65,6 +65,15 @@ function niptco_rest_nipt_pdf( WP_REST_Request $req ) {
 	return niptco_proxy_pdf( $req, 'nipt-delivery/pdf', 'niptco_pdf_rl_' );
 }
 
+// Allmänremiss (PDF som personalen laddat upp): samma skydd som provsvars-PDF:en, eget spärrfack i backend.
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'niptco/v1', '/nipt-remiss', [
+		'methods'             => 'POST',
+		'callback'            => function ( WP_REST_Request $req ) { return niptco_proxy_pdf( $req, 'nipt-delivery/remiss', 'niptco_remiss_rl_' ); },
+		'permission_callback' => '__return_true',
+	] );
+} );
+
 // Reveal-sidans enkla läge: PDF med bara könsuppgiften (samma skydd, egen väg i backend).
 add_action( 'rest_api_init', function () {
 	register_rest_route( 'niptco/v1', '/nipt-reveal-pdf', [

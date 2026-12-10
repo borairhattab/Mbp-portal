@@ -29,6 +29,8 @@
  *   _mbp_dl_pdf              json: file,size,sha256,uploaded_at,uploaded_by,first_download_at,downloads,purged_at
  *   _mbp_dl_pdf_purge_at     ISO-tid då PDF:en raderas av cron
  *   _mbp_dl_sex / _mbp_dl_sex_purge_at           kön-PDF (samma form som _mbp_dl_pdf)
+ *   _mbp_dl_remiss / _mbp_dl_remiss_purge_at     allmänremiss (samma form som _mbp_dl_pdf, eget lås och eget mejl)
+ *   _mbp_dl_remiss_notified_at / _mbp_dl_fails_remiss / _mbp_dl_locked_remiss
  *   _mbp_rv_share_hash/_enc/_created_at/_expires_at/_first_at/_opens   delbar länk till anhöriga
  *   _mbp_dl_fails_pdf / _mbp_dl_locked_pdf        räknare / låsning för PDF-nedladdningen
  *   _mbp_rv_enc              krypterat kön ('girl'|'boy')
@@ -73,11 +75,18 @@ function mbp_dl_decrypt( string $ctx, string $blob ) {
     return sodium_crypto_secretbox_open( substr( $blob, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), substr( $blob, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), $key );
 }
 
-/** Två lagringsfack för PDF: 'pdf' (redigerat provsvar) och 'sex' (bara könsuppgiften, nås via reveal-länken). */
+/**
+ * Tre lagringsfack för PDF: 'pdf' (redigerat provsvar), 'sex' (bara könsuppgiften, nås via reveal-länken) och
+ * 'remiss' (allmänremiss som patienten hämtar på sin sida). 'scope' = vilket lås (fel personnummer) som gäller.
+ */
 function mbp_dl_slot( $slot ): array {
-    return $slot === 'sex'
-        ? [ 'meta' => '_mbp_dl_sex', 'purge' => '_mbp_dl_sex_purge_at', 'ctx' => 'sexpdf', 'name' => 'PDF med könsuppgift', 'log' => 'KONPDF' ]
-        : [ 'meta' => '_mbp_dl_pdf', 'purge' => '_mbp_dl_pdf_purge_at', 'ctx' => 'pdf',    'name' => 'Redigerad provsvars-PDF', 'log' => 'PDF' ];
+    if ( $slot === 'sex' ) {
+        return [ 'meta' => '_mbp_dl_sex', 'purge' => '_mbp_dl_sex_purge_at', 'ctx' => 'sexpdf', 'name' => 'PDF med könsuppgift', 'log' => 'KONPDF', 'scope' => 'rv', 'notified' => '', 'file' => 'konsuppgift-' ];
+    }
+    if ( $slot === 'remiss' ) {
+        return [ 'meta' => '_mbp_dl_remiss', 'purge' => '_mbp_dl_remiss_purge_at', 'ctx' => 'remisspdf', 'name' => 'Allmänremiss', 'log' => 'REMISS', 'scope' => 'remiss', 'notified' => '_mbp_dl_remiss_notified_at', 'file' => 'allmanremiss-' ];
+    }
+    return [ 'meta' => '_mbp_dl_pdf', 'purge' => '_mbp_dl_pdf_purge_at', 'ctx' => 'pdf', 'name' => 'Redigerad provsvars-PDF', 'log' => 'PDF', 'scope' => 'pdf', 'notified' => '_mbp_dl_pdf_notified_at', 'file' => 'redigerat-provsvar-' ];
 }
 
 function mbp_dl_dir(): string {
@@ -147,11 +156,13 @@ function mbp_dl_pnr_matches( WC_Order $order, string $input ): bool {
 }
 
 /* =============================================================
-   LÅSNING VID FEL PERSONNUMMER (per order och område: 'pdf' | 'rv')
+   LÅSNING VID FEL PERSONNUMMER (per order och område: 'pdf' | 'rv' | 'remiss')
    ============================================================= */
 
 function mbp_dl_lock_keys( string $scope ): array {
-    return $scope === 'rv' ? [ '_mbp_rv_fails', '_mbp_rv_locked_at' ] : [ '_mbp_dl_fails_pdf', '_mbp_dl_locked_pdf' ];
+    if ( $scope === 'rv' )     return [ '_mbp_rv_fails', '_mbp_rv_locked_at' ];
+    if ( $scope === 'remiss' ) return [ '_mbp_dl_fails_remiss', '_mbp_dl_locked_remiss' ];
+    return [ '_mbp_dl_fails_pdf', '_mbp_dl_locked_pdf' ];
 }
 
 function mbp_dl_is_locked( WC_Order $order, string $scope ): bool {
@@ -166,7 +177,7 @@ function mbp_dl_record_fail( WC_Order $order, string $scope ): bool {
     $locked = $n >= MBP_DL_MAX_FAILS;
     if ( $locked ) {
         $order->update_meta_data( $kl, mbp_dl_now() );
-        $order->add_order_note( sprintf( '%s låst efter %d felaktiga personnummer. Lås upp eller skapa ny länk i portalen.', $scope === 'rv' ? 'Reveal-sidan' : 'Nedladdning av redigerad PDF', $n ), false );
+        $order->add_order_note( sprintf( '%s låst efter %d felaktiga personnummer. Lås upp eller skapa ny länk i portalen.', $scope === 'rv' ? 'Reveal-sidan' : ( $scope === 'remiss' ? 'Nedladdning av allmänremiss' : 'Nedladdning av redigerad PDF' ), $n ), false );
         mbp_portal_insert_order_event( $order->get_id(), 'delivery_locked' );
     }
     $order->save();
@@ -197,12 +208,13 @@ function mbp_dl_order_view( WC_Order $order ): ?array {
             'downloads'       => (int) ( $pdf['downloads'] ?? 0 ),
             'purgedAt'        => $pdf['purged_at'] ?? null,
             'purgeAt'         => (string) $order->get_meta( $k['purge'] ) ?: null,
-            'locked'          => $slot === 'pdf' ? mbp_dl_is_locked( $order, 'pdf' ) : mbp_dl_is_locked( $order, 'rv' ),
-            'notifiedAt'      => $slot === 'pdf' ? ( (string) $order->get_meta( '_mbp_dl_pdf_notified_at' ) ?: null ) : null,
+            'locked'          => mbp_dl_is_locked( $order, $k['scope'] ),
+            'notifiedAt'      => $k['notified'] !== '' ? ( (string) $order->get_meta( $k['notified'] ) ?: null ) : null,
         ];
     };
     $pdf_view = $file_view( 'pdf' );
     $sex_view = $file_view( 'sex' );
+    $remiss_view = $file_view( 'remiss' );
     $has_rv = mbp_dl_reveal_content_ready( $order );
     $rv_view = null;
     if ( $has_rv || $order->get_meta( '_mbp_rv_deleted_at' ) || (string) $order->get_meta( '_mbp_rv_token_hash' ) !== '' ) {
@@ -232,20 +244,23 @@ function mbp_dl_order_view( WC_Order $order ): ?array {
             ] : null,
         ];
     }
-    return [ 'hasPnr' => (string) $order->get_meta( '_mbp_pnr_enc' ) !== '', 'pdf' => $pdf_view, 'sexPdf' => $sex_view, 'reveal' => $rv_view ];
+    return [ 'hasPnr' => (string) $order->get_meta( '_mbp_pnr_enc' ) !== '', 'pdf' => $pdf_view, 'sexPdf' => $sex_view, 'remiss' => $remiss_view, 'reveal' => $rv_view ];
 }
 
-/** Till patientens processstatus: finns det en PDF att hämta? Inga detaljer utöver det. */
+/** Till patientens processstatus: finns det en PDF (provsvar) och/eller en remiss att hämta? Inga detaljer utöver det. */
 function mbp_dl_patient_status( WC_Order $order ): array {
-    $pdf = mbp_dl_json( $order->get_meta( '_mbp_dl_pdf' ) );
-    $avail = $pdf && ! empty( $pdf['file'] ) && empty( $pdf['purged_at'] );
-    return [
-        'pdf' => [
+    $out = [];
+    foreach ( [ 'pdf', 'remiss' ] as $slot ) {
+        $k   = mbp_dl_slot( $slot );
+        $pdf = mbp_dl_json( $order->get_meta( $k['meta'] ) );
+        $avail = $pdf && ! empty( $pdf['file'] ) && empty( $pdf['purged_at'] );
+        $out[ $slot ] = [
             'available'  => (bool) $avail,
             'uploadedAt' => $avail ? ( $pdf['uploaded_at'] ?? null ) : null,
-            'locked'     => $avail && mbp_dl_is_locked( $order, 'pdf' ),
-        ],
-    ];
+            'locked'     => $avail && mbp_dl_is_locked( $order, $k['scope'] ),
+        ];
+    }
+    return $out;
 }
 
 /* =============================================================
@@ -287,7 +302,7 @@ function mbp_dl_pdf_store( WC_Order $order, string $pdf, string $by, string $slo
     ];
     $order->update_meta_data( $k['meta'], wp_json_encode( $meta ) );
     $order->update_meta_data( $k['purge'], gmdate( 'c', time() + MBP_DL_PDF_MAX_DAYS * DAY_IN_SECONDS ) );
-    if ( $slot === 'pdf' ) { mbp_dl_reset_fails( $order, 'pdf' ); $order->delete_meta_data( '_mbp_dl_pdf_notified_at' ); }
+    if ( $slot !== 'sex' ) { mbp_dl_reset_fails( $order, $k['scope'] ); $order->delete_meta_data( $k['notified'] ); }
     $order->save();
     return $meta;
 }
@@ -323,7 +338,7 @@ function mbp_dl_rest_pdf_view( WP_REST_Request $req, string $slot = 'pdf' ) {
     if ( $err === 'purged' ) return new WP_Error( 'mbp_gone', 'PDF:en är raderad.', [ 'status' => 410 ] );
     if ( $err !== '' )       return new WP_Error( 'mbp_read_failed', 'Kunde inte läsa filen (' . $err . ').', [ 'status' => 500 ] );
     mbp_portal_write_extended_log( 'NIPT-LEVERANS-' . $k['log'] . '-VISNING', $order->get_id(), mbp_portal_get_current_user() );
-    mbp_dl_send_pdf( $pdf, ( $slot === 'sex' ? 'konsuppgift-' : 'redigerat-provsvar-' ) . $order->get_order_number() . '.pdf', true );
+    mbp_dl_send_pdf( $pdf, $k['file'] . $order->get_order_number() . '.pdf', true );
     return null;
 }
 
@@ -354,11 +369,12 @@ function mbp_dl_rest_pdf_delete( WP_REST_Request $req, string $slot = 'pdf' ) {
  * Mejlar patienten att provsvaret finns. Mejlet har patientens vanliga processlänk (samma som tidigare, om den
  * går att återskapa, annars skapas en ny) och nämner varken kön eller något om innehållet.
  */
-function mbp_dl_rest_notify( WP_REST_Request $req ) {
+function mbp_dl_rest_notify( WP_REST_Request $req, string $slot = 'pdf' ) {
+    $k     = mbp_dl_slot( $slot );
     $order = mbp_dl_staff_order( $req );
     if ( is_wp_error( $order ) ) return $order;
-    if ( ! mbp_dl_patient_status( $order )['pdf']['available'] ) {
-        return new WP_Error( 'mbp_no_pdf', 'Ladda upp provsvars-PDF:en först.', [ 'status' => 409 ] );
+    if ( ! mbp_dl_patient_status( $order )[ $slot ]['available'] ) {
+        return new WP_Error( 'mbp_no_pdf', $slot === 'remiss' ? 'Ladda upp remissen först.' : 'Ladda upp provsvars-PDF:en först.', [ 'status' => 409 ] );
     }
     if ( mbp_portal_nipt_is_closed( $order ) ) {
         return new WP_Error( 'mbp_closed', 'Ärendet är avslutat, patientens sida är stängd.', [ 'status' => 409 ] );
@@ -373,32 +389,44 @@ function mbp_dl_rest_notify( WP_REST_Request $req ) {
         $new  = true;
     }
     $first = $order->get_billing_first_name() ?: 'där';
-    $sent  = mbp_portal_send_patient_mail(
-        $order, $to, 'Ditt provsvar finns nu',
-        '<p>Hej ' . esc_html( $first ) . ',</p><p>Ditt provsvar finns nu att ladda ner på din personliga sida.</p>',
-        'Till mitt provsvar', $link,
-        '<p>Du behöver ditt personnummer (10 siffror, utan bindestreck) för att ladda ner filen. Hör av dig till oss om du har frågor.</p>',
-        'Ditt provsvar finns nu – Mina Blodprover',
-        'Ditt provsvar finns nu – niptonline.se'
-    );
+    if ( $slot === 'remiss' ) {
+        $sent = mbp_portal_send_patient_mail(
+            $order, $to, 'Din remiss finns nu',
+            '<p>Hej ' . esc_html( $first ) . ',</p><p>Din remiss finns nu att ladda ner på din personliga sida.</p>',
+            'Till min remiss', $link,
+            '<p>Du behöver ditt personnummer (10 siffror, utan bindestreck) för att ladda ner filen. Hör av dig till oss om du har frågor.</p>',
+            'Din remiss finns nu – Mina Blodprover',
+            'Din remiss finns nu – niptonline.se'
+        );
+    } else {
+        $sent = mbp_portal_send_patient_mail(
+            $order, $to, 'Ditt provsvar finns nu',
+            '<p>Hej ' . esc_html( $first ) . ',</p><p>Ditt provsvar finns nu att ladda ner på din personliga sida.</p>',
+            'Till mitt provsvar', $link,
+            '<p>Du behöver ditt personnummer (10 siffror, utan bindestreck) för att ladda ner filen. Hör av dig till oss om du har frågor.</p>',
+            'Ditt provsvar finns nu – Mina Blodprover',
+            'Ditt provsvar finns nu – niptonline.se'
+        );
+    }
     if ( ! $sent ) return new WP_Error( 'mbp_mail_failed', 'Mejlet kunde inte skickas. Kontrollera SMTP-inställningarna.', [ 'status' => 500 ] );
 
     $op = mbp_portal_get_current_user();
-    $order->update_meta_data( '_mbp_dl_pdf_notified_at', mbp_dl_now() );
+    $order->update_meta_data( $k['notified'], mbp_dl_now() );
     $order->save();
-    $order->add_order_note( sprintf( 'Patienten mejlades att provsvaret finns (%s) av %s.', $new ? 'ny processlänk skapades' : 'befintlig processlänk', $op['name'] ?? '?' ), false );
-    mbp_portal_write_extended_log( 'NIPT-LEVERANS-AVISERING', $order->get_id(), $op );
+    $order->add_order_note( sprintf( 'Patienten mejlades att %s finns (%s) av %s.', $slot === 'remiss' ? 'remissen' : 'provsvaret', $new ? 'ny processlänk skapades' : 'befintlig processlänk', $op['name'] ?? '?' ), false );
+    mbp_portal_write_extended_log( $slot === 'remiss' ? 'NIPT-LEVERANS-REMISS-AVISERING' : 'NIPT-LEVERANS-AVISERING', $order->get_id(), $op );
     return rest_ensure_response( [ 'delivery' => mbp_dl_order_view( $order ), 'newLink' => $new ] );
 }
 
 function mbp_dl_rest_unlock( WP_REST_Request $req ) {
     $order = mbp_dl_staff_order( $req );
     if ( is_wp_error( $order ) ) return $order;
-    $scope = $req->get_param( 'scope' ) === 'rv' ? 'rv' : 'pdf';
+    $p     = $req->get_param( 'scope' );
+    $scope = in_array( $p, [ 'rv', 'remiss' ], true ) ? $p : 'pdf';
     mbp_dl_reset_fails( $order, $scope );
     $order->save();
     $op = mbp_portal_get_current_user();
-    $order->add_order_note( sprintf( '%s upplåst av %s.', $scope === 'rv' ? 'Reveal-sidan' : 'PDF-nedladdningen', $op['name'] ?? '?' ), false );
+    $order->add_order_note( sprintf( '%s upplåst av %s.', $scope === 'rv' ? 'Reveal-sidan' : ( $scope === 'remiss' ? 'Remiss-nedladdningen' : 'PDF-nedladdningen' ), $op['name'] ?? '?' ), false );
     mbp_portal_write_extended_log( 'NIPT-LEVERANS-UPPLAST', $order->get_id(), $op );
     return rest_ensure_response( [ 'delivery' => mbp_dl_order_view( $order ) ] );
 }
@@ -406,6 +434,11 @@ function mbp_dl_rest_unlock( WP_REST_Request $req ) {
 function mbp_dl_rest_sex_upload( WP_REST_Request $req ) { return mbp_dl_rest_pdf_upload( $req, 'sex' ); }
 function mbp_dl_rest_sex_view( WP_REST_Request $req )   { return mbp_dl_rest_pdf_view( $req, 'sex' ); }
 function mbp_dl_rest_sex_delete( WP_REST_Request $req ) { return mbp_dl_rest_pdf_delete( $req, 'sex' ); }
+
+function mbp_dl_rest_remiss_upload( WP_REST_Request $req ) { return mbp_dl_rest_pdf_upload( $req, 'remiss' ); }
+function mbp_dl_rest_remiss_view( WP_REST_Request $req )   { return mbp_dl_rest_pdf_view( $req, 'remiss' ); }
+function mbp_dl_rest_remiss_delete( WP_REST_Request $req ) { return mbp_dl_rest_pdf_delete( $req, 'remiss' ); }
+function mbp_dl_rest_remiss_notify( WP_REST_Request $req ) { return mbp_dl_rest_notify( $req, 'remiss' ); }
 
 /** Skickar PDF:en och avslutar. Eget anrop så att testerna kan fånga det. */
 if ( ! function_exists( 'mbp_dl_send_pdf' ) ) {
@@ -442,7 +475,11 @@ function mbp_dl_pdf_load( WC_Order $order, string $slot = 'pdf' ): array {
    PATIENT: HÄMTA PDF (token + personnummer, POST)
    ============================================================= */
 
-function mbp_dl_rest_patient_pdf( WP_REST_Request $req ) {
+function mbp_dl_rest_patient_remiss( WP_REST_Request $req ) { return mbp_dl_rest_patient_pdf( $req, 'remiss' ); }
+
+function mbp_dl_rest_patient_pdf( WP_REST_Request $req, string $slot = 'pdf' ) {
+    $k  = mbp_dl_slot( $slot );
+    $what = $slot === 'remiss' ? 'remiss' : 'provsvar';
     $ip = mbp_portal_get_client_ip();
     if ( ! mbp_nipt_check_rate_limit( $ip ) ) return new WP_Error( 'mbp_rate_limited', 'För många förfrågningar. Försök igen senare.', [ 'status' => 429 ] );
 
@@ -455,38 +492,38 @@ function mbp_dl_rest_patient_pdf( WP_REST_Request $req ) {
         return new WP_Error( 'mbp_nipt_invalid_link', 'Länken är ogiltig eller har gått ut. Kontakta oss för en ny länk.', [ 'status' => 404 ] );
     }
 
-    [ $pdf, $err ] = mbp_dl_pdf_load( $order );
-    if ( $err === 'none' || $err === 'missing' ) return new WP_Error( 'mbp_dl_none', 'Det finns inget provsvar att hämta här just nu.', [ 'status' => 404 ] );
+    [ $pdf, $err ] = mbp_dl_pdf_load( $order, $slot );
+    if ( $err === 'none' || $err === 'missing' ) return new WP_Error( 'mbp_dl_none', $slot === 'remiss' ? 'Det finns ingen remiss att hämta här just nu.' : 'Det finns inget provsvar att hämta här just nu.', [ 'status' => 404 ] );
     if ( $err === 'purged' ) return new WP_Error( 'mbp_dl_gone', 'Filen finns inte kvar. Kontakta oss om du behöver den igen.', [ 'status' => 410 ] );
     if ( $err !== '' )       return new WP_Error( 'mbp_dl_unreadable', 'Filen kunde inte läsas. Kontakta oss.', [ 'status' => 500 ] );
 
-    if ( mbp_dl_is_locked( $order, 'pdf' ) ) {
+    if ( mbp_dl_is_locked( $order, $k['scope'] ) ) {
         return new WP_Error( 'mbp_dl_locked', 'Nedladdningen är spärrad efter flera felaktiga försök. Kontakta oss så hjälper vi dig.', [ 'status' => 423 ] );
     }
     if ( ! mbp_dl_pnr_matches( $order, (string) ( $body['pnr'] ?? '' ) ) ) {
-        $locked = mbp_dl_record_fail( $order, 'pdf' );
-        mbp_portal_write_extended_log( 'NIPT-LEVERANS-PDF-FEL-PNR', $order->get_id(), mbp_dl_patient_actor() );
+        $locked = mbp_dl_record_fail( $order, $k['scope'] );
+        mbp_portal_write_extended_log( 'NIPT-LEVERANS-' . $k['log'] . '-FEL-PNR', $order->get_id(), mbp_dl_patient_actor() );
         return new WP_Error( $locked ? 'mbp_dl_locked' : 'mbp_dl_wrong_pnr',
             $locked ? 'Nedladdningen är spärrad efter flera felaktiga försök. Kontakta oss så hjälper vi dig.' : 'Personnumret stämmer inte. Ange 10 siffror utan bindestreck.',
             [ 'status' => $locked ? 423 : 403 ] );
     }
 
     // Lyckad hämtning
-    mbp_dl_reset_fails( $order, 'pdf' );
-    $m = mbp_dl_json( $order->get_meta( '_mbp_dl_pdf' ) );
+    mbp_dl_reset_fails( $order, $k['scope'] );
+    $m = mbp_dl_json( $order->get_meta( $k['meta'] ) );
     $first = empty( $m['first_download_at'] );
     $m['downloads'] = (int) ( $m['downloads'] ?? 0 ) + 1;
     if ( $first ) {
         $m['first_download_at'] = mbp_dl_now();
         // Kortare livstid efter första nedladdningen, men aldrig längre än maxgränsen.
-        $purge = min( mbp_dl_ts( $order->get_meta( '_mbp_dl_pdf_purge_at' ) ) ?: PHP_INT_MAX, time() + MBP_DL_PDF_AFTER_DL_DAYS * DAY_IN_SECONDS );
-        $order->update_meta_data( '_mbp_dl_pdf_purge_at', gmdate( 'c', $purge ) );
-        $order->add_order_note( sprintf( 'Patienten hämtade den redigerade PDF:en för första gången. Raderas senast %s.', gmdate( 'Y-m-d', $purge ) ), false );
+        $purge = min( mbp_dl_ts( $order->get_meta( $k['purge'] ) ) ?: PHP_INT_MAX, time() + MBP_DL_PDF_AFTER_DL_DAYS * DAY_IN_SECONDS );
+        $order->update_meta_data( $k['purge'], gmdate( 'c', $purge ) );
+        $order->add_order_note( sprintf( $slot === 'remiss' ? 'Patienten hämtade remissen för första gången. Raderas senast %s.' : 'Patienten hämtade den redigerade PDF:en för första gången. Raderas senast %s.', gmdate( 'Y-m-d', $purge ) ), false );
     }
-    $order->update_meta_data( '_mbp_dl_pdf', wp_json_encode( $m ) );
+    $order->update_meta_data( $k['meta'], wp_json_encode( $m ) );
     $order->save();
-    mbp_portal_write_extended_log( 'NIPT-LEVERANS-PDF-NEDLADDAD', $order->get_id(), mbp_dl_patient_actor() );
-    mbp_dl_send_pdf( $pdf, 'provsvar-' . $order->get_order_number() . '.pdf', false );
+    mbp_portal_write_extended_log( 'NIPT-LEVERANS-' . $k['log'] . '-NEDLADDAD', $order->get_id(), mbp_dl_patient_actor() );
+    mbp_dl_send_pdf( $pdf, $what . '-' . $order->get_order_number() . '.pdf', false );
     return null;
 }
 
@@ -866,7 +903,7 @@ add_action( 'mbp_dl_cleanup_cron', 'mbp_dl_run_cleanup' );
 /** Raderar PDF:er och reveal-uppgifter vars tid gått ut. Returnerar antal åtgärder. */
 function mbp_dl_run_cleanup(): int {
     $n = 0;
-    foreach ( [ 'pdf', 'sex' ] as $slot ) {
+    foreach ( [ 'pdf', 'sex', 'remiss' ] as $slot ) {
         $k = mbp_dl_slot( $slot );
         foreach ( wc_get_orders( [ 'limit' => -1, 'meta_key' => $k['purge'], 'meta_compare' => 'EXISTS' ] ) as $o ) {
             $t = mbp_dl_ts( $o->get_meta( $k['purge'] ) );
@@ -897,6 +934,12 @@ function mbp_portal_register_nipt_delivery_routes(): void {
         [ 'methods' => 'POST', 'callback' => 'mbp_dl_rest_sex_upload', 'permission_callback' => $auth ],
         [ 'methods' => 'GET',  'callback' => 'mbp_dl_rest_sex_view',   'permission_callback' => $auth ],
     ] );
+    register_rest_route( $ns, $id . '/remiss', [
+        [ 'methods' => 'POST', 'callback' => 'mbp_dl_rest_remiss_upload', 'permission_callback' => $auth ],
+        [ 'methods' => 'GET',  'callback' => 'mbp_dl_rest_remiss_view',   'permission_callback' => $auth ],
+    ] );
+    register_rest_route( $ns, $id . '/remiss/delete', [ 'methods' => 'POST', 'callback' => 'mbp_dl_rest_remiss_delete', 'permission_callback' => $auth ] );
+    register_rest_route( $ns, $id . '/remiss/notify', [ 'methods' => 'POST', 'callback' => 'mbp_dl_rest_remiss_notify', 'permission_callback' => $auth ] );
     register_rest_route( $ns, $id . '/sexpdf/delete', [ 'methods' => 'POST', 'callback' => 'mbp_dl_rest_sex_delete', 'permission_callback' => $auth ] );
     register_rest_route( $ns, $id . '/pdf/delete',    [ 'methods' => 'POST', 'callback' => 'mbp_dl_rest_pdf_delete',    'permission_callback' => $auth ] );
     register_rest_route( $ns, $id . '/notify',        [ 'methods' => 'POST', 'callback' => 'mbp_dl_rest_notify',        'permission_callback' => $auth ] );
@@ -907,6 +950,7 @@ function mbp_portal_register_nipt_delivery_routes(): void {
     register_rest_route( $ns, $id . '/reveal/delete', [ 'methods' => 'POST', 'callback' => 'mbp_dl_rest_reveal_delete', 'permission_callback' => $auth ] );
 
     // Patient (token-skyddat i handlern)
+    register_rest_route( $ns, '/nipt-delivery/remiss', [ 'methods' => 'POST', 'callback' => 'mbp_dl_rest_patient_remiss', 'permission_callback' => '__return_true' ] );
     register_rest_route( $ns, '/nipt-delivery/pdf',   [ 'methods' => 'POST', 'callback' => 'mbp_dl_rest_patient_pdf',   'permission_callback' => '__return_true' ] );
     register_rest_route( $ns, '/nipt-reveal/status',  [ 'methods' => 'GET',  'callback' => 'mbp_dl_rest_reveal_status', 'permission_callback' => '__return_true' ] );
     register_rest_route( $ns, '/nipt-reveal/open',    [ 'methods' => 'POST', 'callback' => 'mbp_dl_rest_reveal_open',   'permission_callback' => '__return_true' ] );

@@ -447,11 +447,24 @@ export const niptDeliveryApi = {
     return data as { delivery: import('../types').NiptDelivery }
   },
   sexPdfUrl: (id: number) => `${WP}/orders/${id}/nipt-delivery/sexpdf`,
+  /** Allmänremiss: PDF som patienten hämtar på sin sida (personnummer krävs), mejlas separat. */
+  uploadRemiss: async (id: number, file: File): Promise<{ delivery: import('../types').NiptDelivery }> => {
+    const fd = new FormData()
+    fd.append('file', file)
+    const res = await fetch(`${WP}/orders/${id}/nipt-delivery/remiss`, { method: 'POST', credentials: 'include', body: fd })
+    const data = await res.json().catch(() => ({}))
+    if (res.status === 401) throw new Error('Unauthorized')
+    if (!res.ok) throw new ApiError((data as { message?: string }).message ?? `HTTP ${res.status}`, res.status, data)
+    return data as { delivery: import('../types').NiptDelivery }
+  },
+  remissUrl: (id: number) => `${WP}/orders/${id}/nipt-delivery/remiss`,
+  deleteRemiss: (id: number) => post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/remiss/delete`),
+  notifyRemiss: (id: number) => post<{ delivery: import('../types').NiptDelivery; newLink: boolean }>(`/orders/${id}/nipt-delivery/remiss/notify`),
   deleteSexPdf: (id: number) => post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/sexpdf/delete`),
   /** Mejlar patienten att provsvaret finns (processlänken, inget om kön). */
   notify: (id: number) => post<{ delivery: import('../types').NiptDelivery; newLink: boolean }>(`/orders/${id}/nipt-delivery/notify`),
   deletePdf: (id: number) => post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/pdf/delete`),
-  unlock: (id: number, scope: 'pdf' | 'rv') => post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/unlock`, { scope }),
+  unlock: (id: number, scope: 'pdf' | 'rv' | 'remiss') => post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/unlock`, { scope }),
   setReveal: (id: number, b: { sex?: 'girl' | 'boy'; confirmed?: boolean; unlockAt: string | null; requirePnr: boolean }) =>
     post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/reveal`, b),
   revealValue: (id: number) => get<{ sex: 'girl' | 'boy'; label: string }>(`/orders/${id}/nipt-delivery/reveal/value`),

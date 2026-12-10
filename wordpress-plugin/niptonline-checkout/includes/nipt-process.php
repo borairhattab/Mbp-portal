@@ -996,11 +996,18 @@ function mbp_nipt_render_assets(): void {
         }
 
         /* Redigerad provsvars-PDF: hämtas med personnumret. Filen kommer från niptonline.se (proxy), aldrig från en annan domän. */
-        function renderDeliveryCard( token, delivery ) {
+        function renderDeliveryCard( token, delivery, kind ) {
+            // kind: 'remiss' = allmänremiss (egen väg och eget spärrfack), annars den redigerade provsvars-PDF:en.
+            const isRemiss = kind === 'remiss';
+            const cfg = isRemiss
+                ? { title: 'Hämta din remiss', intro: 'Din remiss finns här som en PDF-fil. Skriv in ditt personnummer för att ladda ner den.', btn: 'Ladda ner remiss',
+                    endpoint: <?php echo wp_json_encode( home_url( '/wp-json/niptco/v1/nipt-remiss' ) ); ?>, file: 'remiss.pdf', done: 'Din remiss har laddats ner. Hittar du den inte, kolla mappen Hämtade filer.', id: 'mbp-nipt-dl-pnr-remiss' }
+                : { title: 'Hämta ditt provsvar', intro: 'Ditt provsvar har anpassats efter dina önskemål och finns här som en PDF-fil. Skriv in ditt personnummer för att ladda ner den.', btn: 'Ladda ner provsvar',
+                    endpoint: <?php echo wp_json_encode( home_url( '/wp-json/niptco/v1/nipt-pdf' ) ); ?>, file: 'provsvar.pdf', done: 'Ditt provsvar har laddats ner. Hittar du det inte, kolla mappen Hämtade filer.', id: 'mbp-nipt-dl-pnr' };
             const card = el( 'section', { class: 'mbp-nipt-next-action', 'aria-live': 'polite' } );
             card.appendChild( el( 'div', { class: 'mbp-nipt-next-icon' }, [ nextActionIcon( 'hd' ) ] ) );
             const body = el( 'div', {} );
-            body.appendChild( el( 'h2', { text: 'Hämta ditt provsvar' } ) );
+            body.appendChild( el( 'h2', { text: cfg.title } ) );
 
             if ( delivery.locked ) {
                 body.appendChild( el( 'p', { text: 'Nedladdningen är spärrad efter flera felaktiga försök. Kontakta oss så hjälper vi dig.' } ) );
@@ -1009,13 +1016,13 @@ function mbp_nipt_render_assets(): void {
                 return card;
             }
 
-            body.appendChild( el( 'p', { text: 'Ditt provsvar har anpassats efter dina önskemål och finns här som en PDF-fil. Skriv in ditt personnummer för att ladda ner den.' } ) );
+            body.appendChild( el( 'p', { text: cfg.intro } ) );
             const field = el( 'div', { class: 'mbp-nipt-field', style: 'max-width:320px;margin-bottom:12px;' } );
-            field.appendChild( el( 'label', { for: 'mbp-nipt-dl-pnr', text: 'Personnummer (10 siffror, utan bindestreck)' } ) );
-            const input = el( 'input', { id: 'mbp-nipt-dl-pnr', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '13', placeholder: 'ÅÅMMDDNNNN' } );
+            field.appendChild( el( 'label', { for: cfg.id, text: 'Personnummer (10 siffror, utan bindestreck)' } ) );
+            const input = el( 'input', { id: cfg.id, type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '13', placeholder: 'ÅÅMMDDNNNN' } );
             field.appendChild( input );
             body.appendChild( field );
-            const btn = el( 'button', { type: 'button', class: 'mbp-nipt-btn-primary', text: 'Ladda ner provsvar' } );
+            const btn = el( 'button', { type: 'button', class: 'mbp-nipt-btn-primary', text: cfg.btn } );
             const msg = el( 'div', { role: 'alert' } );
             body.appendChild( btn );
             body.appendChild( msg );
@@ -1024,14 +1031,14 @@ function mbp_nipt_render_assets(): void {
                 msg.className = 'mbp-nipt-alert mbp-nipt-alert-' + kind;
                 msg.textContent = text;
             }
-            function reset() { btn.disabled = false; btn.textContent = 'Ladda ner provsvar'; }
+            function reset() { btn.disabled = false; btn.textContent = cfg.btn; }
 
             function download() {
                 msg.className = ''; msg.textContent = '';
                 const pnr = input.value.replace( /[\s-]/g, '' );
                 if ( ! /^(\d{10}|\d{12})$/.test( pnr ) ) { showMsg( 'error', 'Ange ditt personnummer med 10 siffror, utan bindestreck.' ); input.focus(); return; }
                 btn.disabled = true; btn.textContent = 'Hämtar…';
-                fetch( <?php echo wp_json_encode( home_url( '/wp-json/niptco/v1/nipt-pdf' ) ); ?>, {
+                fetch( cfg.endpoint, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
                     body: JSON.stringify( { token: token, pnr: pnr } ),
                 } ).then( async r => {
@@ -1040,11 +1047,11 @@ function mbp_nipt_render_assets(): void {
                         const blob = await r.blob();
                         const url = URL.createObjectURL( blob );
                         const a = document.createElement( 'a' );
-                        a.href = url; a.download = 'provsvar.pdf';
+                        a.href = url; a.download = cfg.file;
                         document.body.appendChild( a ); a.click(); a.remove();
                         setTimeout( () => URL.revokeObjectURL( url ), 60000 );
                         input.value = '';
-                        showMsg( 'success', 'Ditt provsvar har laddats ner. Hittar du det inte, kolla mappen Hämtade filer.' );
+                        showMsg( 'success', cfg.done );
                         reset();
                         return;
                     }
@@ -2086,6 +2093,9 @@ function mbp_nipt_render_assets(): void {
                 panelProcess.appendChild( renderNearestClinics( data.postcode ) );
             }
             if ( pkgCard && data.package.phase === 'return' ) panelProcess.appendChild( pkgCard );
+            if ( data.delivery && data.delivery.remiss && data.delivery.remiss.available ) {
+                panelProcess.appendChild( renderDeliveryCard( token, data.delivery.remiss, 'remiss' ) );
+            }
             if ( data.delivery && data.delivery.pdf && data.delivery.pdf.available ) {
                 panelProcess.appendChild( renderDeliveryCard( token, data.delivery.pdf ) );
             }

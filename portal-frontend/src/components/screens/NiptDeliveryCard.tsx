@@ -35,6 +35,10 @@ export function NiptDeliveryCard({ orderId, initial, flash }: {
   const [d, setD] = useState<NiptDelivery | null>(initial ?? null)
   const fileRef = useRef<HTMLInputElement>(null)
   const sexFileRef = useRef<HTMLInputElement>(null)
+  const remissFileRef = useRef<HTMLInputElement>(null)
+  const [remissUploading, setRemissUploading] = useState(false)
+  const [delRemiss, setDelRemiss] = useState(false)
+  const [notifyRemissAsk, setNotifyRemissAsk] = useState(false)
   const [sexUploading, setSexUploading] = useState(false)
   const [delSex, setDelSex] = useState(false)
   const [notifyAsk, setNotifyAsk] = useState(false)
@@ -60,6 +64,8 @@ export function NiptDeliveryCard({ orderId, initial, flash }: {
   const sexThere = !!sexPdf && !sexPdf.purgedAt
   const hasPnr = d?.hasPnr ?? false
   const pdfThere = !!pdf && !pdf.purgedAt
+  const remiss = d?.remiss ?? null
+  const remissThere = !!remiss && !remiss.purgedAt
   const showForm = editing || !rv?.isSet
 
   const run = async (key: string, fn: () => Promise<void>, errMsg: string) => {
@@ -75,6 +81,16 @@ export function NiptDeliveryCard({ orderId, initial, flash }: {
       .then(r => { setD(r.delivery); flash('PDF:en är uppladdad. Patienten kan hämta den på sin sida.') })
       .catch((e: any) => flash(e?.message ?? 'Kunde inte ladda upp filen'))
       .finally(() => setUploading(false))
+  }
+
+  const uploadRemiss = (file: File) => {
+    if (!(file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) { flash('Välj en PDF-fil'); return }
+    if (file.size > 10 * 1024 * 1024) { flash('Filen är för stor (högst 10 MB)'); return }
+    setRemissUploading(true)
+    niptDeliveryApi.uploadRemiss(orderId, file)
+      .then(r => { setD(r.delivery); flash('Remissen är uppladdad. Mejla patienten när du vill att hen hämtar den.') })
+      .catch((e: any) => flash(e?.message ?? 'Kunde inte ladda upp filen'))
+      .finally(() => setRemissUploading(false))
   }
 
   const uploadSex = (file: File) => {
@@ -128,16 +144,16 @@ export function NiptDeliveryCard({ orderId, initial, flash }: {
         <span style={{ display: 'inline-flex', color: 'var(--ink-faint)', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }}>
           <Icon name="chevRight" size={16} />
         </span>
-        <h2 style={{ margin: 0, flex: 1 }}>Leverans till patienten: redigerad rapport och reveal</h2>
-        {!open && (pdfThere || sexThere || rv?.isSet) && (
+        <h2 style={{ margin: 0, flex: 1 }}>Leverans till patienten: remiss, redigerad rapport och reveal</h2>
+        {!open && (remissThere || pdfThere || sexThere || rv?.isSet) && (
           <span style={{ fontSize: 12, fontWeight: 700, padding: '2px 9px', borderRadius: 999, background: 'var(--green-bg)', color: 'var(--green-fg)' }}>
-            {[pdfThere && 'PDF', sexThere && 'Kön-PDF', rv?.isSet && 'Reveal'].filter(Boolean).join(' · ')} inlagt
+            {[remissThere && 'Remiss', pdfThere && 'PDF', sexThere && 'Kön-PDF', rv?.isSet && 'Reveal'].filter(Boolean).join(' · ')} inlagt
           </span>
         )}
       </button>
       {open && <>
       <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', lineHeight: 1.55, marginBottom: 6 }}>
-        För patienter som fått en modifierad rapport. Originalet från Life Genomics laddas inte upp hit och lagras inte hos oss. Allt här raderas automatiskt.
+        Remiss till provtagningen, och för patienter som fått en modifierad rapport. Originalet från Life Genomics laddas inte upp hit och lagras inte hos oss. Allt här raderas automatiskt.
       </div>
       {!hasPnr && note('Ordern saknar personnummer. Patienten kan då inte öppna PDF:en eller reveal-sidan med personnummerkontroll.', true)}
 
@@ -145,6 +161,42 @@ export function NiptDeliveryCard({ orderId, initial, flash }: {
         onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f) }} />
       <input ref={sexFileRef} type="file" accept="application/pdf,.pdf" style={{ display: 'none' }}
         onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadSex(f) }} />
+      <input ref={remissFileRef} type="file" accept="application/pdf,.pdf" style={{ display: 'none' }}
+        onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadRemiss(f) }} />
+
+      {/* ---------- 0. Allmänremiss ---------- */}
+      {section('Allmänremiss', (
+        <>
+          {remissThere ? (
+            <>
+              {row('Uppladdad', `${fmtDateTime(remiss!.uploadedAt ?? '')}${remiss!.uploadedBy ? ` av ${remiss!.uploadedBy}` : ''} · ${kb(remiss!.size)}`)}
+              {row('Hämtad av patienten', remiss!.downloads > 0 ? `${remiss!.downloads} gång${remiss!.downloads === 1 ? '' : 'er'}, första ${fmtDateTime(remiss!.firstDownloadAt ?? '')}` : 'Inte hämtad än')}
+              {row('Patienten aviserad', remiss!.notifiedAt ? `Mejlad ${fmtDateTime(remiss!.notifiedAt)}` : 'Inte aviserad än. Patienten får inget meddelande förrän du mejlar.')}
+              {row('Raderas automatiskt', remiss!.purgeAt ? fmtDate(remiss!.purgeAt) : '–')}
+              {remiss!.locked && note('Patientens nedladdning är spärrad efter fem felaktiga personnummer.', true)}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+                <Button variant={remiss!.notifiedAt ? 'secondary' : 'primary'} size="sm" icon="mail" onClick={() => setNotifyRemissAsk(true)}>
+                  {remiss!.notifiedAt ? 'Mejla patienten igen' : 'Mejla patienten länk till remissen'}
+                </Button>
+                <Button variant="secondary" size="sm" icon="eye" onClick={() => window.open(niptDeliveryApi.remissUrl(orderId), '_blank', 'noopener')}>Visa PDF</Button>
+                <Button variant="secondary" size="sm" icon="file" loading={remissUploading} onClick={() => remissFileRef.current?.click()}>Byt fil</Button>
+                {remiss!.locked && <Button variant="primary" size="sm" icon="lock" loading={busy === 'unlock-remiss'}
+                  onClick={() => run('unlock-remiss', async () => { setD((await niptDeliveryApi.unlock(orderId, 'remiss')).delivery); flash('Nedladdningen är upplåst') }, 'Kunde inte låsa upp')}>Lås upp</Button>}
+                <Button variant="danger" size="sm" icon="trash" onClick={() => setDelRemiss(true)}>Radera nu</Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.55 }}>
+                {remiss?.purgedAt ? `Remissen raderades ${fmtDateTime(remiss.purgedAt)}.` : 'Ingen remiss är uppladdad.'} Ladda upp en PDF. Patienten hämtar den på sin sida med sitt personnummer och du väljer själv när hen får länken.
+              </div>
+              <div style={{ marginTop: 10 }}>
+                <Button variant="primary" size="sm" icon="file" loading={remissUploading} onClick={() => remissFileRef.current?.click()}>Ladda upp remiss (PDF)</Button>
+              </div>
+            </>
+          )}
+        </>
+      ))}
 
       {/* ---------- 1. Redigerad PDF ---------- */}
       {section('Redigerad provsvars-PDF', (
@@ -288,6 +340,14 @@ export function NiptDeliveryCard({ orderId, initial, flash }: {
       <ConfirmModal open={notifyAsk} onClose={() => busy !== 'notify' && setNotifyAsk(false)} title="Mejla patienten" confirmLabel="Skicka mejl" loading={busy === 'notify'}
         onConfirm={() => run('notify', async () => { const r = await niptDeliveryApi.notify(orderId); setD(r.delivery); setNotifyAsk(false); flash('Patienten är mejlad att provsvaret finns') }, 'Kunde inte skicka mejlet')}
         body={<>Patienten får ett mejl med länken till sin personliga sida, där provsvaret kan laddas ner med personnumret. Mejlet säger inget om innehållet eller kön.</>} />
+
+      <ConfirmModal open={notifyRemissAsk} onClose={() => busy !== 'notify-remiss' && setNotifyRemissAsk(false)} title="Mejla patienten länk till remissen" confirmLabel="Skicka mejl" loading={busy === 'notify-remiss'}
+        onConfirm={() => run('notify-remiss', async () => { const r = await niptDeliveryApi.notifyRemiss(orderId); setD(r.delivery); setNotifyRemissAsk(false); flash('Patienten är mejlad att remissen finns') }, 'Kunde inte skicka mejlet')}
+        body={<>Patienten får ett mejl med länken till sin personliga sida, där remissen kan laddas ner med personnumret.</>} />
+
+      <ConfirmModal open={delRemiss} onClose={() => busy !== 'del-remiss' && setDelRemiss(false)} danger title="Radera remissen" confirmLabel="Radera permanent" loading={busy === 'del-remiss'}
+        onConfirm={() => run('del-remiss', async () => { setD((await niptDeliveryApi.deleteRemiss(orderId)).delivery); setDelRemiss(false); flash('Remissen är raderad') }, 'Kunde inte radera')}
+        body={<>Filen raderas från servern och patienten kan inte hämta den längre. Det går inte att ångra.</>} />
 
       <ConfirmModal open={confirmSex} onClose={() => busy !== 'save' && setConfirmSex(false)} onConfirm={saveReveal}
         title="Stämmer det med originalrapporten?" confirmLabel={sex === 'girl' ? 'Ja, flicka' : 'Ja, pojke'} loading={busy === 'save'}
