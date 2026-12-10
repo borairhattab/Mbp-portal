@@ -59,7 +59,7 @@ Med schema påslaget pekar numret alltid på webhooken, och servern avgör läge
 4. Mellan varje klipp kontrollerar servern:
    - ägaren har tryckt "Koppla till mig": `connect` (misslyckas det går kunden tillbaka till steg 2)
    - kunden har tryckt 1: bekräftelse, lägg på, återuppringningskö, nytt SMS
-   - maxväntetiden nådd: erbjud återuppringning
+   - maxväntetiden nådd: erbjud återuppringning (30 min)
 5. `whenhangup`: ta bort posten om kunden inte begärt återuppringning.
 
 Statusbyten görs atomärt i databasen, så att "Koppla" och knapp 1 samtidigt inte krockar.
@@ -96,7 +96,7 @@ Vid återuppringning är det två ben (till dig och till kunden), så räkna med
 0. **Prov** på testnummer (avsnitt 4). Går något inte justeras planen här.
 1. Kö, knapp 1, SMS, länksida, koppla till mobil, återuppringning.
 2. Reglaget Direkt/Kö och kölistan i Telefoni-fliken. Deploy med numret kvar på Direkt.
-3. Öppettider.
+3. Öppettider (SMS till ägaren går direkt även när det är stängt).
 4. Senare vid behov: fler verksamheter (egna nummer, texter, tider).
 
 Deploy som vanligt via `tools/ship.sh` med backup och rollback. Nödläge: sätt numret till fast vidarekoppling i 46elks kontrollpanel.
@@ -108,10 +108,30 @@ Deploy som vanligt via `tools/ship.sh` med backup och rollback. Nödläge: sätt
 - Administrationen läggs i portalens Telefoni-flik, inte i WordPress admin eller ett separat plugin ("Galenius Connect"). Koden hålls i egen fil så att den kan brytas ut senare.
 - Bekräftelse-SMS till kunden finns kvar som av/på-val.
 
-## 10. Frågor till ägaren
+## 10. Ägarens beslut (2026-12-11)
 
-1. **Utanför öppettider:** meddelande om öppettider + "tryck 1 så ringer vi" (förslag), eller något annat? Ska du få SMS direkt då, eller först när vi öppnar (förslag: när vi öppnar)?
-2. **Röstmeddelanden:** spelar du in själv, eller ska vi ta fram en syntetisk röst?
-3. **Maxväntetid:** förslag 10 minuter.
-4. **Dolt nummer:** får vänta i kön men kan inte bli uppringd (förslag).
-5. **Utländska nummer:** återuppringning bara till svenska, som idag (förslag).
+- SMS till ägaren går **alltid direkt**, även utanför öppettider.
+- Röstfilerna tas fram av ägaren i ElevenLabs (MP3).
+- Maxväntetid: **30 minuter** (inställbar).
+
+Väntan kostar oss inget: 46elks prislista anger 0 öre per påbörjad minut för inkommande samtal till IVR. Det som kostar är SMS och att koppla till mobil (57 öre/min). Den som ringer betalar sin egen operatör.
+
+30 minuter i klipp om 5 s blir några hundra steg per samtal. Ta med i fas 0 att 46elks inte har något tak för antal steg eller samtalslängd.
+
+## 11. Texter att spela in
+
+| Fil | Text |
+|---|---|
+| plats-1 till plats-5 (en fil var) | "Hej och välkommen till NIPT Online. Du har plats nummer ett i vår telefonkö. Om du vill bli uppringd när det är din tur, tryck 1. Annars kan du vänta kvar." (byt siffran) |
+| plats-flera | "Hej och välkommen till NIPT Online. Just nu är det många som ringer till oss. Om du vill bli uppringd när det är din tur, tryck 1. Annars kan du vänta kvar." |
+| uppringning-ok | "Tack! Du behåller din plats i telefonkön och vi ringer upp dig när det är din tur. Du kan nu lägga på. Tack för att du kontaktar NIPT Online." |
+| stangt | "Hej och välkommen till NIPT Online. Vi har stängt just nu. Tryck 1 så ringer vi upp dig när vi har öppnat." |
+| maxtid | "Tack för att du har väntat. Tryck 1 så ringer vi upp dig så snart vi kan." |
+| vantton | Lugn ton eller musik, cirka 5 sekunder, utan tal. Bara material vi får använda. |
+
+## 12. Öppna punkter
+
+1. Utanför öppettider: förslaget är texten "stangt" ovan (inte bekräftat).
+2. Dolt nummer: får vänta i kön men kan inte bli uppringd (förslag).
+3. Utländska nummer: återuppringning bara till svenska, som idag (förslag).
+4. Antal samtidiga samtal hos 46elks.
