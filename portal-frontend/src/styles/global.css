@@ -175,3 +175,8 @@ input:focus, textarea:focus, select:focus {
 @media (max-width: 860px) {
   .status-strip { margin: 0 14px 14px; }
 }
+
+/* Översikten på mobil: niptonline-kortet överst bland verksamhetskorten */
+@media (max-width: 860px) {
+  .brand-card-niptonline { order: -1; }
+}

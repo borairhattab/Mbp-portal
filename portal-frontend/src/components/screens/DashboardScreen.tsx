@@ -30,8 +30,8 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
   const hour = now.getHours()
   const greeting = hour < 12 ? 'God morgon' : hour < 17 ? 'God dag' : 'God kväll'
 
-  // Varumärkesfilter – nollställs till "Alla" varje gång Översikt öppnas.
-  const [brand, setBrand] = useState<DashBrand>('all')
+  // Varumärkesfilter – nollställs till niptonline varje gång Översikt öppnas.
+  const [brand, setBrand] = useState<DashBrand>('niptonline')
   const brandCounts = useMemo(() => ({
     all:            orders.length,
     minablodprover: orders.filter(o => brandOf(o) === 'minablodprover').length,

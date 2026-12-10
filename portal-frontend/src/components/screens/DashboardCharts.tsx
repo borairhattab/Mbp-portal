@@ -48,7 +48,7 @@ export function BrandCards({ sales, series, periodText, results }: {
         const share = total > 0 ? Math.round((s.cents / total) * 100) : 0
         const avg = s.orders > 0 ? Math.round(s.cents / s.orders) : 0
         return (
-          <Card key={b.key} padding="18px 20px" style={{ borderTop: `4px solid ${BRAND_COLOR[b.key]}` }}>
+          <Card key={b.key} className={`brand-card brand-card-${b.key}`} padding="18px 20px" style={{ borderTop: `4px solid ${BRAND_COLOR[b.key]}` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <b style={{ fontSize: 15, color: 'var(--ink)' }}>{b.label}</b>
               <span style={{
