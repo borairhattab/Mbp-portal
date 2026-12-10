@@ -96,7 +96,8 @@ SEED="$(mktemp)"; cat > "$SEED" <<'PHP'
 <?php
 mbp_fin_maybe_create_tables();
 global $wpdb;
-$have = (int) $wpdb->get_var( "SHOW TABLES LIKE '" . esc_sql( mbp_fin_prices_table() ) . "'" ) && (int) $wpdb->get_var( "SHOW TABLES LIKE '" . esc_sql( mbp_fin_expenses_table() ) . "'" );
+$have = ( $wpdb->get_var( "SHOW TABLES LIKE '" . esc_sql( mbp_fin_prices_table() ) . "'" ) === mbp_fin_prices_table() )
+     && ( $wpdb->get_var( "SHOW TABLES LIKE '" . esc_sql( mbp_fin_expenses_table() ) . "'" ) === mbp_fin_expenses_table() );
 $added = 0;
 if ( $have ) {
     $want = [ 'v2716' => [ 'NIPT Basic', 280000 ], 'v3706' => [ 'NIPT Twins Basic', 280000 ], 'v2717' => [ 'NIPT Standard', 290000 ],
