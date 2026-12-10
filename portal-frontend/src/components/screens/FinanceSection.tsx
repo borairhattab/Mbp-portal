@@ -4,7 +4,7 @@ import { FinanceSummary } from '../../types'
 import { kr } from '../../lib/utils'
 import { niceMax } from '../../lib/revenue'
 
-const COLOR = { income: '#158A9A', purchase: '#C98A1B', expenses: '#7A5BB5', result: '#0F6E7B', loss: '#B3402A', other: '#9AA7A8' }
+const COLOR = { income: '#158A9A', purchase: '#C98A1B', ads: '#3F7CAC', expenses: '#7A5BB5', result: '#0F6E7B', loss: '#B3402A', other: '#9AA7A8' }
 const CAT_COLORS = ['#7A5BB5', '#b5677a', '#9AA7A8', '#5B8DB5', '#D9D3C6']
 const MONTH_SHORT = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
 const money = (cents: number) => kr(cents / 100)
@@ -30,6 +30,7 @@ function Waterfall({ s }: { s: FinanceSummary }) {
   const rest = cats.slice(4).reduce((a, c) => a + c.cents, 0)
   const steps: Step[] = [{ name: 'Intäkter', cents: s.revenueCents, color: COLOR.income, kind: 'total' }]
   if (s.purchaseCents > 0) steps.push({ name: 'Inköp', cents: s.purchaseCents, color: COLOR.purchase, kind: 'cut' })
+  if (s.adsCents > 0) steps.push({ name: 'Google Ads', cents: s.adsCents, color: COLOR.ads, kind: 'cut' })
   shown.forEach((c, i) => steps.push({ name: c.category, cents: c.cents, color: CAT_COLORS[i % CAT_COLORS.length], kind: 'cut' }))
   if (rest > 0) steps.push({ name: 'Övrigt', cents: rest, color: CAT_COLORS[4], kind: 'cut' })
   steps.push({ name: 'Resultat', cents: s.resultCents, color: s.resultCents >= 0 ? COLOR.result : COLOR.loss, kind: 'result' })
@@ -108,6 +109,7 @@ export function ResultHero({ s, periodText }: { s: FinanceSummary; periodText: s
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, color: 'var(--ink-soft)', lineHeight: 1.5 }}>
             <div>Intäkter <b style={{ color: 'var(--ink)' }}>{money(s.revenueCents)}</b></div>
             <div>Inköp <b style={{ color: 'var(--ink)' }}>{money(s.purchaseCents)}</b></div>
+            {s.adsCents > 0 && <div>Google Ads <b style={{ color: 'var(--ink)' }}>{money(s.adsCents)}</b></div>}
             <div>Övriga utgifter <b style={{ color: 'var(--ink)' }}>{money(s.expensesCents)}</b></div>
           </div>
         </div>
@@ -129,7 +131,7 @@ const CH = 240
 export function FinanceMonthChart({ s }: { s: FinanceSummary }) {
   const [active, setActive] = useState<string | null>(null)
   const months = s.byMonth
-  const top = niceMax(Math.max(...months.map(m => Math.max(m.revenueCents, m.purchaseCents + m.expensesCents)), 0) / 100)
+  const top = niceMax(Math.max(...months.map(m => Math.max(m.revenueCents, m.purchaseCents + m.adsCents + m.expensesCents)), 0) / 100)
   const px = CH / top
   const ticks = [0.25, 0.5, 0.75, 1]
   const tkr = (kronor: number) => `${new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 1 }).format(kronor / 1000)} tkr`
@@ -153,7 +155,7 @@ export function FinanceMonthChart({ s }: { s: FinanceSummary }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
         <h2 style={{ color: 'var(--ink)' }}>Intäkter och utgifter per månad</h2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 12.5, color: 'var(--ink-soft)', fontWeight: 600 }}>
-          {[['Intäkter', COLOR.income], ['Inköp', COLOR.purchase], ['Övriga utgifter', COLOR.expenses]].map(([l, c]) => (
+          {[['Intäkter', COLOR.income], ['Inköp', COLOR.purchase], ...(s.byMonth.some(m => m.adsCents > 0) ? [['Google Ads', COLOR.ads]] : []), ['Övriga utgifter', COLOR.expenses]].map(([l, c]) => (
             <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <i style={{ width: 10, height: 10, borderRadius: 3, background: c, display: 'inline-block' }} />{l}
             </span>
@@ -182,6 +184,7 @@ export function FinanceMonthChart({ s }: { s: FinanceSummary }) {
                 </div>
                 <div style={{ width: '42%', maxWidth: 22, display: 'flex', flexDirection: 'column-reverse' }}>
                   <Seg id={m.month + ':buy'} label="Inköp" cents={m.purchaseCents} color={COLOR.purchase} />
+                  <Seg id={m.month + ':ads'} label="Google Ads" cents={m.adsCents} color={COLOR.ads} />
                   <Seg id={m.month + ':exp'} label="Övriga utgifter" cents={m.expensesCents} color={COLOR.expenses} radius="5px 5px 0 0" />
                 </div>
               </div>
@@ -198,7 +201,7 @@ export function FinanceMonthChart({ s }: { s: FinanceSummary }) {
           <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
             {months.map(m => (
               <div key={m.month} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 11.5, fontWeight: 700, color: m.resultCents < 0 ? COLOR.loss : '#1E7A4C' }}>
-                {m.revenueCents === 0 && m.purchaseCents === 0 && m.expensesCents === 0 ? '' : tkrShort(m.resultCents)}
+                {m.revenueCents === 0 && m.purchaseCents === 0 && m.expensesCents === 0 && m.adsCents === 0 ? '' : tkrShort(m.resultCents)}
               </div>
             ))}
           </div>
@@ -282,5 +285,85 @@ export function FinanceNotices({ s, onGoEconomy }: { s: FinanceSummary; onGoEcon
         </div>
       )}
     </div>
+  )
+}
+
+const num = (n: number) => new Intl.NumberFormat('sv-SE').format(n)
+const BRAND_NAME: Record<string, string> = { minablodprover: 'Mina Blodprover', niptonline: 'niptonline', provitalia: 'Provitalia' }
+
+/** Google Ads: kostnad, klick, ordrar via annons, kostnad per order och intäkt per annonskrona, samt kampanjtabell. */
+export function AdsCard({ s, onGoEconomy }: { s: FinanceSummary; onGoEconomy?: () => void }) {
+  const a = s.ads
+  const link = (text: string) => onGoEconomy
+    ? <button type="button" onClick={onGoEconomy} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--teal-700)', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }}>{text}</button>
+    : <b>{text}</b>
+  if (!a.configured && a.costCents === 0) {
+    return (
+      <Card style={{ marginBottom: 24 }}>
+        <h2 style={{ marginBottom: 6, color: 'var(--ink)' }}>Google Ads</h2>
+        <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6 }}>
+          Annonskostnaden är inte kopplad än. När den är det räknas den av i resultatet och du ser kostnad per order och vad varje annonskrona ger tillbaka.{' '}
+          {link('Koppla Google Ads')}
+        </p>
+      </Card>
+    )
+  }
+  const stale = a.lastIngestAt ? (Date.now() - new Date(a.lastIngestAt.replace(' ', 'T')).getTime()) > 3 * 86400000 : true
+  const kpi = (label: string, value: string, hint?: string) => (
+    <div style={{ flex: '1 1 150px', minWidth: 140 }}>
+      <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)' }}>{label}</div>
+      <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-.02em', marginTop: 4, color: 'var(--ink)' }}>{value}</div>
+      {hint && <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', marginTop: 2 }}>{hint}</div>}
+    </div>
+  )
+  const th: React.CSSProperties = { padding: '0 10px 10px', fontWeight: 600 }
+  const td: React.CSSProperties = { padding: '10px', fontVariantNumeric: 'tabular-nums' }
+  return (
+    <Card style={{ marginBottom: 24 }}>
+      <h2 style={{ marginBottom: 4, color: 'var(--ink)' }}>Google Ads</h2>
+      <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginBottom: 14 }}>
+        Annonskostnad i perioden, exklusive moms. Ordrar via annons = köp där besökaren kom från en Google-annons.
+      </div>
+      {stale && (
+        <div style={{ background: '#FBF0DC', color: '#7A520C', borderRadius: 12, padding: '10px 14px', fontSize: 13.5, lineHeight: 1.5, marginBottom: 14 }}>
+          {a.lastIngestAt
+            ? <>Annonsdata uppdaterades senast {a.lastIngestAt.slice(0, 16)}. Kontrollera att skriptet i Google Ads fortfarande körs varje natt. </>
+            : <>Ingen annonsdata har kommit in än. Skriptet i Google Ads har inte körts. </>}
+          {link('Visa instruktion')}
+        </div>
+      )}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, marginBottom: 18 }}>
+        {kpi('Annonskostnad', money(a.costCents), `${num(a.clicks)} klick · ${num(a.impressions)} visningar`)}
+        {kpi('Ordrar via annons', num(a.adOrders), a.adOrders > 0 ? `${money(a.adRevenueCents)} i intäkt` : 'Inga köp med annonsklick i perioden')}
+        {kpi('Kostnad per order', a.costPerOrderCents === null ? '–' : money(a.costPerOrderCents))}
+        {kpi('Intäkt per annonskrona', a.roas === null ? '–' : `${String(a.roas).replace('.', ',')} kr`, a.roas === null ? undefined : 'intäkt via annons / kostnad')}
+      </div>
+      {a.campaigns.length > 0 && (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, minWidth: 560 }}>
+            <thead>
+              <tr style={{ color: 'var(--ink-faint)', fontSize: 12, textAlign: 'right' }}>
+                <th style={{ ...th, textAlign: 'left' }}>Kampanj</th><th style={{ ...th, textAlign: 'left' }}>Verksamhet</th>
+                <th style={th}>Kostnad</th><th style={th}>Klick</th><th style={th}>Visningar</th><th style={th}>Konverteringar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {a.campaigns.map(c => (
+                <tr key={c.id} style={{ borderTop: '1px solid var(--line)', textAlign: 'right' }}>
+                  <td style={{ ...td, textAlign: 'left', fontWeight: 600 }}>{c.name || `Kampanj ${c.id}`}</td>
+                  <td style={{ ...td, textAlign: 'left', color: 'var(--ink-soft)' }}>{BRAND_NAME[c.brand] ?? c.brand}</td>
+                  <td style={td}>{money(c.costCents)}</td><td style={td}>{num(c.clicks)}</td><td style={td}>{num(c.impressions)}</td>
+                  <td style={td}>{String(c.conversions).replace('.', ',')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 12, lineHeight: 1.5 }}>
+        Kostnad per order och intäkt per annonskrona bygger på ordrar där annonsklicket sparades (gclid), så de gäller i första hand niptonline.
+        Läggs annonskostnaden även in som utgift under Inställningar, Ekonomi räknas den två gånger.
+      </p>
+    </Card>
   )
 }

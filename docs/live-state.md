@@ -13,6 +13,10 @@ Git täcker kod (plugins, tema, mu-plugins, portalens frontend, utvalda filer). 
 | `mbp_fin_excluded_products` (option) | tom vid start | Produkter som inte räknas i ekonomin (t.ex. testprodukter), satt i Inställningar > Ekonomi. |
 | `_mbp_finance_exclude` (order-meta) | ingen order markerad | Order markerad som test av ägare (orderdetaljens meny). Räknas inte i översiktens siffror. |
 | `mbp_fin_db_v` (option) | `1` | Schemaversion för de två tabellerna ovan. |
+| `wp_mbp_ads_spend` (tabell, ny i fas 3) | tom tills skriptet körts | Google Ads-kostnad per dag och kampanj (öre, SEK), skickas in av Google Ads-skriptet. Skapas av `includes/ads.php`. Tabellen lämnas kvar vid rollback. |
+| `mbp_ads_key_hash` (option) | saknas tills ägaren skapar nyckel | SHA-256 av nyckeln som Google Ads-skriptet skickar i rubriken `X-MBP-Ads-Key`. Nyckeln visas en gång i Inställningar > Ekonomi > Google Ads och sparas aldrig i klartext (inte i repot). Utan hash är inläsningen AV. Fel nyckel: 10 försök per IP och 15 min, sedan 429. |
+| `mbp_ads_brands` (option) | tom | Kampanj-id → verksamhet (`*` = standard för nya kampanjer, annars niptonline). Ändras i Inställningar > Ekonomi > Google Ads. |
+| `mbp_ads_last_ingest`, `mbp_ads_db_v` (options) | – | Senaste inläsning (tid, antal rader) och schemaversion för annonstabellen. |
 
 ## Utanför git
 - **WordPress/WooCommerce:** produkter, priser, betalningar (WooPayments, Stripe), sidor, Code Snippets, Custom CSS/JS, Elementor-innehåll. `wp-config.php` och alla hemligheter.

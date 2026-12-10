@@ -15,6 +15,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 require_once __DIR__ . '/finance-calc.php';
+require_once __DIR__ . '/ads.php';   // Google Ads-kostnad (fas 3)
 
 define( 'MBP_FIN_DB_VERSION', '1' );
 define( 'MBP_FIN_ALL_TIME', '2000-01-01' );
@@ -116,6 +117,7 @@ function mbp_fin_collect_orders( string $from_day, string $to_day ): array {
             'id' => $o->get_id(), 'day' => $day, 'brand' => mbp_portal_order_brand( $o ),
             'net' => mbp_fin_net_cents( (float) $o->get_total(), (float) $o->get_total_tax(), (float) $o->get_total_refunded() ),
             'excluded' => (bool) $o->get_meta( '_mbp_finance_exclude' ),
+            'gclid' => (string) $o->get_meta( '_mbp_gclid' ) !== '',   // kom via Google-annons
             'items' => $items,
         ];
     }
@@ -174,7 +176,11 @@ function mbp_fin_route_summary( WP_REST_Request $req ) {
     $res = mbp_fin_summarize( $orders, mbp_fin_load_prices(), mbp_fin_load_expenses(), [
         'from' => $from, 'to' => $to, 'brand' => $brand, 'end_month' => $end_month, 'months' => $months, 'today' => $today,
         'excluded_products' => mbp_fin_excluded_products(),
+        'ads' => mbp_ads_load_rows(),
     ] );
+    $res['ads']['configured'] = (string) get_option( 'mbp_ads_key_hash', '' ) !== '';
+    $last = get_option( 'mbp_ads_last_ingest', null );
+    $res['ads']['lastIngestAt'] = is_array( $last ) ? (string) ( $last['at'] ?? '' ) : '';
     $res['range'] = [ 'from' => $from, 'to' => $to, 'brand' => $brand, 'endMonth' => $end_month ];
     return rest_ensure_response( $res );
 }

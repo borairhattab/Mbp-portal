@@ -101,7 +101,9 @@ function mbp_fin_expenses_total( array $expenses, string $from, string $to, stri
 /**
  * Sammanställning för översikten.
  * $opts: from, to (?string, null = obegränsat), brand ('all'|verksamhet), end_month ('ÅÅÅÅ-MM', sista månaden i månadsserien),
- *        months (antal, standard 12), today ('ÅÅÅÅ-MM-DD'), excluded_products (lista nycklar som inte räknas, t.ex. testprodukter).
+ *        months (antal, standard 12), today ('ÅÅÅÅ-MM-DD'), excluded_products (lista nycklar som inte räknas, t.ex. testprodukter),
+ *        ads (lista {day, campaignId, campaign, brand, cents, clicks, impressions, conversions} från Google Ads, redan kopplade till verksamhet).
+ * Orderposter kan ha 'gclid' => true (kom via annons): ger ordrar och intäkt från annonser.
  */
 function mbp_fin_summarize( array $orders, array $prices, array $expenses, array $opts ): array {
     $from  = $opts['from'] ?? null;  $to = $opts['to'] ?? null;
@@ -119,12 +121,13 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
     $month_keys = [];
     for ( $i = $months_n - 1; $i >= 0; $i-- ) $month_keys[] = mbp_fin_shift_month( $end_month, -$i );
     $series = [];
-    foreach ( $month_keys as $mk ) $series[ $mk ] = [ 'month' => $mk, 'revenueCents' => 0, 'purchaseCents' => 0 ];
+    foreach ( $month_keys as $mk ) $series[ $mk ] = [ 'month' => $mk, 'revenueCents' => 0, 'purchaseCents' => 0, 'adsCents' => 0 ];
 
-    $zero_b = static fn() => [ 'revenueCents' => 0, 'purchaseCents' => 0, 'orders' => 0 ];
+    $zero_b = static fn() => [ 'revenueCents' => 0, 'purchaseCents' => 0, 'orders' => 0, 'adsCents' => 0 ];
     $by_brand = [ 'minablodprover' => $zero_b(), 'niptonline' => $zero_b(), 'provitalia' => $zero_b() ];
     $tot = [ 'revenueCents' => 0, 'purchaseCents' => 0, 'orders' => 0 ];
     $pk = []; $missing = []; $excluded_orders = 0;
+    $ad_orders = 0; $ad_revenue = 0;   // ordrar som kom via en Google-annons (gclid)
 
     foreach ( $orders as $o ) {
         $day = $o['day'];
@@ -161,6 +164,7 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
         $tot['revenueCents'] += (int) $o['net'];
         $tot['purchaseCents'] += $purchase;
         $tot['orders']++;
+        if ( ! empty( $o['gclid'] ) ) { $ad_orders++; $ad_revenue += (int) $o['net']; }
         foreach ( $o['items'] as $it ) {
             $k = $it['key'];
             if ( ! isset( $pk[ $k ] ) ) $pk[ $k ] = [ 'key' => $k, 'name' => $it['name'], 'qty' => 0, 'revenueCents' => 0, 'purchaseCents' => 0, 'missingQty' => 0, 'varyingQty' => 0 ];
@@ -178,12 +182,40 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
         }
     }
 
+    // Google Ads: kostnad per dag och kampanj (redan kopplad till verksamhet). Räknas aldrig längre fram än idag.
+    $ads_from = $range_from; $ads_to = min( $to ?? $today, $today );
+    $ads_tot = [ 'costCents' => 0, 'clicks' => 0, 'impressions' => 0, 'conversions' => 0.0 ];
+    $ads_camp = [];
+    foreach ( $opts['ads'] ?? [] as $a ) {
+        $ab = in_array( $a['brand'] ?? '', MBP_FIN_BRANDS, true ) ? $a['brand'] : 'niptonline';
+        $am = substr( $a['day'], 0, 7 );
+        $a_ok = ( $brand === 'all' || $brand === $ab );
+        if ( $a_ok && isset( $series[ $am ] ) ) $series[ $am ]['adsCents'] += (int) $a['cents'];
+        if ( $a['day'] < $ads_from || $a['day'] > $ads_to ) continue;
+        $by_brand[ $ab ]['adsCents'] += (int) $a['cents'];
+        if ( ! $a_ok ) continue;
+        $ads_tot['costCents'] += (int) $a['cents'];
+        $ads_tot['clicks'] += (int) $a['clicks'];
+        $ads_tot['impressions'] += (int) $a['impressions'];
+        $ads_tot['conversions'] += (float) $a['conversions'];
+        $cid = (string) $a['campaignId'];
+        if ( ! isset( $ads_camp[ $cid ] ) ) $ads_camp[ $cid ] = [ 'id' => $cid, 'name' => (string) $a['campaign'], 'brand' => $ab, 'costCents' => 0, 'clicks' => 0, 'impressions' => 0, 'conversions' => 0.0, 'last' => '' ];
+        $c = &$ads_camp[ $cid ];
+        if ( $a['day'] >= $c['last'] ) { $c['last'] = $a['day']; $c['name'] = (string) $a['campaign']; }
+        $c['costCents'] += (int) $a['cents']; $c['clicks'] += (int) $a['clicks']; $c['impressions'] += (int) $a['impressions']; $c['conversions'] += (float) $a['conversions'];
+        unset( $c );
+    }
+    $campaigns = array_values( $ads_camp );
+    foreach ( $campaigns as &$cc ) { unset( $cc['last'] ); $cc['conversions'] = round( $cc['conversions'], 1 ); }
+    unset( $cc );
+    usort( $campaigns, static fn( $a, $b ) => $b['costCents'] <=> $a['costCents'] ?: strcmp( $a['name'], $b['name'] ) );
+
     // Utgifter
     $by_cat = [];
     $exp_total = mbp_fin_expenses_total( $expenses, $range_from, $range_to, $brand, $by_cat );
     foreach ( $by_brand as $bk => &$bb ) {
         $bb['expensesCents'] = mbp_fin_expenses_total( $expenses, $range_from, $range_to, $bk );
-        $bb['resultCents']   = $bb['revenueCents'] - $bb['purchaseCents'] - $bb['expensesCents'];
+        $bb['resultCents']   = $bb['revenueCents'] - $bb['purchaseCents'] - $bb['expensesCents'] - $bb['adsCents'];
     }
     unset( $bb );
     $common = 0;
@@ -194,7 +226,7 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
         $ex = mbp_fin_expenses_total( $expenses, mbp_fin_month_start( $mk ), min( mbp_fin_month_end( $mk ), $exp_cap ), $brand );
         if ( mbp_fin_month_start( $mk ) > $exp_cap ) $ex = 0;
         $s['expensesCents'] = $ex;
-        $s['resultCents'] = $s['revenueCents'] - $s['purchaseCents'] - $ex;
+        $s['resultCents'] = $s['revenueCents'] - $s['purchaseCents'] - $ex - $s['adsCents'];
         $out_series[] = $s;
     }
 
@@ -211,11 +243,20 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
     $categories = [];
     foreach ( $by_cat as $c => $v ) $categories[] = [ 'category' => $c, 'cents' => $v ];
 
-    $result = $tot['revenueCents'] - $tot['purchaseCents'] - $exp_total;
+    $result = $tot['revenueCents'] - $tot['purchaseCents'] - $exp_total - $ads_tot['costCents'];
     return [
         'revenueCents'    => $tot['revenueCents'],
         'purchaseCents'   => $tot['purchaseCents'],
         'expensesCents'   => $exp_total,
+        'adsCents'        => $ads_tot['costCents'],
+        'ads'             => [
+            'costCents' => $ads_tot['costCents'], 'clicks' => $ads_tot['clicks'], 'impressions' => $ads_tot['impressions'],
+            'conversions' => round( $ads_tot['conversions'], 1 ),
+            'adOrders' => $ad_orders, 'adRevenueCents' => $ad_revenue,
+            'roas' => $ads_tot['costCents'] > 0 ? round( $ad_revenue / $ads_tot['costCents'], 2 ) : null,
+            'costPerOrderCents' => $ad_orders > 0 ? (int) round( $ads_tot['costCents'] / $ad_orders ) : null,
+            'campaigns' => $campaigns,
+        ],
         'expensesByCategory' => $categories,
         'commonExpensesCents' => $common,
         'resultCents'     => $result,
@@ -227,4 +268,33 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
         'missingCost'     => array_values( $missing ),
         'excludedOrders'  => $excluded_orders,
     ];
+}
+
+/**
+ * Rensar och validerar rader från Google Ads-skriptet. Returnerar [ giltiga rader, antal avvisade ].
+ * Rad in: date (ÅÅÅÅ-MM-DD), campaignId, campaign, costMicros (miljondels kronor), clicks, impressions, conversions.
+ * Rad ut: day, campaignId, campaign, cents (hela öre), clicks, impressions, conversions. Datum högst 800 dagar bakåt, aldrig i framtiden.
+ */
+function mbp_ads_normalize_rows( $rows, string $today ): array {
+    if ( ! is_array( $rows ) ) return [ [], 0 ];
+    $oldest = gmdate( 'Y-m-d', strtotime( $today . ' -800 days' ) );
+    $newest = gmdate( 'Y-m-d', strtotime( $today . ' +1 day' ) );   // marginal: kontots tidszon kan ligga före
+    $ok = []; $bad = 0;
+    foreach ( $rows as $r ) {
+        if ( ! is_array( $r ) ) { $bad++; continue; }
+        $day = isset( $r['date'] ) && is_string( $r['date'] ) ? trim( $r['date'] ) : '';
+        $cid = isset( $r['campaignId'] ) ? (string) $r['campaignId'] : '';
+        $micros = $r['costMicros'] ?? null;
+        if ( ! mbp_fin_valid_day( $day ) || $day < $oldest || $day > $newest
+            || ! preg_match( '/^[0-9A-Za-z_-]{1,32}$/', $cid )
+            || ! is_numeric( $micros ) || $micros < 0 || $micros > 1e14 ) { $bad++; continue; }
+        $clicks = max( 0, (int) ( $r['clicks'] ?? 0 ) ); $impr = max( 0, (int) ( $r['impressions'] ?? 0 ) );
+        $conv = is_numeric( $r['conversions'] ?? null ) ? max( 0.0, round( (float) $r['conversions'], 2 ) ) : 0.0;
+        $name = isset( $r['campaign'] ) && is_string( $r['campaign'] ) ? trim( $r['campaign'] ) : '';
+        $ok[] = [
+            'day' => $day, 'campaignId' => $cid, 'campaign' => function_exists( 'mb_substr' ) ? mb_substr( $name, 0, 190 ) : substr( $name, 0, 190 ),
+            'cents' => (int) round( (float) $micros / 10000 ), 'clicks' => $clicks, 'impressions' => $impr, 'conversions' => $conv,
+        ];
+    }
+    return [ $ok, $bad ];
 }

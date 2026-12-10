@@ -399,6 +399,10 @@ export const financeApi = {
     post<{ expenses: import('../types').FinanceExpense[] }>('/finance/expenses', e),
   deleteExpense:(id: number) => del<{ expenses: import('../types').FinanceExpense[] }>(`/finance/expenses/${id}`),
   excludeOrder: (id: number, exclude: boolean) => post<{ excluded: boolean }>(`/finance/orders/${id}/exclude`, { exclude }),
+  adsSettings:  () => get<import('../types').AdsSettings>('/ads/settings'),
+  adsNewKey:    () => post<import('../types').AdsSettings>('/ads/key', {}),
+  adsRevokeKey: () => del<import('../types').AdsSettings>('/ads/key'),
+  adsCampaignBrand: (campaignId: string, brand: string) => put<import('../types').AdsSettings>('/ads/campaign-brand', { campaignId, brand }),
 }
 
 /* ---------- Partner-API (Provitalia): nycklar ---------- */

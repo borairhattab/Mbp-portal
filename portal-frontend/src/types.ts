@@ -571,16 +571,32 @@ export interface TelephonyItem {
 }
 
 /* ---------- Ekonomi (ägare) ---------- */
-export interface FinanceBrandRow { revenueCents: number; purchaseCents: number; expensesCents: number; resultCents: number; orders: number }
-export interface FinanceMonthRow { month: string; revenueCents: number; purchaseCents: number; expensesCents: number; resultCents: number }
+export interface FinanceBrandRow { revenueCents: number; purchaseCents: number; expensesCents: number; adsCents: number; resultCents: number; orders: number }
+export interface FinanceMonthRow { month: string; revenueCents: number; purchaseCents: number; expensesCents: number; adsCents: number; resultCents: number }
 export interface FinancePackageRow {
   key: string; name: string; qty: number; revenueCents: number; purchaseCents: number
   missingQty: number; marginCents: number | null; marginPct: number | null
   /** Inköpspriset varierar (Mina Blodprover/Provitalia): ingen marginal och ingen varning. */
   costVaries: boolean
 }
+export interface FinanceAdsCampaign { id: string; name: string; brand: Brand; costCents: number; clicks: number; impressions: number; conversions: number }
+export interface FinanceAds {
+  costCents: number; clicks: number; impressions: number; conversions: number
+  /** Ordrar och intäkt (exkl. moms) där köparen kom via en Google-annons (gclid). */
+  adOrders: number; adRevenueCents: number
+  roas: number | null; costPerOrderCents: number | null
+  campaigns: FinanceAdsCampaign[]
+  configured: boolean; lastIngestAt: string
+}
+export interface AdsSettings {
+  configured: boolean; lastIngest: { at: string; rows: number; rejected: number } | null
+  defaultBrand: Brand; ingestUrl: string
+  campaigns: { id: string; name: string; costCents: number; firstDay: string; lastDay: string; brand: '' | Brand }[]
+  /** Finns bara i svaret när en ny nyckel just skapats: visas en gång. */
+  key?: string
+}
 export interface FinanceSummary {
-  revenueCents: number; purchaseCents: number; expensesCents: number; resultCents: number; marginPct: number | null
+  revenueCents: number; purchaseCents: number; expensesCents: number; adsCents: number; ads: FinanceAds; resultCents: number; marginPct: number | null
   orders: number; excludedOrders: number; commonExpensesCents: number
   expensesByCategory: { category: string; cents: number }[]
   byBrand: Record<Brand, FinanceBrandRow>

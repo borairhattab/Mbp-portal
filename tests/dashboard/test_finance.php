@@ -134,6 +134,51 @@ t( 'år utan ordrar: inga fel, resultat = minus utgifter', [ $rf['orders'], $rf[
 $rz = mbp_fin_summarize( [], [], [], $opts );
 t( 'helt tomt', [ $rz['revenueCents'], $rz['resultCents'], $rz['byPackage'] ], [ 0, 0, [] ] );
 
+
+/* ---- Google Ads ---- */
+$adsRows = [
+    [ 'day' => '2026-12-02', 'campaignId' => '111', 'campaign' => 'NIPT sök', 'brand' => 'niptonline', 'cents' => 50000, 'clicks' => 40, 'impressions' => 900, 'conversions' => 2.0 ],
+    [ 'day' => '2026-12-03', 'campaignId' => '111', 'campaign' => 'NIPT sök (ny)', 'brand' => 'niptonline', 'cents' => 30000, 'clicks' => 20, 'impressions' => 500, 'conversions' => 1.0 ],
+    [ 'day' => '2026-12-04', 'campaignId' => '222', 'campaign' => 'Blodprov', 'brand' => 'minablodprover', 'cents' => 10000, 'clicks' => 8, 'impressions' => 200, 'conversions' => 0.5 ],
+    [ 'day' => '2026-11-20', 'campaignId' => '111', 'campaign' => 'NIPT sök', 'brand' => 'niptonline', 'cents' => 70000, 'clicks' => 30, 'impressions' => 700, 'conversions' => 1.0 ],
+    [ 'day' => '2026-12-20', 'campaignId' => '111', 'campaign' => 'Framtid', 'brand' => 'niptonline', 'cents' => 99999, 'clicks' => 1, 'impressions' => 1, 'conversions' => 0 ],   // efter idag: räknas inte
+];
+$ordersG = $orders;
+$ordersG[0]['gclid'] = true;    // order 1 (429 000) kom via annons
+$ordersG[4]['gclid'] = true;    // order 5 är uteslutet: får inte räknas
+$ra1 = mbp_fin_summarize( $ordersG, $prices, $expenses, array_merge( $opts, [ 'ads' => $adsRows ] ) );
+t( 'ads: kostnad i perioden (framtida rad räknas inte)', $ra1['adsCents'], 90000 );
+t( 'ads: klick, visningar, konverteringar', [ $ra1['ads']['clicks'], $ra1['ads']['impressions'], $ra1['ads']['conversions'] ], [ 68, 1600, 3.5 ] );
+t( 'ads: ordrar och intäkt via annons (uteslutet räknas inte)', [ $ra1['ads']['adOrders'], $ra1['ads']['adRevenueCents'] ], [ 1, 429000 ] );
+t( 'ads: kostnad per order och intäkt per annonskrona', [ $ra1['ads']['costPerOrderCents'], $ra1['ads']['roas'] ], [ 90000, 4.77 ] );
+t( 'ads: resultatet minskar med annonskostnaden', $ra1['resultCents'], $r['resultCents'] - 90000 );
+t( 'ads: per verksamhet', [ $ra1['byBrand']['niptonline']['adsCents'], $ra1['byBrand']['minablodprover']['adsCents'], $ra1['byBrand']['provitalia']['adsCents'] ], [ 80000, 10000, 0 ] );
+t( 'ads: verksamhetens resultat minskar', $ra1['byBrand']['niptonline']['resultCents'], $r['byBrand']['niptonline']['resultCents'] - 80000 );
+t( 'ads: månadsserien (nov och dec)', [ $ra1['byMonth'][10]['adsCents'], $ra1['byMonth'][11]['adsCents'] ], [ 70000, 90000 + 99999 ] );
+t( 'ads: kampanjer sorterade på kostnad, senaste namn', array_map( fn( $c ) => [ $c['id'], $c['name'], $c['costCents'] ], $ra1['ads']['campaigns'] ), [ [ '111', 'NIPT sök (ny)', 80000 ], [ '222', 'Blodprov', 10000 ] ] );
+$ra2 = mbp_fin_summarize( $ordersG, $prices, $expenses, array_merge( $opts, [ 'ads' => $adsRows, 'brand' => 'niptonline' ] ) );
+t( 'ads: verksamhet vald räknar bara dess kampanjer', [ $ra2['adsCents'], count( $ra2['ads']['campaigns'] ) ], [ 80000, 1 ] );
+t( 'ads: utan annonsdata blir allt noll och roas null', [ $r['adsCents'], $r['ads']['roas'], $r['ads']['costPerOrderCents'], $r['ads']['campaigns'] ], [ 0, null, null, [] ] );
+$ra3 = mbp_fin_summarize( $ordersG, $prices, $expenses, array_merge( $opts, [ 'ads' => [ [ 'day' => '2026-12-02', 'campaignId' => '9', 'campaign' => 'X', 'brand' => 'okänd', 'cents' => 5000, 'clicks' => 1, 'impressions' => 1, 'conversions' => 0 ] ] ] ) );
+t( 'ads: okänd verksamhet hamnar på niptonline', $ra3['byBrand']['niptonline']['adsCents'], 5000 );
+
+/* ---- Inläsning från Google Ads-skriptet ---- */
+[ $nr, $nbad ] = mbp_ads_normalize_rows( [
+    [ 'date' => '2026-12-09', 'campaignId' => '123', 'campaign' => 'Kampanj', 'costMicros' => 12345678, 'clicks' => '7', 'impressions' => 100, 'conversions' => 1.234 ],
+    [ 'date' => '2026-12-09', 'campaignId' => 456, 'costMicros' => '10000' ],
+    [ 'date' => '2026-12-32', 'campaignId' => '1', 'costMicros' => 1 ],                 // ogiltigt datum
+    [ 'date' => '2030-01-01', 'campaignId' => '1', 'costMicros' => 1 ],                 // framtiden
+    [ 'date' => '2020-01-01', 'campaignId' => '1', 'costMicros' => 1 ],                 // för gammalt
+    [ 'date' => '2026-12-09', 'campaignId' => 'a b', 'costMicros' => 1 ],               // ogiltigt id
+    [ 'date' => '2026-12-09', 'campaignId' => '1', 'costMicros' => -5 ],                // negativt
+    [ 'date' => '2026-12-09', 'campaignId' => '1', 'costMicros' => 'abc' ],             // ingen siffra
+    'skräp',
+], '2026-12-10' );
+t( 'inläsning: antal giltiga och avvisade', [ count( $nr ), $nbad ], [ 2, 7 ] );
+t( 'inläsning: miljondelar blir öre (12 345 678 µ = 12,35 kr)', $nr[0]['cents'], 1235 );
+t( 'inläsning: heltal och avrundning', [ $nr[0]['clicks'], $nr[0]['conversions'], $nr[1]['campaignId'], $nr[1]['cents'], $nr[1]['campaign'] ], [ 7, 1.23, '456', 1, '' ] );
+t( 'inläsning: inte en lista ger tomt', mbp_ads_normalize_rows( 'x', '2026-12-10' ), [ [], 0 ] );
+
 /* ---- Ägarskydd: alla ekonomirutter kräver ägare ---- */
 define( 'MBP_PORTAL_TEST', 1 );
 function register_activation_hook() {}
@@ -145,13 +190,19 @@ class WC_Order {}
 class WC_Order_Refund {}
 require $plugin_dir . '/includes/finance.php';
 foreach ( $GLOBALS['filters']['rest_api_init'] ?? [] as $cb ) $cb();
-$bad = []; $count = 0;
+$bad = []; $count = 0; $keyAuth = [];
 foreach ( $GLOBALS['routes'] as $route => $args ) {
     $defs = isset( $args['methods'] ) ? [ $args ] : $args;
-    foreach ( $defs as $d ) { $count++; if ( ( $d['permission_callback'] ?? '' ) !== 'mbp_portal_agare_required' ) $bad[] = $route; }
+    foreach ( $defs as $d ) {
+        $count++;
+        $pc = $d['permission_callback'] ?? '';
+        if ( $route === '/ads/ingest' ) { $keyAuth[] = $pc; continue; }   // enda rutten utan ägarinloggning: kräver i stället Google Ads-nyckeln
+        if ( $pc !== 'mbp_portal_agare_required' ) $bad[] = $route;
+    }
 }
-t( 'alla ekonomirutter kräver ägare (mbp_portal_agare_required)', $bad, [] );
-t( 'ekonomirutterna är registrerade (9 st)', $count, 9 );
+t( 'alla ekonomirutter utom annonsinläsningen kräver ägare (mbp_portal_agare_required)', $bad, [] );
+t( 'annonsinläsningen kräver annonsnyckeln (mbp_ads_authenticate)', $keyAuth, [ 'mbp_ads_authenticate' ] );
+t( 'ekonomi- och annonsrutterna är registrerade (14 st)', $count, 14 );
 t( 'kronor till öre: komma och mellanslag', mbp_fin_kr_to_cents( '1 250,50' ), 125050 );
 t( 'kronor till öre: skräp ger null', mbp_fin_kr_to_cents( 'abc' ), null );
 t( 'kronor till öre: negativt ger null', mbp_fin_kr_to_cents( '-5' ), null );

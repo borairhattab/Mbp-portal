@@ -1,6 +1,6 @@
 # Ny dashboard (översikten): kartläggning, plan och designförslag
 
-Status 2026-12-10: **plan och designförslag. Inget byggt, inget deployat.** Ägaren vill kunna se intäkter, utgifter (inköpspris per paket), Google Ads-kostnad och resultat, med finare diagram. "Flyttade till journal", "Att hantera" och "Senaste beställningarna" tas bort (kollas aldrig i översikten, bara i beställningslistorna).
+Status 2026-12-10 (uppdaterad): fas 1 och 2 är deployade. **Fas 3 (Google Ads) byggd, se §8.** Ursprunglig status: plan och designförslag. Ägaren vill kunna se intäkter, utgifter (inköpspris per paket), Google Ads-kostnad och resultat, med finare diagram. "Flyttade till journal", "Att hantera" och "Senaste beställningarna" tas bort (kollas aldrig i översikten, bara i beställningslistorna).
 
 Designförslag (mockups med påhittade siffror): artifact "Ny dashboard – designförslag" (förslag A "Ekonomi först", förslag B "Resultatbrygga").
 
@@ -112,3 +112,14 @@ Varje fas: PHP-tester (summering, avrundning, återbetalningar, saknade priser, 
 - Annonsattributionen är avstängd/mörk: ROAS per kampanj bygger på den, så den behöver slås på (eller så räknar vi bara total annonskostnad mot total intäkt från annonsordrar via gclid).
 - Partner-API:t: nya rutter ska följa samma regel som tidigare (inga kontroller med anrop utan nyckel, se `tools/lib-health.sh`).
 - Webbläsarens 1 000-ordersgräns: därför servern i fas 2.
+
+## 8. Fas 3: Google Ads (byggd 2026-12-10)
+
+- **Inläsning:** `POST /mbp/v1/ads/ingest` med rubriken `X-MBP-Ads-Key` (hash i option `mbp_ads_key_hash`, aldrig i repot). Skriptet (genereras i Inställningar > Ekonomi > Google Ads, mall i `portal-frontend/src/lib/adsScript.ts`) körs i annonskontot varje natt och skickar de senaste 35 dagarna; rader skrivs över per (dag, kampanj). Kontot måste vara SEK (annars avvisas anropet). Felaktig nyckel: 10 per IP och 15 min, sedan 429.
+- **Tabell:** `wp_mbp_ads_spend` (dag, kampanj-id, namn, kostnad i öre, klick, visningar, konverteringar).
+- **Verksamhet per kampanj:** option `mbp_ads_brands` (`*` = standard, annars niptonline), ändras i inställningen.
+- **Siffror:** annonskostnaden dras av i resultatet (totalt, per verksamhet, per månad) och visas som egen post i resultatbryggan och månadsdiagrammet. Annonskort i översikten: kostnad, klick, ordrar via annons, kostnad per order, intäkt per annonskrona (ROAS).
+- **ROAS:** bygger på ordrar med sparat annonsklick (`_mbp_gclid`, bara niptonline-kassan sparar det) och räknas därför på total nivå, inte per kampanj. Konverteringar kommer från Google och visas per kampanj.
+- **Dubbelräkning:** läggs annonskostnaden också in som utgift under Ekonomi räknas den två gånger. Ange inte Google Ads som utgift.
+- **Tester:** `tests/dashboard/test_finance.php` (annonssummering, inläsningsvalidering, rutternas autentisering) och `tests/dashboard/test_adsscript.ts` (kör det genererade skriptet mot låtsas-objekt).
+- **Deploy:** `tools/deploy-ads.sh`. Kontrollerar aldrig `/ads/ingest` med anrop utan nyckel.

@@ -6,7 +6,7 @@ import { fmtDateLong } from '../../lib/utils'
 import { Period, defaultPeriod, periodLabel, periodRange, salesSummary, stockholmDay } from '../../lib/period'
 import { PeriodPicker, PeriodSales } from './PeriodSales'
 import { BrandCards, MonthChart } from './DashboardCharts'
-import { FinanceMonthChart, FinanceNotices, PackageProfit, ResultHero } from './FinanceSection'
+import { AdsCard, FinanceMonthChart, FinanceNotices, PackageProfit, ResultHero } from './FinanceSection'
 import { financeApi } from '../../lib/api'
 import { BRANDS, brandOf } from '../../lib/brands'
 import { brandSales, chartEndMonth, monthlySeries } from '../../lib/revenue'
@@ -145,6 +145,7 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
       {/* Per månad: ägare ser intäkt mot kostnad och resultat, övriga intäkter per verksamhet */}
       {finance ? <FinanceMonthChart s={finance} /> : <MonthChart series={series} brand={brand} />}
 
+      {finance && <AdsCard s={finance} onGoEconomy={onGoEconomy} />}
       {finance && <PackageProfit s={finance} onGoEconomy={onGoEconomy} />}
 
       <PeriodSales period={period} summary={summary} today={today} hideProducts={!!finance} />

@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Card } from '../ui/Card'
 import { Button } from '../ui/Button'
 import { financeApi } from '../../lib/api'
-import { FinanceExpense, FinanceProduct } from '../../types'
+import { AdsSettings, FinanceExpense, FinanceProduct } from '../../types'
+import { adsScriptText } from '../../lib/adsScript'
 import { BRANDS } from '../../lib/brands'
 import { kr } from '../../lib/utils'
 import { stockholmDay } from '../../lib/period'
@@ -21,6 +22,7 @@ export function EconomyTab({ flash }: { flash: (msg: string) => void }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       <PricesCard flash={flash} />
       <ExpensesCard flash={flash} />
+      <AdsCard flash={flash} />
     </div>
   )
 }
@@ -174,7 +176,7 @@ function ExpensesCard({ flash }: { flash: (msg: string) => void }) {
       <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6, marginBottom: 14, maxWidth: 720 }}>
         Egna kostnader utöver produkternas inköpspris: löner, lokal, program och liknande, <strong>exklusive moms</strong>. Fasta kostnader kan du
         låta återkomma varje månad (räknas från första månaden tills du anger ett slutdatum). Välj &quot;Gemensam&quot; om kostnaden inte hör till en enskild verksamhet:
-        den räknas då i totalen men inte i en enskild verksamhets resultat. Google Ads läggs inte in här, det kommer automatiskt senare.
+        den räknas då i totalen men inte i en enskild verksamhets resultat. Google Ads läggs inte in här: kostnaden hämtas automatiskt (se Google Ads nedan).
       </p>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, alignItems: 'end', marginBottom: 12 }}>
@@ -247,6 +249,119 @@ function ExpensesCard({ flash }: { flash: (msg: string) => void }) {
             </tbody>
           </table>
         </div>
+      )}
+    </Card>
+  )
+}
+
+function AdsCard({ flash }: { flash: (msg: string) => void }) {
+  const qc = useQueryClient()
+  const { data, isLoading, isError } = useQuery({ queryKey: ['ads-settings'], queryFn: financeApi.adsSettings })
+  const [justMade, setJustMade] = useState<{ key: string } | null>(null)   // visas en gång, sparas aldrig i webbläsaren
+  const [busy, setBusy] = useState(false)
+  const set = (d: AdsSettings) => {
+    const { key, ...rest } = d
+    qc.setQueryData(['ads-settings'], rest)
+    qc.invalidateQueries({ queryKey: ['finance-summary'] })
+    return key
+  }
+
+  const makeKey = async () => {
+    if (data?.configured && !window.confirm('Det finns redan en nyckel. Skapar du en ny slutar den gamla fungera, och skriptet i Google Ads måste uppdateras med den nya. Fortsätta?')) return
+    setBusy(true)
+    try { const key = set(await financeApi.adsNewKey()); if (key) setJustMade({ key }); flash('Ny nyckel skapad') }
+    catch (e: any) { flash(e.message ?? 'Kunde inte skapa nyckeln') } finally { setBusy(false) }
+  }
+  const revoke = async () => {
+    if (!window.confirm('Stänga av inläsningen? Skriptet i Google Ads får då fel tills du skapar en ny nyckel. Redan inlästa kostnader ligger kvar.')) return
+    try { set(await financeApi.adsRevokeKey()); setJustMade(null); flash('Inläsningen är avstängd') } catch (e: any) { flash(e.message ?? 'Kunde inte stänga av') }
+  }
+  const setBrand = async (campaignId: string, brand: string) => {
+    try { set(await financeApi.adsCampaignBrand(campaignId, brand)); flash('Kopplingen sparad') } catch (e: any) { flash(e.message ?? 'Kunde inte spara') }
+  }
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); flash('Kopierat') } catch { flash('Kunde inte kopiera, markera texten och kopiera själv') }
+  }
+
+  const script = justMade && data ? adsScriptText(data.ingestUrl, justMade.key) : ''
+  const li: React.CSSProperties = { marginBottom: 4 }
+  return (
+    <Card>
+      <h2 style={{ marginBottom: 6 }}>Google Ads</h2>
+      <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6, marginBottom: 14, maxWidth: 720 }}>
+        Annonskostnaden hämtas automatiskt: ett litet skript i ditt Google Ads-konto skickar kostnad per dag och kampanj till portalen varje natt.
+        Kostnaden räknas av i resultatet och visas i översikten. Kontot måste använda SEK. Portalen sparar bara ett hashvärde av nyckeln, så den visas en enda gång när du skapar den.
+      </p>
+      {isLoading && <div style={{ color: 'var(--ink-faint)', fontSize: 13.5 }}>Läser in…</div>}
+      {isError && <div style={{ color: 'var(--danger)', fontSize: 13.5 }}>Kunde inte läsa inställningarna.</div>}
+      {data && (
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
+            <span style={{
+              fontSize: 12.5, fontWeight: 700, borderRadius: 999, padding: '4px 12px',
+              background: data.configured ? '#E3F1E7' : 'var(--surface-2)', color: data.configured ? '#1E7A4C' : 'var(--ink-faint)',
+            }}>{data.configured ? 'Inläsning på' : 'Inte kopplat'}</span>
+            <span style={{ fontSize: 13, color: 'var(--ink-soft)' }}>
+              {data.lastIngest ? `Senaste inläsning ${data.lastIngest.at.slice(0, 16)}: ${data.lastIngest.rows} rader sparade${data.lastIngest.rejected ? `, ${data.lastIngest.rejected} avvisade` : ''}` : 'Ingen inläsning än'}
+            </span>
+            <Button variant={data.configured ? 'secondary' : 'primary'} size="sm" loading={busy} onClick={makeKey}>{data.configured ? 'Skapa ny nyckel' : 'Skapa nyckel och skript'}</Button>
+            {data.configured && <Button variant="secondary" size="sm" onClick={revoke}>Stäng av</Button>}
+          </div>
+
+          {script && (
+            <div style={{ border: '1.5px solid var(--teal-700)', borderRadius: 12, padding: 14, marginBottom: 16 }}>
+              <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>Ditt skript (nyckeln visas bara nu)</div>
+              <ol style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6, paddingLeft: 20, marginBottom: 10 }}>
+                <li style={li}>Kopiera skriptet nedan.</li>
+                <li style={li}>Öppna Google Ads, välj Verktyg, Åtgärder i bulk, Skript, plustecknet, Nytt skript.</li>
+                <li style={li}>Klistra in, godkänn åtkomsten när Google frågar, och tryck Förhandsgranska. Loggen ska säga &quot;Skickade … rader&quot;.</li>
+                <li style={li}>Första gången: ändra <code>DAGAR_BAKAT</code> till 400 för att hämta historik, kör en gång, sätt tillbaka till 35.</li>
+                <li style={li}>Schemalägg skriptet att köras dagligen (till exempel 04:00).</li>
+              </ol>
+              <textarea readOnly value={script} onFocus={e => e.currentTarget.select()} aria-label="Google Ads-skript"
+                style={{ ...input, width: '100%', height: 180, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12, boxSizing: 'border-box' }} />
+              <div style={{ marginTop: 8 }}><Button variant="primary" size="sm" onClick={() => copy(script)}>Kopiera skriptet</Button></div>
+            </div>
+          )}
+
+          {data.campaigns.length > 0 && (
+            <>
+              <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Kampanjer och verksamhet</div>
+              <p style={{ fontSize: 13, color: 'var(--ink-soft)', lineHeight: 1.5, marginBottom: 10 }}>
+                Varje kampanj räknas på en verksamhet. Nya kampanjer går till standardverksamheten:{' '}
+                <select value={data.defaultBrand} onChange={e => setBrand('*', e.target.value)} aria-label="Standardverksamhet för nya kampanjer" style={{ ...input, padding: '4px 8px' }}>
+                  {BRANDS.map(b => <option key={b.key} value={b.key}>{b.label}</option>)}
+                </select>
+              </p>
+              <div className="table-scroll">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, minWidth: 520 }}>
+                  <thead>
+                    <tr style={{ textAlign: 'left', color: 'var(--ink-faint)', fontSize: 12 }}>
+                      <th style={{ padding: '0 8px 10px' }}>Kampanj</th><th style={{ padding: '0 8px 10px', textAlign: 'right' }}>Kostnad totalt</th><th style={{ padding: '0 8px 10px' }}>Verksamhet</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.campaigns.map(c => (
+                      <tr key={c.id} style={{ borderTop: '1px solid var(--line)' }}>
+                        <td style={{ padding: '10px 8px', fontWeight: 600 }}>
+                          {c.name || `Kampanj ${c.id}`}
+                          <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', fontWeight: 400 }}>{c.firstDay} – {c.lastDay}</div>
+                        </td>
+                        <td style={{ padding: '10px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{money(c.costCents)}</td>
+                        <td style={{ padding: '10px 8px' }}>
+                          <select value={c.brand} onChange={e => setBrand(c.id, e.target.value)} aria-label={`Verksamhet för ${c.name}`} style={input}>
+                            <option value="">Standard ({BRANDS.find(b => b.key === data.defaultBrand)?.label})</option>
+                            {BRANDS.map(b => <option key={b.key} value={b.key}>{b.label}</option>)}
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </>
       )}
     </Card>
   )
