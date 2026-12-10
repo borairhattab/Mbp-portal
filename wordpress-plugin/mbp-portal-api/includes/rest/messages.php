@@ -168,10 +168,19 @@ function mbp_portal_send_staff_message( WP_REST_Request $req ): WP_REST_Response
  * Används både när personal skriver och av det automatiska läkarmeddelandet (auto-messages.php).
  */
 function mbp_portal_notify_patient_new_message( WC_Order $order ): void {
+    // Provitalia-patienter mejlas aldrig av portalen (all kontakt går via Provitalia): inget att notera här.
+    $provitalia = function_exists( 'mbp_portal_is_provitalia_order' ) && mbp_portal_is_provitalia_order( $order );
+
     $to_email = $order->get_billing_email();
-    if ( ! $to_email ) return;
+    if ( ! $to_email ) {
+        if ( ! $provitalia ) {
+            $order->add_order_note( 'VARNING: patienten kunde inte aviseras om det nya meddelandet. Ordern saknar e-postadress.', false );
+            mbp_portal_insert_order_event( $order->get_id(), 'email_failed' );
+        }
+        return;
+    }
     $link = mbp_portal_nipt_get_current_link( $order );
-    mbp_portal_send_patient_mail(
+    $sent = mbp_portal_send_patient_mail(
         $order, $to_email, 'Nytt meddelande från din läkare',
         '<p>Hej,</p><p>Du har fått ett nytt meddelande från din läkare om order #' . esc_html( $order->get_order_number() ) . '.</p>',
         $link ? 'Läs meddelandet' : '',
@@ -180,6 +189,15 @@ function mbp_portal_notify_patient_new_message( WC_Order $order ): void {
         'Meddelande från din läkare på minablodprover.se',
         'Meddelande från din läkare på niptonline.se'
     );
+    if ( $provitalia ) return;
+    // Spår i orderanteckningarna: utan det går det inte att se om aviseringen skickades. Mejlet visar bara att ett
+    // meddelande finns, aldrig innehållet. "Mottagaren kan ändå inte öppna sidan" fångas av patientsidan, inte här.
+    if ( $sent ) {
+        $order->add_order_note( sprintf( 'Patienten aviserades per mejl om nytt meddelande%s.', $link ? ' (med länk till patientsidan)' : ' (utan länk: ingen aktiv processlänk finns)' ), false );
+    } else {
+        $order->add_order_note( 'VARNING: aviseringsmejlet om nytt meddelande kunde inte skickas. Kontakta patienten på annat sätt (SMS/telefon).', false );
+        mbp_portal_insert_order_event( $order->get_id(), 'email_failed' );
+    }
 }
 
 function mbp_portal_close_message_thread( WP_REST_Request $req ): WP_REST_Response|WP_Error {
