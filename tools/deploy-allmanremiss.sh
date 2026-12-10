@@ -5,7 +5,7 @@
 #   Portalens frontend: nytt avsnitt "Allmänremiss" i leveranskortet i orderdetaljen.
 #   niptonline.se (plugin niptonline-checkout):
 #     includes/rest-nipt-proxy.php       – ny proxy-rutt /niptco/v1/nipt-remiss
-#     includes/nipt-process.php          – kortet "Hämta din remiss" på patientsidan
+#     includes/nipt-process.php          – kortet "Din remiss" överst på patientsidan (syns bara när en remiss finns)
 # Ingen databas ändras. Inget skickas till någon patient av deployen: personalen mejlar själv när remissen är uppladdad.
 # Ordning: MBP först (nya rutter som gammal frontend ignorerar), portalens frontend, niptonline sist.
 #
@@ -37,7 +37,7 @@ echo "== Förkontroller"
 for f in $MFILES; do [ -f "$LM/$f" ] && ok "finns lokalt: $f" || fail_pre "saknas lokalt: $f"; done
 for f in $NFILES; do [ -f "$LN/$f" ] && ok "finns lokalt: niptonline $f" || fail_pre "saknas lokalt: niptonline $f"; done
 grep -q "mbp_dl_rest_patient_remiss" "$LM/includes/niptonline-delivery.php" && ok "lokal backend har remissen" || fail_pre "lokal niptonline-delivery.php saknar remissen"
-grep -q "nipt-remiss" "$LN/includes/rest-nipt-proxy.php" && grep -q "Hämta din remiss" "$LN/includes/nipt-process.php" && ok "lokal niptonline har proxy-rutt och remisskort" || fail_pre "lokal niptonline saknar remissen"
+grep -q "nipt-remiss" "$LN/includes/rest-nipt-proxy.php" && grep -q "Tryck här för att ladda ner din remiss" "$LN/includes/nipt-process.php" && ok "lokal niptonline har proxy-rutt och remisskort" || fail_pre "lokal niptonline saknar remissen"
 [ "$(mk "grep -c mbp_dl_rest_patient_remiss $MPLUG/includes/niptonline-delivery.php" | tr -d ' ')" = "0" ] && ok "remissen finns inte redan på live (MBP)" || ok "remissen finns redan på live (omdeploy)"
 tools/run-php-tests.sh >/dev/null 2>&1 && ok "PHP-testerna är gröna" || fail_pre "PHP-testerna är inte gröna (kör tools/run-php-tests.sh)"
 JS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' portal-frontend/dist/index.html | head -1)"
@@ -109,7 +109,7 @@ for f in $NFILES; do
   ok "uppladdad och lintad: niptonline $f"
 done
 sleep 2
-nk "grep -q 'Hämta din remiss' $NPLUG/includes/nipt-process.php" && ok "patientsidan med remisskortet ligger på niptonline" || die "nya nipt-process.php ligger inte på niptonline"
+nk "grep -q 'Tryck här för att ladda ner din remiss' $NPLUG/includes/nipt-process.php" && ok "patientsidan med remisskortet ligger på niptonline" || die "nya nipt-process.php ligger inte på niptonline"
 curl -s -m 20 "$NIPT/wp-json/niptco/v1" | grep -Eq 'nipt-remiss' && ok "proxy-rutten nipt-remiss är registrerad på niptonline" || die "proxy-rutten finns inte i niptonlines REST-index"
 
 echo "== Slutkontroll"; check_same "slutkontroll"; ok "alla svar oförändrade jämfört med före"

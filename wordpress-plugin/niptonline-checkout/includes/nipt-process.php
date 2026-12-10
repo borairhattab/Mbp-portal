@@ -1000,7 +1000,7 @@ function mbp_nipt_render_assets(): void {
             // kind: 'remiss' = allmänremiss (egen väg och eget spärrfack), annars den redigerade provsvars-PDF:en.
             const isRemiss = kind === 'remiss';
             const cfg = isRemiss
-                ? { title: 'Hämta din remiss', intro: 'Din remiss finns här som en PDF-fil. Skriv in ditt personnummer för att ladda ner den.', btn: 'Ladda ner remiss',
+                ? { title: 'Din remiss', intro: 'Skriv in ditt personnummer och tryck på knappen för att ladda ner din remiss.', btn: 'Tryck här för att ladda ner din remiss',
                     endpoint: <?php echo wp_json_encode( home_url( '/wp-json/niptco/v1/nipt-remiss' ) ); ?>, file: 'remiss.pdf', done: 'Din remiss har laddats ner. Hittar du den inte, kolla mappen Hämtade filer.', id: 'mbp-nipt-dl-pnr-remiss' }
                 : { title: 'Hämta ditt provsvar', intro: 'Ditt provsvar har anpassats efter dina önskemål och finns här som en PDF-fil. Skriv in ditt personnummer för att ladda ner den.', btn: 'Ladda ner provsvar',
                     endpoint: <?php echo wp_json_encode( home_url( '/wp-json/niptco/v1/nipt-pdf' ) ); ?>, file: 'provsvar.pdf', done: 'Ditt provsvar har laddats ner. Hittar du det inte, kolla mappen Hämtade filer.', id: 'mbp-nipt-dl-pnr' };
@@ -2005,6 +2005,10 @@ function mbp_nipt_render_assets(): void {
 
             /* ---------- Process-panel ---------- */
             panelProcess.appendChild( renderSteps( process ) );
+            // Remissen kommer sist i processen: syns först när den finns, och då allra överst under förloppet.
+            if ( data.delivery && data.delivery.remiss && data.delivery.remiss.available ) {
+                panelProcess.appendChild( renderDeliveryCard( token, data.delivery.remiss, 'remiss' ) );
+            }
 
             const formHost = el( 'div', { id: 'mbp-nipt-form-host' } );
 
@@ -2093,9 +2097,6 @@ function mbp_nipt_render_assets(): void {
                 panelProcess.appendChild( renderNearestClinics( data.postcode ) );
             }
             if ( pkgCard && data.package.phase === 'return' ) panelProcess.appendChild( pkgCard );
-            if ( data.delivery && data.delivery.remiss && data.delivery.remiss.available ) {
-                panelProcess.appendChild( renderDeliveryCard( token, data.delivery.remiss, 'remiss' ) );
-            }
             if ( data.delivery && data.delivery.pdf && data.delivery.pdf.available ) {
                 panelProcess.appendChild( renderDeliveryCard( token, data.delivery.pdf ) );
             }
