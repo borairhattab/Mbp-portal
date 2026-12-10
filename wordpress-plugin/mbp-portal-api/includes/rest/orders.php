@@ -251,6 +251,8 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'attribution'     => $attr['attribution'],
         'adCampaign'      => $attr['adCampaign'],
         'adTerm'          => $attr['adTerm'],
+        // Ekonomi: markerad som test (räknas inte i översiktens siffror). Sätts bara av ägare, se finance.php.
+        'financeExcluded' => (bool) $order->get_meta( '_mbp_finance_exclude' ),
         'flaggad'         => (bool) $order->get_meta( '_mbp_portal_flagged' ),
         'flaggadAv'       => (string) $order->get_meta( '_mbp_portal_flagged_by' ) ?: null,
         'flaggadAt'       => (string) $order->get_meta( '_mbp_portal_flagged_at' ) ?: null,

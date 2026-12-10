@@ -1,0 +1,153 @@
+<?php
+/* PHP-tester för ekonomin i översikten (utan WordPress/databas):
+ *   php tests/dashboard/test_finance.php <sökväg till wordpress-plugin/mbp-portal-api>
+ * Körs på servern (datorn saknar PHP), se tools/run-php-tests.sh. */
+define( 'ABSPATH', '/fake/wp/' );
+$plugin_dir = rtrim( $argv[1] ?? __DIR__ . '/../../wordpress-plugin/mbp-portal-api', '/' );
+$GLOBALS['routes'] = []; $GLOBALS['filters'] = [];
+function register_rest_route( $ns, $route, $args ) { $GLOBALS['routes'][ $route ] = $args; }
+function add_action( $tag, $cb, $p = 10, $a = 1 ) { $GLOBALS['filters'][ $tag ][] = $cb; }
+function get_option( $k, $d = false ) { return $d; }
+function update_option( $k, $v, $a = null ) { return true; }
+function is_wp_error( $x ) { return false; }
+
+$n = 0; $f = 0;
+function t( string $name, $got, $want ): void {
+    global $n, $f; $n++;
+    if ( $got !== $want ) { $f++; echo "FEL $name\n  fick   " . json_encode( $got, JSON_UNESCAPED_UNICODE ) . "\n  väntade " . json_encode( $want, JSON_UNESCAPED_UNICODE ) . "\n"; }
+}
+
+require $plugin_dir . '/includes/finance-calc.php';
+
+/* ---- Intäkt exkl. moms ---- */
+t( 'momsfri order', mbp_fin_net_cents( 4290, 0, 0 ), 429000 );
+t( 'moms dras av', mbp_fin_net_cents( 1250, 250, 0 ), 100000 );
+t( 'delåterbetalning momsfri', mbp_fin_net_cents( 1290, 0, 290 ), 100000 );
+t( 'delåterbetalning med moms proportionellt', mbp_fin_net_cents( 1250, 250, 625 ), 50000 );
+t( 'helt återbetald', mbp_fin_net_cents( 1000, 0, 1000 ), 0 );
+t( 'flyttal 0,1 x 10', mbp_fin_net_cents( 0.1 * 3, 0, 0 ), 30 );
+
+/* ---- Nycklar och datum ---- */
+t( 'variant ger v-nyckel', mbp_fin_item_key( 2716, 33 ), 'v2716' );
+t( 'utan variant ger p-nyckel', mbp_fin_item_key( 0, 2791 ), 'p2791' );
+t( 'giltigt datum', mbp_fin_valid_day( '2026-02-28' ), true );
+t( 'ogiltigt datum 30 feb', mbp_fin_valid_day( '2026-02-30' ), false );
+t( 'skräp är inte datum', mbp_fin_valid_day( 'imorgon' ), false );
+t( 'månad framåt över årsskifte', mbp_fin_shift_month( '2026-12', 1 ), '2027-01' );
+t( 'månad bakåt över årsskifte', mbp_fin_shift_month( '2026-01', -1 ), '2025-12' );
+t( 'månad bakåt 12', mbp_fin_shift_month( '2026-12', -11 ), '2026-01' );
+t( 'sista dag skottår', mbp_fin_month_end( '2028-02' ), '2028-02-29' );
+
+/* ---- Prishistorik ---- */
+$prices = [
+    [ 'key' => 'v2716', 'from' => '2000-01-01', 'cents' => 280000 ],
+    [ 'key' => 'v2716', 'from' => '2027-01-01', 'cents' => 300000 ],
+    [ 'key' => 'v2717', 'from' => '2000-01-01', 'cents' => 290000 ],
+];
+t( 'gammalt pris före höjning', mbp_fin_price_at( $prices, 'v2716', '2026-12-31' ), 280000 );
+t( 'nytt pris från och med datumet', mbp_fin_price_at( $prices, 'v2716', '2027-01-01' ), 300000 );
+t( 'okänd produkt saknar pris', mbp_fin_price_at( $prices, 'v9999', '2026-12-01' ), null );
+t( 'pris som börjar gälla senare ger null', mbp_fin_price_at( [ [ 'key' => 'x', 'from' => '2027-01-01', 'cents' => 1 ] ], 'x', '2026-12-01' ), null );
+
+/* ---- Utgifter ---- */
+$single = [ 'id' => 1, 'date' => '2026-11-15', 'category' => 'Program', 'brand' => '', 'cents' => 50000, 'recurring' => false, 'rfrom' => '', 'rto' => '' ];
+t( 'enstaka utgift i intervall', mbp_fin_expense_in_range( $single, '2026-11-01', '2026-11-30' ), 50000 );
+t( 'enstaka utgift utanför', mbp_fin_expense_in_range( $single, '2026-12-01', '2026-12-31' ), 0 );
+$rec = [ 'id' => 2, 'date' => '2026-10-20', 'category' => 'Lokal', 'brand' => '', 'cents' => 300000, 'recurring' => true, 'rfrom' => '2026-10-01', 'rto' => '' ];
+t( 'återkommande: hel månad ger hela beloppet', mbp_fin_expense_in_range( $rec, '2026-11-01', '2026-11-30' ), 300000 );
+t( 'återkommande: halv månad prorateras (15 av 30 dagar)', mbp_fin_expense_in_range( $rec, '2026-11-16', '2026-11-30' ), 150000 );
+t( 'återkommande: tre månader', mbp_fin_expense_in_range( $rec, '2026-10-01', '2026-12-31' ), 900000 );
+t( 'återkommande: före startmånaden', mbp_fin_expense_in_range( $rec, '2026-08-01', '2026-09-30' ), 0 );
+t( 'återkommande: startmånaden räknas hel även om datumet är mitt i', mbp_fin_expense_in_range( $rec, '2026-10-01', '2026-10-31' ), 300000 );
+$rec_end = [ 'id' => 3, 'date' => '2026-01-05', 'category' => 'Lokal', 'brand' => 'niptonline', 'cents' => 100000, 'recurring' => true, 'rfrom' => '2026-01-01', 'rto' => '2026-03-01' ];
+t( 'återkommande med slut: jan-mar = 3 månader', mbp_fin_expense_in_range( $rec_end, '2026-01-01', '2026-12-31' ), 300000 );
+t( 'återkommande med slut: efter slutmånaden 0', mbp_fin_expense_in_range( $rec_end, '2026-04-01', '2026-04-30' ), 0 );
+$by = [];
+t( 'utgifter per verksamhet: bara egna när verksamhet vald', mbp_fin_expenses_total( [ $single, $rec_end ], '2026-01-01', '2026-12-31', 'niptonline', $by ), 300000 );
+t( 'utgifter alla = gemensamma + egna', mbp_fin_expenses_total( [ $single, $rec_end ], '2026-01-01', '2026-12-31', 'all', $by ), 350000 );
+t( 'utgifter per kategori sorterade störst först', array_keys( $by ), [ 'Lokal', 'Program' ] );
+
+/* ---- Sammanställning ---- */
+$O = static function ( int $id, string $day, string $brand, int $net, array $items, bool $excl = false ): array {
+    return [ 'id' => $id, 'day' => $day, 'brand' => $brand, 'net' => $net, 'excluded' => $excl, 'items' => $items ];
+};
+$I = static fn( string $key, string $name, int $qty, int $line ): array => [ 'key' => $key, 'name' => $name, 'qty' => $qty, 'line' => $line ];
+$orders = [
+    $O( 1, '2026-12-02', 'niptonline', 429000, [ $I( 'v2716', 'NIPT Basic', 1, 429000 ) ] ),
+    $O( 2, '2026-12-03', 'niptonline', 479000, [ $I( 'v2717', 'NIPT Standard', 1, 479000 ) ] ),
+    $O( 3, '2026-12-04', 'minablodprover', 89000, [ $I( 'p24', 'Sköldkörteltest', 1, 89000 ) ] ),        // saknar inköpspris
+    $O( 4, '2026-12-05', 'minablodprover', 50000, [ $I( 'p2791', 'Testprodukt', 1, 50000 ) ] ),         // uteslutet via produkt
+    $O( 5, '2026-12-06', 'niptonline', 429000, [ $I( 'v2716', 'NIPT Basic', 1, 429000 ) ], true ),      // uteslutet via order
+    $O( 6, '2026-11-20', 'niptonline', 649000, [ $I( 'v2716', 'NIPT Basic', 1, 649000 ) ] ),            // nov
+    $O( 7, '2025-12-20', 'niptonline', 111100, [ $I( 'v2716', 'NIPT Basic', 1, 111100 ) ] ),            // utanför 12 mån
+];
+$expenses = [
+    [ 'id' => 1, 'date' => '2026-12-01', 'category' => 'Lokal', 'brand' => '', 'cents' => 300000, 'note' => '', 'recurring' => true, 'rfrom' => '2026-11-01', 'rto' => '' ],
+    [ 'id' => 2, 'date' => '2026-12-10', 'category' => 'Marknadsföring', 'brand' => 'niptonline', 'cents' => 100000, 'note' => '', 'recurring' => false, 'rfrom' => '', 'rto' => '' ],
+];
+$opts = [ 'from' => '2026-12-01', 'to' => '2026-12-31', 'brand' => 'all', 'end_month' => '2026-12', 'months' => 12, 'today' => '2026-12-10', 'excluded_products' => [ 'p2791' ] ];
+$r = mbp_fin_summarize( $orders, $prices, $expenses, $opts );
+t( 'december: intäkt = order 1+2+3', $r['revenueCents'], 429000 + 479000 + 89000 );
+t( 'december: inköp = 2800+2900 (order 3 saknar pris)', $r['purchaseCents'], 280000 + 290000 );
+t( 'december: antal ordrar (uteslutna räknas inte)', $r['orders'], 3 );
+t( 'december: utgifter = 3000 hyra + 1000 marknad', $r['expensesCents'], 400000 );
+t( 'december: resultat', $r['resultCents'], 997000 - 570000 - 400000 );
+t( 'december: saknade inköpspriser listas', $r['missingCost'], [ [ 'key' => 'p24', 'name' => 'Sköldkörteltest', 'qty' => 1 ] ] );
+t( 'december: 2 uteslutna ordrar (testprodukt + manuell)', $r['excludedOrders'], 2 );
+t( 'december: gemensamma utgifter separat', $r['commonExpensesCents'], 300000 );
+t( 'december: marginal i procent', $r['marginPct'], round( 100 * 27000 / 997000, 1 ) );
+t( 'per verksamhet: niptonline intäkt', $r['byBrand']['niptonline']['revenueCents'], 908000 );
+t( 'per verksamhet: niptonline resultat (egna utgifter 1000)', $r['byBrand']['niptonline']['resultCents'], 908000 - 570000 - 100000 );
+t( 'per verksamhet: minablodprover resultat utan gemensamma', $r['byBrand']['minablodprover']['resultCents'], 89000 );
+t( 'serie: 12 månader, äldst först', [ $r['byMonth'][0]['month'], $r['byMonth'][11]['month'], count( $r['byMonth'] ) ], [ '2026-01', '2026-12', 12 ] );
+t( 'serie: november intäkt', $r['byMonth'][10]['revenueCents'], 649000 );
+t( 'serie: november inköp', $r['byMonth'][10]['purchaseCents'], 280000 );
+t( 'serie: november utgifter (hyra från nov)', $r['byMonth'][10]['expensesCents'], 300000 );
+t( 'serie: order äldre än 12 månader ingår inte', array_sum( array_column( $r['byMonth'], 'revenueCents' ) ), 997000 + 649000 );
+t( 'paket: NIPT Basic 1 st, marginal 1490', [ $r['byPackage'][0]['name'], $r['byPackage'][0]['qty'], $r['byPackage'][0]['marginCents'] ], [ 'NIPT Standard', 1, 479000 - 290000 ] );
+$basic = array_values( array_filter( $r['byPackage'], fn( $p ) => $p['key'] === 'v2716' ) )[0];
+t( 'paket: Basic marginal', $basic['marginCents'], 429000 - 280000 );
+$sk = array_values( array_filter( $r['byPackage'], fn( $p ) => $p['key'] === 'p24' ) )[0];
+t( 'paket utan inköpspris har ingen marginal (null, inte 0)', [ $sk['marginCents'], $sk['marginPct'], $sk['missingQty'] ], [ null, null, 1 ] );
+t( 'utgiftskategorier', $r['expensesByCategory'], [ [ 'category' => 'Lokal', 'cents' => 300000 ], [ 'category' => 'Marknadsföring', 'cents' => 100000 ] ] );
+
+$rn = mbp_fin_summarize( $orders, $prices, $expenses, array_merge( $opts, [ 'brand' => 'niptonline' ] ) );
+t( 'verksamhet vald: intäkt', $rn['revenueCents'], 908000 );
+t( 'verksamhet vald: utgifter bara egna', $rn['expensesCents'], 100000 );
+t( 'verksamhet vald: serien följer verksamheten (nov)', $rn['byMonth'][10]['revenueCents'], 649000 );
+t( 'verksamhet vald: serien utan gemensam hyra i nov', $rn['byMonth'][10]['expensesCents'], 0 );
+$rm = mbp_fin_summarize( $orders, $prices, $expenses, array_merge( $opts, [ 'brand' => 'minablodprover' ] ) );
+t( 'annan verksamhet: resultat = intäkt, saknat pris ger inköp 0', [ $rm['revenueCents'], $rm['purchaseCents'], $rm['resultCents'] ], [ 89000, 0, 89000 ] );
+
+$ra = mbp_fin_summarize( $orders, $prices, $expenses, array_merge( $opts, [ 'from' => null, 'to' => null ] ) );
+t( 'hela tiden: alla giltiga ordrar (1,2,3,6,7)', $ra['orders'], 5 );
+t( 'hela tiden: utgifter räknas bara till och med innevarande månad (hyra nov+dec + marknad)', $ra['expensesCents'], 600000 + 100000 );
+$rf = mbp_fin_summarize( [], $prices, $expenses, array_merge( $opts, [ 'from' => '2026-01-01', 'to' => '2026-12-31' ] ) );
+t( 'år utan ordrar: inga fel, resultat = minus utgifter', [ $rf['orders'], $rf['resultCents'], $rf['marginPct'] ], [ 0, -700000, null ] );
+$rz = mbp_fin_summarize( [], [], [], $opts );
+t( 'helt tomt', [ $rz['revenueCents'], $rz['resultCents'], $rz['byPackage'] ], [ 0, 0, [] ] );
+
+/* ---- Ägarskydd: alla ekonomirutter kräver ägare ---- */
+define( 'MBP_PORTAL_TEST', 1 );
+function register_activation_hook() {}
+function wp_json_encode( $d ) { return json_encode( $d ); }
+function current_time( $t ) { return '2026-12-10 12:00:00'; }
+class WP_REST_Request {}
+class WP_Error {}
+class WC_Order {}
+class WC_Order_Refund {}
+require $plugin_dir . '/includes/finance.php';
+foreach ( $GLOBALS['filters']['rest_api_init'] ?? [] as $cb ) $cb();
+$bad = []; $count = 0;
+foreach ( $GLOBALS['routes'] as $route => $args ) {
+    $defs = isset( $args['methods'] ) ? [ $args ] : $args;
+    foreach ( $defs as $d ) { $count++; if ( ( $d['permission_callback'] ?? '' ) !== 'mbp_portal_agare_required' ) $bad[] = $route; }
+}
+t( 'alla ekonomirutter kräver ägare (mbp_portal_agare_required)', $bad, [] );
+t( 'ekonomirutterna är registrerade (9 st)', $count, 9 );
+t( 'kronor till öre: komma och mellanslag', mbp_fin_kr_to_cents( '1 250,50' ), 125050 );
+t( 'kronor till öre: skräp ger null', mbp_fin_kr_to_cents( 'abc' ), null );
+t( 'kronor till öre: negativt ger null', mbp_fin_kr_to_cents( '-5' ), null );
+
+echo ( $n - $f ) . "/$n ok\n";
+exit( $f ? 1 : 0 );
