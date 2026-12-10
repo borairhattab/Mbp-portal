@@ -1937,6 +1937,10 @@ function mbp_nipt_render_assets(): void {
 
             if ( data.cancelled ) {
                 renderFatal( root, 'Beställningen har avbrutits', 'Kontakta supporten om du behöver hjälp.', null );
+                // En remiss som personalen lagt upp ska gå att hämta även på en avbruten/återbetald order (samma personnummerkontroll).
+                if ( data.delivery && data.delivery.remiss && data.delivery.remiss.available ) {
+                    root.appendChild( renderDeliveryCard( token, data.delivery.remiss, 'remiss' ) );
+                }
                 return;
             }
 
