@@ -97,7 +97,8 @@ check( 'maskinsamtal beställs från det andra numret till provnumret', mbp_tel_
 
 check( 'tonsignalsläget ger play med DTMF 1 efter N pauser och lever vidare', ( $d = mbp_tel_probe_caller_action( 'dtmf:6' ) ) && $d['play'] === 'sound/dtmf/PPPPPP1' && isset( $d['next']['ivr'] ) );
 check( 'ogiltigt tonsignalsläge blir vanligt', isset( mbp_tel_probe_caller_action( 'dtmf:x' )['ivr'] ) );
-check( 'långt läge ger många upprepningar, vanligt få', mbp_tel_probe_caller_action( 'long' )['repeat'] === 50 && mbp_tel_probe_caller_action( 'listen' )['repeat'] === 7 );
+$l = mbp_tel_probe_caller_action( 'long' ); $depth = 0; while ( isset( $l['next'] ) ) { $l = $l['next']; $depth++; }
+check( 'långt läge är en kedja av block, vanligt läge ett block', $depth === 6 && mbp_tel_probe_caller_action( 'listen' )['repeat'] === 7 && ! isset( mbp_tel_probe_caller_action( 'listen' )['next'] ) );
 
 // På/av mot 46elks
 update_option( 'mbp_tel_probe_on', 0 );
