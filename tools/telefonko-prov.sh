@@ -10,7 +10,7 @@
 #   tools/telefonko-prov.sh status               visa vad numret pekar på just nu
 set -u
 KEY="$HOME/.ssh/mbp_portal"; HOST="minablodprover.se@ssh.simply.com"
-CMD="${1:-status}"; ARG1="${2:-}"; ARG2="${3:-}"
+CMD="${1:-status}"; ARG1="${2:-}"; ARG2="${3:-}"; ARG3="${4:-}"; ARG4="${5:-}"
 case "$CMD" in
   on)      PHP='$r = mbp_tel_probe_start(); echo is_wp_error($r) ? "FEL: ".$r->get_error_message() : "PROVLÄGE PÅ (stänger av sig självt om ".MBP_TEL_PROBE_MINUTES." min)", "\n";' ;;
   off)     PHP='$r = mbp_tel_probe_stop(); echo is_wp_error($r) ? "FEL: ".$r->get_error_message() : "PROVLÄGE AV, numret är återställt och bekräftat", "\n";' ;;
@@ -23,7 +23,7 @@ case "$CMD" in
 esac
 B64="$(printf '%s' "<?php $PHP" | base64 | tr -d '\n')"
 run() {
-  ssh -i "$KEY" -o BatchMode=yes -o ConnectTimeout=30 "$HOST" "f=/tmp/prov_\$\$.php; echo $B64 | base64 -d > \$f && cd public_html && PROBE_TO='$ARG1' PROBE_TIMEOUT='$ARG2' PROBE_ARG3='${4:-}' PROBE_ARG4='${5:-}' PROBE_CMD='$CMD' wp eval-file \$f 2>&1; rm -f \$f" \
+  ssh -i "$KEY" -o BatchMode=yes -o ConnectTimeout=30 "$HOST" "f=/tmp/prov_\$\$.php; echo $B64 | base64 -d > \$f && cd public_html && PROBE_TO='$ARG1' PROBE_TIMEOUT='$ARG2' PROBE_ARG3='$ARG3' PROBE_ARG4='$ARG4' PROBE_CMD='$CMD' wp eval-file \$f 2>&1; rm -f \$f" \
     | grep -v -e '^PHP:' -e "^  'trace'" -e '^#0' -e '^)' -e "^'" -e '^$' -e 'Elementor'
 }
 # Servern dödar ibland wp-kommandot. Kommandon som är säkra att upprepa provas om (även koppla, som bara sätter en begäran); samtal aldrig.

@@ -159,3 +159,29 @@ Tekniska iakttagelser: servern dödar ibland ett `wp eval-file`-kommando (och al
 3. Hur skarvarna mellan klippen låter (5/10/20 s).
 4. Koppla till mobil: svar, och mobilsvar (timeout 8 s respektive längre).
 5. Dolt nummer och fördröjning vid "Koppla till mig".
+
+## 14. Resultat fas 0, del 2 (2026-12-11, med människa och riktig telefon)
+
+Körd på dagens nummer, som inte är offentligt. Provläget stängdes av efteråt och numrets voice_start bekräftades återställt hos 46elks.
+
+| Prov | Resultat |
+|---|---|
+| Knapp 1 under ett klipp, `ivr` | **Fångas.** `result=1`, klippet avbryts direkt. |
+| Knapp i tystnaden mellan två klipp | **Fångas inte.** 46elks sparar inget tryck som sker mellan två klipp. Gäller både `ivr` och `play`. |
+| `play` med `skippable` | Ett tryck ger `result=failed`, `why=skipped` (ingen siffra, bara "någon tryckte"). Tryck under klipp fångades varje gång. Paus mellan klipp cirka **1,2 s** (mot 2,2 s med `ivr`). |
+| Hörbarhet | Pausen mellan 3 s-klipp med ett pip i starten störde inte. Vid längre inspelningar kommer pausen bara en gång per meddelande. |
+| Koppla till mobil, svar | `success`, fördröjning från begäran till koppling **2,5 s** i ett 3 s-klipp (resten av klippet måste spelas klart). |
+| Avvisat samtal på mobilen | `busy` efter cirka 6,5 s. Kön ska behandla det som att ingen tog samtalet. |
+| `timeout` på connect | **Fungerar**: 8 s gav `failed` efter 8 s, 20 s gav `failed` efter 20 s, och samtalet gick direkt tillbaka till klippen. |
+| Mobilsvar | Med 40 s tidsgräns svarade mobilsvararen och samtalet räknades som **besvarat** (inget `next` kom). Med 20 s kom `failed` först, så mobilsvaret svarar senare än 20 s. |
+| Dolt nummer | Inte provat. |
+
+### Beslut för bygget
+- **Väntan = `play` med `skippable`.** Kortare paus, och valfri knapp räknas som "ring upp mig" (en felaktig knapp ger i värsta fall en onödig återuppringning). Vill vi kräva just siffran 1 byts till `ivr`, till priset av längre paus och att trycket måste ske medan ett klipp spelas.
+- **Inspelningarna ska vara långa** (10–20 s) och uppmaningen "tryck 1" ska sägas tidigt i meddelandet, eftersom tryck mellan två klipp går förlorade. Den som missar trycker bara igen.
+- **Koppla till mobil med `timeout` 20 s** (inställbart, kortare än mobilsvarets 20+ s). `failed` och `busy` betyder: tillbaka till kön med samma plats. `success` betyder att samtalet tagits.
+- **"Koppla till mig" kan dröja upp till ett klipp.** Servern får styra först när aktuellt klipp är slut: med klipp på 10 s alltså upp till cirka 10 s. Dagens takt: fördröjning = resten av klippet + cirka 1 s.
+- Samtal i väntan samtidigt: tre fungerade. Gränsen är fortfarande okänd, och frågan till 46elks support står kvar.
+
+### Tekniskt om provrutten
+Provrutten (`includes/telephony-probe.php`, `tools/telefonko-prov.sh`) är kvar på servern, **avstängd** (provläge AV). Den ska tas bort när riktiga kön är byggd. Servern dödar ofta `wp eval-file`-kommandon; styrskriptet provar om det som går och maskinsamtal + koppling görs i ett enda kommando.
