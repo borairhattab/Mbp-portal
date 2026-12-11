@@ -123,3 +123,5 @@ Varje fas: PHP-tester (summering, avrundning, återbetalningar, saknade priser, 
 - **Dubbelräkning:** läggs annonskostnaden också in som utgift under Ekonomi räknas den två gånger. Ange inte Google Ads som utgift.
 - **Tester:** `tests/dashboard/test_finance.php` (annonssummering, inläsningsvalidering, rutternas autentisering) och `tests/dashboard/test_adsscript.ts` (kör det genererade skriptet mot låtsas-objekt).
 - **Deploy:** `tools/deploy-ads.sh`. Kontrollerar aldrig `/ads/ingest` med anrop utan nyckel.
+- **Startdatum niptonline (2026-12-11, ägarens besked):** niptonline startade 2026-10-01. Annonser och utgifter märkta niptonline före det räknas till Mina Blodprover (`MBP_FIN_NIPT_START` i `finance-calc.php`). Inga niptonline-ordrar fanns före datumet. Ingen data ändras, bara hur den räknas.
+- **Deploy:** `tools/deploy-nipt-start.sh`.

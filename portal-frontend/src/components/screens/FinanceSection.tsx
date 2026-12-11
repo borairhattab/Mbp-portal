@@ -362,6 +362,7 @@ export function AdsCard({ s, onGoEconomy }: { s: FinanceSummary; onGoEconomy?: (
       )}
       <p style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 12, lineHeight: 1.5 }}>
         Kostnad per order och intäkt per annonskrona bygger på ordrar där annonsklicket sparades (gclid), så de gäller i första hand niptonline.
+        niptonline startade 1 oktober 2026: annonskostnad före det räknas till Mina Blodprover.
         Läggs annonskostnaden även in som utgift under Inställningar, Ekonomi räknas den två gånger.
       </p>
     </Card>

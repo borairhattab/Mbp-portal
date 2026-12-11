@@ -162,6 +162,24 @@ t( 'ads: utan annonsdata blir allt noll och roas null', [ $r['adsCents'], $r['ad
 $ra3 = mbp_fin_summarize( $ordersG, $prices, $expenses, array_merge( $opts, [ 'ads' => [ [ 'day' => '2026-12-02', 'campaignId' => '9', 'campaign' => 'X', 'brand' => 'okänd', 'cents' => 5000, 'clicks' => 1, 'impressions' => 1, 'conversions' => 0 ] ] ] ) );
 t( 'ads: okänd verksamhet hamnar på niptonline', $ra3['byBrand']['niptonline']['adsCents'], 5000 );
 
+/* ---- niptonline startade 1 oktober 2026: annonser och utgifter före det hör till Mina Blodprover ---- */
+$A = static fn( string $day, int $cents ): array => [ 'day' => $day, 'campaignId' => '111', 'campaign' => 'NIPT', 'brand' => 'niptonline', 'cents' => $cents, 'clicks' => 1, 'impressions' => 1, 'conversions' => 0 ];
+$optsStart = array_merge( $opts, [ 'from' => null, 'to' => null, 'ads' => [ $A( '2026-09-30', 1000 ), $A( '2026-10-01', 200 ) ] ] );
+$rs = mbp_fin_summarize( [], [], [], $optsStart );
+t( 'start: annons 30 sep → Mina Blodprover, 1 okt → niptonline', [ $rs['byBrand']['minablodprover']['adsCents'], $rs['byBrand']['niptonline']['adsCents'], $rs['adsCents'] ], [ 1000, 200, 1200 ] );
+t( 'start: kampanjen visas med senaste verksamheten', $rs['ads']['campaigns'][0]['brand'], 'niptonline' );
+$rsn = mbp_fin_summarize( [], [], [], array_merge( $optsStart, [ 'brand' => 'niptonline' ] ) );
+t( 'start: niptonline-filtret räknar bara annonser från 1 okt', [ $rsn['adsCents'], $rsn['byMonth'][8]['adsCents'], $rsn['byMonth'][9]['adsCents'] ], [ 200, 0, 200 ] );
+$X = static fn( string $date, bool $rec, string $rfrom, string $rto ): array => [ 'id' => 1, 'date' => $date, 'category' => 'K', 'brand' => 'niptonline', 'cents' => 100, 'note' => '', 'recurring' => $rec, 'rfrom' => $rfrom, 'rto' => $rto ];
+$sp = static function ( array $e ): array { return array_map( static fn( $x ) => [ $x['brand'], $x['rfrom'], $x['rto'] ], mbp_fin_apply_start_to_expenses( [ $e ] ) ); };
+t( 'start: engångsutgift före start', mbp_fin_apply_start_to_expenses( [ $X( '2026-09-15', false, '', '' ) ] )[0]['brand'], 'minablodprover' );
+t( 'start: engångsutgift från start', mbp_fin_apply_start_to_expenses( [ $X( '2026-10-01', false, '', '' ) ] )[0]['brand'], 'niptonline' );
+t( 'start: återkommande utan slut delas', $sp( $X( '2026-08-01', true, '2026-08-01', '' ) ), [ [ 'minablodprover', '2026-08-01', '2026-09-01' ], [ 'niptonline', '2026-10-01', '' ] ] );
+t( 'start: återkommande som slutar före start flyttas bara', $sp( $X( '2026-07-01', true, '2026-07-01', '2026-08-01' ) ), [ [ 'minablodprover', '2026-07-01', '2026-08-01' ] ] );
+t( 'start: återkommande från start rörs inte', $sp( $X( '2026-10-01', true, '2026-10-01', '' ) ), [ [ 'niptonline', '2026-10-01', '' ] ] );
+$rx = mbp_fin_summarize( [], [], [ $X( '2026-08-01', true, '2026-08-01', '' ) ], array_merge( $opts, [ 'from' => null, 'to' => null ] ) );
+t( 'start: delad utgift summeras en gång (aug–dec = 5 månader)', [ $rx['expensesCents'], $rx['byBrand']['minablodprover']['expensesCents'], $rx['byBrand']['niptonline']['expensesCents'] ], [ 500, 200, 300 ] );
+
 /* ---- Inläsning från Google Ads-skriptet ---- */
 [ $nr, $nbad ] = mbp_ads_normalize_rows( [
     [ 'date' => '2026-12-09', 'campaignId' => '123', 'campaign' => 'Kampanj', 'costMicros' => 12345678, 'clicks' => '7', 'impressions' => 100, 'conversions' => 1.234 ],

@@ -15,6 +15,29 @@ const MBP_FIN_BRANDS = [ 'minablodprover', 'niptonline', 'provitalia' ];
 /** Verksamheter där inköpspriset varierar för mycket för att sättas per produkt: saknat pris är ingen varning, inköp räknas som 0. */
 const MBP_FIN_COST_FREE_BRANDS = [ 'minablodprover', 'provitalia' ];
 
+/** niptonline startade sin verksamhet 1 oktober 2026 (ägarens besked). Annonser och utgifter före det hör till Mina Blodprover. */
+const MBP_FIN_NIPT_START = '2026-10-01';
+
+function mbp_fin_start_brand( string $brand, string $day ): string {
+    return ( $brand === 'niptonline' && $day < MBP_FIN_NIPT_START ) ? 'minablodprover' : $brand;
+}
+
+/** Flyttar niptonline-utgifter före startdatumet till Mina Blodprover. En återkommande utgift som sträcker sig över datumet delas i två. */
+function mbp_fin_apply_start_to_expenses( array $expenses ): array {
+    $first = MBP_FIN_NIPT_START;                                              // första månaden niptonline
+    $prev  = substr( mbp_fin_shift_month( substr( $first, 0, 7 ), -1 ), 0, 7 ) . '-01';   // sista månaden före
+    $out = [];
+    foreach ( $expenses as $e ) {
+        if ( ( $e['brand'] ?? '' ) !== 'niptonline' ) { $out[] = $e; continue; }
+        if ( empty( $e['recurring'] ) ) { $e['brand'] = mbp_fin_start_brand( 'niptonline', (string) $e['date'] ); $out[] = $e; continue; }
+        $rfrom = (string) $e['rfrom']; $rto = (string) ( $e['rto'] ?? '' );
+        if ( $rfrom === '' || $rfrom >= $first ) { $out[] = $e; continue; }
+        $out[] = array_merge( $e, [ 'brand' => 'minablodprover', 'rto' => ( $rto !== '' && $rto < $prev ) ? $rto : $prev ] );
+        if ( $rto === '' || $rto >= $first ) $out[] = array_merge( $e, [ 'rfrom' => $first ] );
+    }
+    return $out;
+}
+
 /** Intäkt för en order i öre exkl. moms: total minus moms, minus återbetalt (delåterbetalning dras av i samma proportion). */
 function mbp_fin_net_cents( float $total, float $tax, float $refunded ): int {
     $t = (int) round( $total * 100 );
@@ -113,6 +136,7 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
     $end_month = $opts['end_month'];
     $excluded_products = array_flip( $opts['excluded_products'] ?? [] );
 
+    $expenses = mbp_fin_apply_start_to_expenses( $expenses );
     // Utgifter räknas aldrig längre fram än slutet av innevarande månad.
     $exp_cap = mbp_fin_month_end( substr( $today, 0, 7 ) );
     $range_from = $from ?? '2000-01-01';
@@ -188,6 +212,7 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
     $ads_camp = [];
     foreach ( $opts['ads'] ?? [] as $a ) {
         $ab = in_array( $a['brand'] ?? '', MBP_FIN_BRANDS, true ) ? $a['brand'] : 'niptonline';
+        $ab = mbp_fin_start_brand( $ab, $a['day'] );
         $am = substr( $a['day'], 0, 7 );
         $a_ok = ( $brand === 'all' || $brand === $ab );
         if ( $a_ok && isset( $series[ $am ] ) ) $series[ $am ]['adsCents'] += (int) $a['cents'];
@@ -201,7 +226,7 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
         $cid = (string) $a['campaignId'];
         if ( ! isset( $ads_camp[ $cid ] ) ) $ads_camp[ $cid ] = [ 'id' => $cid, 'name' => (string) $a['campaign'], 'brand' => $ab, 'costCents' => 0, 'clicks' => 0, 'impressions' => 0, 'conversions' => 0.0, 'last' => '' ];
         $c = &$ads_camp[ $cid ];
-        if ( $a['day'] >= $c['last'] ) { $c['last'] = $a['day']; $c['name'] = (string) $a['campaign']; }
+        if ( $a['day'] >= $c['last'] ) { $c['last'] = $a['day']; $c['name'] = (string) $a['campaign']; $c['brand'] = $ab; }
         $c['costCents'] += (int) $a['cents']; $c['clicks'] += (int) $a['clicks']; $c['impressions'] += (int) $a['impressions']; $c['conversions'] += (float) $a['conversions'];
         unset( $c );
     }

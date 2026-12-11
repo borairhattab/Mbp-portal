@@ -313,7 +313,7 @@ function AdsCard({ flash }: { flash: (msg: string) => void }) {
               <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>Ditt skript (nyckeln visas bara nu)</div>
               <ol style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6, paddingLeft: 20, marginBottom: 10 }}>
                 <li style={li}>Kopiera skriptet nedan.</li>
-                <li style={li}>Öppna Google Ads, välj Verktyg, Åtgärder i bulk, Skript, plustecknet, Nytt skript.</li>
+                <li style={li}>Öppna Google Ads, välj Verktyg, Massåtgärder, Skript, plustecknet, Nytt skript.</li>
                 <li style={li}>Klistra in, godkänn åtkomsten när Google frågar, och tryck Förhandsgranska. Loggen ska säga &quot;Skickade … rader&quot;.</li>
                 <li style={li}>Första gången: ändra <code>DAGAR_BAKAT</code> till 400 för att hämta historik, kör en gång, sätt tillbaka till 35.</li>
                 <li style={li}>Schemalägg skriptet att köras dagligen (till exempel 04:00).</li>
@@ -328,7 +328,7 @@ function AdsCard({ flash }: { flash: (msg: string) => void }) {
             <>
               <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Kampanjer och verksamhet</div>
               <p style={{ fontSize: 13, color: 'var(--ink-soft)', lineHeight: 1.5, marginBottom: 10 }}>
-                Varje kampanj räknas på en verksamhet. Nya kampanjer går till standardverksamheten:{' '}
+                Varje kampanj räknas på en verksamhet (niptonline först från 1 oktober 2026, kostnad före det räknas till Mina Blodprover). Nya kampanjer går till standardverksamheten:{' '}
                 <select value={data.defaultBrand} onChange={e => setBrand('*', e.target.value)} aria-label="Standardverksamhet för nya kampanjer" style={{ ...input, padding: '4px 8px' }}>
                   {BRANDS.map(b => <option key={b.key} value={b.key}>{b.label}</option>)}
                 </select>
