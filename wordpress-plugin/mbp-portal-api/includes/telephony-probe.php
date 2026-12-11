@@ -15,7 +15,14 @@ if ( ! defined( 'ABSPATH' ) ) exit;
    Fel svarar alltid 200 med giltig JSON (46elks försöker annars igen i timmar).
    ============================================================= */
 
-const MBP_TEL_PROBE_CLIP_SECONDS = 5;
+const MBP_TEL_PROBE_CLIP_SECONDS = 5; // standard, kan ändras med "cfg"
+
+/** Provets inställningar: klippläge ('ivr' = lyssnar efter siffra i ett väntefönster, 'play' = avbryts av valfri knapp) och klipplängd. */
+function mbp_tel_probe_cfg(): array {
+    $c = get_option( 'mbp_tel_probe_cfg', [] );
+    $c = is_array( $c ) ? $c : [];
+    return [ 'mode' => ( $c['mode'] ?? 'ivr' ) === 'play' ? 'play' : 'ivr', 'seconds' => in_array( (int) ( $c['seconds'] ?? 0 ), [ 5, 10, 20 ], true ) ? (int) $c['seconds'] : MBP_TEL_PROBE_CLIP_SECONDS ];
+}
 const MBP_TEL_PROBE_MINUTES      = 20; // provläget stänger av sig självt efter så här lång tid
 
 /**
@@ -128,13 +135,11 @@ function mbp_tel_probe_save( string $callid, array $s ): void { set_transient( '
 
 /** Nästa ljudklipp: klipp nummer n har n korta pip först, så att man hör ordningen och eventuella skarvar. */
 function mbp_tel_probe_clip_action( int $n ): array {
-    return [
-        'ivr'     => mbp_tel_probe_url( 'tone', [ 'n' => $n % 6 ] ),
-        'digits'  => 1,
-        'timeout' => 1,
-        'repeat'  => 1,
-        'next'    => mbp_tel_probe_url( 'step', [ 'n' => $n ] ),
-    ];
+    $cfg  = mbp_tel_probe_cfg();
+    $tone = mbp_tel_probe_url( 'tone', [ 'n' => $n % 6, 's' => $cfg['seconds'] ] );
+    $next = mbp_tel_probe_url( 'step', [ 'n' => $n, 's' => $cfg['seconds'], 'm' => $cfg['mode'] ] );
+    if ( $cfg['mode'] === 'play' ) return [ 'play' => $tone, 'skippable' => true, 'next' => $next ];
+    return [ 'ivr' => $tone, 'digits' => 1, 'timeout' => 1, 'repeat' => 1, 'next' => $next ];
 }
 
 function mbp_tel_probe_register_routes(): void {
@@ -151,7 +156,7 @@ function mbp_tel_probe_route_start( WP_REST_Request $req ) {
     if ( ! mbp_tel_probe_gate( $req ) ) return mbp_tel_probe_json( [ 'hangup' => 'reject' ] );
     $callid = (string) $req->get_param( 'callid' );
     $from   = (string) $req->get_param( 'from' );
-    mbp_tel_probe_save( $callid, [ 'n' => 0, 'started' => microtime( true ) ] );
+    mbp_tel_probe_save( $callid, [ 'n' => 0, 'started' => microtime( true ), 'sent_at' => microtime( true ) ] );
     mbp_tel_probe_log( 'start', [ 'call' => substr( md5( $callid ), 0, 6 ), 'from' => substr( preg_replace( '/\D/', '', $from ), -4 ), 'direction' => (string) $req->get_param( 'direction' ), 'result' => (string) $req->get_param( 'result' ), 'params' => array_keys( $req->get_params() ) ] );
     return mbp_tel_probe_json( mbp_tel_probe_clip_action( 1 ) );
 }
@@ -165,9 +170,14 @@ function mbp_tel_probe_route_step( WP_REST_Request $req ) {
     $why    = (string) $req->get_param( 'why' );
     $s      = mbp_tel_probe_state( $callid );
     $call   = substr( md5( $callid ), 0, 6 );
-    mbp_tel_probe_log( 'step', [ 'call' => $call, 'clip' => $n, 'result' => $result, 'why' => $why, 'since_start' => round( microtime( true ) - $s['started'], 1 ) ] );
+    $secs   = (int) $req->get_param( 's' ) ?: MBP_TEL_PROBE_CLIP_SECONDS;
+    $since  = isset( $s['sent_at'] ) ? microtime( true ) - $s['sent_at'] : null; // tid sedan klippet beställdes
+    // I play-läget säger resultatet inte vilken knapp: kom svaret före klippets slut har någon tryckt.
+    $early  = $req->get_param( 'm' ) === 'play' && $since !== null && $since < $secs - 0.2;
+    mbp_tel_probe_log( 'step', [ 'call' => $call, 'clip' => $n, 'result' => $result, 'why' => $why, 'since_start' => round( microtime( true ) - $s['started'], 1 ),
+        'after_clip_sent' => $since !== null ? round( $since, 1 ) : null, 'clip_s' => $secs, 'early' => $early ] );
 
-    if ( $result === '1' ) {
+    if ( $result === '1' || $early ) {
         mbp_tel_probe_log( 'key1', [ 'call' => $call, 'clip' => $n ] );
         return mbp_tel_probe_json( [ 'play' => 'sound/beep', 'skippable' => false, 'next' => [ 'play' => 'sound/beep', 'skippable' => false, 'next' => [ 'hangup' => 'reject' ] ] ] );
     }
@@ -183,6 +193,7 @@ function mbp_tel_probe_route_step( WP_REST_Request $req ) {
     }
 
     if ( $n >= 60 ) return mbp_tel_probe_json( [ 'hangup' => 'reject' ] );
+    $s['sent_at'] = microtime( true ); mbp_tel_probe_save( $callid, $s );
     return mbp_tel_probe_json( mbp_tel_probe_clip_action( $n + 1 ) );
 }
 
@@ -192,6 +203,7 @@ function mbp_tel_probe_route_after( WP_REST_Request $req ) {
     $callid = (string) $req->get_param( 'callid' );
     $s      = mbp_tel_probe_state( $callid );
     mbp_tel_probe_log( 'after_connect', [ 'call' => substr( md5( $callid ), 0, 6 ), 'result' => (string) $req->get_param( 'result' ), 'since_start' => round( microtime( true ) - $s['started'], 1 ) ] );
+    $s['sent_at'] = microtime( true ); mbp_tel_probe_save( $callid, $s );
     return mbp_tel_probe_json( mbp_tel_probe_clip_action( (int) $req->get_param( 'n' ) + 1 ) );
 }
 
@@ -210,6 +222,11 @@ function mbp_tel_probe_route_control( WP_REST_Request $req ) {
         mbp_tel_probe_log( 'connect_requested', [ 'timeout' => $timeout ] );
         return rest_ensure_response( [ 'ok' => true ] );
     }
+    if ( $cmd === 'cfg' ) {
+        update_option( 'mbp_tel_probe_cfg', [ 'mode' => (string) $req->get_param( 'mode' ), 'seconds' => (int) $req->get_param( 'seconds' ) ], false );
+        mbp_tel_probe_log( 'cfg', mbp_tel_probe_cfg() );
+        return rest_ensure_response( mbp_tel_probe_cfg() );
+    }
     if ( $cmd === 'reset' ) {
         update_option( 'mbp_tel_probe_log', [], false );
         update_option( 'mbp_tel_probe_ctl', [], false );
@@ -222,10 +239,10 @@ function mbp_tel_probe_route_control( WP_REST_Request $req ) {
  * Ljudklipp: 5 sekunder, 8 kHz, 16 bitar, mono (WAV). Klipp n börjar med n korta pip och fortsätter som en mjuk ton,
  * så att man hör vilket klipp det är och var skarvarna ligger.
  */
-function mbp_tel_probe_wav( int $n ): string {
+function mbp_tel_probe_wav( int $n, int $seconds = MBP_TEL_PROBE_CLIP_SECONDS ): string {
     $n    = max( 0, min( 5, $n ) );
     $rate = 8000;
-    $len  = MBP_TEL_PROBE_CLIP_SECONDS * $rate;
+    $len  = max( 1, min( 30, $seconds ) ) * $rate;
     $pcm  = '';
     for ( $i = 0; $i < $len; $i++ ) {
         $t   = $i / $rate;
@@ -241,7 +258,7 @@ function mbp_tel_probe_wav( int $n ): string {
 function mbp_tel_probe_route_tone( WP_REST_Request $req ) {
     if ( ! mbp_tel_probe_gate( $req ) ) return new WP_Error( 'mbp_not_found', 'Inte hittad.', [ 'status' => 404 ] );
     $t0  = microtime( true );
-    $wav = mbp_tel_probe_wav( (int) $req->get_param( 'n' ) );
+    $wav = mbp_tel_probe_wav( (int) $req->get_param( 'n' ), (int) $req->get_param( 's' ) ?: MBP_TEL_PROBE_CLIP_SECONDS );
     mbp_tel_probe_log( 'tone_fetched', [ 'n' => (int) $req->get_param( 'n' ), 'gen_ms' => (int) round( ( microtime( true ) - $t0 ) * 1000 ) ] );
     nocache_headers();
     header( 'Content-Type: audio/wav' );
