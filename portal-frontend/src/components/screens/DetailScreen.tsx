@@ -450,6 +450,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [hdDeleteOpen, setHdDeleteOpen]     = useState(false)
   const [hdDeleteLoading, setHdDeleteLoading] = useState(false)
   const [hdModalOpen, setHdModalOpen]       = useState(false)
+  const [hdReopenedOverride, setHdReopenedOverride] = useState<boolean | null>(null)
+  const [hdReopenLoading, setHdReopenLoading] = useState(false)
 
   const [samplingSendOpen, setSamplingSendOpen]         = useState(false)
   const [samplingSendLoading, setSamplingSendLoading]   = useState(false)
@@ -720,6 +722,23 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       flash(alreadyOpen ? 'LabPortalen är redan öppen: gå till den fliken, remissen förbereds där (rutan nere till höger)' : 'LabPortalen öppnas och remissen förbereds')
     } catch (e: any) {
       flash('Kunde inte hämta personnumret till LabPortalen')
+    }
+  }
+
+  // Öppna den inskickade deklarationen för rättelse (patienten får formuläret med tidigare svar ifyllda) eller stäng den igen.
+  const handleReopenHd = async (open: boolean) => {
+    if (!order) return
+    if (open && !window.confirm('Öppna hälsodeklarationen för rättelse?\n\nPatienten får ett mejl och kan se sina tidigare svar och skicka in igen. Det nya svaret ersätter det gamla. Har du redan fört in svaren i journalen behöver du föra in rättelsen där också.')) return
+    setHdReopenLoading(true)
+    try {
+      const res = await healthDeclarationApi.reopen(order.id, open)
+      setHdReopenedOverride(res.reopened)
+      setHdAnswers(null)
+      flash(open ? (res.mailed === false ? 'Öppnad för rättelse (mejlet kunde inte skickas, meddela patienten)' : 'Öppnad för rättelse · patienten har fått ett mejl') : 'Rättelsen är stängd')
+    } catch (e: any) {
+      flash('Något gick fel: ' + (e.message ?? 'okänt fel'))
+    } finally {
+      setHdReopenLoading(false)
     }
   }
 
@@ -1295,6 +1314,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const hdStatus    = (hdStatusOverride === 'sent' && order.hdStatus === 'submitted') ? order.hdStatus : (hdStatusOverride ?? order.hdStatus)
   const hdSentAt    = hdSentAtOverride ?? order.hdSentAt
   const hdDeletedAt = hdDeletedAtOverride ?? order.hdDeletedAt
+  const hdReopened = (hdReopenedOverride ?? order.hdReopened ?? false) && hdStatus === 'submitted'
 
   const isNiptOrder    = order.items.some(item => item.name.toLowerCase().includes('nipt'))
   // niptonline-ordrar skickar alla patientmejl från menyn "Mejla patient" i sidhuvudet
@@ -2637,6 +2657,15 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               </div>
             )}
 
+            {hdStatus === 'submitted' && hdReopened && (
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
+                padding: '10px 12px', borderRadius: 10, marginBottom: 10,
+                background: 'var(--amber-bg)', color: 'var(--amber-fg)', fontSize: 13, fontWeight: 600,
+              }}>
+                <Icon name="clock" size={15} /> Öppen för rättelse, väntar på att patienten skickar in igen
+              </div>
+            )}
             {hdStatus === 'submitted' && (
               <button
                 onClick={handleRevealHd}
@@ -2652,6 +2681,20 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   : <><Icon name="eye" size={13} /> Visa hälsodeklaration</>
                 }
               </button>
+            )}
+            {hdStatus === 'submitted' && isNiptBrand && (
+              <div style={{ marginTop: 10 }}>
+                {hdReopened ? (
+                  <Button variant="secondary" size="sm" loading={hdReopenLoading} onClick={() => handleReopenHd(false)}>Stäng rättelsen</Button>
+                ) : (
+                  <Button variant="secondary" size="sm" icon="edit" loading={hdReopenLoading} onClick={() => handleReopenHd(true)}>Öppna för rättelse</Button>
+                )}
+                {!hdReopened && (
+                  <div style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 6, lineHeight: 1.45 }}>
+                    Patienten får se sina svar och rätta dem på sin sida. Svaret ersätter det tidigare.
+                  </div>
+                )}
+              </div>
             )}
 
             {hdStatus === 'deleted' && (

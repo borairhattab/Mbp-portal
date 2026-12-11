@@ -216,6 +216,8 @@ export interface Order {
   hdSentAt: string | null
   hdSubmittedAt: string | null
   hdDeletedAt: string | null
+  /** Inskickad deklaration som personalen öppnat för rättelse (patienten kan rätta sina svar). */
+  hdReopened?: boolean
   samplingStatus: 'none' | 'sent' | 'submitted'
   samplingSentAt: string | null
   samplingDate: string | null

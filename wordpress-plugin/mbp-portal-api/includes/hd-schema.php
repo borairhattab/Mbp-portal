@@ -114,6 +114,51 @@ function mbp_hd_schema(): array {
 
 const MBP_HD_YESNO_OPTIONS = [ 'ja' => 'Ja', 'nej' => 'Nej', 'vet_ej' => 'Vet ej' ];
 
+/**
+ * Personnummer för visning till patienten: datumdelen syns, de fyra sista siffrorna döljs (länken kan ha vidarebefordrats).
+ */
+function mbp_hd_mask_pnr( string $v ): string {
+    $d = preg_replace( '/\D/', '', $v );
+    if ( strlen( $d ) === 12 ) return substr( $d, 0, 8 ) . '-••••';
+    if ( strlen( $d ) === 10 ) return substr( $d, 0, 6 ) . '-••••';
+    return '••••';
+}
+
+/**
+ * Svaren i läsbar form för patientens skrivskyddade vy: [ [ 'title' => ..., 'rows' => [ [ 'label' => ..., 'value' => ... ] ] ] ].
+ * Ren funktion (schema + svar in). Ja/Nej skrivs ut, "Mer info" och uppföljningsfrågor följer med, personnumret maskas.
+ * Nycklar som slutar på _confirmed (veckobekräftelsen) visas inte.
+ */
+function mbp_hd_readable_answers( array $schema, array $answers ): array {
+    $out = [];
+    foreach ( $schema as $section ) {
+        $rows = [];
+        foreach ( $section['fields'] as $f ) {
+            $k = $f['key']; $v = $answers[ $k ] ?? '';
+            if ( ( $f['type'] ?? '' ) === 'yesno' ) {
+                $val = MBP_HD_YESNO_OPTIONS[ $v ] ?? ( (string) $v === '' ? '–' : (string) $v );
+                $info = trim( (string) ( $answers[ $k . '_info' ] ?? '' ) );
+                if ( $v === 'ja' && $info !== '' ) $val .= ' – ' . $info;
+                $rows[] = [ 'label' => $f['label'], 'value' => $val ];
+                if ( $v === 'ja' && isset( $f['yes_followup'] ) ) {
+                    $fv = trim( (string) ( $answers[ $f['yes_followup']['key'] ] ?? '' ) );
+                    if ( $fv !== '' ) $rows[] = [ 'label' => $f['label'] . ' – ' . $f['yes_followup']['label'], 'value' => $fv ];
+                }
+                continue;
+            }
+            $val = trim( (string) $v );
+            if ( ( $f['validate'] ?? '' ) === 'personnummer' && $val !== '' ) $val = mbp_hd_mask_pnr( $val );
+            $rows[] = [ 'label' => $f['label'], 'value' => $val === '' ? '–' : $val ];
+            if ( isset( $f['value_followup'] ) && (string) $v === (string) $f['value_followup']['when'] ) {
+                $fv = trim( (string) ( $answers[ $f['value_followup']['key'] ] ?? '' ) );
+                if ( $fv !== '' ) $rows[] = [ 'label' => $f['value_followup']['label'], 'value' => $fv ];
+            }
+        }
+        $out[] = [ 'title' => $section['title'], 'rows' => $rows ];
+    }
+    return $out;
+}
+
 /* ---------- Validering (server-side, aldrig lita på klienten) ---------- */
 
 function mbp_hd_validate_personnummer( string $pnr ): bool {

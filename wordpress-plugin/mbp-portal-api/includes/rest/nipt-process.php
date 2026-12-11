@@ -367,6 +367,7 @@ function mbp_portal_nipt_process_get_status( WP_REST_Request $req ): WP_REST_Res
             'status'      => $hd_status,
             'sentAt'      => $order->get_meta( '_mbp_hd_sent_at' ) ?: null,
             'submittedAt' => $order->get_meta( '_mbp_hd_submitted_at' ) ?: null,
+            'reopened'    => function_exists( 'mbp_hd_is_reopened' ) && mbp_hd_is_reopened( $order ),
         ],
         'sampling'      => [
             'status'      => $sampling_status,

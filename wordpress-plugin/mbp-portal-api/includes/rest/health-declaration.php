@@ -26,7 +26,20 @@ function mbp_portal_register_health_declaration_routes(): void {
         'permission_callback' => $auth,
     ] );
 
+    // Öppna den inskickade deklarationen för rättelse (patienten får formuläret igen med tidigare svar ifyllda) eller stäng den igen.
+    register_rest_route( $ns, '/orders/(?P<id>\d+)/health-declaration/reopen', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_hd_reopen',
+        'permission_callback' => $auth,
+    ] );
+
     // Publikt (patienten, token-skyddat i handlern istället för session)
+    register_rest_route( $ns, '/hd/answers', [
+        'methods'             => 'GET',
+        'callback'            => 'mbp_portal_hd_get_answers',
+        'permission_callback' => '__return_true',
+    ] );
+
     register_rest_route( $ns, '/hd/form', [
         'methods'             => 'GET',
         'callback'            => 'mbp_portal_hd_get_form',
@@ -65,6 +78,22 @@ function mbp_hd_record_attempt( string $ip ): void {
    TOKEN → ORDER
    ============================================================= */
 
+/** Inskickad deklaration som personalen öppnat för rättelse (svaren finns kvar tills patienten skickat in igen). */
+function mbp_hd_is_reopened( WC_Order $order ): bool {
+    return $order->get_meta( '_mbp_hd_status' ) === 'submitted'
+        && (string) $order->get_meta( '_mbp_hd_reopened_at' ) !== ''
+        && (string) $order->get_meta( '_mbp_hd_enc' ) !== '';
+}
+
+/** Dekrypterade svar eller null. */
+function mbp_hd_decrypt_answers( WC_Order $order ): ?array {
+    $enc = (string) $order->get_meta( '_mbp_hd_enc' );
+    if ( $enc === '' || ! mbp_portal_hd_key_bin() ) return null;
+    $json = mbp_portal_decrypt_hd( $enc );
+    $a = $json === null ? null : json_decode( $json, true );
+    return is_array( $a ) ? $a : null;
+}
+
 function mbp_portal_hd_find_order_by_token_hash( string $hash ): ?WC_Order {
     $orders = wc_get_orders( [
         'type'       => 'shop_order',
@@ -100,7 +129,7 @@ function mbp_portal_hd_resolve_token( string $token ): ?WC_Order {
     if (
         $process_order
         && ! mbp_portal_nipt_is_closed( $process_order )
-        && in_array( $process_order->get_meta( '_mbp_hd_status' ) ?: 'none', [ 'none', 'sent' ], true )
+        && ( in_array( $process_order->get_meta( '_mbp_hd_status' ) ?: 'none', [ 'none', 'sent' ], true ) || mbp_hd_is_reopened( $process_order ) )
     ) {
         return $process_order;
     }
@@ -231,6 +260,7 @@ function mbp_portal_hd_delete( WP_REST_Request $req ): WP_REST_Response|WP_Error
     $order->delete_meta_data( '_mbp_hd_enc' );
     $order->delete_meta_data( '_mbp_hd_token_hash' );
     $order->delete_meta_data( '_mbp_hd_token_expires' );
+    $order->delete_meta_data( '_mbp_hd_reopened_at' );
 
     $deleted_at = current_time( 'mysql' );
     $order->update_meta_data( '_mbp_hd_status', 'deleted' );
@@ -243,6 +273,57 @@ function mbp_portal_hd_delete( WP_REST_Request $req ): WP_REST_Response|WP_Error
     $order->save();
 
     return rest_ensure_response( [ 'ok' => true, 'deletedAt' => $deleted_at ] );
+}
+
+/**
+ * Personal: öppna en inskickad deklaration för rättelse (open=true) eller stäng den igen (open=false).
+ * Svaren ligger kvar (krypterade) tills patienten skickat in den rättade versionen. Bara niptonline-ordrar (patientsidan har formuläret).
+ */
+function mbp_portal_hd_reopen( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+    if ( $order->get_meta( '_mbp_brand' ) !== 'niptonline' ) {
+        return new WP_Error( 'mbp_hd_reopen_brand', 'Rättelse kan bara öppnas för niptonline-ordrar.', [ 'status' => 400 ] );
+    }
+    if ( $order->get_meta( '_mbp_hd_status' ) !== 'submitted' || (string) $order->get_meta( '_mbp_hd_enc' ) === '' ) {
+        return new WP_Error( 'mbp_hd_not_submitted', 'Det finns ingen inskickad hälsodeklaration att öppna (den kan vara raderad).', [ 'status' => 409 ] );
+    }
+    $operator = mbp_portal_get_current_user();
+    $open = rest_sanitize_boolean( $req->get_param( 'open' ) );
+
+    if ( ! $open ) {
+        $order->delete_meta_data( '_mbp_hd_reopened_at' );
+        $order->add_order_note( sprintf( 'Rättelse av hälsodeklaration stängd av %s.', $operator['name'] ), false );
+        $order->save();
+        mbp_portal_write_extended_log( 'HD-RATTELSE-STANGD', $order->get_id(), $operator );
+        return rest_ensure_response( [ 'ok' => true, 'reopened' => false ] );
+    }
+
+    if ( mbp_hd_is_reopened( $order ) ) return rest_ensure_response( [ 'ok' => true, 'reopened' => true, 'already' => true ] );
+
+    $order->update_meta_data( '_mbp_hd_reopened_at', current_time( 'mysql' ) );
+    $order->add_order_note( sprintf( 'Hälsodeklarationen öppnad för rättelse av %s. Patienten ser sina tidigare svar och kan skicka in igen.', $operator['name'] ), false );
+    $order->save();
+    mbp_portal_write_extended_log( 'HD-OPPNAD-FOR-RATTELSE', $order->get_id(), $operator );
+
+    $to = $order->get_billing_email();
+    $mailed = false;
+    if ( $to ) {
+        $first = $order->get_billing_first_name() ?: 'där';
+        $mailed = (bool) mbp_portal_send_patient_mail(
+            $order, $to, 'Du kan rätta din hälsodeklaration',
+            '<p>Hej ' . esc_html( $first ) . ',</p>'
+            . '<p>Vi har öppnat din hälsodeklaration (order #' . esc_html( $order->get_order_number() ) . ') så att du kan kontrollera och rätta dina svar. Dina tidigare svar är ifyllda.</p>',
+            'Till min NIPT-sida',
+            mbp_portal_patient_step_link( $order, 'halsodeklaration', '' ),
+            '<p>Kontrollera uppgifterna och skicka in hälsodeklarationen igen. Du använder samma länk som tidigare.</p>',
+            'Hälsodeklaration – Mina Blodprover',
+            'Hälsodeklaration – niptonline.se'
+        );
+    }
+    return rest_ensure_response( [ 'ok' => true, 'reopened' => true, 'mailed' => $mailed ] );
 }
 
 /* =============================================================
@@ -263,11 +344,48 @@ function mbp_portal_hd_get_form( WP_REST_Request $req ): WP_REST_Response|WP_Err
         return new WP_Error( 'mbp_hd_invalid_link', 'Länken är ogiltig eller har gått ut. Kontakta oss för en ny länk.', [ 'status' => 404 ] );
     }
 
-    return rest_ensure_response( [
+    $res = [
         'valid'     => true,
         'firstName' => $order->get_billing_first_name(),
         'email'     => $order->get_billing_email(),
         'schema'    => mbp_hd_schema(),
+    ];
+    // Öppnad för rättelse: tidigare svar följer med så att formuläret kan fyllas i på förhand (samma token som formuläret).
+    if ( mbp_hd_is_reopened( $order ) ) {
+        $prev = mbp_hd_decrypt_answers( $order );
+        if ( $prev !== null ) $res['prefill'] = $prev;
+    }
+    return rest_ensure_response( $res );
+}
+
+/**
+ * Patientens skrivskyddade vy av sina inskickade svar. Bara med den personliga processlänken (inte engångstoken, den är förbrukad),
+ * så länge ärendet är öppet och deklarationen inte raderats. Personnumret är maskerat. Visningen loggas.
+ */
+function mbp_portal_hd_get_answers( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $ip = mbp_portal_get_client_ip();
+    if ( ! mbp_hd_check_rate_limit( $ip ) ) {
+        return new WP_Error( 'mbp_rate_limited', 'För många förfrågningar. Försök igen senare.', [ 'status' => 429 ] );
+    }
+    $token = sanitize_text_field( $req->get_param( 'token' ) ?? '' );
+    $order = $token ? mbp_portal_nipt_resolve_process_token_from_raw( $token ) : null;
+    if ( ! $order || mbp_portal_nipt_is_closed( $order ) ) {
+        mbp_hd_record_attempt( $ip );
+        return new WP_Error( 'mbp_hd_invalid_link', 'Länken är ogiltig eller har gått ut. Kontakta oss för en ny länk.', [ 'status' => 404 ] );
+    }
+    if ( $order->get_meta( '_mbp_hd_status' ) !== 'submitted' ) {
+        return new WP_Error( 'mbp_no_hd', 'Det finns ingen inskickad hälsodeklaration att visa.', [ 'status' => 404 ] );
+    }
+    $answers = mbp_hd_decrypt_answers( $order );
+    if ( $answers === null ) {
+        return new WP_Error( 'mbp_hd_unavailable', 'Svaren kunde inte visas just nu. Kontakta oss.', [ 'status' => 500 ] );
+    }
+    mbp_portal_write_extended_log( 'HD-VISAD-FOR-PATIENT', $order->get_id(), [ 'id' => 0, 'name' => 'Patient', 'email' => '-', 'role' => 'patient' ] );
+    return rest_ensure_response( [
+        'valid'       => true,
+        'submittedAt' => $order->get_meta( '_mbp_hd_submitted_at' ) ?: null,
+        'reopened'    => mbp_hd_is_reopened( $order ),
+        'sections'    => mbp_hd_readable_answers( mbp_hd_schema(), $answers ),
     ] );
 }
 
@@ -310,15 +428,17 @@ function mbp_portal_hd_submit( WP_REST_Request $req ): WP_REST_Response|WP_Error
 
     $submitted_at = current_time( 'mysql' );
 
+    $was_correction = mbp_hd_is_reopened( $order );
     $order->update_meta_data( '_mbp_hd_enc', $enc );
     $order->update_meta_data( '_mbp_hd_status', 'submitted' );
+    $order->delete_meta_data( '_mbp_hd_reopened_at' );
     $order->update_meta_data( '_mbp_hd_submitted_at', $submitted_at );
     // Token konsumeras direkt – enkelriktat, går inte att skicka in igen.
     $order->delete_meta_data( '_mbp_hd_token_hash' );
     $order->delete_meta_data( '_mbp_hd_token_expires' );
     $order->save();
 
-    $order->add_order_note( 'Hälsodeklaration inkommen från patient.', false );
+    $order->add_order_note( $was_correction ? 'Rättad hälsodeklaration inkommen från patient (ersätter tidigare svar).' : 'Hälsodeklaration inkommen från patient.', false );
     $order->save();
 
     mbp_portal_insert_order_event( $order->get_id(), 'hd_submitted' );
@@ -330,8 +450,8 @@ function mbp_portal_hd_submit( WP_REST_Request $req ): WP_REST_Response|WP_Error
     if ( $admin_email ) {
         $onum = $order->get_order_number();
         mbp_portal_send_patient_mail(
-            $order, $admin_email, 'Hälsodeklaration inkommen',
-            '<p>En hälsodeklaration har kommit in för order #' . esc_html( $onum ) . '.</p>'
+            $order, $admin_email, $was_correction ? 'Rättad hälsodeklaration inkommen' : 'Hälsodeklaration inkommen',
+            '<p>' . ( $was_correction ? 'En rättad hälsodeklaration (ersätter den tidigare)' : 'En hälsodeklaration' ) . ' har kommit in för order #' . esc_html( $onum ) . '.</p>'
             . '<p>Logga in i operatörsportalen för att granska och föra in den i journalsystemet.</p>',
             'Öppna ordern i portalen', home_url( '/portal/?order=' . $order->get_id() ), '',
             'Hälsodeklaration inkommen – order #' . $onum,

@@ -614,14 +614,19 @@ function mbp_nipt_render_assets(): void {
         // ?go=1 (kortlänken i SMS): öppna nästa åtgärds formulär direkt, en gång per sidladdning.
         let goAutoOpen = qs( 'go' ) === '1';
 
+        // Sätts av computeProcess: personalen har öppnat den inskickade hälsodeklarationen för rättelse.
+        let hdCorrection = false;
+
         function actionLabel( formId ) {
-            if ( formId === 'hd' ) return 'Fyll i hälsodeklarationen';
+            if ( formId === 'hd' ) return hdCorrection ? 'Rätta hälsodeklarationen' : 'Fyll i hälsodeklarationen';
             if ( formId === 'survey' ) return 'Svara på enkäten';
             return 'Rapportera provtagning';
         }
 
         function computeProcess( data ) {
             const hdDone = data.hd.status === 'submitted' || data.hd.status === 'deleted';
+            const hdReopened = !! ( data.hd.reopened && data.hd.status === 'submitted' );
+            hdCorrection = hdReopened;
             const samplingDone = data.sampling.status === 'submitted';
             const resultDone = !! data.result.deliveredAt;
 
@@ -633,7 +638,7 @@ function mbp_nipt_render_assets(): void {
             };
             steps.hd = {
                 state: hdDone ? 'completed' : ( data.paid ? 'active' : 'locked' ),
-                sub: hdDone ? 'Inskickad' : 'Väntar på dig',
+                sub: hdReopened ? 'Öppen för rättelse' : ( hdDone ? 'Inskickad' : 'Väntar på dig' ),
             };
             steps.sampling = {
                 state: samplingDone ? 'completed' : ( hdDone ? 'active' : 'locked' ),
@@ -663,7 +668,14 @@ function mbp_nipt_render_assets(): void {
             const pdfAvail = !! ( data.delivery && data.delivery.pdf && data.delivery.pdf.available );
 
             let nextAction;
-            if ( pdfAvail ) {
+            if ( hdReopened ) {
+                nextAction = {
+                    kind: 'action', icon: 'hd', formId: 'hd', badge: 'Viktigt!',
+                    title: 'Rätta din hälsodeklaration',
+                    text: 'Vi har öppnat din hälsodeklaration så att du kan se och rätta dina svar. Dina tidigare svar är redan ifyllda. Kontrollera dem och skicka in igen, så ersätter det nya svaret det gamla.',
+                    buttonLabel: 'Rätta hälsodeklarationen',
+                };
+            } else if ( pdfAvail ) {
                 nextAction = {
                     kind: 'info', icon: 'result',
                     title: 'Ditt provsvar är klart',
@@ -996,6 +1008,59 @@ function mbp_nipt_render_assets(): void {
         }
 
         /* Redigerad provsvars-PDF: hämtas med personnumret. Filen kommer från niptonline.se (proxy), aldrig från en annan domän. */
+        /* Läsläge: patienten kan granska sina inskickade hälsodeklarationssvar (personnumret maskat av servern).
+           Rättelse görs av personalen som öppnar deklarationen (se hdCorrection). */
+        function renderHdReviewCard( token, submittedAt ) {
+            const card = el( 'section', { class: 'mbp-nipt-next-action is-info', 'aria-live': 'polite' } );
+            card.appendChild( el( 'div', { class: 'mbp-nipt-next-icon' }, [ nextActionIcon( 'hd' ) ] ) );
+            const body = el( 'div', {} );
+            body.appendChild( el( 'h2', { text: 'Din hälsodeklaration' } ) );
+            body.appendChild( el( 'p', { text: 'Du har skickat in din hälsodeklaration' + ( submittedAt ? ' ' + fmtDateTime( submittedAt ) : '' ) + '. Här kan du läsa igenom dina svar.' } ) );
+            const btn = el( 'button', { type: 'button', class: 'mbp-nipt-btn-primary', text: 'Granska mina svar' } );
+            const out = el( 'div', { style: 'margin-top:14px' } );
+            body.appendChild( btn );
+            body.appendChild( out );
+            let open = false;
+            btn.addEventListener( 'click', () => {
+                if ( open ) { out.innerHTML = ''; open = false; btn.textContent = 'Granska mina svar'; return; }
+                btn.disabled = true;
+                btn.textContent = 'Laddar…';
+                fetch( API + '/hd/answers?token=' + encodeURIComponent( token ), { cache: 'no-store' } )
+                    .then( r => r.json().then( d => ( { ok: r.ok, d } ) ) )
+                    .then( ( { ok, d } ) => {
+                        btn.disabled = false;
+                        out.innerHTML = '';
+                        if ( ! ok || ! d.valid ) {
+                            btn.textContent = 'Granska mina svar';
+                            out.appendChild( el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-error', text: d.message || 'Kunde inte hämta dina svar. Försök igen.' } ) );
+                            return;
+                        }
+                        open = true;
+                        btn.textContent = 'Dölj mina svar';
+                        ( d.sections || [] ).forEach( ( sec ) => {
+                            out.appendChild( el( 'h3', { style: 'font-size:15px;margin:16px 0 6px;color:#21243b;', text: sec.title } ) );
+                            const dl = el( 'dl', { style: 'margin:0' } );
+                            ( sec.rows || [] ).forEach( ( row ) => {
+                                const item = el( 'div', { style: 'padding:8px 0;border-top:1px solid #e6edf0;' } );
+                                item.appendChild( el( 'dt', { style: 'font-size:13px;color:var(--nipt-text-muted);margin:0 0 2px;', text: row.label } ) );
+                                item.appendChild( el( 'dd', { style: 'margin:0;font-size:15px;font-weight:600;color:#21243b;word-break:break-word;', text: row.value } ) );
+                                dl.appendChild( item );
+                            } );
+                            out.appendChild( dl );
+                        } );
+                        out.appendChild( el( 'p', { style: 'margin-top:16px;font-size:14px;', text: 'Hittar du något som är fel? Skriv till oss under fliken Meddelanden, så öppnar vi hälsodeklarationen så att du kan rätta den.' } ) );
+                    } )
+                    .catch( () => {
+                        btn.disabled = false;
+                        btn.textContent = 'Granska mina svar';
+                        out.innerHTML = '';
+                        out.appendChild( el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-error', text: 'Kunde inte hämta dina svar. Kontrollera din internetanslutning och försök igen.' } ) );
+                    } );
+            } );
+            card.appendChild( body );
+            return card;
+        }
+
         function renderDeliveryCard( token, delivery, kind ) {
             // kind: 'remiss' = allmänremiss (egen väg och eget spärrfack), annars den redigerade provsvars-PDF:en.
             const isRemiss = kind === 'remiss';
@@ -1300,6 +1365,7 @@ function mbp_nipt_render_assets(): void {
                 const value = Array.isArray( opt ) ? opt[ 0 ] : opt;
                 const label = Array.isArray( opt ) ? opt[ 1 ] : opt;
                 const btn = el( 'button', { type: 'button', class: 'mbp-nipt-choice', text: label } );
+                btn.dataset.value = String( value );
                 btn.addEventListener( 'click', () => {
                     currentValueHolder.value = value;
                     group.querySelectorAll( '.mbp-nipt-choice' ).forEach( b => b.classList.remove( 'selected' ) );
@@ -1308,6 +1374,11 @@ function mbp_nipt_render_assets(): void {
                 } );
                 group.appendChild( btn );
             } );
+            // Väljer ett värde som om patienten klickat (används när tidigare svar fylls i vid rättelse).
+            group.pick = ( v ) => {
+                const b = Array.prototype.find.call( group.querySelectorAll( '.mbp-nipt-choice' ), x => x.dataset.value === String( v ) );
+                if ( b ) b.click();
+            };
             container.appendChild( group );
             return group;
         }
@@ -1396,13 +1467,13 @@ function mbp_nipt_render_assets(): void {
                 infoInput.addEventListener( 'input', () => { infoHolder.value = infoInput.value; } );
                 infoWrap.appendChild( infoInput );
 
-                let followupWrap = null, followupHolder = null, followupWarningWrap = null;
+                let followupWrap = null, followupHolder = null, followupWarningWrap = null, followupGroup = null;
                 if ( field.yes_followup ) {
                     followupHolder = { value: '' };
                     followupWrap = el( 'div', { style: 'display:none;margin-top:10px' } );
                     followupWrap.appendChild( el( 'div', { style: 'font-size:12.5px;font-weight:600;color:#3a4a50;margin-bottom:6px', text: field.yes_followup.label } ) );
                     if ( field.yes_followup.warnings ) followupWarningWrap = el( 'div', { class: 'mbp-nipt-warning', style: 'display:none' } );
-                    renderChoiceGroup( followupWrap, field.yes_followup.options, followupHolder, ( fuValue ) => {
+                    followupGroup = renderChoiceGroup( followupWrap, field.yes_followup.options, followupHolder, ( fuValue ) => {
                         if ( ! followupWarningWrap ) return;
                         const msg = field.yes_followup.warnings[ fuValue ];
                         if ( msg ) { followupWarningWrap.textContent = '⚠ ' + msg; followupWarningWrap.style.display = 'block'; }
@@ -1415,7 +1486,7 @@ function mbp_nipt_render_assets(): void {
                 let warningWrap = null;
                 if ( field.yes_warning ) warningWrap = el( 'div', { class: 'mbp-nipt-warning', style: 'display:none', text: '⚠ ' + field.yes_warning } );
 
-                renderChoiceGroup( wrap, YESNO, holder, ( value ) => {
+                const mainGroup = renderChoiceGroup( wrap, YESNO, holder, ( value ) => {
                     infoWrap.style.display = value === 'ja' ? 'block' : 'none';
                     if ( value !== 'ja' ) { infoInput.value = ''; infoHolder.value = ''; }
                     if ( followupWrap ) {
@@ -1433,23 +1504,36 @@ function mbp_nipt_render_assets(): void {
                 if ( followupWrap ) wrap.appendChild( followupWrap );
                 wrap.appendChild( infoWrap );
                 values.__holders[ field.key + '_info' ] = infoHolder;
+                values.__apply.push( ( a ) => {
+                    if ( ! a[ field.key ] ) return;
+                    mainGroup.pick( a[ field.key ] );
+                    if ( a[ field.key ] !== 'ja' ) return;
+                    if ( followupGroup && a[ field.yes_followup.key ] ) followupGroup.pick( a[ field.yes_followup.key ] );
+                    const info = a[ field.key + '_info' ];
+                    if ( info ) { infoInput.value = info; infoHolder.value = info; }
+                } );
             } else if ( field.type === 'radio' ) {
                 // Följdfråga som bara visas för ett visst val (t.ex. 2 foster → "Vet du om fostren har varsin moderkaka?").
-                let vfWrap = null, vfHolder = null;
+                let vfWrap = null, vfHolder = null, vfGroup = null;
                 if ( field.value_followup ) {
                     vfHolder = { value: '' };
                     vfWrap = el( 'div', { style: 'display:none;margin-top:12px' } );
                     vfWrap.appendChild( el( 'div', { style: 'font-size:13px;font-weight:600;margin-bottom:6px', text: field.value_followup.label + ' *' } ) );
-                    renderChoiceGroup( vfWrap, field.value_followup.options, vfHolder );
+                    vfGroup = renderChoiceGroup( vfWrap, field.value_followup.options, vfHolder );
                     values.__holders[ field.value_followup.key ] = vfHolder;
                 }
-                renderChoiceGroup( wrap, field.options, holder, ( v ) => {
+                const radioGroup = renderChoiceGroup( wrap, field.options, holder, ( v ) => {
                     if ( ! vfWrap ) return;
                     const show = v === field.value_followup.when;
                     vfWrap.style.display = show ? 'block' : 'none';
                     if ( ! show ) { vfHolder.value = ''; vfWrap.querySelectorAll( 'button' ).forEach( b => b.classList.remove( 'selected' ) ); }
                 } );
                 if ( vfWrap ) wrap.appendChild( vfWrap );
+                values.__apply.push( ( a ) => {
+                    if ( a[ field.key ] === undefined || a[ field.key ] === '' ) return;
+                    radioGroup.pick( a[ field.key ] );
+                    if ( vfGroup && a[ field.value_followup.key ] ) vfGroup.pick( a[ field.value_followup.key ] );
+                } );
             } else if ( field.type === 'select' ) {
                 const select = el( 'select', {} );
                 field.options.forEach( o => select.appendChild( el( 'option', { value: o, text: o } ) ) );
@@ -1457,6 +1541,9 @@ function mbp_nipt_render_assets(): void {
                 select.addEventListener( 'change', () => { holder.value = select.value; } );
                 holder.value = field.options[ 0 ];
                 wrap.appendChild( select );
+                values.__apply.push( ( a ) => {
+                    if ( a[ field.key ] && field.options.indexOf( a[ field.key ] ) !== -1 ) { select.value = a[ field.key ]; holder.value = select.value; }
+                } );
             } else {
                 const inputType = [ 'text', 'tel', 'email', 'date', 'number' ].includes( field.type ) ? field.type : 'text';
                 const input = el( 'input', { type: inputType, id: 'mbp-nipt-hd-' + field.key } );
@@ -1482,6 +1569,13 @@ function mbp_nipt_render_assets(): void {
                 input.addEventListener( 'input', () => { holder.value = input.value; } );
                 wrap.appendChild( input );
                 if ( field.ga_check && inputType === 'date' ) attachGaCheck( field, input, wrap, values, 'mbp-nipt-warning' );
+                values.__apply.push( ( a ) => {
+                    if ( input.disabled || a[ field.key ] === undefined || a[ field.key ] === '' ) return;
+                    input.value = a[ field.key ];
+                    holder.value = input.value;
+                    // Datumfält med veckokontroll: räknar om veckan, och patienten får bekräfta den på nytt.
+                    input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+                } );
             }
 
             values.__holders[ field.key ] = holder;
@@ -1491,12 +1585,17 @@ function mbp_nipt_render_assets(): void {
         function renderHdForm( container, token, prefill, schema, onDone ) {
             container.innerHTML = '';
             const section = el( 'section', { class: 'mbp-nipt-form-section', id: 'mbp-nipt-hd-form', tabindex: '-1' } );
-            section.appendChild( el( 'h2', { text: 'Hälsodeklaration' } ) );
-            section.appendChild( el( 'p', { class: 'mbp-nipt-lead', text: 'Fyll i uppgifterna nedan så noggrant du kan – de granskas av ansvarig läkare/personal.' } ) );
-            section.appendChild( el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-warning', text: '⚠ Utan ifylld hälsodeklaration kan blodprovet inte analyseras.' } ) );
+            const prevAnswers = ( prefill && prefill.answers && typeof prefill.answers === 'object' ) ? prefill.answers : null;
+            section.appendChild( el( 'h2', { text: prevAnswers ? 'Rätta din hälsodeklaration' : 'Hälsodeklaration' } ) );
+            if ( prevAnswers ) {
+                section.appendChild( el( 'p', { class: 'mbp-nipt-lead', text: 'Dina tidigare svar är ifyllda. Gå igenom dem, ändra det som är fel och skicka in igen. Det nya svaret ersätter det gamla. Du behöver intyga svaren på nytt längst ned, och bekräfta graviditetsveckan igen.' } ) );
+            } else {
+                section.appendChild( el( 'p', { class: 'mbp-nipt-lead', text: 'Fyll i uppgifterna nedan så noggrant du kan – de granskas av ansvarig läkare/personal.' } ) );
+                section.appendChild( el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-warning', text: '⚠ Utan ifylld hälsodeklaration kan blodprovet inte analyseras.' } ) );
+            }
 
             const form = el( 'form', {} );
-            const values = { __holders: {} };
+            const values = { __holders: {}, __apply: [] };
 
             Object.values( schema ).forEach( sectionDef => {
                 form.appendChild( el( 'h3', { style: 'font-size:16px;margin:22px 0 12px;color:#21243b;', text: sectionDef.title } ) );
@@ -1505,6 +1604,8 @@ function mbp_nipt_render_assets(): void {
                     form.appendChild( renderHdField( field, values, prefill ) );
                 } );
             } );
+
+            if ( prevAnswers ) values.__apply.forEach( fn => fn( prevAnswers ) );
 
             const consentWrap = el( 'div', { class: 'mbp-nipt-consent' } );
             const consentInput = el( 'input', { type: 'checkbox', id: 'mbp-nipt-hd-consent' } );
@@ -1518,7 +1619,8 @@ function mbp_nipt_render_assets(): void {
             const errorBox = el( 'div', { class: 'mbp-nipt-form-error', style: 'display:none', role: 'alert' } );
             form.appendChild( errorBox );
 
-            const submitBtn = el( 'button', { type: 'submit', class: 'mbp-nipt-btn-primary', text: 'Skicka in hälsodeklaration' } );
+            const submitLabel = prevAnswers ? 'Skicka in rättad hälsodeklaration' : 'Skicka in hälsodeklaration';
+            const submitBtn = el( 'button', { type: 'submit', class: 'mbp-nipt-btn-primary', text: submitLabel } );
             form.appendChild( submitBtn );
 
             form.addEventListener( 'submit', async ( e ) => {
@@ -1556,12 +1658,12 @@ function mbp_nipt_render_assets(): void {
                         errorBox.textContent = data.message || 'Något gick fel. Försök igen.';
                         errorBox.style.display = 'block';
                         submitBtn.disabled = false;
-                        submitBtn.textContent = 'Skicka in hälsodeklaration';
+                        submitBtn.textContent = submitLabel;
                         return;
                     }
 
                     const successBox = el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-success', role: 'status', tabindex: '-1' } );
-                    successBox.textContent = 'Tack! Din hälsodeklaration är mottagen och krypterad. Skickades in ' + fmtDateTime( new Date().toISOString() ) + '.';
+                    successBox.textContent = ( prevAnswers ? 'Tack! Din rättade hälsodeklaration är mottagen och krypterad. Skickades in ' : 'Tack! Din hälsodeklaration är mottagen och krypterad. Skickades in ' ) + fmtDateTime( new Date().toISOString() ) + '.';
                     container.innerHTML = '';
                     container.appendChild( successBox );
                     successBox.focus();
@@ -1570,7 +1672,7 @@ function mbp_nipt_render_assets(): void {
                     errorBox.textContent = 'Kunde inte skicka in formuläret. Kontrollera din internetanslutning och försök igen.';
                     errorBox.style.display = 'block';
                     submitBtn.disabled = false;
-                    submitBtn.textContent = 'Skicka in hälsodeklaration';
+                    submitBtn.textContent = submitLabel;
                 }
             } );
 
@@ -2047,7 +2149,7 @@ function mbp_nipt_render_assets(): void {
                             if ( ! d.available ) { loadAndRender( root, token ); return; }
                             renderSurveyForm( formHost, token, d.schema, () => loadAndRender( root, token ).then( scrollToProgress ) );
                         } else if ( formId === 'hd' ) {
-                            renderHdForm( formHost, token, { email: d.email }, d.schema, () => loadAndRender( root, token ).then( scrollToProgress ) );
+                            renderHdForm( formHost, token, { email: d.email, answers: d.prefill || null }, d.schema, () => loadAndRender( root, token ).then( scrollToProgress ) );
                         } else {
                             renderSamplingForm( formHost, token, { date: d.date, time: d.time, comment: d.comment }, () => loadAndRender( root, token ).then( scrollToProgress ) );
                         }
@@ -2103,6 +2205,10 @@ function mbp_nipt_render_assets(): void {
             }
             // Formuläret öppnas direkt under kortet det hör till (hälsodeklaration/provtagning), före kortet med provtagningsställen.
             panelProcess.appendChild( formHost );
+            // Inskickad hälsodeklaration: läsläge (inte när den är öppnad för rättelse, då är formuläret nästa åtgärd).
+            if ( data.hd.status === 'submitted' && ! data.hd.reopened ) {
+                panelProcess.appendChild( renderHdReviewCard( token, data.hd.submittedAt ) );
+            }
             // Paketkort (PostNord). Kit-kortet ligger före klinikkortet, retur-kortet efter det. Aldrig båda.
             const pkgCard = data.package && /^(kit|return)$/.test( data.package.phase ) ? renderPackageCard( data.package ) : null;
             if ( pkgCard && data.package.phase === 'kit' ) panelProcess.appendChild( pkgCard );
