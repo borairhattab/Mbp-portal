@@ -67,20 +67,21 @@ rollback() {
   nk "cp -p $b/n-nipt-process.php $NPLUG/$NF" && echo "  återställt (niptonline): $NF" || echo "  ÅTERSTÄLLNINGEN AV niptonline $NF MISSLYCKADES – backup: $b"
   mk "cp -p $b/niptonline-delivery.php $MPLUG/$DLV" && echo "  återställt (MBP): $DLV" || echo "  ÅTERSTÄLLNINGEN AV $DLV MISSLYCKADES – backup: $b"
   # Huvudfilen först: därefter laddar inget den nya filen, och den kan tas bort.
-  mk "cp -p $b/$MAIN $MPLUG/$MAIN && rm -f $MPLUG/$NEW" && echo "  återställt (MBP): $MAIN, borttagen: $NEW" || echo "  ÅTERSTÄLLNINGEN MISSLYCKADES – backup: $b"
+  # Fanns remissfilen före deployen läggs den tillbaka, annars tas den bort.
+  mk "cp -p $b/$MAIN $MPLUG/$MAIN && if [ -f $b/referral.php ]; then cp -p $b/referral.php $MPLUG/$NEW; else rm -f $MPLUG/$NEW; fi" && echo "  återställt (MBP): $MAIN och $NEW" || echo "  ÅTERSTÄLLNINGEN MISSLYCKADES – backup: $b"
   echo "  efter: home=$(http $SITE/) portal=$(http $SITE/portal/) packages=$(http $API/niptonline/packages) partner=$(guard)"
 }
 if [ "$MODE" = "rollback" ]; then rollback "${2:?ange backupmapp}"; exit 0; fi
 [ "$MODE" = "deploy" ] || { echo "okänt läge: $MODE"; exit 2; }
 
 echo "== Backup ($BK)"
-mk "mkdir -p $BK && cp -p $MPLUG/$MAIN $BK/$MAIN && cp -p $PORTAL/index.html $BK/portal-index.html && cp -p $MPLUG/$DLV $BK/niptonline-delivery.php && ls $BK" || { echo "BACKUP MISSLYCKADES – avbryter"; exit 1; }
+mk "mkdir -p $BK && cp -p $MPLUG/$MAIN $BK/$MAIN && cp -p $PORTAL/index.html $BK/portal-index.html && cp -p $MPLUG/$DLV $BK/niptonline-delivery.php && { [ ! -f $MPLUG/$NEW ] || cp -p $MPLUG/$NEW $BK/referral.php; } && ls $BK" || { echo "BACKUP MISSLYCKADES – avbryter"; exit 1; }
 nk "mkdir -p $BK && cp -p $NPLUG/$NF $BK/n-nipt-process.php && ls $BK" || { echo "BACKUP (niptonline) MISSLYCKADES – avbryter"; exit 1; }
 die() { bad "$*"; rollback "$BK"; echo; echo "DRIFTSÄTTNINGEN AVBRÖTS OCH ÅTERSTÄLLDES."; exit 1; }
 check_same() { local a i; for i in 1 2 3; do a="$(snap)"; [ "$a" = "$BEFORE" ] && return 0; echo "  (försök $i avvek, väntar och provar igen)"; sleep 6; done; echo "$a" | sed 's/^/  efter: /'; die "$1: svaren skiljer från utgångsläget"; }
 
 echo "== MBP-backend (nya filen först, huvudfilen sist)"
-mup "$LM/$NEW" "$MPLUG/$NEW" && mk "php -l $MPLUG/$NEW" >/dev/null || die "uppladdning/php -l $NEW"
+mup "$LM/$NEW" "$MPLUG/$NEW.ny" && mk "php -l $MPLUG/$NEW.ny >/dev/null && mv $MPLUG/$NEW.ny $MPLUG/$NEW" || die "uppladdning/php -l $NEW"
 ok "uppladdad och lintad: $NEW"
 mup "$LM/$DLV" "$MPLUG/$DLV.ny" && mk "php -l $MPLUG/$DLV.ny >/dev/null && mv $MPLUG/$DLV.ny $MPLUG/$DLV" || die "uppladdning/php -l $DLV"
 ok "uppladdad och lintad: $DLV"
