@@ -176,8 +176,9 @@ function mbp_tel_probe_route_step( WP_REST_Request $req ) {
     $call   = substr( md5( $callid ), 0, 6 );
     $secs   = (int) $req->get_param( 's' ) ?: MBP_TEL_PROBE_CLIP_SECONDS;
     $since  = isset( $s['sent_at'] ) ? microtime( true ) - $s['sent_at'] : null; // tid sedan klippet beställdes
-    // I play-läget säger resultatet inte vilken knapp: kom svaret före klippets slut har någon tryckt.
-    $early  = $req->get_param( 'm' ) === 'play' && $since !== null && $since < $secs - 0.2;
+    // I play-läget säger 46elks inte vilken knapp, men markerar att klippet hoppades över (why=skipped). Kom svaret före klippets slut
+    // räknas det också som ett tryck.
+    $early  = $req->get_param( 'm' ) === 'play' && ( $why === 'skipped' || ( $since !== null && $since < $secs - 0.2 ) );
     mbp_tel_probe_log( 'step', [ 'call' => $call, 'clip' => $n, 'result' => $result, 'why' => $why, 'since_start' => round( microtime( true ) - $s['started'], 1 ),
         'after_clip_sent' => $since !== null ? round( $since, 1 ) : null, 'clip_s' => $secs, 'early' => $early ] );
 

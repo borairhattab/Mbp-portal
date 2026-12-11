@@ -57,6 +57,9 @@ check( 'play-läge: play med skippable och klipplängd i adressen', $c['play'] !
 mbp_tel_probe_save( 'c9', [ 'n' => 1, 'started' => microtime( true ) - 20, 'sent_at' => microtime( true ) - 3 ] );
 $a = mbp_tel_probe_route_step( req( [ 'callid' => 'c9', 'n' => 1, 's' => 10, 'm' => 'play', 'result' => 'ok' ] ) );
 check( 'play-läge: svar efter 3 s av 10 s tolkas som knapptryck', $a['play'] === 'sound/beep' );
+mbp_tel_probe_save( 'c9', [ 'n' => 1, 'started' => microtime( true ) - 20, 'sent_at' => microtime( true ) - 3.3 ] );
+$a = mbp_tel_probe_route_step( req( [ 'callid' => 'c9', 'n' => 1, 's' => 10, 'm' => 'play', 'result' => 'failed', 'why' => 'skipped' ] ) );
+check( 'play-läge: why=skipped är ett tryck även sent i klippet', $a['play'] === 'sound/beep' );
 mbp_tel_probe_save( 'c9', [ 'n' => 1, 'started' => microtime( true ) - 20, 'sent_at' => microtime( true ) - 10.6 ] );
 $a = mbp_tel_probe_route_step( req( [ 'callid' => 'c9', 'n' => 1, 's' => 10, 'm' => 'play', 'result' => 'ok' ] ) );
 check( 'play-läge: svar efter hela klippet är inget tryck', isset( $a['play'] ) && $a['play'] !== 'sound/beep' );
