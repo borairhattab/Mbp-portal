@@ -6,6 +6,7 @@ Git täcker kod (plugins, tema, mu-plugins, portalens frontend, utvalda filer). 
 | Namn | Läge (2026-12-05) | Betydelse |
 |---|---|---|
 | `mbp_pv_corrections` | **AV** | Rättelse av provsvar på samma order. Slås på först när Provitalia bekräftat att deras mottagare hanterar `result_corrected` / `correction_declined`, och av användaren själv. |
+| `mbp_pq_mode` | **direct** (kön AV) | Telefonkö. `queue` pekar numrets voice_start på kön. Slås på av ägaren i portalen (Telefoni > Telefonkö) och påverkar direkt nya samtal. Inställningar i `mbp_pq_settings`. Tabell `mbp_portal_phone_queue` skapas vid första anropet. Nödläge: välj Direkt i portalen, eller sätt vidarekoppling i 46elks kontrollpanel. Deployad 2026-12-11. |
 | `mbp_pv_tombstones` | kontrollera i databasen | Helt raderade, avbrutna Provitalia-ordrar ger GET 200 `cancelled`+`deleted:true` och POST samma id 409 `order_cancelled`. |
 | Provitalia partner-nycklar | produktionsnyckel #6 aktiv, testnyckel #5 finns kvar | Testnyckeln spärras först när Provitalia säger till. Nyckeln visas aldrig i klartext efter skapande. |
 | `wp_mbp_cost_prices` (tabell, ny 2026-12-10) | 5 rader | Inköpspris per produkt (exkl. moms) med giltigt-från-datum. Startdata lades in av `tools/deploy-ekonomi.sh` på ägarens begäran: variant 2716 Basic och 3706 Twins Basic 2 800 kr, 2717 Standard 2 900 kr, 2718 Pro och 3707 Twins Pro 4 500 kr, alla från start. Ägaren ändrar via Inställningar > Ekonomi. Mina Blodprover och Provitalia har medvetet inget pris (varierar). Tabellen lämnas kvar vid rollback. |
