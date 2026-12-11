@@ -13,7 +13,7 @@ const MBP_REF_QUESTION = 'Förhöjd sannolikhet för ___ vid NIPT. Tacksam för 
 
 /** Vilka svar ur hälsodeklarationen som får följa med i anamnesen (ägarens val). BMI räknas separat. */
 const MBP_REF_HD_BLOCKS = [
-    'Aktuell graviditet'               => [ 'edd', 'fetus_count', 'ivf', 'heparin', 'last_ultrasound_date', 'previous_screening', 'reveal_fetal_sex' ],
+    'Aktuell graviditet'               => [ 'edd', 'fetus_count', 'ivf', 'heparin', 'last_ultrasound_date', 'previous_screening' ],
     'Tidigare graviditeter och födslar' => [ 'gravida', 'para', 'genetic_affected_pregnancy', 'family_genetic_history' ],
 ];
 
@@ -24,7 +24,7 @@ function mbp_portal_register_referral_routes(): void {
 }
 
 /** Kliniska rubriker i remissen där formulärets fråga är ställd till patienten. */
-const MBP_REF_LABELS = [ 'heparin' => 'Behandling med heparin eller heparinanalog', 'reveal_fetal_sex' => 'Önskar veta fostrets kön' ];
+const MBP_REF_LABELS = [ 'heparin' => 'Behandling med heparin eller heparinanalog' ];
 
 /** Svaret på en fråga som text, inklusive följdfråga och "Mer info". '' om obesvarad. */
 function mbp_ref_answer( array $field, array $a ): string {
@@ -48,7 +48,7 @@ function mbp_ref_bmi( array $a ): string {
 
 /** Anamnestexten. $answers = null när deklaration saknas. */
 function mbp_ref_anamnes( ?array $answers, string $analysis, string $sampling_date ): string {
-    $lines = [];
+    $lines = [ 'Provtagning' ];
     if ( $analysis !== '' ) $lines[] = 'Analys: ' . $analysis;
     $lines[] = 'Provtagningsdatum: ' . ( $sampling_date !== '' ? $sampling_date : '' );
 
@@ -56,7 +56,7 @@ function mbp_ref_anamnes( ?array $answers, string $analysis, string $sampling_da
     $ga  = '';
     if ( $sampling_date !== '' && $edd !== '' ) {
         $g = mbp_hd_ga_from_edd( $edd, $sampling_date );
-        if ( $g['days'] > 0 ) $ga = $g['weeks'] . '+' . $g['d'] . ' (beräknad utifrån beräknad förlossning ' . $edd . ')';
+        if ( $g['days'] > 0 ) $ga = $g['weeks'] . '+' . $g['d'];
     }
     $lines[] = 'Graviditetsvecka vid provtagning: ' . $ga;
     if ( $answers === null ) return implode( "\n", $lines );
@@ -73,11 +73,9 @@ function mbp_ref_anamnes( ?array $answers, string $analysis, string $sampling_da
             $label   = MBP_REF_LABELS[ $key ] ?? rtrim( $fields[ $key ]['label'], ':' );
             $block[] = $label . ( str_ends_with( $label, '?' ) ? ' ' : ': ' ) . $val;
         }
+        if ( $title === 'Aktuell graviditet' && mbp_ref_bmi( $answers ) !== '' ) $block[] = 'BMI: ' . mbp_ref_bmi( $answers );
         if ( $block ) { $lines[] = ''; $lines[] = $title; array_push( $lines, ...$block ); }
     }
-
-    $bmi = mbp_ref_bmi( $answers );
-    if ( $bmi !== '' ) { $lines[] = ''; $lines[] = 'BMI: ' . $bmi; }
     return implode( "\n", $lines );
 }
 

@@ -50,7 +50,7 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
   ].filter(Boolean) as string[]
 
   const build = async () => {
-    const r = await buildReferralPdf(form!)
+    const r = await buildReferralPdf(form!, orderNumber)
     setReplaced(r.replaced)
     return r
   }
@@ -71,7 +71,7 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
     try {
       const url = URL.createObjectURL((await build()).blob)
       const a = document.createElement('a')
-      a.href = url; a.download = `remiss-${orderNumber}.pdf`; a.click()
+      a.href = url; a.download = `allmanremiss-${orderNumber}.pdf`; a.click()
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
     } catch (e: any) { flash(e?.message ?? 'Kunde inte skapa PDF:en') } finally { setBusy(null) }
   }
@@ -81,7 +81,7 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
     setBusy('save')
     try {
       const { blob } = await build()
-      const r = await niptDeliveryApi.uploadRemiss(orderId, new File([blob], `remiss-${orderNumber}.pdf`, { type: 'application/pdf' }))
+      const r = await niptDeliveryApi.uploadRemiss(orderId, new File([blob], `allmanremiss-${orderNumber}.pdf`, { type: 'application/pdf' }))
       onSaved(r.delivery)
       flash('Remissen är sparad. Mejla patienten när du vill att hen hämtar den.')
       onClose()
@@ -122,7 +122,7 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
           {missing.length > 0 && box(`Kvar att fylla i innan remissen kan sparas: ${missing.join(', ')}.`)}
           {replaced.length > 0 && box(`Vissa tecken kunde inte skrivas ut och ersattes: ${replaced.join(', ')}.`)}
           <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', lineHeight: 1.55, marginBottom: 12 }}>
-            Remissen raderas automatiskt från ordern. Ladda ner en kopia till journalen. Den är inte signerad, bara läkarens namn skrivs ut.
+            Remissen raderas automatiskt från ordern. Ladda ner en kopia till journalen. Läkarens namn skrivs ut, men PDF:en är inte signerad.
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Button variant="primary" icon="check" loading={busy === 'save'} disabled={!!busy || missing.length > 0}

@@ -72,3 +72,5 @@ Ett steg: rutt + formulär + PDF + inställningar, test lokalt med påhittade up
 - Frågeställningen har förslaget som mall; `___` måste fyllas i innan remissen kan sparas.
 - Standardtexterna ligger i `includes/rest/referral.php`, inte som inställning i portalen.
 - Inget typsnitt är inbäddat: tecken utanför standardtypsnittet skrivs utan accent och visas som varning i formuläret.
+- Layout (ägarens val av tre förslag): blankett med rutor, rubrik "Allmänremiss", ingen signaturruta.
+- Önskemålet om att få veta fostrets kön tas inte med i remissen.

@@ -55,9 +55,11 @@ $a = $r['anamnes'];
 // 2027-06-20 - 280 dagar = 2026-09-13; till 2026-12-01 är det 79 dagar = 11+2
 check( 'graviditetsvecka vid provtagning 11+2', str_contains( $a, 'Graviditetsvecka vid provtagning: 11+2' ) );
 check( 'analys med', str_contains( $a, 'Analys: NIPT Pro' ) );
-check( 'BMI 23,4', str_contains( $a, 'BMI: 23,4' ) );
+check( 'BMI 23,4 under aktuell graviditet', strpos( $a, 'BMI: 23,4' ) > strpos( $a, 'Aktuell graviditet' ) && strpos( $a, 'BMI: 23,4' ) < strpos( $a, 'Tidigare graviditeter och födslar' ) );
+check( 'börjar med rubriken Provtagning', str_starts_with( $a, "Provtagning\n" ) );
 check( 'följdfråga moderkaka', str_contains( $a, 'varsin moderkaka?: Ja' ) );
-check( 'kliniska rubriker utan du-tilltal', str_contains( $a, 'Behandling med heparin eller heparinanalog: Nej' ) && str_contains( $a, 'Önskar veta fostrets kön: Ja' ) );
+check( 'kliniska rubriker utan du-tilltal', str_contains( $a, 'Behandling med heparin eller heparinanalog: Nej' ) );
+check( 'önskemål om fostrets kön tas inte med', mb_stripos( $a, 'kön' ) === false );
 check( 'IVF med äggkälla', str_contains( $a, 'IVF: Ja (Äggkälla: Eget ägg)' ) );
 check( 'tidigare graviditeter och födslar', str_contains( $a, 'inkl. nuvarande: 2' ) && str_contains( $a, 'Antal tidigare födslar: 1' ) );
 check( 'ärftlighet med mer info', str_contains( $a, 'Vet ej – Osäker' ) );
