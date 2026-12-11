@@ -1047,7 +1047,9 @@ function mbp_nipt_render_assets(): void {
                         const blob = await r.blob();
                         const url = URL.createObjectURL( blob );
                         const a = document.createElement( 'a' );
-                        a.href = url; a.download = cfg.file;
+                        // Remissen heter som servern säger (remiss-<ordernummer>.pdf).
+                        const named = isRemiss && /filename="([^"]+)"/.exec( r.headers.get( 'content-disposition' ) || '' );
+                        a.href = url; a.download = named ? named[1] : cfg.file;
                         document.body.appendChild( a ); a.click(); a.remove();
                         setTimeout( () => URL.revokeObjectURL( url ), 60000 );
                         input.value = '';

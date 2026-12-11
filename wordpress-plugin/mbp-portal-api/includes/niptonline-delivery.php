@@ -84,7 +84,7 @@ function mbp_dl_slot( $slot ): array {
         return [ 'meta' => '_mbp_dl_sex', 'purge' => '_mbp_dl_sex_purge_at', 'ctx' => 'sexpdf', 'name' => 'PDF med könsuppgift', 'log' => 'KONPDF', 'scope' => 'rv', 'notified' => '', 'file' => 'konsuppgift-' ];
     }
     if ( $slot === 'remiss' ) {
-        return [ 'meta' => '_mbp_dl_remiss', 'purge' => '_mbp_dl_remiss_purge_at', 'ctx' => 'remisspdf', 'name' => 'Allmänremiss', 'log' => 'REMISS', 'scope' => 'remiss', 'notified' => '_mbp_dl_remiss_notified_at', 'file' => 'allmanremiss-' ];
+        return [ 'meta' => '_mbp_dl_remiss', 'purge' => '_mbp_dl_remiss_purge_at', 'ctx' => 'remisspdf', 'name' => 'Allmänremiss', 'log' => 'REMISS', 'scope' => 'remiss', 'notified' => '_mbp_dl_remiss_notified_at', 'file' => 'remiss-' ];
     }
     return [ 'meta' => '_mbp_dl_pdf', 'purge' => '_mbp_dl_pdf_purge_at', 'ctx' => 'pdf', 'name' => 'Redigerad provsvars-PDF', 'log' => 'PDF', 'scope' => 'pdf', 'notified' => '_mbp_dl_pdf_notified_at', 'file' => 'redigerat-provsvar-' ];
 }

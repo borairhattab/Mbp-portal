@@ -507,7 +507,7 @@ $st = mbp_dl_patient_status( $o );
 t( 'remiss: patientstatus visar remiss men inget provsvar', $st['remiss']['available'] === true && $st['pdf']['available'] === false );
 // Hämtning
 $GLOBALS['sent'] = null; $r = mbp_dl_rest_remiss_view( new WP_REST_Request( [ 'id' => 600 ] ) );
-t( 'remiss: personalens visning är inline med remissnamn', $GLOBALS['sent'] && $GLOBALS['sent']['inline'] === true && strpos( $GLOBALS['sent']['filename'], 'allmanremiss-600' ) === 0 );
+t( 'remiss: personalens visning är inline med remissnamn', $GLOBALS['sent'] && $GLOBALS['sent']['inline'] === true && strpos( $GLOBALS['sent']['filename'], 'remiss-600' ) === 0 );
 $r = dl_remiss( 'x', '9001011234' );
 t( 'remiss: okänd token: 404', is_wp_error( $r ) && $r->status() === 404 );
 foreach ( [ 1, 2, 3, 4 ] as $i ) $r = dl_remiss( $TOKEN, '9001010000' );

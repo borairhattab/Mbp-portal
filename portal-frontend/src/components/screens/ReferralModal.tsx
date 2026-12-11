@@ -71,7 +71,7 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
     try {
       const url = URL.createObjectURL((await build()).blob)
       const a = document.createElement('a')
-      a.href = url; a.download = `allmanremiss-${orderNumber}.pdf`; a.click()
+      a.href = url; a.download = `remiss-${orderNumber}.pdf`; a.click()
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
     } catch (e: any) { flash(e?.message ?? 'Kunde inte skapa PDF:en') } finally { setBusy(null) }
   }
@@ -81,7 +81,7 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
     setBusy('save')
     try {
       const { blob } = await build()
-      const r = await niptDeliveryApi.uploadRemiss(orderId, new File([blob], `allmanremiss-${orderNumber}.pdf`, { type: 'application/pdf' }))
+      const r = await niptDeliveryApi.uploadRemiss(orderId, new File([blob], `remiss-${orderNumber}.pdf`, { type: 'application/pdf' }))
       onSaved(r.delivery)
       flash('Remissen är sparad. Mejla patienten när du vill att hen hämtar den.')
       onClose()
