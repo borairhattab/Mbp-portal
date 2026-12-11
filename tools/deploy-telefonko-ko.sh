@@ -67,7 +67,11 @@ if [ "$MODE" = "rollback" ]; then rollback "${2:?ange backupmapp}"; exit 0; fi
 echo "== Backup ($BK)"
 mk "mkdir -p $BK && cp -p $MPLUG/$MAIN $BK/$MAIN && cp -p $MPLUG/$TEL $BK/telephony.php && cp -p $MPLUG/$PROBE $BK/telephony-probe.php && cp -p $PORTAL/index.html $BK/portal-index.html && ls $BK" || { echo "BACKUP MISSLYCKADES – avbryter"; exit 1; }
 die() { bad "$*"; rollback "$BK"; echo; echo "DRIFTSÄTTNINGEN AVBRÖTS OCH ÅTERSTÄLLDES."; exit 1; }
-check_same() { local a i; for i in 1 2 3; do a="$(snap)"; [ "$a" = "$BEFORE" ] && return 0; echo "  (försök $i avvek, väntar och provar igen)"; sleep 6; done; echo "$a" | sed 's/^/  efter: /'; die "$1: svaren skiljer från utgångsläget"; }
+diag() {  # Visar det verkliga felet från servern (wp-cli med felutskrift) innan återställningen, så att orsaken syns.
+  echo "  -- felsökning (wp-cli på servern, stderr synligt):"
+  mk "f=/tmp/mbp_diag_\$\$.php; printf '%s' '<?php echo \"ROUTES:\", count( rest_get_server()->get_routes() ), \"\\n\"; echo \"DBV:\", get_option( \"mbp_pq_db_v\" ), \"\\n\";' > \$f; cd public_html && wp eval-file \$f 2>&1 | grep -v Elementor | head -20; rm -f \$f" 2>&1 | sed 's/^/     /'
+}
+check_same() { local a i; for i in 1 2 3; do a="$(snap)"; [ "$a" = "$BEFORE" ] && return 0; echo "  (försök $i avvek, väntar och provar igen)"; sleep 6; done; echo "$a" | sed 's/^/  efter: /'; diag; die "$1: svaren skiljer från utgångsläget"; }
 
 echo "== MBP-backend (nya filen först, huvudfilen sist)"
 mup "$LM/$NEW" "$MPLUG/$NEW.ny" && mk "php -l $MPLUG/$NEW.ny >/dev/null && mv $MPLUG/$NEW.ny $MPLUG/$NEW" || die "uppladdning/php -l $NEW"
