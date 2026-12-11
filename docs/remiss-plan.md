@@ -1,6 +1,6 @@
 # "Skriv remiss" i orderdetaljen: kartläggning (2026-12-11)
 
-Status: **kartlagt, inget byggt**. Gäller niptonline-ordrar (remiss-facket finns bara där).
+Status: **byggt 2026-12-11, ej deployat** (`tools/deploy-skriv-remiss.sh`). Gäller niptonline-ordrar (remiss-facket finns bara där).
 
 ## Kort svar
 
@@ -62,3 +62,13 @@ Saknas deklaration eller provtagningsdatum visas en varning och fältet fylls i 
 ## Bygge
 
 Ett steg: rutt + formulär + PDF + inställningar, test lokalt med påhittade uppgifter, förhandsvisning av PDF:en för godkännande, sedan deploy via `tools/ship.sh` med backup och rollback.
+
+## Ägarens beslut och avsteg i bygget (2026-12-11)
+
+- Remitterande enhet: Nipt Online, Galenius Health AB, Gamla vägen 1, 426 77 Västra Frölunda.
+- Mottagande enhet fylls i för hand efter samråd med patienten.
+- Remitterande läkare = ansvarig läkare på ordern (krävs).
+- Anamnes: analys, provtagningsdatum, graviditetsvecka, hela "aktuell graviditet", tidigare graviditeter och födslar, ärftlighet, BMI. Övriga medicinska svar tas inte med.
+- Frågeställningen har förslaget som mall; `___` måste fyllas i innan remissen kan sparas.
+- Standardtexterna ligger i `includes/rest/referral.php`, inte som inställning i portalen.
+- Inget typsnitt är inbäddat: tecken utanför standardtypsnittet skrivs utan accent och visas som varning i formuläret.

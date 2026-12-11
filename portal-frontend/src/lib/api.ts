@@ -462,6 +462,8 @@ export const niptDeliveryApi = {
     return data as { delivery: import('../types').NiptDelivery }
   },
   remissUrl: (id: number) => `${WP}/orders/${id}/nipt-delivery/remiss`,
+  /** Underlag till formuläret "Skriv remiss" (loggar att personnummer och deklaration lästs). */
+  referralPrefill: (id: number) => get<import('./referralPdf').ReferralForm & { orderNumber: string; warnings: string[] }>(`/orders/${id}/referral-prefill`),
   deleteRemiss: (id: number) => post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/remiss/delete`),
   notifyRemiss: (id: number) => post<{ delivery: import('../types').NiptDelivery; newLink: boolean }>(`/orders/${id}/nipt-delivery/remiss/notify`),
   deleteSexPdf: (id: number) => post<{ delivery: import('../types').NiptDelivery }>(`/orders/${id}/nipt-delivery/sexpdf/delete`),

@@ -4,6 +4,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { CopyButton } from '../ui/CopyButton'
 import { ConfirmModal } from '../ui/Modal'
+import { ReferralModal } from './ReferralModal'
 import { niptDeliveryApi } from '../../lib/api'
 import { fmtDate, fmtDateTime } from '../../lib/utils'
 import type { NiptDelivery } from '../../types'
@@ -38,6 +39,7 @@ export function NiptDeliveryCard({ orderId, initial, flash }: {
   const remissFileRef = useRef<HTMLInputElement>(null)
   const [remissUploading, setRemissUploading] = useState(false)
   const [delRemiss, setDelRemiss] = useState(false)
+  const [writing, setWriting] = useState(false)
   const [notifyRemissAsk, setNotifyRemissAsk] = useState(false)
   const [sexUploading, setSexUploading] = useState(false)
   const [delSex, setDelSex] = useState(false)
@@ -180,6 +182,7 @@ export function NiptDeliveryCard({ orderId, initial, flash }: {
                 </Button>
                 <Button variant="secondary" size="sm" icon="eye" onClick={() => window.open(niptDeliveryApi.remissUrl(orderId), '_blank', 'noopener')}>Visa PDF</Button>
                 <Button variant="secondary" size="sm" icon="file" loading={remissUploading} onClick={() => remissFileRef.current?.click()}>Byt fil</Button>
+                <Button variant="secondary" size="sm" icon="edit" onClick={() => setWriting(true)}>Skriv ny remiss</Button>
                 {remiss!.locked && <Button variant="primary" size="sm" icon="lock" loading={busy === 'unlock-remiss'}
                   onClick={() => run('unlock-remiss', async () => { setD((await niptDeliveryApi.unlock(orderId, 'remiss')).delivery); flash('Nedladdningen är upplåst') }, 'Kunde inte låsa upp')}>Lås upp</Button>}
                 <Button variant="danger" size="sm" icon="trash" onClick={() => setDelRemiss(true)}>Radera nu</Button>
@@ -188,15 +191,18 @@ export function NiptDeliveryCard({ orderId, initial, flash }: {
           ) : (
             <>
               <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.55 }}>
-                {remiss?.purgedAt ? `Remissen raderades ${fmtDateTime(remiss.purgedAt)}.` : 'Ingen remiss är uppladdad.'} Ladda upp en PDF. Patienten hämtar den på sin sida med sitt personnummer och du väljer själv när hen får länken.
+                {remiss?.purgedAt ? `Remissen raderades ${fmtDateTime(remiss.purgedAt)}.` : 'Ingen remiss är uppladdad.'} Skriv en remiss här eller ladda upp en PDF. Patienten hämtar den på sin sida med sitt personnummer och du väljer själv när hen får länken.
               </div>
-              <div style={{ marginTop: 10 }}>
-                <Button variant="primary" size="sm" icon="file" loading={remissUploading} onClick={() => remissFileRef.current?.click()}>Ladda upp remiss (PDF)</Button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+                <Button variant="primary" size="sm" icon="edit" onClick={() => setWriting(true)}>Skriv remiss</Button>
+                <Button variant="secondary" size="sm" icon="file" loading={remissUploading} onClick={() => remissFileRef.current?.click()}>Ladda upp remiss (PDF)</Button>
               </div>
             </>
           )}
         </>
       ))}
+
+      {writing && <ReferralModal orderId={orderId} hasExisting={remissThere} onClose={() => setWriting(false)} onSaved={setD} flash={flash} />}
 
       {/* ---------- 1. Redigerad PDF ---------- */}
       {section('Redigerad provsvars-PDF', (
