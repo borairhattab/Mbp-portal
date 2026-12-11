@@ -61,12 +61,20 @@ check( 'första provtagningen', str_contains( $a, 'den 1 december och var då gr
 check( 'utan nytt kit: omtaget tomt', str_contains( $a, 'nytt prov togs i v ___ den ___.' ) );
 check( 'avslutas som mallen', str_ends_with( $a, "vid inkonklusivt NIPT.\n\nTacksam för bedömning och utredning!" ) );
 foreach ( [ 'cancer', 'kön', 'x@example.com', '0700000000', 'heparin' ] as $x ) check( "utelämnat: $x", mb_stripos( $a, $x ) === false );
-check( 'varning om "Tidigare frisk"', count( $r['warnings'] ) === 1 && str_contains( $r['warnings'][0], 'Har du haft cancersjukdom' ) );
-check( 'varning om bara en provtagning', count( $r['templates'][0]['warnings'] ) === 1 );
+check( 'inga allmänna varningar', $r['warnings'] === [] );
+check( 'varning om "Tidigare frisk" och bara en provtagning', count( $r['templates'][0]['warnings'] ) === 2 && str_contains( $r['templates'][0]['warnings'][1], 'Har du haft cancersjukdom' ) );
 $h = $r['templates'][1];
 check( 'högrisk: etikett och fråga', $h['label'] === 'Högrisk NIPT' && $h['question'] === MBP_REF_QUESTION_HIGH_RISK );
 check( 'högrisk: datum, vecka och lucka för tillståndet', str_contains( $h['anamnes'], 'och var då gravid i v 11+2. Provet har visat hög risk för ___.' ) );
-check( 'högrisk: inget om omtag', ! str_contains( $h['anamnes'], 'inkonklusiv' ) && str_contains( $h['anamnes'], 'utredning vid högrisk NIPT.' ) && $h['warnings'] === [] );
+check( 'högrisk: inget om omtag', ! str_contains( $h['anamnes'], 'inkonklusiv' ) && str_contains( $h['anamnes'], 'utredning vid högrisk NIPT.' ) && count( $h['warnings'] ) === 1 && str_contains( $h['warnings'][0], 'Tidigare frisk' ) );
+$t = $r['templates'][2];
+$raw = "\n" . $t['anamnes'] . "\n";
+check( 'tom remiss: etikett, ingen fråga', $t['label'] === 'Tom remiss' && $t['question'] === '' );
+foreach ( [ 'Längd (cm): 168', 'BMI: 23,4', 'Antal foster: 2', 'Vet du om fostren har varsin moderkaka? Ja', 'IVF: Ja', 'Äggkälla: Eget ägg',
+    'Tidigare screeningtest: KUB', 'Familjehistoria av genetiska sjukdomar: Vet ej', 'Mer info: Osäker', 'Har du haft cancersjukdom? Ja', 'Provtagningsdatum: 2026-12-01 (v 11+2)' ] as $x )
+    check( "tom remiss har raden: $x", str_contains( $raw, "\n$x\n" ) );
+foreach ( [ 'Bäste kollega', 'veta fostrets kön', 'x@example.com', '0700000000', '19900101', '___' ] as $x ) check( "tom remiss utan: $x", ! str_contains( $raw, $x ) );
+check( 'tom remiss: bara påminnelsen om att stryka', count( $t['warnings'] ) === 1 && str_contains( $t['warnings'][0], 'Stryk det' ) );
 check( 'frågeställningen förifylld', $r['templates'][0]['question'] === MBP_REF_QUESTION_INCONCLUSIVE );
 check( 'läsningar loggade', $GLOBALS['logs'] === [ 'HD-DEKRYPTERING', 'PNR-DEKRYPTERING', 'REMISS-UNDERLAG' ] );
 
@@ -74,8 +82,9 @@ check( 'läsningar loggade', $GLOBALS['logs'] === [ 'HD-DEKRYPTERING', 'PNR-DEKR
 $o->history = [ [ 'id' => 'A', 'samplingDate' => '2026-11-20' ] ];
 $r = run();
 check( 'två provtagningar fylls i', str_contains( $r['templates'][0]['anamnes'], '20 november' ) && str_contains( $r['templates'][0]['anamnes'], 'v 9+5.' ) && str_contains( $r['templates'][0]['anamnes'], 'nytt prov togs i v 11+2 den 1 december' ) );
-check( 'inga mallvarningar för inkonklusivt', $r['templates'][0]['warnings'] === [] );
-check( 'högrisk använder senaste provet', str_contains( $r['templates'][1]['anamnes'], 'den 1 december' ) && ! str_contains( $r['templates'][1]['anamnes'], '20 november' ) && count( $r['templates'][1]['warnings'] ) === 1 );
+check( 'inga provtagningsvarningar för inkonklusivt', count( $r['templates'][0]['warnings'] ) === 1 );
+check( 'tom remiss listar båda provtagningarna', str_contains( $r['templates'][2]['anamnes'], "Provtagning 1: 2026-11-20 (v 9+5)\nProvtagning 2: 2026-12-01 (v 11+2)" ) );
+check( 'högrisk använder senaste provet', str_contains( $r['templates'][1]['anamnes'], 'den 1 december' ) && ! str_contains( $r['templates'][1]['anamnes'], '20 november' ) && count( $r['templates'][1]['warnings'] ) === 2 );
 $o->history = [ [ 'id' => 'B', 'samplingDate' => '2026-11-30' ], [ 'id' => 'A', 'samplingDate' => '2026-11-20' ] ];
 $r = run();
 check( 'tre prov: äldsta och senaste, plus varning', str_contains( $r['templates'][0]['anamnes'], '20 november' ) && ! str_contains( $r['templates'][0]['anamnes'], '30 november' ) && str_contains( implode( ' ', $r['templates'][0]['warnings'] ), '3 provtagningar' ) );
@@ -90,6 +99,7 @@ check( 'utan provtagning: tomma luckor', str_contains( $r['templates'][0]['anamn
 unset( $o->meta['_mbp_hd_enc'] );
 $r = run();
 check( 'utan deklaration: luckor i stället för gissningar', str_contains( $r['templates'][0]['anamnes'], '___ para, ___ gravida' ) && str_contains( $r['templates'][0]['anamnes'], 'BMI ___.' ) && str_contains( $r['templates'][0]['anamnes'], 'Ärftlighet för genetisk sjukdom: ___.' ) );
+check( 'tom remiss utan deklaration: bara provtagningen', $r['templates'][2]['anamnes'] === 'Provtagningsdatum: ej rapporterad' && $r['templates'][2]['warnings'] === [] );
 
 $GLOBALS['me']['role'] = 'annan'; $r = run(); check( 'annan roll: 403', $r instanceof WP_Error && $r->data['status'] === 403 );
 $GLOBALS['me']['role'] = 'lakare'; $o->meta['_mbp_brand'] = 'mbp'; $r = run(); check( 'annat varumärke: 404', $r instanceof WP_Error && $r->data['status'] === 404 );

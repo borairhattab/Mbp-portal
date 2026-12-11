@@ -78,3 +78,5 @@ Ett steg: rutt + formulär + PDF + inställningar, test lokalt med påhittade up
 ## Anamnesen som löpande text (2026-12-11)
 
 Ersätter punktlistan. Mall "Inkonklusivt NIPT" i `referral.php`, ägarens text. Provtagning 1 och 2 tas ur kit-historiken ("Nytt kit") och aktuell rapport. Luckor skrivs `___` och spärrar sparning. Mall "Högrisk NIPT" (senaste provet) tillagd samma dag. Mallen väljs i formuläret, ingen är förvald.
+
+**Tom remiss (2026-12-11):** tredje val i formuläret. Frågeställningen är tom och anamnesen innehåller hela hälsodeklarationen rad för rad (utom namn, kontaktuppgifter, personnummer och önskemål om fostrets kön) samt provtagningsdatum. Formuläret påminner om att stryka det mottagaren inte behöver.

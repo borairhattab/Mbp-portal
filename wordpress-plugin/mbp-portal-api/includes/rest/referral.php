@@ -93,10 +93,53 @@ function mbp_ref_letter( array $sentences, string $reason ): string {
         . "\n\nTacksam för bedömning och utredning!";
 }
 
-/** Båda mallarna, färdigifyllda, med de varningar som gäller just den mallen. $a = [] när deklaration saknas. */
-function mbp_ref_templates( array $a, array $history, string $current, string $today ): array {
+/**
+ * Underlaget till "Tom remiss": hälsodeklarationen rad för rad och provtagningsdatumen, ingen löptext.
+ * Namn, kontaktuppgifter och personnummer står redan i patientrutorna. Önskemål om att veta fostrets
+ * kön tas aldrig med.
+ */
+function mbp_ref_raw_text( array $a, array $history, string $current, string $current_time ): string {
+    $lines = [];
+    $line  = static function ( string $label, string $value ) use ( &$lines ) {
+        $lines[] = $label . ( str_ends_with( $label, '?' ) ? ' ' : ': ' ) . $value;
+    };
+    foreach ( $a ? mbp_hd_schema() : [] as $section_key => $section ) {
+        if ( $section_key === 'patient' ) continue;
+        foreach ( $section['fields'] as $f ) {
+            if ( in_array( $f['key'], [ 'personnummer', 'reveal_fetal_sex' ], true ) ) continue;
+            $v = (string) ( $a[ $f['key'] ] ?? '' );
+            if ( $v === '' ) continue;
+            $line( $f['label'], $f['type'] === 'yesno' ? ( MBP_HD_YESNO_OPTIONS[ $v ] ?? $v ) : $v );
+            $info = trim( (string) ( $a[ $f['key'] . '_info' ] ?? '' ) );
+            if ( $info !== '' ) $line( 'Mer info', $info );
+            foreach ( [ 'yes_followup', 'value_followup' ] as $kind ) {
+                $fu = $f[ $kind ] ?? null;
+                if ( $fu && (string) ( $a[ $fu['key'] ] ?? '' ) !== '' ) $line( $fu['label'], (string) $a[ $fu['key'] ] );
+            }
+            if ( $f['key'] === 'weight_kg' && mbp_ref_bmi( $a ) !== '' ) $line( 'BMI', mbp_ref_bmi( $a ) );
+        }
+    }
+
+    $samples = [];
+    foreach ( array_reverse( $history ) as $h ) $samples[] = [ (string) ( $h['samplingDate'] ?? '' ), (string) ( $h['samplingTime'] ?? '' ) ];
+    $samples[] = [ $current, $current_time ];
+    if ( $lines ) $lines[] = '';
+    foreach ( $samples as $i => [ $date, $time ] ) {
+        $value = 'ej rapporterad';
+        if ( $date !== '' ) {
+            $ga    = mbp_ref_ga_text( (string) ( $a['edd'] ?? '' ), $date );
+            $value = $date . ( $time !== '' ? ' kl ' . $time : '' ) . ( $ga !== '___' ? ' (v ' . $ga . ')' : '' );
+        }
+        $line( count( $samples ) > 1 ? 'Provtagning ' . ( $i + 1 ) : 'Provtagningsdatum', $value );
+    }
+    return implode( "\n", $lines );
+}
+
+/** Mallarna, färdigifyllda, med de varningar som gäller just den mallen. $a = [] när deklaration saknas. */
+function mbp_ref_templates( array $a, array $history, string $current, string $today, string $current_time = '' ): array {
     [ $first, $second, $count ] = mbp_ref_sampling_dates( $history, $current );
-    $edd = (string) ( $a['edd'] ?? '' );
+    $edd    = (string) ( $a['edd'] ?? '' );
+    $health = mbp_ref_health_warning( $a ); // gäller bara mallarna som säger "Tidigare frisk"
 
     // Inkonklusivt: första provet och omtaget.
     $w = [];
@@ -104,6 +147,7 @@ function mbp_ref_templates( array $a, array $history, string $current, string $t
     if ( $count === 1 )       $w[] = 'Ordern har bara en provtagning (inget nytt kit registrerat). Fyll i eller stryk meningen om omtaget.';
     elseif ( $second === '' ) $w[] = 'Omtaget har ingen rapporterad provtagningstid. Fyll i för hand.';
     if ( $count > 2 )         $w[] = 'Ordern har ' . $count . ' provtagningar. Mallen nämner bara den första och den senaste.';
+    if ( $health !== '' )     $w[] = $health;
     $s   = mbp_ref_intro( $a, $today );
     $s[] = mbp_ref_nipt_sentence( $a, $first, $today );
     $s[] = 'Provet var inkonklusivt och nytt prov togs i v ' . mbp_ref_ga_text( $edd, $second ) . ' den ' . mbp_ref_date_text( $second, $today ) . '.';
@@ -116,13 +160,18 @@ function mbp_ref_templates( array $a, array $history, string $current, string $t
     $w = [];
     if ( $latest === '' ) $w[] = 'Datum för provtagningen saknas. Fyll i datum och graviditetsvecka för hand.';
     if ( $count > 1 )     $w[] = 'Ordern har ' . $count . ' provtagningar. Högriskmallen nämner bara den senaste.';
+    if ( $health !== '' ) $w[] = $health;
     $s   = mbp_ref_intro( $a, $today );
     $s[] = mbp_ref_nipt_sentence( $a, $latest, $today );
     $s[] = 'Provet har visat hög risk för ___.';
     $high = [ 'key' => 'hogrisk', 'label' => 'Högrisk NIPT', 'question' => MBP_REF_QUESTION_HIGH_RISK,
         'anamnes' => mbp_ref_letter( $s, 'högrisk NIPT' ), 'warnings' => $w ];
 
-    return [ $inconclusive, $high ];
+    // Tom remiss: bara underlaget, läkaren skriver själv.
+    $empty = [ 'key' => 'tom', 'label' => 'Tom remiss', 'question' => '', 'anamnes' => mbp_ref_raw_text( $a, $history, $current, $current_time ),
+        'warnings' => $a ? [ 'Hela hälsodeklarationen är inklistrad i anamnesen. Stryk det som mottagaren inte behöver innan du sparar.' ] : [] ];
+
+    return [ $inconclusive, $high, $empty ];
 }
 
 /** Varning om deklarationen har ja-svar som talar emot "Tidigare frisk". '' annars. */
@@ -191,9 +240,6 @@ function mbp_ref_route_prefill( WP_REST_Request $req ) {
     }
 
     $today = wp_date( 'Y-m-d' );
-    $health = mbp_ref_health_warning( $answers ?? [] );
-    if ( $health !== '' ) $warnings[] = $health;
-
     $address = array_filter( [
         $order->get_billing_address_1(),
         $order->get_billing_address_2(),
@@ -215,7 +261,7 @@ function mbp_ref_route_prefill( WP_REST_Request $req ) {
         'address'     => implode( "\n", $address ),
         'phone'       => (string) $phone,
         'date'        => $today,
-        'templates'   => mbp_ref_templates( $answers ?? [], mbp_portal_kit_history( $order ), (string) $order->get_meta( '_mbp_sampling_date' ), $today ),
+        'templates'   => mbp_ref_templates( $answers ?? [], mbp_portal_kit_history( $order ), (string) $order->get_meta( '_mbp_sampling_date' ), $today, (string) $order->get_meta( '_mbp_sampling_time' ) ),
         'warnings'    => $warnings,
     ] );
 }
