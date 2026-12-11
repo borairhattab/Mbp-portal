@@ -135,3 +135,27 @@ Väntan kostar oss inget: 46elks prislista anger 0 öre per påbörjad minut fö
 2. Dolt nummer: får vänta i kön men kan inte bli uppringd (förslag).
 3. Utländska nummer: återuppringning bara till svenska, som idag (förslag).
 4. Antal samtidiga samtal hos 46elks.
+
+## 13. Resultat fas 0, del 1 (2026-12-11, utan människa)
+
+Körd på dagens nummer (inte offentligt) med en tillfällig provrutt (`includes/telephony-probe.php`, avstängd som standard, `tools/telefonko-prov.sh`). Göta vaccins nummer användes som avsändare för maskinsamtal; dess egna inställningar rördes inte. Provläget stängdes av efteråt och numrets voice_start bekräftades återställt hos 46elks (`{"connect": <ägarens mobil>}`).
+
+| Prov | Resultat |
+|---|---|
+| A. 46elks ringer från ett nummer på kontot till vårt | Fungerar. Webhooken får `callid`, `from`, `to`, `direction=incoming`, `result=newincoming`. |
+| B. Takt | Klipp på 5 s ger ett nytt steg var **7,4 s**. Vår server svarar på 5 ms. Per klipp tillkommer alltså cirka 2,4 s som 46elks äter: 1 s är `timeout` (kan inte sättas under 1) och resten är hämtning/start. Hörbar tystnad mellan klipp bedöms av människa. |
+| C. Koppla till nummer som svarar | Ej körbart utan människa: maskinringaren är själv Göta-numret, och en koppling till samma nummer ger `busy`. |
+| D. Misslyckad koppling | `busy` kommer tillbaka på cirka 0,5 s och `next` kan skicka samtalet tillbaka till klippen. |
+| "Koppla" under pågående klipp | Servern styr först när klippet är slut: **4,7 s** fördröjning i ett 5 s-klipp. Kortare klipp ger kortare fördröjning, men fler steg. |
+| E. Långt samtal | 39 steg på 5 minuter, jämn takt, ingen försämring. Inget tak märkt. (Ett första försök med `repeat: 50` på maskinsidan avbröts efter 16 s, troligen ogiltigt värde. Det var maskinsidan, inte kön.) |
+| Samtidiga samtal | **Tre samtal i väntan samtidigt** fungerade utan fel. Fler än så är inte provat. Frågan till 46elks support kvarstår. |
+| F. Knapp 1 via maskinsignal | **Ej avgjort.** Siffran skickades som `sound/dtmf/…` från maskinsidan (både under klipp och efter klipp) och fångades aldrig (`noinput`). Kan bero på att 46elks inte skickar vidare maskintoner mellan egna samtal. Måste provas med riktig telefon. |
+
+Tekniska iakttagelser: servern dödar ibland ett `wp eval-file`-kommando (och alltid vid flera parallella), så styrskriptet provar om det som är säkert att upprepa. Webhooken ska alltid svara 200 med giltig JSON (46elks försöker annars igen i minst 6 timmar).
+
+### Kvar att prova tillsammans (människa med riktig telefon)
+1. Knapp 1 under ett klipp (`ivr`) och efter klippet.
+2. Knapp 1 i `play`-läge (`skippable`): ett svar före klippets slut betyder tryck. Då försvinner den tysta väntesekunden. Provrutten har läget (`cfg play 10`).
+3. Hur skarvarna mellan klippen låter (5/10/20 s).
+4. Koppla till mobil: svar, och mobilsvar (timeout 8 s respektive längre).
+5. Dolt nummer och fördröjning vid "Koppla till mig".
