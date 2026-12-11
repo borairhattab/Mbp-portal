@@ -6,6 +6,9 @@ export interface ReferralForm {
   question: string; date: string; anamnes: string
 }
 
+/** Färdigifylld mall för frågeställning och anamnes (byggs i includes/rest/referral.php). */
+export interface ReferralTemplate { key: string; label: string; question: string; anamnes: string; warnings: string[] }
+
 const A4: [number, number] = [595.276, 841.89]
 const W = A4[0], H = A4[1]
 const L = 36, R = W - 36, CW = R - L, MID = L + CW / 2

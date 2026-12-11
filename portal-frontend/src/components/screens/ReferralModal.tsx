@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Modal, ConfirmModal } from '../ui/Modal'
 import { Button } from '../ui/Button'
 import { niptDeliveryApi } from '../../lib/api'
-import { buildReferralPdf, type ReferralForm } from '../../lib/referralPdf'
+import { buildReferralPdf, type ReferralForm, type ReferralTemplate } from '../../lib/referralPdf'
 import type { NiptDelivery } from '../../types'
 
 const inp: React.CSSProperties = {
@@ -20,7 +20,9 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
 }) {
   const [form, setForm] = useState<ReferralForm | null>(null)
   const [orderNumber, setOrderNumber] = useState('')
-  const [template, setTemplate] = useState('')
+  const [templates, setTemplates] = useState<ReferralTemplate[]>([])
+  const [template, setTemplate] = useState<ReferralTemplate | null>(null)
+  const [askSwitch, setAskSwitch] = useState<ReferralTemplate | null>(null)
   const [warnings, setWarnings] = useState<string[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<'preview' | 'download' | 'save' | null>(null)
@@ -32,7 +34,7 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
   useEffect(() => {
     let alive = true
     niptDeliveryApi.referralPrefill(orderId)
-      .then(({ warnings: w, orderNumber: n, template: t, ...f }) => { if (alive) { setForm(f); setWarnings(w); setOrderNumber(n); setTemplate(t) } })
+      .then(({ warnings: w, orderNumber: n, templates: t, ...f }) => { if (alive) { setForm({ ...f, question: '', anamnes: '' }); setWarnings(w); setOrderNumber(n); setTemplates(t) } })
       .catch((e: any) => { if (alive) setError(e?.message ?? 'Kunde inte hämta uppgifterna') })
     return () => { alive = false }
   }, [orderId])
@@ -42,12 +44,23 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
     dirty.current = true
     setForm(f => f && { ...f, [k]: v })
   }
+  const applyTemplate = (t: ReferralTemplate) => {
+    setTemplate(t); setAskSwitch(null); setReplaced([])
+    setForm(f => f && { ...f, question: t.question, anamnes: t.anamnes })
+  }
+  // Byte av mall skriver över frågeställning och anamnes: fråga först om något av dem ändrats för hand.
+  const chooseTemplate = (t: ReferralTemplate) => {
+    if (t.key === template?.key) return
+    if (template && form && (form.question !== template.question || form.anamnes !== template.anamnes)) setAskSwitch(t)
+    else applyTemplate(t)
+  }
   const close = () => { if (dirty.current) setAskDiscard(true); else onClose() }
 
   const missing = !form ? [] : [
+    !template && 'mall',
     !form.receiver.trim() && 'remissmottagande enhet',
-    (!form.question.trim() || form.question.includes('___')) && 'frågeställningen',
-    (!form.anamnes.trim() || form.anamnes.includes('___')) && 'anamnesen (fyll i eller stryk ___)',
+    template && (!form.question.trim() || form.question.includes('___')) && 'frågeställningen',
+    template && (!form.anamnes.trim() || form.anamnes.includes('___')) && 'anamnesen (fyll i eller stryk ___)',
     !form.pnr.trim() && 'personnummer',
   ].filter(Boolean) as string[]
 
@@ -109,6 +122,14 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
         {!error && !form && <div style={{ fontSize: 14, color: 'var(--ink-faint)' }}>Hämtar uppgifter…</div>}
         {form && <>
           {warnings.map(w => <div key={w}>{box(w)}</div>)}
+          <div style={{ marginBottom: 14 }}>
+            <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink-soft)', marginBottom: 6 }}>Välj mall</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {templates.map(t => <Button key={t.key} variant={template?.key === t.key ? 'primary' : 'secondary'} size="sm"
+                icon={template?.key === t.key ? 'check' : undefined} onClick={() => chooseTemplate(t)}>{t.label}</Button>)}
+            </div>
+          </div>
+          {template?.warnings.map(w => <div key={w}>{box(w)}</div>)}
           {field('1. Remitterande enhet', 'unit', 4)}
           {field('2. Remitterande läkare', 'doctor')}
           {field('3. Remissmottagande enhet', 'receiver', 3)}
@@ -119,7 +140,6 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
           {field('Telefon', 'phone')}
           {field('5. Frågeställning', 'question', 3)}
           {field('6. Remissdatum', 'date', 0, 'date')}
-          {template && <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginBottom: 6 }}>Mall för anamnesen: <strong>{template}</strong></div>}
           {field('7. Anamnes', 'anamnes', 16)}
 
           {missing.length > 0 && box(`Kvar att fylla i innan remissen kan sparas: ${missing.join(', ')}.`)}
@@ -137,6 +157,8 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
       </Modal>
       <ConfirmModal open={askReplace} onClose={() => setAskReplace(false)} onConfirm={save}
         title="Ersätt remissen?" body="Det finns redan en remiss på ordern. Den ersätts av den nya." confirmLabel="Ersätt" />
+      <ConfirmModal open={!!askSwitch} onClose={() => setAskSwitch(null)} onConfirm={() => askSwitch && applyTemplate(askSwitch)}
+        title="Byt mall?" body="Det du har ändrat i frågeställningen och anamnesen skrivs över." confirmLabel="Byt mall" />
       <ConfirmModal open={askDiscard} onClose={() => setAskDiscard(false)} onConfirm={onClose}
         title="Stäng utan att spara?" body="Det du har ändrat i formuläret sparas inte." confirmLabel="Stäng" danger />
     </>

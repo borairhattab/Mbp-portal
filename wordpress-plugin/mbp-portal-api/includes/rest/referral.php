@@ -9,9 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
    ============================================================= */
 
 const MBP_REF_UNIT     = "Nipt Online\nGalenius Health AB\nGamla vägen 1\n426 77 Västra Frölunda";
-/* Mall "Inkonklusivt NIPT" (ägarens text). Fler mallar (t.ex. högrisk) läggs bredvid. `___` = måste fyllas i. */
-const MBP_REF_TEMPLATE = 'Inkonklusivt NIPT';
-const MBP_REF_QUESTION = 'Inkonklusivt NIPT. Fostermedicinsk bedömning och utredning?';
+/* Mallarna (ägarens texter) byggs i mbp_ref_templates(). `___` = måste fyllas i innan remissen kan sparas. */
+const MBP_REF_QUESTION_INCONCLUSIVE = 'Inkonklusivt NIPT. Fostermedicinsk bedömning och utredning?';
+const MBP_REF_QUESTION_HIGH_RISK    = 'Högrisk NIPT. Fostermedicinsk bedömning och utredning?';
 
 /** Ja-svar här gör att "Tidigare frisk" bör kontrolleras. Visas som varning i formuläret, aldrig i remissen. */
 const MBP_REF_HEALTH_KEYS = [ 'cancer_history', 'chromosomal_carrier', 'serum_albumin', 'cellular_immunotherapy', 'stem_cell_therapy', 'transplant', 'blood_transfusion' ];
@@ -54,8 +54,8 @@ function mbp_ref_sampling_dates( array $history, string $current ): array {
     return [ (string) ( $oldest['samplingDate'] ?? '' ), $current, count( $history ) + 1 ];
 }
 
-/** Anamnesen som löpande text. $a = [] när hälsodeklaration saknas. */
-function mbp_ref_anamnes_inconclusive( array $a, string $first, string $second, string $today ): string {
+/** Meningarna som är gemensamma för mallarna: patienten, graviditeten idag, ärftlighet och BMI. */
+function mbp_ref_intro( array $a, string $today ): array {
     $edd  = (string) ( $a['edd'] ?? '' );
     $num  = static fn( $k ) => isset( $a[ $k ] ) && $a[ $k ] !== '' ? (string) (int) $a[ $k ] : '___';
     $info = static function ( $k ) use ( $a ) {
@@ -78,14 +78,51 @@ function mbp_ref_anamnes_inconclusive( array $a, string $first, string $second, 
     if ( ( $a['genetic_affected_pregnancy'] ?? '' ) === 'ja' ) $s[] = 'Tidigare graviditet påverkad av genetisk sjukdom' . $info( 'genetic_affected_pregnancy' ) . '.';
 
     $s[] = 'BMI ' . ( mbp_ref_bmi( $a ) ?: '___' ) . '.';
-    $s[] = 'Patienten har gjort NIPT via Life Genomics labb i Göteborg den ' . mbp_ref_date_text( $first, $today )
-         . ' och var då gravid i v ' . mbp_ref_ga_text( $edd, $first ) . '.';
+    return $s;
+}
+
+/** "Patienten har gjort NIPT ... och var då gravid i v X." */
+function mbp_ref_nipt_sentence( array $a, string $date, string $today ): string {
+    return 'Patienten har gjort NIPT via Life Genomics labb i Göteborg den ' . mbp_ref_date_text( $date, $today )
+        . ' och var då gravid i v ' . mbp_ref_ga_text( (string) ( $a['edd'] ?? '' ), $date ) . '.';
+}
+
+function mbp_ref_letter( array $sentences, string $reason ): string {
+    return "Bäste kollega!\n\n" . implode( ' ', $sentences )
+        . "\n\nEnligt rådande nationella riktlinjer bör patienten remitteras till specialistmödravård för fostermedicinsk utredning vid " . $reason . '.'
+        . "\n\nTacksam för bedömning och utredning!";
+}
+
+/** Båda mallarna, färdigifyllda, med de varningar som gäller just den mallen. $a = [] när deklaration saknas. */
+function mbp_ref_templates( array $a, array $history, string $current, string $today ): array {
+    [ $first, $second, $count ] = mbp_ref_sampling_dates( $history, $current );
+    $edd = (string) ( $a['edd'] ?? '' );
+
+    // Inkonklusivt: första provet och omtaget.
+    $w = [];
+    if ( $first === '' )      $w[] = 'Datum för första provtagningen saknas. Fyll i datum och graviditetsvecka för hand.';
+    if ( $count === 1 )       $w[] = 'Ordern har bara en provtagning (inget nytt kit registrerat). Fyll i eller stryk meningen om omtaget.';
+    elseif ( $second === '' ) $w[] = 'Omtaget har ingen rapporterad provtagningstid. Fyll i för hand.';
+    if ( $count > 2 )         $w[] = 'Ordern har ' . $count . ' provtagningar. Mallen nämner bara den första och den senaste.';
+    $s   = mbp_ref_intro( $a, $today );
+    $s[] = mbp_ref_nipt_sentence( $a, $first, $today );
     $s[] = 'Provet var inkonklusivt och nytt prov togs i v ' . mbp_ref_ga_text( $edd, $second ) . ' den ' . mbp_ref_date_text( $second, $today ) . '.';
     $s[] = 'Detta var också inkonklusivt.';
+    $inconclusive = [ 'key' => 'inkonklusiv', 'label' => 'Inkonklusivt NIPT', 'question' => MBP_REF_QUESTION_INCONCLUSIVE,
+        'anamnes' => mbp_ref_letter( $s, 'inkonklusivt NIPT' ), 'warnings' => $w ];
 
-    return "Bäste kollega!\n\n" . implode( ' ', $s )
-        . "\n\nEnligt rådande nationella riktlinjer bör patienten remitteras till specialistmödravård för fostermedicinsk utredning vid inkonklusivt NIPT."
-        . "\n\nTacksam för bedömning och utredning!";
+    // Högrisk: det senaste provet är det som gett svaret.
+    $latest = $count > 1 ? $second : $first;
+    $w = [];
+    if ( $latest === '' ) $w[] = 'Datum för provtagningen saknas. Fyll i datum och graviditetsvecka för hand.';
+    if ( $count > 1 )     $w[] = 'Ordern har ' . $count . ' provtagningar. Högriskmallen nämner bara den senaste.';
+    $s   = mbp_ref_intro( $a, $today );
+    $s[] = mbp_ref_nipt_sentence( $a, $latest, $today );
+    $s[] = 'Provet har visat hög risk för ___.';
+    $high = [ 'key' => 'hogrisk', 'label' => 'Högrisk NIPT', 'question' => MBP_REF_QUESTION_HIGH_RISK,
+        'anamnes' => mbp_ref_letter( $s, 'högrisk NIPT' ), 'warnings' => $w ];
+
+    return [ $inconclusive, $high ];
 }
 
 /** Varning om deklarationen har ja-svar som talar emot "Tidigare frisk". '' annars. */
@@ -154,11 +191,6 @@ function mbp_ref_route_prefill( WP_REST_Request $req ) {
     }
 
     $today = wp_date( 'Y-m-d' );
-    [ $first, $second, $count ] = mbp_ref_sampling_dates( mbp_portal_kit_history( $order ), (string) $order->get_meta( '_mbp_sampling_date' ) );
-    if ( $first === '' )  $warnings[] = 'Datum för första provtagningen saknas. Fyll i datum och graviditetsvecka för hand.';
-    if ( $count === 1 )   $warnings[] = 'Ordern har bara en provtagning (inget nytt kit registrerat). Fyll i eller stryk meningen om omtaget.';
-    elseif ( $second === '' ) $warnings[] = 'Omtaget har ingen rapporterad provtagningstid. Fyll i för hand.';
-    if ( $count > 2 )     $warnings[] = 'Ordern har ' . $count . ' provtagningar. Mallen nämner bara den första och den senaste.';
     $health = mbp_ref_health_warning( $answers ?? [] );
     if ( $health !== '' ) $warnings[] = $health;
 
@@ -182,10 +214,8 @@ function mbp_ref_route_prefill( WP_REST_Request $req ) {
         'name'        => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ),
         'address'     => implode( "\n", $address ),
         'phone'       => (string) $phone,
-        'question'    => MBP_REF_QUESTION,
         'date'        => $today,
-        'anamnes'     => mbp_ref_anamnes_inconclusive( $answers ?? [], $first, $second, $today ),
-        'template'    => MBP_REF_TEMPLATE,
+        'templates'   => mbp_ref_templates( $answers ?? [], mbp_portal_kit_history( $order ), (string) $order->get_meta( '_mbp_sampling_date' ), $today ),
         'warnings'    => $warnings,
     ] );
 }
