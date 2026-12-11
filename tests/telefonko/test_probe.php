@@ -20,7 +20,9 @@ function mbp_tel_webhook_token() { return 'tok'; }
 function mbp_tel_check_token( WP_REST_Request $r ) { return $r->get_param( 'token' ) === 'tok'; }
 function mbp_tel_normalize( string $raw ) { return preg_match( '/^\+46\d{8,9}$/', $raw ) ? $raw : null; }
 function mbp_tel_number_id() { return 'n1'; }
-function mbp_tel_elks( $m, $p, $b = [] ) { $GLOBALS['elks_calls'][] = [ $m, $p, $b ]; if ( $m === 'POST' && isset( $b['voice_start'] ) ) $GLOBALS['elks']['voice_start'] = $b['voice_start']; return $GLOBALS['elks']; }
+function mbp_tel_number() { return '+46700000001'; }
+function wp_json_encode( $v ) { return json_encode( $v ); }
+function mbp_tel_elks( $m, $p, $b = [] ) { $GLOBALS['elks_calls'][] = [ $m, $p, $b ]; if ( $p === '/numbers' ) return [ 'data' => [ [ 'number' => '+46700000001' ], [ 'number' => '+46700000002' ] ] ]; if ( $p === '/calls' ) return [ 'id' => 'c' ]; if ( $m === 'POST' && isset( $b['voice_start'] ) ) $GLOBALS['elks']['voice_start'] = $b['voice_start']; return $GLOBALS['elks']; }
 class WP_Error { function __construct( public $code = '', public $message = '', public $data = [] ) {} }
 class WP_REST_Request { function __construct( public array $p = [] ) {} function get_param( $k ) { return $this->p[ $k ] ?? null; } function get_params() { return $this->p; } }
 require $P . 'includes/telephony-probe.php';
@@ -70,6 +72,14 @@ check( 'ljudklippet är en giltig WAV på 5 s (8 kHz, 16 bit, mono)', substr( $w
 $at = static fn( $wav, $i ) => unpack( 'v', substr( $wav, 44 + 2 * $i, 2 ) )[1];
 check( 'klipp 3 börjar med pip, klipp 0 med tystnad', $at( $w, 413 ) !== 0 && $at( mbp_tel_probe_wav( 0 ), 413 ) === 0 && $at( $w, 4 * 8000 + 13 ) !== 0 );
 check( 'reset tömmer loggen', ( mbp_tel_probe_route_control( req( [ 'cmd' => 'reset' ] ) ) && get_option( 'mbp_tel_probe_log' ) === [] ) );
+
+// Maskinsamtal från ett annat av kontots nummer
+update_option( 'mbp_tel_probe_on', 0 );
+check( 'maskinsamtal kräver påslaget provläge', mbp_tel_probe_call_in( '+46700000002' ) instanceof WP_Error );
+update_option( 'mbp_tel_probe_on', 1 );
+check( 'maskinsamtal nekas från provnumret självt och från okända nummer', mbp_tel_probe_call_in( '+46700000001' ) instanceof WP_Error && mbp_tel_probe_call_in( '+46799999999' ) instanceof WP_Error );
+$GLOBALS['elks_calls'] = [];
+check( 'maskinsamtal beställs från det andra numret till provnumret', mbp_tel_probe_call_in( '+46700000002' ) === true && ( $c = array_slice( $GLOBALS["elks_calls"], -1 )[0] ) && $c[0] === "POST" && $c[2]["from"] === "+46700000002" && $c[2]["to"] === "+46700000001" );
 
 // På/av mot 46elks
 update_option( 'mbp_tel_probe_on', 0 );
