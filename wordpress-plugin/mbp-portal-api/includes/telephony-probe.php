@@ -42,10 +42,12 @@ function mbp_tel_probe_start() {
  * Vad den ringande maskinen gör:
  *   listen  spelar tystnad/ton i cirka 42 s och lägger på
  *   long    som listen men i cirka 5 minuter (prov E: håller 46elks stegen igång?)
- *   dtmf    väntar 4 s och skickar tonsignalen för siffran 1 (prov F: fångas knapp 1 under ett klipp?)
+ *   dtmf:N  väntar N gånger 0,5 s och skickar sedan tonsignalen för siffran 1 (prov F: fångas knapp 1 under ett klipp?),
+ *           och fortsätter därefter som listen så att samtalet lever kvar
  */
 function mbp_tel_probe_caller_action( string $mode ): array {
-    if ( $mode === 'dtmf' ) return [ 'play' => 'sound/dtmf/PPPPPPPP1', 'skippable' => false ];
+    $tail = [ 'ivr' => mbp_tel_probe_url( 'tone', [ 'n' => 0 ] ), 'digits' => 1, 'timeout' => 1, 'repeat' => 7 ];
+    if ( preg_match( '/^dtmf:(\d{1,20})$/', $mode, $m ) ) return [ 'play' => 'sound/dtmf/' . str_repeat( 'P', (int) $m[1] ) . '1', 'skippable' => false, 'next' => $tail ];
     return [ 'ivr' => mbp_tel_probe_url( 'tone', [ 'n' => 0 ] ), 'digits' => 1, 'timeout' => 1, 'repeat' => $mode === 'long' ? 50 : 7 ];
 }
 
