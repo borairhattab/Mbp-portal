@@ -557,6 +557,26 @@ export const paketApi = {
     patch<{ id: number; koder: string[] }>(`/paket/${id}`, { koder }),
 }
 
+/* ---------- Telefonkö (46elks) ---------- */
+export interface PhoneQueueItem {
+  id: number; status: 'waiting' | 'connect_req' | 'connecting' | 'connected' | 'callback' | 'calling'
+  live: boolean; position: number | null; waitedSeconds: number; number: string | null; hasNumber: boolean
+}
+export interface PhoneQueueStatus {
+  mode: 'direct' | 'queue'
+  settings: { maxWaitMinutes: number; connectTimeout: number; smsPerHour: number; mobile: string }
+  ownerMobile: string | null
+  items: PhoneQueueItem[]
+  audio: Record<string, boolean>
+  ipStat: { ok: number; other: number; last: string[] } | null
+}
+export const phoneQueueApi = {
+  status:   () => get<PhoneQueueStatus>('/phone-queue/status'),
+  mode:     (mode: 'direct' | 'queue') => post<{ mode: 'direct' | 'queue' }>('/phone-queue/mode', { mode }),
+  settings: (data: { maxWaitMinutes?: number; mobile?: string }) => post<PhoneQueueStatus['settings']>('/phone-queue/settings', data),
+  action:   (id: number, action: 'connect' | 'ring' | 'done') => post<{ ok: boolean; message: string }>('/phone-queue/action', { id, action }),
+}
+
 /* ---------- Telefoni (46elks) ---------- */
 export const telephonyApi = {
   status:      () => get<import('../types').TelephonyStatus>('/telephony/status'),

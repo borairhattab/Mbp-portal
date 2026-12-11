@@ -7,6 +7,7 @@ import { telephonyApi } from '../../lib/api'
 import { fmtDateTime } from '../../lib/utils'
 import { PortalUser, TelephonyItem, TelephonyStatus } from '../../types'
 import { orderLabel } from '../../lib/brands'
+import { PhoneQueueCard } from './PhoneQueueCard'
 
 interface Props {
   currentUser: PortalUser
@@ -186,6 +187,8 @@ export function TelefoniScreen({ currentUser, flash, onOpenOrder }: Props) {
           </p>
         </Card>
       </div>
+
+      <PhoneQueueCard isOwner={isOwner} configured={status.configured} flash={flash} />
 
       {/* Fritt SMS / samtal */}
       <Card style={{ marginBottom: 16 }}>

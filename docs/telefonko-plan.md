@@ -1,6 +1,6 @@
 # Telefonkö via 46elks: kartläggning och plan (2026-12-11)
 
-Status: **kartlagt, inget byggt**. Inget är ändrat live eller hos 46elks.
+Status: **fas 0 klar, fas 1 + 2 byggda (2026-12-11), ej deployade**. Inget är ändrat live eller hos 46elks. Se avsnitt 15.
 Underlag: ägarens ursprungliga specifikation (ChatGPT) + senare förtydligande, som går före där de skiljer sig.
 
 ## 1. Kort svar
@@ -118,16 +118,9 @@ Väntan kostar oss inget: 46elks prislista anger 0 öre per påbörjad minut fö
 
 30 minuter i klipp om 5 s blir några hundra steg per samtal. Ta med i fas 0 att 46elks inte har något tak för antal steg eller samtalslängd.
 
-## 11. Texter att spela in
+## 11. Texter att spela in (ersatt av avsnitt 15)
 
-| Fil | Text |
-|---|---|
-| plats-1 till plats-5 (en fil var) | "Hej och välkommen till NIPT Online. Du har plats nummer ett i vår telefonkö. Om du vill bli uppringd när det är din tur, tryck 1. Annars kan du vänta kvar." (byt siffran) |
-| plats-flera | "Hej och välkommen till NIPT Online. Just nu är det många som ringer till oss. Om du vill bli uppringd när det är din tur, tryck 1. Annars kan du vänta kvar." |
-| uppringning-ok | "Tack! Du behåller din plats i telefonkön och vi ringer upp dig när det är din tur. Du kan nu lägga på. Tack för att du kontaktar NIPT Online." |
-| stangt | "Hej och välkommen till NIPT Online. Vi har stängt just nu. Tryck 1 så ringer vi upp dig när vi har öppnat." |
-| maxtid | "Tack för att du har väntat. Tryck 1 så ringer vi upp dig så snart vi kan." |
-| vantton | Lugn ton eller musik, cirka 5 sekunder, utan tal. Bara material vi får använda. |
+Ursprungsförslaget (plats 1–5) gäller inte längre. Aktuell lista med filnamn finns i avsnitt 15. Ägaren justerar texterna själv vid inspelning.
 
 ## 12. Öppna punkter
 
@@ -185,3 +178,30 @@ Körd på dagens nummer, som inte är offentligt. Provläget stängdes av efter�
 
 ### Tekniskt om provrutten
 Provrutten (`includes/telephony-probe.php`, `tools/telefonko-prov.sh`) är kvar på servern, **avstängd** (provläge AV). Den ska tas bort när riktiga kön är byggd. Servern dödar ofta `wp eval-file`-kommandon; styrskriptet provar om det som går och maskinsamtal + koppling görs i ett enda kommando.
+
+
+## 15. Byggt (fas 1 + 2, 2026-12-11) – ej deployat
+
+Beslut efter fas 0 (ägarens):
+- **Syftet är att så många som möjligt väljer uppringning** (ägaren jobbar heltid med annat och har ingen som hjälper till i telefon). Kön ska ge intrycket att ni sitter i telefon med en annan kund.
+- **Numret som sägs är inte den verkliga platsen.** Första kunden hör "nummer 7", plats 2–3 hör "nummer 9", plats 4 eller fler "många före dig" (`MBP_PQ_BUCKETS` i `phone-queue.php`). Ingen hör "nummer 1". Internt (kölistan, SMS) är platsen sann.
+- Texter justerar ägaren själv vid inspelning.
+
+Byggt:
+- `includes/phone-queue.php` (egen fil), tabell `mbp_portal_phone_queue` (skapas vid första anropet; raden raderas när ärendet är klart, städning var 10:e minut). Numret krypterat, länkens token som hash + krypterad kopia.
+- Webhooks `/phone-queue/voice` och `/step` (token i adressen, 46elks IP-adresser räknas bara i `mbp_pq_ipstat`, inget spärras). Alltid 200 med JSON. Fel eller läge Direkt = samma vidarekoppling som förut (`mbp_tel_direct_voice_json`).
+- Väntan: `play` + `skippable` (valfri knapp = ring upp mig). Knapp: kunden behåller sin plats i uppringningslistan, SMS till ägaren med numret och länk. Ringer kunden igen får hen bara bekräftelsen (ingen dubblett).
+- Dolt eller utländskt nummer: får vänta, men knapptryck ger klippet `ej-uppringning` och tillbaka till kön.
+- "Koppla till mig" (länksidan eller portalen): vid nästa klippslut `connect` med `timeout` 20 s. Avvisat/ej svar = tillbaka på samma plats. Kopplingen går före ett samtidigt knapptryck.
+- Maxväntetid 30 min (inställbar): klippet `maxtid`, tryck = uppringning, annars läggs samtalet på.
+- Skydd: SMS-spärr 8 "någon väntar"-SMS/timme (inställbar), snabb-slinga-spärr, 20 uppringningar/timme, "ring upp" inte oftare än var 30:e sekund per kund. Uppringning loggas inte i `mbp_portal_telephony_log`.
+- Länksida `?mbpq=<token>` på minablodprover.se: GET visar bara status (förhandsvisning av länken kan inte utlösa något), knapparna är POST. Sidan uppdaterar sig själv var 8:e sekund medan kunden väntar.
+- Portalen: kökort i Telefoni-fliken (läge Direkt/Kö, kölista med Koppla/Ring upp/Klar, max väntetid, mobil för kön, varning om röstfiler saknas).
+- `whenhangup` används inte (ej verifierat i dokumentationen): en kund räknas som borta när inget steg kommit på 120 s.
+- Provrutten (fas 0) är borttagen ur koden; deploy-skriptet tar bort filen på servern (finns i backupen).
+
+Röstfiler: lägg `assets/phone-queue/<namn>.mp3` (namn och regler i README där): forsta-7, forsta-9, forsta-flera, igen-7, igen-9, igen-flera, bekraftelse, maxtid, ej-uppringning. Saknas en fil spelas ett tillfälligt pip (antal pip visar vilket klipp). Nya filer deployas som vanligt via ship.
+
+Deploy: `tools/ship.sh tools/deploy-telefonko-ko.sh`. Kön är AV efteråt (läge Direkt). Slå på i portalen under Telefoni > Telefonkö. Nödläge: välj Direkt i portalen, eller sätt numrets vidarekoppling i 46elks kontrollpanel.
+
+Att prova med ägaren efter deploy (i den här ordningen): 1) slå på Kö, ring numret, hör pip och få SMS; 2) "Koppla till mig" från länken; 3) tryck en knapp, få SMS med numret, "Ring upp"; 4) växla tillbaka till Direkt.

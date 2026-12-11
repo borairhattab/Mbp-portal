@@ -153,7 +153,14 @@ function mbp_tel_forwarding_state(): array {
     ];
 }
 
+/** Numrets voice_start: läge Kö pekar på köns webhook (includes/phone-queue.php), annars den fasta vidarekopplingen. */
 function mbp_tel_voice_start_json(): string {
+    if ( function_exists( 'mbp_pq_mode' ) && mbp_pq_mode() === 'queue' ) return mbp_pq_hook_url( 'voice' );
+    return mbp_tel_direct_voice_json();
+}
+
+/** Den fasta vidarekopplingen (läge Direkt). Även reservläge om kön får ett fel. */
+function mbp_tel_direct_voice_json(): string {
     $f = mbp_tel_forwarding_state();
     // Utan "callerid" – då visas patientens eget nummer på mobilen (verifieras vid första testsamtalet).
     if ( $f['enabled'] && $f['number'] !== '' ) {
