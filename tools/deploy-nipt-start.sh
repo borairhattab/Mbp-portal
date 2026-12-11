@@ -34,10 +34,12 @@ tools/run-php-tests.sh >/dev/null 2>&1 && ok "PHP-testerna är gröna" || fail_p
 [ "$(mk "ls $PLUG/includes/ads.php 2>/dev/null | wc -l" | tr -d ' ')" = "1" ] && ok "annonserna (fas 3) finns på live" || fail_pre "ads.php saknas på live"
 [ "$(mk "ls $PORTAL/$JS 2>/dev/null | wc -l" | tr -d ' ')" = "0" ] && ok "bundlen ligger inte redan på live" || fail_pre "bundlen finns redan på live"
 
+# Servern dödar ibland wp-kommandot (exit 137, resursgräns) strax efter PHP-testerna: vänta och försök igen i stället för att tro att något är fel.
+partner() { local i g; for i in 1 2 3 4; do g="$(mbp_partner_guard)"; [ "$g" = "ok" ] && break; sleep 20; done; echo "$g"; }
 snap() {
   echo "home=$(http $SITE/)"; echo "portal=$(http $SITE/portal/)"; echo "auth_me=$(http $API/auth/me)"
   echo "packages_code=$(http $API/niptonline/packages)"; echo "packages=$(curl -s -m 20 $API/niptonline/packages | md5s)"
-  echo "partner_guard=$(mbp_partner_guard)"; echo "nipt_home=$(http $NIPT/)"
+  echo "partner_guard=$(partner)"; echo "nipt_home=$(http $NIPT/)"
 }
 echo "== Utgångsläge på live (före)"; BEFORE="$(snap)"; echo "$BEFORE" | sed 's/^/  /'
 echo "$BEFORE" | grep -q "home=200" && echo "$BEFORE" | grep -q "portal=200" && echo "$BEFORE" | grep -q "packages_code=200" && echo "$BEFORE" | grep -q "partner_guard=ok" && echo "$BEFORE" | grep -q "nipt_home=200" && ok "utgångsläget är friskt" || fail_pre "utgångsläget är inte friskt"
@@ -79,7 +81,7 @@ C="$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$API/ads/settings")"
 [ "$C" = "401" ] && ok "annonsinställningarna kräver inloggning (401)" || die "annonsinställningarna svarar $C utan inloggning"
 R="$(curl -s -m 20 "$API" | grep -Ec 'ads\\?/ingest')"
 [ "$R" != "0" ] && ok "annonsrutterna är registrerade" || die "annonsrutterna finns inte i REST-indexet"
-for i in 1 2 3; do G="$(mbp_partner_guard /mbp/v1/partner/orders/PV-FINNS-INTE)"; [ "$G" = "ok" ] && break; echo "  (partner-kontroll försök $i: $G, provar igen)"; sleep 8; done   # ssh kan tillfälligt strula
+for i in 1 2 3 4; do G="$(mbp_partner_guard /mbp/v1/partner/orders/PV-FINNS-INTE)"; [ "$G" = "ok" ] && break; echo "  (partner-kontroll försök $i: $G, provar igen)"; sleep 20; done
 [ "$G" = "ok" ] && ok "partner-API:t kräver fortsatt nyckel" || die "partner-kontrollen gav: $G"
 
 echo "== Tabell, rutternas autentisering och kontroll av beräkningen (inga anrop mot rutterna)"
