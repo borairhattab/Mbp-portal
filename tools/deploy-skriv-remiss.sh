@@ -35,10 +35,13 @@ JS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' portal-frontend/dist/index.html 
 grep -q "referral-prefill" "portal-frontend/dist/$JS" 2>/dev/null && ok "bundlen innehåller Skriv remiss" || fail_pre "bundlen är byggd före ändringen"
 grep -q "https://minablodprover.se" "portal-frontend/dist/$JS" 2>/dev/null && ok "API-adressen är inbyggd" || fail_pre "API-adressen saknas i bundlen"
 
+# Servern svarar ibland inte alls på kontrollen (SSH/wp-cli). Prova igen vid uteblivet svar, aldrig vid ett riktigt fel.
+guard() { local r i; for i in 1 2 3; do r="$(mbp_partner_guard)"; [ "$r" = "FEL(inget svar från servern)" ] || break; sleep 3; done; echo "$r"; }
+
 snap() {
   echo "home=$(http $SITE/)"; echo "portal=$(http $SITE/portal/)"; echo "auth_me=$(http $API/auth/me)"
   echo "packages_code=$(http $API/niptonline/packages)"; echo "packages=$(curl -s -m 20 $API/niptonline/packages | md5s)"
-  echo "partner_guard=$(mbp_partner_guard)"; echo "sampling_form=$(http "$API/sampling-time/form?token=ogiltig")"
+  echo "partner_guard=$(guard)"; echo "sampling_form=$(http "$API/sampling-time/form?token=ogiltig")"
 }
 echo "== Utgångsläge på live (före)"; BEFORE="$(snap)"; echo "$BEFORE" | sed 's/^/  /'
 echo "$BEFORE" | grep -q "home=200" && echo "$BEFORE" | grep -q "portal=200" && echo "$BEFORE" | grep -q "packages_code=200" && echo "$BEFORE" | grep -q "partner_guard=ok" \
@@ -53,7 +56,7 @@ rollback() {
   mk "test -f $b/portal-index.html && cp -p $b/portal-index.html $PORTAL/index.html" && echo "  återställt: portalens index.html"
   # Huvudfilen först: därefter laddar inget den nya filen, och den kan tas bort.
   mk "cp -p $b/$MAIN $MPLUG/$MAIN && rm -f $MPLUG/$NEW" && echo "  återställt (MBP): $MAIN, borttagen: $NEW" || echo "  ÅTERSTÄLLNINGEN MISSLYCKADES – backup: $b"
-  echo "  efter: home=$(http $SITE/) portal=$(http $SITE/portal/) packages=$(http $API/niptonline/packages) partner=$(mbp_partner_guard)"
+  echo "  efter: home=$(http $SITE/) portal=$(http $SITE/portal/) packages=$(http $API/niptonline/packages) partner=$(guard)"
 }
 if [ "$MODE" = "rollback" ]; then rollback "${2:?ange backupmapp}"; exit 0; fi
 [ "$MODE" = "deploy" ] || { echo "okänt läge: $MODE"; exit 2; }
