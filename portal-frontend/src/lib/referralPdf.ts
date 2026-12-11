@@ -20,7 +20,7 @@ const HEADINGS = ['Provtagning', 'Aktuell graviditet', 'Tidigare graviditeter oc
  * accent (ć → c) eller som "?", och räknas upp i `replaced` så att formuläret kan visa det innan remissen sparas.
  * Anamnesen är fritext: raden "Rubrik: svar" blir två kolumner, allt annat skrivs som löpande text.
  */
-export async function buildReferralPdf(f: ReferralForm, orderNumber = ''): Promise<{ blob: Blob; bytes: Uint8Array; replaced: string[] }> {
+export async function buildReferralPdf(f: ReferralForm): Promise<{ blob: Blob; bytes: Uint8Array; replaced: string[] }> {
   const [{ PDFDocument, StandardFonts, rgb }, { default: logoData }] = await Promise.all([
     import('pdf-lib'),
     import('../assets/niptonline-logo.png?inline'),
@@ -151,7 +151,7 @@ export async function buildReferralPdf(f: ReferralForm, orderNumber = ''): Promi
   const pages = doc.getPages()
   pages.forEach((p, i) => {
     page = p
-    textRight(`${orderNumber ? `Order ${orderNumber}  ·  ` : ''}Sida ${i + 1} (${pages.length})`, i === 0 ? 66 : 50, 8, font, grey)
+    textRight(`Sida ${i + 1} (${pages.length})`, i === 0 ? 66 : 50, 8, font, grey)
     text('Svar på remissen skickas till remitterande enhet.', L, H - 28, 8, font, grey)
   })
 

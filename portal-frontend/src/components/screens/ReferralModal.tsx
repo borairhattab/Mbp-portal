@@ -50,7 +50,7 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
   ].filter(Boolean) as string[]
 
   const build = async () => {
-    const r = await buildReferralPdf(form!, orderNumber)
+    const r = await buildReferralPdf(form!)
     setReplaced(r.replaced)
     return r
   }
