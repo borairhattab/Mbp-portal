@@ -39,11 +39,22 @@ function mbp_tel_probe_start() {
 }
 
 /**
+ * Vad den ringande maskinen gör:
+ *   listen  spelar tystnad/ton i cirka 42 s och lägger på
+ *   long    som listen men i cirka 5 minuter (prov E: håller 46elks stegen igång?)
+ *   dtmf    väntar 4 s och skickar tonsignalen för siffran 1 (prov F: fångas knapp 1 under ett klipp?)
+ */
+function mbp_tel_probe_caller_action( string $mode ): array {
+    if ( $mode === 'dtmf' ) return [ 'play' => 'sound/dtmf/PPPPPPPP1', 'skippable' => false ];
+    return [ 'ivr' => mbp_tel_probe_url( 'tone', [ 'n' => 0 ] ), 'digits' => 1, 'timeout' => 1, 'repeat' => $mode === 'long' ? 50 : 7 ];
+}
+
+/**
  * Låter 46elks ringa från ett annat av kontots nummer (t.ex. ett som inte används i provet) till provnumret,
  * så att ingen andra telefon behövs. Det anropande numrets egna inställningar rörs inte.
  * Bara när provläget är på. Den ringande sidan spelar ljud i cirka 35 s och lägger sedan på.
  */
-function mbp_tel_probe_call_in( string $from ) {
+function mbp_tel_probe_call_in( string $from, string $mode = 'listen' ) {
     if ( ! mbp_tel_probe_on() ) return new WP_Error( 'mbp_tel_probe_off', 'Provläget är inte påslaget.' );
     $list = mbp_tel_elks( 'GET', '/numbers' );
     if ( is_wp_error( $list ) ) return $list;
@@ -54,10 +65,10 @@ function mbp_tel_probe_call_in( string $from ) {
     $r = mbp_tel_elks( 'POST', '/calls', [
         'from'        => $from,
         'to'          => mbp_tel_number(),
-        'voice_start' => wp_json_encode( [ 'ivr' => mbp_tel_probe_url( 'tone', [ 'n' => 0 ] ), 'digits' => 1, 'timeout' => 1, 'repeat' => 7 ] ),
+        'voice_start' => wp_json_encode( mbp_tel_probe_caller_action( $mode ) ),
     ] );
     if ( is_wp_error( $r ) ) return $r;
-    mbp_tel_probe_log( 'machine_call_placed' );
+    mbp_tel_probe_log( 'machine_call_placed', [ 'mode' => $mode ] );
     return true;
 }
 
@@ -139,7 +150,7 @@ function mbp_tel_probe_route_start( WP_REST_Request $req ) {
     $callid = (string) $req->get_param( 'callid' );
     $from   = (string) $req->get_param( 'from' );
     mbp_tel_probe_save( $callid, [ 'n' => 0, 'started' => microtime( true ) ] );
-    mbp_tel_probe_log( 'start', [ 'call' => substr( md5( $callid ), 0, 6 ), 'from' => substr( preg_replace( '/\D/', '', $from ), -4 ), 'params' => array_keys( $req->get_params() ) ] );
+    mbp_tel_probe_log( 'start', [ 'call' => substr( md5( $callid ), 0, 6 ), 'from' => substr( preg_replace( '/\D/', '', $from ), -4 ), 'direction' => (string) $req->get_param( 'direction' ), 'result' => (string) $req->get_param( 'result' ), 'params' => array_keys( $req->get_params() ) ] );
     return mbp_tel_probe_json( mbp_tel_probe_clip_action( 1 ) );
 }
 
@@ -227,7 +238,9 @@ function mbp_tel_probe_wav( int $n ): string {
 
 function mbp_tel_probe_route_tone( WP_REST_Request $req ) {
     if ( ! mbp_tel_probe_gate( $req ) ) return new WP_Error( 'mbp_not_found', 'Inte hittad.', [ 'status' => 404 ] );
+    $t0  = microtime( true );
     $wav = mbp_tel_probe_wav( (int) $req->get_param( 'n' ) );
+    mbp_tel_probe_log( 'tone_fetched', [ 'n' => (int) $req->get_param( 'n' ), 'gen_ms' => (int) round( ( microtime( true ) - $t0 ) * 1000 ) ] );
     nocache_headers();
     header( 'Content-Type: audio/wav' );
     header( 'Content-Length: ' . strlen( $wav ) );

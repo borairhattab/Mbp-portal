@@ -81,6 +81,9 @@ check( 'maskinsamtal nekas från provnumret självt och från okända nummer', m
 $GLOBALS['elks_calls'] = [];
 check( 'maskinsamtal beställs från det andra numret till provnumret', mbp_tel_probe_call_in( '+46700000002' ) === true && ( $c = array_slice( $GLOBALS["elks_calls"], -1 )[0] ) && $c[0] === "POST" && $c[2]["from"] === "+46700000002" && $c[2]["to"] === "+46700000001" );
 
+check( 'tonsignalsläget ger play med DTMF 1', mbp_tel_probe_caller_action( 'dtmf' )['play'] === 'sound/dtmf/PPPPPPPP1' );
+check( 'långt läge ger många upprepningar, vanligt få', mbp_tel_probe_caller_action( 'long' )['repeat'] === 50 && mbp_tel_probe_caller_action( 'listen' )['repeat'] === 7 );
+
 // På/av mot 46elks
 update_option( 'mbp_tel_probe_on', 0 );
 $orig = $GLOBALS['elks']['voice_start'];
