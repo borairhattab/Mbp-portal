@@ -14,13 +14,14 @@ function mbp_portal_get_user_by_id( $id ) { return $id === 7 ? [ 'id' => 7, 'nam
 function mbp_portal_write_extended_log( $a, $id, array $u ) { $GLOBALS['logs'][] = $a; }
 function mbp_portal_decrypt_hd( $e ) { return str_starts_with( $e, 'enc:' ) ? substr( $e, 4 ) : null; }
 function mbp_portal_decrypt_pnr( $e ) { return str_starts_with( $e, 'enc:' ) ? substr( $e, 4 ) : null; }
+function mbp_portal_kit_history( $o ) { return $o->history; }
 function mbp_dl_is_niptonline( $o ) { return $o instanceof WC_Order && $o->get_meta( '_mbp_brand' ) === 'niptonline'; }
 class WP_Error { function __construct( public $code = '', public $message = '', public $data = [] ) {} }
 class WP_REST_Request implements ArrayAccess { function __construct( public array $p = [] ) {}
     function offsetGet( $o ): mixed { return $this->p[ $o ] ?? null; } function offsetExists( $o ): bool { return isset( $this->p[ $o ] ); }
     function offsetSet( $o, $v ): void {} function offsetUnset( $o ): void {} }
 class Item { function get_name() { return 'NIPT Pro'; } }
-class WC_Order { public array $meta = [ '_mbp_brand' => 'niptonline' ];
+class WC_Order { public array $meta = [ '_mbp_brand' => 'niptonline' ]; public array $history = [];
     function get_id() { return 5; } function get_order_number() { return '5'; }
     function get_meta( $k ) { return $this->meta[ $k ] ?? ''; } function get_items() { return [ new Item() ]; }
     function get_billing_first_name() { return 'Anna'; } function get_billing_last_name() { return 'Testsson'; }
@@ -52,29 +53,37 @@ check( 'enheten förifylld', str_contains( $r['unit'], 'Gamla vägen 1' ) );
 check( 'mottagaren tom', $r['receiver'] === '' );
 check( 'adress på två rader', $r['address'] === "Provgatan 1\n111 11 Teststad" );
 $a = $r['anamnes'];
-// 2027-06-20 - 280 dagar = 2026-09-13; till 2026-12-01 är det 79 dagar = 11+2
-check( 'graviditetsvecka vid provtagning 11+2', str_contains( $a, 'Graviditetsvecka vid provtagning: 11+2' ) );
-check( 'analys med', str_contains( $a, 'Analys: NIPT Pro' ) );
-check( 'BMI 23,4 under aktuell graviditet', strpos( $a, 'BMI: 23,4' ) > strpos( $a, 'Aktuell graviditet' ) && strpos( $a, 'BMI: 23,4' ) < strpos( $a, 'Tidigare graviditeter och födslar' ) );
-check( 'börjar med rubriken Provtagning', str_starts_with( $a, "Provtagning\n" ) );
-check( 'följdfråga moderkaka', str_contains( $a, 'varsin moderkaka?: Ja' ) );
-check( 'kliniska rubriker utan du-tilltal', str_contains( $a, 'Behandling med heparin eller heparinanalog: Nej' ) );
-check( 'önskemål om fostrets kön tas inte med', mb_stripos( $a, 'kön' ) === false );
-check( 'IVF med äggkälla', str_contains( $a, 'IVF: Ja (Äggkälla: Eget ägg)' ) );
-check( 'tidigare graviditeter och födslar', str_contains( $a, 'inkl. nuvarande: 2' ) && str_contains( $a, 'Antal tidigare födslar: 1' ) );
-check( 'ärftlighet med mer info', str_contains( $a, 'Vet ej – Osäker' ) );
-foreach ( [ 'cancer', 'transplantation', 'blodtransfusion', 'serumalbumin', 'stamcell', 'x@example.com', '0700000000' ] as $x ) check( "utelämnat: $x", stripos( $a, $x ) === false );
-check( 'inga varningar', $r['warnings'] === [] );
+// 2027-06-20 - 280 dagar = 2026-09-13. Till 2026-12-01 är det 79 dagar = 11+2.
+check( 'börjar med hälsningen', str_starts_with( $a, "Bäste kollega!\n\nTidigare frisk kvinna, 1 para, 2 gravida. Idag gravid i v " ) );
+check( 'tvilling och IVF nämns', str_contains( $a, 'Tvillinggraviditet. IVF-graviditet (eget ägg).' ) );
+check( 'oklar ärftlighet', str_contains( $a, 'Oklar ärftlighet för genetisk sjukdom. BMI 23,4.' ) );
+check( 'första provtagningen', str_contains( $a, 'den 1 december och var då gravid i v 11+2.' ) || str_contains( $a, 'den 1 december 2026 och var då gravid i v 11+2.' ) );
+check( 'utan nytt kit: omtaget tomt', str_contains( $a, 'nytt prov togs i v ___ den ___.' ) );
+check( 'avslutas som mallen', str_ends_with( $a, "vid inkonklusivt NIPT.\n\nTacksam för bedömning och utredning!" ) );
+foreach ( [ 'cancer', 'kön', 'x@example.com', '0700000000', 'heparin' ] as $x ) check( "utelämnat: $x", mb_stripos( $a, $x ) === false );
+check( 'varning om "Tidigare frisk" och bara en provtagning', count( $r['warnings'] ) === 2 && str_contains( implode( ' ', $r['warnings'] ), 'Har du haft cancersjukdom' ) );
+check( 'frågeställningen förifylld', $r['question'] === MBP_REF_QUESTION && $r['template'] === 'Inkonklusivt NIPT' );
 check( 'läsningar loggade', $GLOBALS['logs'] === [ 'HD-DEKRYPTERING', 'PNR-DEKRYPTERING', 'REMISS-UNDERLAG' ] );
 
+// Nytt kit: gamla datumet i historiken, nya på ordern
+$o->history = [ [ 'id' => 'A', 'samplingDate' => '2026-11-20' ] ];
+$r = run();
+check( 'två provtagningar fylls i', str_contains( $r['anamnes'], '20 november' ) && str_contains( $r['anamnes'], 'v 9+5.' ) && str_contains( $r['anamnes'], 'nytt prov togs i v 11+2 den 1 december' ) );
+check( 'bara hälsovarningen kvar', count( $r['warnings'] ) === 1 );
+$o->history = [ [ 'id' => 'B', 'samplingDate' => '2026-11-30' ], [ 'id' => 'A', 'samplingDate' => '2026-11-20' ] ];
+$r = run();
+check( 'tre prov: äldsta och senaste, plus varning', str_contains( $r['anamnes'], '20 november' ) && ! str_contains( $r['anamnes'], '30 november' ) && str_contains( implode( ' ', $r['warnings'] ), '3 provtagningar' ) );
+check( 'år skrivs ut när det skiljer', mbp_ref_date_text( '2025-12-01', '2026-01-10' ) === '1 december 2025' );
+
+$o->history = [];
 unset( $o->meta['_mbp_pnr_enc'], $o->meta['_mbp_sampling_date'] );
 $r = run();
-check( 'personnummer ur deklarationen när ordern saknar', $r['pnr'] === '19900101-0000' && count( $r['warnings'] ) === 2 );
-check( 'utan provtagning: tom vecka', str_contains( $r['anamnes'], "Graviditetsvecka vid provtagning: \n" ) );
+check( 'personnummer ur deklarationen när ordern saknar', $r['pnr'] === '19900101-0000' );
+check( 'utan provtagning: tomma luckor', str_contains( $r['anamnes'], 'den ___ och var då gravid i v ___.' ) );
 
 unset( $o->meta['_mbp_hd_enc'] );
 $r = run();
-check( 'utan deklaration: varning och bara huvudrader', ! str_contains( $r['anamnes'], 'Aktuell graviditet' ) && count( $r['warnings'] ) === 3 );
+check( 'utan deklaration: luckor i stället för gissningar', str_contains( $r['anamnes'], '___ para, ___ gravida' ) && str_contains( $r['anamnes'], 'BMI ___.' ) && str_contains( $r['anamnes'], 'Ärftlighet för genetisk sjukdom: ___.' ) );
 
 $GLOBALS['me']['role'] = 'annan'; $r = run(); check( 'annan roll: 403', $r instanceof WP_Error && $r->data['status'] === 403 );
 $GLOBALS['me']['role'] = 'lakare'; $o->meta['_mbp_brand'] = 'mbp'; $r = run(); check( 'annat varumärke: 404', $r instanceof WP_Error && $r->data['status'] === 404 );

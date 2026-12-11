@@ -9,35 +9,17 @@ if ( ! defined( 'ABSPATH' ) ) exit;
    ============================================================= */
 
 const MBP_REF_UNIT     = "Nipt Online\nGalenius Health AB\nGamla vägen 1\n426 77 Västra Frölunda";
-const MBP_REF_QUESTION = 'Förhöjd sannolikhet för ___ vid NIPT. Tacksam för bedömning och vidare utredning.';
+/* Mall "Inkonklusivt NIPT" (ägarens text). Fler mallar (t.ex. högrisk) läggs bredvid. `___` = måste fyllas i. */
+const MBP_REF_TEMPLATE = 'Inkonklusivt NIPT';
+const MBP_REF_QUESTION = 'Inkonklusivt NIPT. Fostermedicinsk bedömning och utredning?';
 
-/** Vilka svar ur hälsodeklarationen som får följa med i anamnesen (ägarens val). BMI räknas separat. */
-const MBP_REF_HD_BLOCKS = [
-    'Aktuell graviditet'               => [ 'edd', 'fetus_count', 'ivf', 'heparin', 'last_ultrasound_date', 'previous_screening' ],
-    'Tidigare graviditeter och födslar' => [ 'gravida', 'para', 'genetic_affected_pregnancy', 'family_genetic_history' ],
-];
+/** Ja-svar här gör att "Tidigare frisk" bör kontrolleras. Visas som varning i formuläret, aldrig i remissen. */
+const MBP_REF_HEALTH_KEYS = [ 'cancer_history', 'chromosomal_carrier', 'serum_albumin', 'cellular_immunotherapy', 'stem_cell_therapy', 'transplant', 'blood_transfusion' ];
 
 function mbp_portal_register_referral_routes(): void {
     register_rest_route( 'mbp/v1', '/orders/(?P<id>\d+)/referral-prefill', [
         'methods' => 'GET', 'callback' => 'mbp_ref_route_prefill', 'permission_callback' => 'mbp_portal_auth_required',
     ] );
-}
-
-/** Kliniska rubriker i remissen där formulärets fråga är ställd till patienten. */
-const MBP_REF_LABELS = [ 'heparin' => 'Behandling med heparin eller heparinanalog' ];
-
-/** Svaret på en fråga som text, inklusive följdfråga och "Mer info". '' om obesvarad. */
-function mbp_ref_answer( array $field, array $a ): string {
-    $raw = $a[ $field['key'] ] ?? '';
-    if ( $raw === '' || $raw === null ) return '';
-    $out = $field['type'] === 'yesno' ? ( MBP_HD_YESNO_OPTIONS[ $raw ] ?? (string) $raw ) : (string) $raw;
-
-    foreach ( [ $field['yes_followup'] ?? null, $field['value_followup'] ?? null ] as $fu ) {
-        if ( $fu && ! empty( $a[ $fu['key'] ] ) ) $out .= ' (' . $fu['label'] . ': ' . $a[ $fu['key'] ] . ')';
-    }
-    $info = trim( (string) ( $a[ $field['key'] . '_info' ] ?? '' ) );
-    if ( $info !== '' ) $out .= ' – ' . $info;
-    return $out;
 }
 
 function mbp_ref_bmi( array $a ): string {
@@ -46,37 +28,73 @@ function mbp_ref_bmi( array $a ): string {
     return ( $h > 0 && $w > 0 ) ? number_format( $w / ( ( $h / 100 ) ** 2 ), 1, ',', '' ) : '';
 }
 
-/** Anamnestexten. $answers = null när deklaration saknas. */
-function mbp_ref_anamnes( ?array $answers, string $analysis, string $sampling_date ): string {
-    $lines = [ 'Provtagning' ];
-    if ( $analysis !== '' ) $lines[] = 'Analys: ' . $analysis;
-    $lines[] = 'Provtagningsdatum: ' . ( $sampling_date !== '' ? $sampling_date : '' );
+/** "1 december" (år bara om det inte är samma som remissens). '___' om datum saknas. */
+function mbp_ref_date_text( string $date, string $today ): string {
+    if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m ) ) return '___';
+    $months = [ 'januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december' ];
+    $out    = (int) $m[3] . ' ' . $months[ (int) $m[2] - 1 ];
+    return $m[1] === substr( $today, 0, 4 ) ? $out : $out . ' ' . $m[1];
+}
 
-    $edd = (string) ( $answers['edd'] ?? '' );
-    $ga  = '';
-    if ( $sampling_date !== '' && $edd !== '' ) {
-        $g = mbp_hd_ga_from_edd( $edd, $sampling_date );
-        if ( $g['days'] > 0 ) $ga = $g['weeks'] . '+' . $g['d'];
+/** Graviditetsvecka "12+3" ett visst datum, '___' om den inte kan räknas. */
+function mbp_ref_ga_text( string $edd, string $date ): string {
+    if ( $edd === '' || $date === '' ) return '___';
+    $g = mbp_hd_ga_from_edd( $edd, $date );
+    return $g['days'] > 0 ? $g['weeks'] . '+' . $g['d'] : '___';
+}
+
+/**
+ * Första och senaste provtagningsdatum. Vid "Nytt kit" sparas det gamla datumet i orderns historik.
+ * Utan historik är den rapporterade provtagningen den första och omtaget okänt.
+ * Returnerar [ första, andra, antal provtagningar ].
+ */
+function mbp_ref_sampling_dates( array $history, string $current ): array {
+    if ( ! $history ) return [ $current, '', 1 ];
+    $oldest = end( $history ); // historiken är nyast först
+    return [ (string) ( $oldest['samplingDate'] ?? '' ), $current, count( $history ) + 1 ];
+}
+
+/** Anamnesen som löpande text. $a = [] när hälsodeklaration saknas. */
+function mbp_ref_anamnes_inconclusive( array $a, string $first, string $second, string $today ): string {
+    $edd  = (string) ( $a['edd'] ?? '' );
+    $num  = static fn( $k ) => isset( $a[ $k ] ) && $a[ $k ] !== '' ? (string) (int) $a[ $k ] : '___';
+    $info = static function ( $k ) use ( $a ) {
+        $t = rtrim( trim( (string) ( $a[ $k . '_info' ] ?? '' ) ), '.' );
+        return $t !== '' ? ': ' . $t : '';
+    };
+
+    $s   = [];
+    $s[] = 'Tidigare frisk kvinna, ' . $num( 'para' ) . ' para, ' . $num( 'gravida' ) . ' gravida.';
+    $s[] = 'Idag gravid i v ' . mbp_ref_ga_text( $edd, $today ) . '.';
+    if ( ( $a['fetus_count'] ?? '' ) === '2' ) $s[] = 'Tvillinggraviditet.';
+    if ( ( $a['ivf'] ?? '' ) === 'ja' ) $s[] = 'IVF-graviditet' . ( ! empty( $a['ivf_egg_source'] ) ? ' (' . mb_strtolower( $a['ivf_egg_source'] ) . ')' : '' ) . '.';
+    if ( ( $a['heparin'] ?? '' ) === 'ja' ) $s[] = 'Behandlas med heparin.';
+
+    $family = (string) ( $a['family_genetic_history'] ?? '' );
+    if ( $family === 'ja' )         $s[] = 'Ärftlighet för genetisk sjukdom' . $info( 'family_genetic_history' ) . '.';
+    elseif ( $family === 'nej' )    $s[] = 'Ingen känd ärftlighet för genetisk sjukdom.';
+    elseif ( $family === 'vet_ej' ) $s[] = 'Oklar ärftlighet för genetisk sjukdom.';
+    else                            $s[] = 'Ärftlighet för genetisk sjukdom: ___.';
+    if ( ( $a['genetic_affected_pregnancy'] ?? '' ) === 'ja' ) $s[] = 'Tidigare graviditet påverkad av genetisk sjukdom' . $info( 'genetic_affected_pregnancy' ) . '.';
+
+    $s[] = 'BMI ' . ( mbp_ref_bmi( $a ) ?: '___' ) . '.';
+    $s[] = 'Patienten har gjort NIPT via Life Genomics labb i Göteborg den ' . mbp_ref_date_text( $first, $today )
+         . ' och var då gravid i v ' . mbp_ref_ga_text( $edd, $first ) . '.';
+    $s[] = 'Provet var inkonklusivt och nytt prov togs i v ' . mbp_ref_ga_text( $edd, $second ) . ' den ' . mbp_ref_date_text( $second, $today ) . '.';
+    $s[] = 'Detta var också inkonklusivt.';
+
+    return "Bäste kollega!\n\n" . implode( ' ', $s )
+        . "\n\nEnligt rådande nationella riktlinjer bör patienten remitteras till specialistmödravård för fostermedicinsk utredning vid inkonklusivt NIPT."
+        . "\n\nTacksam för bedömning och utredning!";
+}
+
+/** Varning om deklarationen har ja-svar som talar emot "Tidigare frisk". '' annars. */
+function mbp_ref_health_warning( array $a ): string {
+    $hits = [];
+    foreach ( mbp_hd_schema() as $section ) foreach ( $section['fields'] as $f ) {
+        if ( in_array( $f['key'], MBP_REF_HEALTH_KEYS, true ) && ( $a[ $f['key'] ] ?? '' ) === 'ja' ) $hits[] = rtrim( $f['label'], '?:' );
     }
-    $lines[] = 'Graviditetsvecka vid provtagning: ' . $ga;
-    if ( $answers === null ) return implode( "\n", $lines );
-
-    $fields = [];
-    foreach ( mbp_hd_schema() as $section ) foreach ( $section['fields'] as $f ) $fields[ $f['key'] ] = $f;
-
-    foreach ( MBP_REF_HD_BLOCKS as $title => $keys ) {
-        $block = [];
-        foreach ( $keys as $key ) {
-            if ( ! isset( $fields[ $key ] ) ) continue;
-            $val = mbp_ref_answer( $fields[ $key ], $answers );
-            if ( $val === '' ) continue;
-            $label   = MBP_REF_LABELS[ $key ] ?? rtrim( $fields[ $key ]['label'], ':' );
-            $block[] = $label . ( str_ends_with( $label, '?' ) ? ' ' : ': ' ) . $val;
-        }
-        if ( $title === 'Aktuell graviditet' && mbp_ref_bmi( $answers ) !== '' ) $block[] = 'BMI: ' . mbp_ref_bmi( $answers );
-        if ( $block ) { $lines[] = ''; $lines[] = $title; array_push( $lines, ...$block ); }
-    }
-    return implode( "\n", $lines );
+    return $hits ? 'Mallen säger "Tidigare frisk", men deklarationen har ja på: ' . implode( '; ', $hits ) . '. Kontrollera anamnesen.' : '';
 }
 
 function mbp_ref_format_pnr( string $raw ): string {
@@ -135,11 +153,14 @@ function mbp_ref_route_prefill( WP_REST_Request $req ) {
         $warnings[] = 'Personnumret på ordern skiljer sig från det i hälsodeklarationen. Kontrollera.';
     }
 
-    $sampling = (string) $order->get_meta( '_mbp_sampling_date' );
-    if ( $sampling === '' ) $warnings[] = 'Patienten har inte rapporterat provtagningstid. Fyll i datum och graviditetsvecka för hand.';
-
-    $items = [];
-    foreach ( $order->get_items() as $item ) $items[] = $item->get_name();
+    $today = wp_date( 'Y-m-d' );
+    [ $first, $second, $count ] = mbp_ref_sampling_dates( mbp_portal_kit_history( $order ), (string) $order->get_meta( '_mbp_sampling_date' ) );
+    if ( $first === '' )  $warnings[] = 'Datum för första provtagningen saknas. Fyll i datum och graviditetsvecka för hand.';
+    if ( $count === 1 )   $warnings[] = 'Ordern har bara en provtagning (inget nytt kit registrerat). Fyll i eller stryk meningen om omtaget.';
+    elseif ( $second === '' ) $warnings[] = 'Omtaget har ingen rapporterad provtagningstid. Fyll i för hand.';
+    if ( $count > 2 )     $warnings[] = 'Ordern har ' . $count . ' provtagningar. Mallen nämner bara den första och den senaste.';
+    $health = mbp_ref_health_warning( $answers ?? [] );
+    if ( $health !== '' ) $warnings[] = $health;
 
     $address = array_filter( [
         $order->get_billing_address_1(),
@@ -162,8 +183,9 @@ function mbp_ref_route_prefill( WP_REST_Request $req ) {
         'address'     => implode( "\n", $address ),
         'phone'       => (string) $phone,
         'question'    => MBP_REF_QUESTION,
-        'date'        => wp_date( 'Y-m-d' ),
-        'anamnes'     => mbp_ref_anamnes( $answers, implode( ', ', $items ), $sampling ),
+        'date'        => $today,
+        'anamnes'     => mbp_ref_anamnes_inconclusive( $answers ?? [], $first, $second, $today ),
+        'template'    => MBP_REF_TEMPLATE,
         'warnings'    => $warnings,
     ] );
 }

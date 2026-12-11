@@ -20,6 +20,7 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
 }) {
   const [form, setForm] = useState<ReferralForm | null>(null)
   const [orderNumber, setOrderNumber] = useState('')
+  const [template, setTemplate] = useState('')
   const [warnings, setWarnings] = useState<string[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<'preview' | 'download' | 'save' | null>(null)
@@ -31,7 +32,7 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
   useEffect(() => {
     let alive = true
     niptDeliveryApi.referralPrefill(orderId)
-      .then(({ warnings: w, orderNumber: n, ...f }) => { if (alive) { setForm(f); setWarnings(w); setOrderNumber(n) } })
+      .then(({ warnings: w, orderNumber: n, template: t, ...f }) => { if (alive) { setForm(f); setWarnings(w); setOrderNumber(n); setTemplate(t) } })
       .catch((e: any) => { if (alive) setError(e?.message ?? 'Kunde inte hämta uppgifterna') })
     return () => { alive = false }
   }, [orderId])
@@ -45,7 +46,8 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
 
   const missing = !form ? [] : [
     !form.receiver.trim() && 'remissmottagande enhet',
-    (!form.question.trim() || form.question.includes('___')) && 'frågeställningen (fyll i ___)',
+    (!form.question.trim() || form.question.includes('___')) && 'frågeställningen',
+    (!form.anamnes.trim() || form.anamnes.includes('___')) && 'anamnesen (fyll i eller stryk ___)',
     !form.pnr.trim() && 'personnummer',
   ].filter(Boolean) as string[]
 
@@ -117,7 +119,8 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
           {field('Telefon', 'phone')}
           {field('5. Frågeställning', 'question', 3)}
           {field('6. Remissdatum', 'date', 0, 'date')}
-          {field('7. Anamnes', 'anamnes', 18)}
+          {template && <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginBottom: 6 }}>Mall för anamnesen: <strong>{template}</strong></div>}
+          {field('7. Anamnes', 'anamnes', 16)}
 
           {missing.length > 0 && box(`Kvar att fylla i innan remissen kan sparas: ${missing.join(', ')}.`)}
           {replaced.length > 0 && box(`Vissa tecken kunde inte skrivas ut och ersattes: ${replaced.join(', ')}.`)}

@@ -10,15 +10,12 @@ const A4: [number, number] = [595.276, 841.89]
 const W = A4[0], H = A4[1]
 const L = 36, R = W - 36, CW = R - L, MID = L + CW / 2
 const BOTTOM = H - 58          // lägsta raden (uppifrån) innan ny sida
-const VALUE_X = L + 300        // anamnesens svarskolumn
-/** Rubriker i anamnesen som skrivs i fetstil (sätts av includes/rest/referral.php). */
-const HEADINGS = ['Provtagning', 'Aktuell graviditet', 'Tidigare graviditeter och födslar']
 
 /**
  * Bygger allmänremissen som A4-PDF i webbläsaren (blankettlayout med rutor). Alla y-värden räknas uppifrån.
  * Standardtypsnittet (Helvetica) klarar svenska och de flesta västeuropeiska tecken. Övriga skrivs utan
  * accent (ć → c) eller som "?", och räknas upp i `replaced` så att formuläret kan visa det innan remissen sparas.
- * Anamnesen är fritext: raden "Rubrik: svar" blir två kolumner, allt annat skrivs som löpande text.
+ * Anamnesen är löpande text; tomma rader blir styckebrytningar.
  */
 export async function buildReferralPdf(f: ReferralForm): Promise<{ blob: Blob; bytes: Uint8Array; replaced: string[] }> {
   const [{ PDFDocument, StandardFonts, rgb }, { default: logoData }] = await Promise.all([
@@ -130,22 +127,11 @@ export async function buildReferralPdf(f: ReferralForm): Promise<{ blob: Blob; b
 
   section('Anamnes', room => {
     y += 6
-    for (const raw of (f.anamnes.trim() || '–').split('\n')) {
-      const t = raw.trim()
-      if (!t) { y += 5; continue }
-      if (HEADINGS.includes(t)) { room(34); text(t, L + 7, y + 11, 9.5, bold); y += 17; continue }
-      const m = t.match(/^(.*?)(: |\? |:$|\?$)(.*)$/)
-      const label = m ? clean(m[1] + (m[2].startsWith('?') ? '?' : '')) : ''
-      if (m && measure(label, 9.5) <= VALUE_X - L - 16) {
-        const values = wrap(m[3], R - VALUE_X - 7, 9.5)
-        room(values.length * 14)
-        text(label, L + 7, y + 9, 9.5, font, grey)
-        for (const v of values) { text(v, VALUE_X, y + 9, 9.5); y += 14 }
-      } else {
-        for (const s of wrap(t, CW - 14, 9.5)) { room(14); text(s, L + 7, y + 9, 9.5); y += 14 }
-      }
+    for (const s of wrap(f.anamnes.trim() || '–', CW - 14, 10.5)) {
+      if (!s) { y += 8; continue }
+      room(15); text(s, L + 7, y + 11, 10.5); y += 15
     }
-    y += 5
+    y += 8
   })
 
   const pages = doc.getPages()

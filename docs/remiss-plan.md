@@ -74,3 +74,7 @@ Ett steg: rutt + formulär + PDF + inställningar, test lokalt med påhittade up
 - Inget typsnitt är inbäddat: tecken utanför standardtypsnittet skrivs utan accent och visas som varning i formuläret.
 - Layout (ägarens val av tre förslag): blankett med rutor, rubrik "Allmänremiss", ingen signaturruta.
 - Önskemålet om att få veta fostrets kön tas inte med i remissen.
+
+## Anamnesen som löpande text (2026-12-11)
+
+Ersätter punktlistan. Mall "Inkonklusivt NIPT" i `referral.php`, ägarens text. Provtagning 1 och 2 tas ur kit-historiken ("Nytt kit") och aktuell rapport. Luckor skrivs `___` och spärrar sparning. Härnäst: mall "Högrisk NIPT" med val i formuläret.
