@@ -21,7 +21,7 @@ const MBP_TEL_PROBE_CLIP_SECONDS = 5; // standard, kan ändras med "cfg"
 function mbp_tel_probe_cfg(): array {
     $c = get_option( 'mbp_tel_probe_cfg', [] );
     $c = is_array( $c ) ? $c : [];
-    return [ 'mode' => ( $c['mode'] ?? 'ivr' ) === 'play' ? 'play' : 'ivr', 'seconds' => in_array( (int) ( $c['seconds'] ?? 0 ), [ 5, 10, 20 ], true ) ? (int) $c['seconds'] : MBP_TEL_PROBE_CLIP_SECONDS ];
+    return [ 'mode' => ( $c['mode'] ?? 'ivr' ) === 'play' ? 'play' : 'ivr', 'seconds' => in_array( (int) ( $c['seconds'] ?? 0 ), [ 2, 3, 5, 10, 20 ], true ) ? (int) $c['seconds'] : MBP_TEL_PROBE_CLIP_SECONDS ];
 }
 const MBP_TEL_PROBE_MINUTES      = 20; // provläget stänger av sig självt efter så här lång tid
 
@@ -137,10 +137,10 @@ function mbp_tel_probe_state( string $callid ): array {
 }
 function mbp_tel_probe_save( string $callid, array $s ): void { set_transient( 'mbp_tel_probe_' . md5( $callid ), $s, HOUR_IN_SECONDS ); }
 
-/** Nästa ljudklipp: klipp nummer n har n korta pip först, så att man hör ordningen och eventuella skarvar. */
+/** Nästa ljudklipp: ett kort pip först, så att man hör var skarvarna ligger. */
 function mbp_tel_probe_clip_action( int $n ): array {
     $cfg  = mbp_tel_probe_cfg();
-    $tone = mbp_tel_probe_url( 'tone', [ 'n' => $n % 6, 's' => $cfg['seconds'] ] );
+    $tone = mbp_tel_probe_url( 'tone', [ 'n' => 1, 's' => $cfg['seconds'] ] );
     $next = mbp_tel_probe_url( 'step', [ 'n' => $n, 's' => $cfg['seconds'], 'm' => $cfg['mode'] ] );
     if ( $cfg['mode'] === 'play' ) return [ 'play' => $tone, 'skippable' => true, 'next' => $next ];
     return [ 'ivr' => $tone, 'digits' => 1, 'timeout' => 1, 'repeat' => 1, 'next' => $next ];
@@ -240,11 +240,11 @@ function mbp_tel_probe_route_control( WP_REST_Request $req ) {
 }
 
 /**
- * Ljudklipp: 5 sekunder, 8 kHz, 16 bitar, mono (WAV). Klipp n börjar med n korta pip och fortsätter som en mjuk ton,
- * så att man hör vilket klipp det är och var skarvarna ligger.
+ * Ljudklipp: 5 sekunder, 8 kHz, 16 bitar, mono (WAV). Klippet börjar med ett kort pip och fortsätter som en mjuk ton,
+ * så att man hör var skarvarna ligger.
  */
 function mbp_tel_probe_wav( int $n, int $seconds = MBP_TEL_PROBE_CLIP_SECONDS ): string {
-    $n    = max( 0, min( 5, $n ) );
+    $n    = $n > 0 ? 1 : 0; // ett enda kort pip i början (0 = tystnad först, för maskinsidan)
     $rate = 8000;
     $len  = max( 1, min( 30, $seconds ) ) * $rate;
     $pcm  = '';
