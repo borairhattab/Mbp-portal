@@ -53,6 +53,7 @@ require_once MBP_PORTAL_DIR . 'includes/rest/sampling-time.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/order-events.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/messages.php';
 require_once MBP_PORTAL_DIR . 'includes/telephony.php';
+require_once MBP_PORTAL_DIR . 'includes/telephony-probe.php';
 require_once MBP_PORTAL_DIR . 'includes/order-alerts.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/survey.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/referral.php';
@@ -89,6 +90,7 @@ function mbp_portal_register_all_routes() {
     mbp_portal_register_order_events_routes();
     mbp_portal_register_message_routes();
     mbp_portal_register_telephony_routes();
+    mbp_tel_probe_register_routes();
     mbp_portal_register_survey_routes();
     mbp_portal_register_referral_routes();
     mbp_portal_register_deviation_routes();

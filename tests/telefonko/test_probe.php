@@ -1,0 +1,83 @@
+<?php
+/* PHP-tester för telefonköns provrutt (fas 0), utan WordPress:
+ *   php tests/telefonko/test_probe.php <sökväg till wordpress-plugin/mbp-portal-api> */
+define( 'ABSPATH', '/fake/wp/' ); define( 'HOUR_IN_SECONDS', 3600 );
+$P = rtrim( $argv[1] ?? __DIR__ . '/../../wordpress-plugin/mbp-portal-api', '/' ) . '/';
+$GLOBALS['opt'] = []; $GLOBALS['tr'] = []; $GLOBALS['elks'] = [ 'voice_start' => '{"connect":"+46700000000"}' ]; $GLOBALS['elks_calls'] = [];
+function get_option( $k, $d = false ) { return $GLOBALS['opt'][ $k ] ?? $d; }
+function update_option( $k, $v, $a = null ) { $GLOBALS['opt'][ $k ] = $v; return true; }
+function delete_option( $k ) { unset( $GLOBALS['opt'][ $k ] ); return true; }
+function get_transient( $k ) { return $GLOBALS['tr'][ $k ] ?? false; }
+function set_transient( $k, $v, $e = 0 ) { $GLOBALS['tr'][ $k ] = $v; return true; }
+function add_action() {}
+function is_wp_error( $x ) { return $x instanceof WP_Error; }
+function rest_url( $p ) { return 'https://example.test/wp-json/' . $p; }
+function add_query_arg( array $a, string $u ) { return $u . ( str_contains( $u, '?' ) ? '&' : '?' ) . http_build_query( $a ); }
+function rest_ensure_response( $d ) { return $d; }
+function register_rest_route() {}
+function nocache_headers() {}
+function mbp_tel_webhook_token() { return 'tok'; }
+function mbp_tel_check_token( WP_REST_Request $r ) { return $r->get_param( 'token' ) === 'tok'; }
+function mbp_tel_normalize( string $raw ) { return preg_match( '/^\+46\d{8,9}$/', $raw ) ? $raw : null; }
+function mbp_tel_number_id() { return 'n1'; }
+function mbp_tel_elks( $m, $p, $b = [] ) { $GLOBALS['elks_calls'][] = [ $m, $p, $b ]; if ( $m === 'POST' && isset( $b['voice_start'] ) ) $GLOBALS['elks']['voice_start'] = $b['voice_start']; return $GLOBALS['elks']; }
+class WP_Error { function __construct( public $code = '', public $message = '', public $data = [] ) {} }
+class WP_REST_Request { function __construct( public array $p = [] ) {} function get_param( $k ) { return $this->p[ $k ] ?? null; } function get_params() { return $this->p; } }
+require $P . 'includes/telephony-probe.php';
+
+$fail = 0;
+function check( $name, $cond ) { global $fail; echo ( $cond ? '  ok   ' : '  FAIL ' ) . $name . "\n"; if ( ! $cond ) $fail++; }
+function req( array $p ) { return new WP_REST_Request( $p + [ 'token' => 'tok', 'callid' => 'c1', 'from' => '+46700001234' ] ); }
+
+// Avstängt: allt svarar nej, och till 46elks ett giltigt hangup (aldrig felsvar)
+check( 'avstängt: start ger hangup', mbp_tel_probe_route_start( req( [] ) ) === [ 'hangup' => 'reject' ] );
+check( 'avstängt: step ger hangup', mbp_tel_probe_route_step( req( [ 'n' => 1 ] ) ) === [ 'hangup' => 'reject' ] );
+check( 'avstängt: styrning ger 404', mbp_tel_probe_route_control( req( [ 'cmd' => 'log' ] ) ) instanceof WP_Error );
+
+// Påslaget men fel token
+update_option( 'mbp_tel_probe_on', 1 );
+check( 'fel token: step ger hangup', mbp_tel_probe_route_step( req( [ 'n' => 1, 'token' => 'x' ] ) ) === [ 'hangup' => 'reject' ] );
+
+// Samtal in
+$a = mbp_tel_probe_route_start( req( [] ) );
+check( 'start spelar klipp 1 med ivr och en siffra', isset( $a['ivr'] ) && $a['digits'] === 1 && str_contains( $a['next'], 'probe/step' ) && str_contains( $a['next'], 'n=1' ) );
+$log = get_option( 'mbp_tel_probe_log' );
+check( 'numret loggas bara som fyra sista siffror', $log[0]['from'] === '1234' && ! str_contains( json_encode( $log ), '700001234' ) );
+
+// Inget tryck: nästa klipp
+$a = mbp_tel_probe_route_step( req( [ 'n' => 1, 'result' => 'failed', 'why' => 'noinput' ] ) );
+check( 'inget tryck ger nästa klipp', str_contains( $a['next'], 'n=2' ) );
+
+// Knapp 1
+$a = mbp_tel_probe_route_step( req( [ 'n' => 2, 'result' => '1' ] ) );
+check( 'knapp 1 ger bekräftelse och loggas', $a['play'] === 'sound/beep' && array_slice( get_option( 'mbp_tel_probe_log' ), -1 )[0]['e'] === 'key1' );
+
+// Koppla: begärs via styrningen, används en gång
+check( 'koppla avvisar ogiltigt nummer', mbp_tel_probe_route_control( req( [ 'cmd' => 'connect', 'to' => '123' ] ) ) instanceof WP_Error );
+mbp_tel_probe_route_control( req( [ 'cmd' => 'connect', 'to' => '+46700000000', 'timeout' => 8 ] ) );
+$a = mbp_tel_probe_route_step( req( [ 'n' => 3, 'result' => 'failed' ] ) );
+check( 'koppla ger connect med timeout och återvänder via after', $a['connect'] === '+46700000000' && $a['timeout'] === 8 && str_contains( $a['next'], 'probe/after' ) );
+$a = mbp_tel_probe_route_step( req( [ 'n' => 4, 'result' => 'failed' ] ) );
+check( 'begäran används bara en gång', isset( $a['ivr'] ) );
+$a = mbp_tel_probe_route_after( req( [ 'n' => 3, 'result' => 'failed' ] ) );
+check( 'efter connect: tillbaka till klipp 4', str_contains( $a['next'], 'n=4' ) );
+$a = mbp_tel_probe_route_step( req( [ 'n' => 60, 'result' => 'failed' ] ) );
+check( 'spärr efter 60 klipp', $a === [ 'hangup' => 'reject' ] );
+
+// Ljudet
+$w = mbp_tel_probe_wav( 3 );
+check( 'ljudklippet är en giltig WAV på 5 s (8 kHz, 16 bit, mono)', substr( $w, 0, 4 ) === 'RIFF' && substr( $w, 8, 4 ) === 'WAVE' && strlen( $w ) === 44 + 5 * 8000 * 2 && unpack( 'V', substr( $w, 24, 4 ) )[1] === 8000 );
+$at = static fn( $wav, $i ) => unpack( 'v', substr( $wav, 44 + 2 * $i, 2 ) )[1];
+check( 'klipp 3 börjar med pip, klipp 0 med tystnad', $at( $w, 413 ) !== 0 && $at( mbp_tel_probe_wav( 0 ), 413 ) === 0 && $at( $w, 4 * 8000 + 13 ) !== 0 );
+check( 'reset tömmer loggen', ( mbp_tel_probe_route_control( req( [ 'cmd' => 'reset' ] ) ) && get_option( 'mbp_tel_probe_log' ) === [] ) );
+
+// På/av mot 46elks
+update_option( 'mbp_tel_probe_on', 0 );
+$orig = $GLOBALS['elks']['voice_start'];
+check( 'start sätter voice_start till provrutten och sparar originalet', mbp_tel_probe_start() === true && str_contains( $GLOBALS['elks']['voice_start'], 'probe/start' ) && get_option( 'mbp_tel_probe_restore' ) === $orig && get_option( 'mbp_tel_probe_on' ) === 1 && get_option( 'mbp_tel_probe_until' ) > time() );
+check( 'start två gånger skriver inte över originalet', mbp_tel_probe_start() === true && get_option( 'mbp_tel_probe_restore' ) === $orig );
+check( 'stopp lägger tillbaka originalet ordagrant', mbp_tel_probe_stop() === true && $GLOBALS['elks']['voice_start'] === $orig && get_option( 'mbp_tel_probe_on' ) === 0 && ! get_option( 'mbp_tel_probe_restore' ) );
+check( 'stopp när inget är påslaget gör inget mot 46elks', ( $n = count( $GLOBALS['elks_calls'] ) ) >= 0 && mbp_tel_probe_stop() === true && count( $GLOBALS['elks_calls'] ) === $n );
+
+echo $fail ? "\n$fail FEL\n" : "\nAlla gröna\n";
+exit( $fail ? 1 : 0 );

@@ -1,0 +1,213 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+/* =============================================================
+   TELEFONKÖ – FAS 0: PROVRUTT (tillfällig, tas bort efter proven)
+   Svarar på tre frågor innan kön byggs (docs/telefonko-plan.md avsnitt 4):
+     1. Fångar 46elks knapp 1 medan ett ljudklipp spelas?
+     2. Hur lång är fördröjningen från "koppla" tills samtalet styrs, och hörs skarvarna?
+     3. Funkar `timeout` på connect, och vad händer när mobilsvararen svarar?
+
+   AV som standard: alla rutter svarar 404 om inte optionen mbp_tel_probe_on = 1.
+   Skyddas av samma hemliga token som övriga telefoni-webhooks.
+   Ingen kund- eller orderdata. Numret loggas bara som sista fyra siffror, och loggen
+   (option mbp_tel_probe_log, max 300 händelser) raderas av proven själva ("reset").
+   Fel svarar alltid 200 med giltig JSON (46elks försöker annars igen i timmar).
+   ============================================================= */
+
+const MBP_TEL_PROBE_CLIP_SECONDS = 5;
+const MBP_TEL_PROBE_MINUTES      = 20; // provläget stänger av sig självt efter så här lång tid
+
+/**
+ * Sätter på provläget: numrets voice_start pekar på provrutten i högst MBP_TEL_PROBE_MINUTES minuter.
+ * Det ursprungliga värdet sparas ordagrant och läggs tillbaka av mbp_tel_probe_stop().
+ */
+function mbp_tel_probe_start() {
+    $id = mbp_tel_number_id();
+    if ( is_wp_error( $id ) ) return $id;
+    $cur = mbp_tel_elks( 'GET', '/numbers/' . $id );
+    if ( is_wp_error( $cur ) ) return $cur;
+    $orig = (string) ( $cur['voice_start'] ?? '' );
+    if ( $orig === '' ) return new WP_Error( 'mbp_tel_probe_no_orig', 'Numret har inget voice_start att återställa till. Avbryter.' );
+    if ( ! str_contains( $orig, '/telephony/probe/' ) ) update_option( 'mbp_tel_probe_restore', $orig, false );
+    update_option( 'mbp_tel_probe_on', 1, false );
+    update_option( 'mbp_tel_probe_until', time() + MBP_TEL_PROBE_MINUTES * 60, false );
+    $r = mbp_tel_elks( 'POST', '/numbers/' . $id, [ 'voice_start' => mbp_tel_probe_url( 'start' ) ] );
+    if ( is_wp_error( $r ) ) { mbp_tel_probe_stop(); return $r; }
+    mbp_tel_probe_log( 'probe_on' );
+    return true;
+}
+
+/** Stänger av provläget och lägger tillbaka numrets ursprungliga voice_start. Returnerar true bara om 46elks bekräftar. */
+function mbp_tel_probe_stop() {
+    $orig = (string) get_option( 'mbp_tel_probe_restore', '' );
+    update_option( 'mbp_tel_probe_on', 0, false );
+    delete_option( 'mbp_tel_probe_until' );
+    if ( $orig === '' ) return true; // provläget var aldrig påslaget
+    $id = mbp_tel_number_id();
+    if ( is_wp_error( $id ) ) return $id;
+    $r = mbp_tel_elks( 'POST', '/numbers/' . $id, [ 'voice_start' => $orig ] );
+    if ( is_wp_error( $r ) ) return $r;
+    $now = mbp_tel_elks( 'GET', '/numbers/' . $id );
+    if ( is_wp_error( $now ) ) return $now;
+    if ( (string) ( $now['voice_start'] ?? '' ) !== $orig ) return new WP_Error( 'mbp_tel_probe_restore', 'Återställningen bekräftades inte av 46elks.' );
+    delete_option( 'mbp_tel_probe_restore' );
+    mbp_tel_probe_log( 'probe_off' );
+    return true;
+}
+
+/** Säkerhetsnät: går tiden ut stängs provläget av vid nästa anrop mot sajten (portalen pollar ofta). */
+add_action( 'init', function () {
+    $until = (int) get_option( 'mbp_tel_probe_until', 0 );
+    if ( $until && time() > $until ) mbp_tel_probe_stop();
+} );
+
+function mbp_tel_probe_on(): bool { return (bool) get_option( 'mbp_tel_probe_on', false ); }
+
+function mbp_tel_probe_url( string $step, array $q = [] ): string {
+    return add_query_arg( array_merge( [ 'token' => mbp_tel_webhook_token() ], $q ), rest_url( 'mbp/v1/telephony/probe/' . $step ) );
+}
+
+function mbp_tel_probe_log( string $event, array $data = [] ): void {
+    $log   = get_option( 'mbp_tel_probe_log', [] );
+    $log   = is_array( $log ) ? $log : [];
+    $log[] = [ 't' => round( microtime( true ), 3 ), 'e' => $event ] + $data;
+    update_option( 'mbp_tel_probe_log', array_slice( $log, -300 ), false );
+}
+
+function mbp_tel_probe_gate( WP_REST_Request $req ): bool {
+    return mbp_tel_probe_on() && mbp_tel_check_token( $req );
+}
+
+/** 46elks-svar: JSON med giltig status. Används även vid fel, så att 46elks aldrig ser ett felsvar. */
+function mbp_tel_probe_json( array $action ) {
+    return rest_ensure_response( $action );
+}
+
+function mbp_tel_probe_state( string $callid ): array {
+    $s = get_transient( 'mbp_tel_probe_' . md5( $callid ) );
+    return is_array( $s ) ? $s : [ 'n' => 0, 'started' => microtime( true ) ];
+}
+function mbp_tel_probe_save( string $callid, array $s ): void { set_transient( 'mbp_tel_probe_' . md5( $callid ), $s, HOUR_IN_SECONDS ); }
+
+/** Nästa ljudklipp: klipp nummer n har n korta pip först, så att man hör ordningen och eventuella skarvar. */
+function mbp_tel_probe_clip_action( int $n ): array {
+    return [
+        'ivr'     => mbp_tel_probe_url( 'tone', [ 'n' => $n % 6 ] ),
+        'digits'  => 1,
+        'timeout' => 1,
+        'repeat'  => 1,
+        'next'    => mbp_tel_probe_url( 'step', [ 'n' => $n ] ),
+    ];
+}
+
+function mbp_tel_probe_register_routes(): void {
+    $pub = [ 'methods' => [ 'GET', 'POST' ], 'permission_callback' => '__return_true' ];
+    register_rest_route( 'mbp/v1', '/telephony/probe/start',   $pub + [ 'callback' => 'mbp_tel_probe_route_start' ] );
+    register_rest_route( 'mbp/v1', '/telephony/probe/step',    $pub + [ 'callback' => 'mbp_tel_probe_route_step' ] );
+    register_rest_route( 'mbp/v1', '/telephony/probe/after',   $pub + [ 'callback' => 'mbp_tel_probe_route_after' ] );
+    register_rest_route( 'mbp/v1', '/telephony/probe/tone',    $pub + [ 'callback' => 'mbp_tel_probe_route_tone' ] );
+    register_rest_route( 'mbp/v1', '/telephony/probe/control', $pub + [ 'callback' => 'mbp_tel_probe_route_control' ] );
+}
+
+/** voice_start: samtalet kommer in. Loggar och spelar första klippet. */
+function mbp_tel_probe_route_start( WP_REST_Request $req ) {
+    if ( ! mbp_tel_probe_gate( $req ) ) return mbp_tel_probe_json( [ 'hangup' => 'reject' ] );
+    $callid = (string) $req->get_param( 'callid' );
+    $from   = (string) $req->get_param( 'from' );
+    mbp_tel_probe_save( $callid, [ 'n' => 0, 'started' => microtime( true ) ] );
+    mbp_tel_probe_log( 'start', [ 'call' => substr( md5( $callid ), 0, 6 ), 'from' => substr( preg_replace( '/\D/', '', $from ), -4 ), 'params' => array_keys( $req->get_params() ) ] );
+    return mbp_tel_probe_json( mbp_tel_probe_clip_action( 1 ) );
+}
+
+/** Efter varje klipp: knapp 1? Har "koppla" begärts? Annars nästa klipp. */
+function mbp_tel_probe_route_step( WP_REST_Request $req ) {
+    if ( ! mbp_tel_probe_gate( $req ) ) return mbp_tel_probe_json( [ 'hangup' => 'reject' ] );
+    $callid = (string) $req->get_param( 'callid' );
+    $n      = (int) $req->get_param( 'n' );
+    $result = (string) $req->get_param( 'result' );
+    $why    = (string) $req->get_param( 'why' );
+    $s      = mbp_tel_probe_state( $callid );
+    $call   = substr( md5( $callid ), 0, 6 );
+    mbp_tel_probe_log( 'step', [ 'call' => $call, 'clip' => $n, 'result' => $result, 'why' => $why, 'since_start' => round( microtime( true ) - $s['started'], 1 ) ] );
+
+    if ( $result === '1' ) {
+        mbp_tel_probe_log( 'key1', [ 'call' => $call, 'clip' => $n ] );
+        return mbp_tel_probe_json( [ 'play' => 'sound/beep', 'skippable' => false, 'next' => [ 'play' => 'sound/beep', 'skippable' => false, 'next' => [ 'hangup' => 'reject' ] ] ] );
+    }
+
+    $ctl = get_option( 'mbp_tel_probe_ctl', [] );
+    if ( is_array( $ctl ) && ! empty( $ctl['connect'] ) && ! empty( $ctl['to'] ) ) {
+        $requested = (float) ( $ctl['at'] ?? 0 );
+        mbp_tel_probe_log( 'connect', [ 'call' => $call, 'delay_from_request' => round( microtime( true ) - $requested, 1 ), 'timeout' => $ctl['timeout'] ?? null ] );
+        update_option( 'mbp_tel_probe_ctl', [], false );
+        $action = [ 'connect' => $ctl['to'], 'next' => mbp_tel_probe_url( 'after', [ 'n' => $n ] ) ];
+        if ( ! empty( $ctl['timeout'] ) ) $action['timeout'] = (int) $ctl['timeout'];
+        return mbp_tel_probe_json( $action );
+    }
+
+    if ( $n >= 60 ) return mbp_tel_probe_json( [ 'hangup' => 'reject' ] );
+    return mbp_tel_probe_json( mbp_tel_probe_clip_action( $n + 1 ) );
+}
+
+/** Efter connect: loggar utfallet och går tillbaka till klippen (som kön gör när ingen svarar). */
+function mbp_tel_probe_route_after( WP_REST_Request $req ) {
+    if ( ! mbp_tel_probe_gate( $req ) ) return mbp_tel_probe_json( [ 'hangup' => 'reject' ] );
+    $callid = (string) $req->get_param( 'callid' );
+    $s      = mbp_tel_probe_state( $callid );
+    mbp_tel_probe_log( 'after_connect', [ 'call' => substr( md5( $callid ), 0, 6 ), 'result' => (string) $req->get_param( 'result' ), 'since_start' => round( microtime( true ) - $s['started'], 1 ) ] );
+    return mbp_tel_probe_json( mbp_tel_probe_clip_action( (int) $req->get_param( 'n' ) + 1 ) );
+}
+
+/**
+ * Styr provet utifrån: ?cmd=connect&to=+46...&timeout=8 | ?cmd=log | ?cmd=reset
+ * (Anropas från utvecklarens dator med webhook-token. Loggar bara, ändrar inget annat.)
+ */
+function mbp_tel_probe_route_control( WP_REST_Request $req ) {
+    if ( ! mbp_tel_probe_gate( $req ) ) return new WP_Error( 'mbp_not_found', 'Inte hittad.', [ 'status' => 404 ] );
+    $cmd = (string) $req->get_param( 'cmd' );
+    if ( $cmd === 'connect' ) {
+        $to = mbp_tel_normalize( (string) $req->get_param( 'to' ) );
+        if ( ! $to ) return new WP_Error( 'mbp_bad_number', 'Ogiltigt nummer.', [ 'status' => 400 ] );
+        $timeout = (int) $req->get_param( 'timeout' );
+        update_option( 'mbp_tel_probe_ctl', [ 'connect' => true, 'to' => $to, 'timeout' => $timeout > 0 ? $timeout : null, 'at' => microtime( true ) ], false );
+        mbp_tel_probe_log( 'connect_requested', [ 'timeout' => $timeout ] );
+        return rest_ensure_response( [ 'ok' => true ] );
+    }
+    if ( $cmd === 'reset' ) {
+        update_option( 'mbp_tel_probe_log', [], false );
+        update_option( 'mbp_tel_probe_ctl', [], false );
+        return rest_ensure_response( [ 'ok' => true ] );
+    }
+    return rest_ensure_response( [ 'log' => get_option( 'mbp_tel_probe_log', [] ), 'pending' => get_option( 'mbp_tel_probe_ctl', [] ) ] );
+}
+
+/**
+ * Ljudklipp: 5 sekunder, 8 kHz, 16 bitar, mono (WAV). Klipp n börjar med n korta pip och fortsätter som en mjuk ton,
+ * så att man hör vilket klipp det är och var skarvarna ligger.
+ */
+function mbp_tel_probe_wav( int $n ): string {
+    $n    = max( 0, min( 5, $n ) );
+    $rate = 8000;
+    $len  = MBP_TEL_PROBE_CLIP_SECONDS * $rate;
+    $pcm  = '';
+    for ( $i = 0; $i < $len; $i++ ) {
+        $t   = $i / $rate;
+        $v   = 0.0;
+        $beep = $n > 0 && $t < $n * 0.35 && fmod( $t, 0.35 ) < 0.15;
+        if ( $beep ) $v = 0.45 * sin( 2 * M_PI * 880 * $t );
+        elseif ( $t >= $n * 0.35 + 0.2 ) $v = 0.12 * sin( 2 * M_PI * 392 * $t ) * ( 0.7 + 0.3 * sin( 2 * M_PI * 0.5 * $t ) );
+        $pcm .= pack( 'v', (int) round( $v * 32767 ) & 0xFFFF );
+    }
+    return 'RIFF' . pack( 'V', 36 + strlen( $pcm ) ) . 'WAVEfmt ' . pack( 'VvvVVvv', 16, 1, 1, $rate, $rate * 2, 2, 16 ) . 'data' . pack( 'V', strlen( $pcm ) ) . $pcm;
+}
+
+function mbp_tel_probe_route_tone( WP_REST_Request $req ) {
+    if ( ! mbp_tel_probe_gate( $req ) ) return new WP_Error( 'mbp_not_found', 'Inte hittad.', [ 'status' => 404 ] );
+    $wav = mbp_tel_probe_wav( (int) $req->get_param( 'n' ) );
+    nocache_headers();
+    header( 'Content-Type: audio/wav' );
+    header( 'Content-Length: ' . strlen( $wav ) );
+    echo $wav;
+    exit;
+}
