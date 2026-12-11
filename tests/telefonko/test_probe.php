@@ -103,6 +103,10 @@ check( 'ogiltigt tonsignalsläge blir vanligt', isset( mbp_tel_probe_caller_acti
 $l = mbp_tel_probe_caller_action( 'long' ); $depth = 0; while ( isset( $l['next'] ) ) { $l = $l['next']; $depth++; }
 check( 'långt läge är en kedja av block, vanligt läge ett block', $depth === 6 && mbp_tel_probe_caller_action( 'listen' )['repeat'] === 7 && ! isset( mbp_tel_probe_caller_action( 'listen' )['next'] ) );
 
+check( 'maskinsamtal med inbyggd koppling lägger in begäran', mbp_tel_probe_call_in( '+46700000002', 'listen', '+46700000009', 8 ) === true && ( $x = get_option( 'mbp_tel_probe_ctl' ) ) && $x['to'] === '+46700000009' && $x['timeout'] === 8 );
+update_option( 'mbp_tel_probe_ctl', [] );
+check( 'ogiltigt kopplingsnummer avvisas innan något ringer', ( $n0 = count( $GLOBALS['elks_calls'] ) ) >= 0 && mbp_tel_probe_call_in( '+46700000002', 'listen', '123', 8 ) instanceof WP_Error && count( $GLOBALS['elks_calls'] ) === $n0 + 1 );
+
 // På/av mot 46elks
 update_option( 'mbp_tel_probe_on', 0 );
 $orig = $GLOBALS['elks']['voice_start'];

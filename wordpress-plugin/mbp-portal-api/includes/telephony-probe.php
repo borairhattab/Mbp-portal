@@ -67,7 +67,7 @@ function mbp_tel_probe_caller_action( string $mode ): array {
  * så att ingen andra telefon behövs. Det anropande numrets egna inställningar rörs inte.
  * Bara när provläget är på. Den ringande sidan spelar ljud i cirka 35 s och lägger sedan på.
  */
-function mbp_tel_probe_call_in( string $from, string $mode = 'listen' ) {
+function mbp_tel_probe_call_in( string $from, string $mode = 'listen', string $connect_to = '', int $connect_timeout = 0 ) {
     if ( ! mbp_tel_probe_on() ) return new WP_Error( 'mbp_tel_probe_off', 'Provläget är inte påslaget.' );
     $list = mbp_tel_elks( 'GET', '/numbers' );
     if ( is_wp_error( $list ) ) return $list;
@@ -75,13 +75,19 @@ function mbp_tel_probe_call_in( string $from, string $mode = 'listen' ) {
     if ( ! in_array( $from, $mine, true ) || $from === mbp_tel_number() ) {
         return new WP_Error( 'mbp_tel_probe_from', 'Avsändarnumret måste vara ett annat nummer på kontot.' );
     }
+    // Valfritt: lägg in kopplingen direkt, så att den görs vid första steget. Då räcker ett enda kommando mot servern.
+    if ( $connect_to !== '' ) {
+        $to = mbp_tel_normalize( $connect_to );
+        if ( ! $to ) return new WP_Error( 'mbp_bad_number', 'Ogiltigt nummer att koppla till.' );
+        update_option( 'mbp_tel_probe_ctl', [ 'connect' => true, 'to' => $to, 'timeout' => $connect_timeout > 0 ? $connect_timeout : null, 'at' => microtime( true ) ], false );
+    }
     $r = mbp_tel_elks( 'POST', '/calls', [
         'from'        => $from,
         'to'          => mbp_tel_number(),
         'voice_start' => wp_json_encode( mbp_tel_probe_caller_action( $mode ) ),
     ] );
     if ( is_wp_error( $r ) ) return $r;
-    mbp_tel_probe_log( 'machine_call_placed', [ 'mode' => $mode ] );
+    mbp_tel_probe_log( 'machine_call_placed', [ 'mode' => $mode, 'connect_timeout' => $connect_to !== '' ? $connect_timeout : null ] );
     return true;
 }
 
