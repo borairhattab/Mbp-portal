@@ -16,7 +16,7 @@ En knapptryckning mellan två klipp försvinner, därför ska uppmaningen komma 
 | maxtid | Det är fortfarande flera samtal före. Tryck 1 så ringer vi upp dig. |
 | ej-uppringning | Vi kan tyvärr inte ringa upp till ditt nummer eftersom det är dolt. Du kan vänta kvar, eller ringa igen från ett nummer som inte är dolt. |
 
-Önskat tillägg (placering ej bestämd): "Om du redan är patient hos Nipt Online, når du oss snabbast via patientportalen under fliken meddelanden."
+Tillägg sist i forsta-* och igen-* (beslutat 2026-12-12), efter "Annars vänta kvar" respektive sista meningen: "Om du redan är patient hos Nipt Online, når du oss snabbast via patientportalen under fliken meddelanden."
 
 ## När klippen spelas
 
