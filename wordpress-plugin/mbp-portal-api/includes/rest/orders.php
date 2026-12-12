@@ -199,6 +199,7 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'customerNote'    => (string) $order->get_customer_note(),
         'hdStatus'        => $order->get_meta( '_mbp_hd_status' ) ?: 'none',
         'hdReopened'      => (string) $order->get_meta( '_mbp_hd_reopened_at' ) !== '' && $order->get_meta( '_mbp_hd_status' ) === 'submitted',
+        'hdAccess'        => function_exists( 'mbp_hd_patient_access' ) ? mbp_hd_patient_access( $order ) : 'none',
         'hdSentAt'        => $order->get_meta( '_mbp_hd_sent_at' ) ?: null,
         'hdSubmittedAt'   => $order->get_meta( '_mbp_hd_submitted_at' ) ?: null,
         'hdDeletedAt'     => $order->get_meta( '_mbp_hd_deleted_at' ) ?: null,

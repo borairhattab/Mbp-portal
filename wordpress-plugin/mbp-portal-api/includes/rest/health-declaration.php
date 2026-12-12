@@ -33,6 +33,13 @@ function mbp_portal_register_health_declaration_routes(): void {
         'permission_callback' => $auth,
     ] );
 
+    // Vad patienten får se av sin inskickade deklaration: none (inget, standard), view (läsa) eller edit (läsa och rätta själv).
+    register_rest_route( $ns, '/orders/(?P<id>\d+)/health-declaration/access', [
+        'methods'             => 'POST',
+        'callback'            => 'mbp_portal_hd_set_access',
+        'permission_callback' => $auth,
+    ] );
+
     // Publikt (patienten, token-skyddat i handlern istället för session)
     register_rest_route( $ns, '/hd/answers', [
         'methods'             => 'GET',
@@ -85,6 +92,21 @@ function mbp_hd_is_reopened( WC_Order $order ): bool {
         && (string) $order->get_meta( '_mbp_hd_enc' ) !== '';
 }
 
+/**
+ * Vad patienten får göra med sin inskickade deklaration: 'none' (standard, patienten ser ingenting), 'view' eller 'edit'.
+ * Personalen väljer per order. Gäller bara en inskickad, ej raderad deklaration på en niptonline-order.
+ */
+function mbp_hd_patient_access( WC_Order $order ): string {
+    if ( $order->get_meta( '_mbp_hd_status' ) !== 'submitted' || (string) $order->get_meta( '_mbp_hd_enc' ) === '' ) return 'none';
+    $m = (string) $order->get_meta( '_mbp_hd_patient_access' );
+    return in_array( $m, [ 'view', 'edit' ], true ) ? $m : 'none';
+}
+
+/** Patienten får rätta själv: personalen har öppnat rättelse, eller gett "läsa och rätta". */
+function mbp_hd_can_correct( WC_Order $order ): bool {
+    return mbp_hd_is_reopened( $order ) || mbp_hd_patient_access( $order ) === 'edit';
+}
+
 /** Dekrypterade svar eller null. */
 function mbp_hd_decrypt_answers( WC_Order $order ): ?array {
     $enc = (string) $order->get_meta( '_mbp_hd_enc' );
@@ -129,7 +151,7 @@ function mbp_portal_hd_resolve_token( string $token ): ?WC_Order {
     if (
         $process_order
         && ! mbp_portal_nipt_is_closed( $process_order )
-        && ( in_array( $process_order->get_meta( '_mbp_hd_status' ) ?: 'none', [ 'none', 'sent' ], true ) || mbp_hd_is_reopened( $process_order ) )
+        && ( in_array( $process_order->get_meta( '_mbp_hd_status' ) ?: 'none', [ 'none', 'sent' ], true ) || mbp_hd_can_correct( $process_order ) )
     ) {
         return $process_order;
     }
@@ -261,6 +283,7 @@ function mbp_portal_hd_delete( WP_REST_Request $req ): WP_REST_Response|WP_Error
     $order->delete_meta_data( '_mbp_hd_token_hash' );
     $order->delete_meta_data( '_mbp_hd_token_expires' );
     $order->delete_meta_data( '_mbp_hd_reopened_at' );
+    $order->delete_meta_data( '_mbp_hd_patient_access' );
 
     $deleted_at = current_time( 'mysql' );
     $order->update_meta_data( '_mbp_hd_status', 'deleted' );
@@ -279,6 +302,33 @@ function mbp_portal_hd_delete( WP_REST_Request $req ): WP_REST_Response|WP_Error
  * Personal: öppna en inskickad deklaration för rättelse (open=true) eller stäng den igen (open=false).
  * Svaren ligger kvar (krypterade) tills patienten skickat in den rättade versionen. Bara niptonline-ordrar (patientsidan har formuläret).
  */
+function mbp_portal_hd_set_access( WP_REST_Request $req ): WP_REST_Response|WP_Error {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte.', [ 'status' => 404 ] );
+    }
+    if ( $order->get_meta( '_mbp_brand' ) !== 'niptonline' ) {
+        return new WP_Error( 'mbp_hd_access_brand', 'Det här gäller bara niptonline-ordrar.', [ 'status' => 400 ] );
+    }
+    $mode = (string) $req->get_param( 'mode' );
+    if ( ! in_array( $mode, [ 'none', 'view', 'edit' ], true ) ) {
+        return new WP_Error( 'mbp_bad_request', 'Ogiltigt läge.', [ 'status' => 400 ] );
+    }
+    if ( $order->get_meta( '_mbp_hd_status' ) !== 'submitted' || (string) $order->get_meta( '_mbp_hd_enc' ) === '' ) {
+        return new WP_Error( 'mbp_hd_not_submitted', 'Det finns ingen inskickad hälsodeklaration (den kan vara raderad).', [ 'status' => 409 ] );
+    }
+    $operator = mbp_portal_get_current_user();
+    if ( $mode === mbp_hd_patient_access( $order ) ) return rest_ensure_response( [ 'ok' => true, 'access' => $mode, 'already' => true ] );
+
+    if ( $mode === 'none' ) $order->delete_meta_data( '_mbp_hd_patient_access' );
+    else $order->update_meta_data( '_mbp_hd_patient_access', $mode );
+    $labels = [ 'none' => 'dold för patienten', 'view' => 'synlig för patienten (bara läsa)', 'edit' => 'synlig för patienten, som även kan rätta själv' ];
+    $order->add_order_note( sprintf( 'Hälsodeklarationen %s (ändrat av %s).', $labels[ $mode ], $operator['name'] ), false );
+    $order->save();
+    mbp_portal_write_extended_log( 'HD-SYNLIGHET-' . strtoupper( $mode ), $order->get_id(), $operator );
+    return rest_ensure_response( [ 'ok' => true, 'access' => $mode ] );
+}
+
 function mbp_portal_hd_reopen( WP_REST_Request $req ): WP_REST_Response|WP_Error {
     $order = wc_get_order( (int) $req['id'] );
     if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
@@ -351,7 +401,7 @@ function mbp_portal_hd_get_form( WP_REST_Request $req ): WP_REST_Response|WP_Err
         'schema'    => mbp_hd_schema(),
     ];
     // Öppnad för rättelse: tidigare svar följer med så att formuläret kan fyllas i på förhand (samma token som formuläret).
-    if ( mbp_hd_is_reopened( $order ) ) {
+    if ( mbp_hd_can_correct( $order ) ) {
         $prev = mbp_hd_decrypt_answers( $order );
         if ( $prev !== null ) $res['prefill'] = $prev;
     }
@@ -376,6 +426,10 @@ function mbp_portal_hd_get_answers( WP_REST_Request $req ): WP_REST_Response|WP_
     if ( $order->get_meta( '_mbp_hd_status' ) !== 'submitted' ) {
         return new WP_Error( 'mbp_no_hd', 'Det finns ingen inskickad hälsodeklaration att visa.', [ 'status' => 404 ] );
     }
+    // Personalen styr per order om patienten får se svaren (standard: nej).
+    if ( mbp_hd_patient_access( $order ) === 'none' ) {
+        return new WP_Error( 'mbp_hd_not_shared', 'Dina svar visas inte här. Kontakta oss om du vill granska dem.', [ 'status' => 403 ] );
+    }
     $answers = mbp_hd_decrypt_answers( $order );
     if ( $answers === null ) {
         return new WP_Error( 'mbp_hd_unavailable', 'Svaren kunde inte visas just nu. Kontakta oss.', [ 'status' => 500 ] );
@@ -385,6 +439,7 @@ function mbp_portal_hd_get_answers( WP_REST_Request $req ): WP_REST_Response|WP_
         'valid'       => true,
         'submittedAt' => $order->get_meta( '_mbp_hd_submitted_at' ) ?: null,
         'reopened'    => mbp_hd_is_reopened( $order ),
+        'access'      => mbp_hd_patient_access( $order ),
         'sections'    => mbp_hd_readable_answers( mbp_hd_schema(), $answers ),
     ] );
 }
@@ -428,10 +483,12 @@ function mbp_portal_hd_submit( WP_REST_Request $req ): WP_REST_Response|WP_Error
 
     $submitted_at = current_time( 'mysql' );
 
-    $was_correction = mbp_hd_is_reopened( $order );
+    $was_correction = mbp_hd_can_correct( $order );
     $order->update_meta_data( '_mbp_hd_enc', $enc );
     $order->update_meta_data( '_mbp_hd_status', 'submitted' );
     $order->delete_meta_data( '_mbp_hd_reopened_at' );
+    // En rättelse förbrukar tillståndet "rätta själv": därefter kan patienten bara läsa (personalen har fått besked och kan öppna igen).
+    if ( $order->get_meta( '_mbp_hd_patient_access' ) === 'edit' ) $order->update_meta_data( '_mbp_hd_patient_access', 'view' );
     $order->update_meta_data( '_mbp_hd_submitted_at', $submitted_at );
     // Token konsumeras direkt – enkelriktat, går inte att skicka in igen.
     $order->delete_meta_data( '_mbp_hd_token_hash' );

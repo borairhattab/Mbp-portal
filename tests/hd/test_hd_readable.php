@@ -8,7 +8,7 @@ $plugin_dir = rtrim( $argv[1] ?? __DIR__ . '/../../wordpress-plugin/mbp-portal-a
 $GLOBALS['routes'] = [];
 function register_rest_route( $ns, $route, $args ) { $GLOBALS['routes'][ $route ] = $args; }
 function wp_date( $f, $ts = null ) { return gmdate( $f, $ts ?? time() ); }
-class WC_Order {} class WP_Error {} class WP_REST_Request {} class WP_REST_Response {}
+class WC_Order { public array $m = []; function get_meta( $k ) { return $this->m[ $k ] ?? ''; } } class WP_Error {} class WP_REST_Request {} class WP_REST_Response {}
 
 $n = 0; $f = 0;
 function t( string $name, $got, $want ): void {
@@ -59,6 +59,24 @@ mbp_portal_register_health_declaration_routes();
 $perm = static fn( string $r ) => $GLOBALS['routes'][ $r ]['permission_callback'] ?? 'saknas';
 t( 'rättelse kräver personalinloggning', $perm( '/orders/(?P<id>\d+)/health-declaration/reopen' ), 'mbp_portal_auth_required' );
 t( 'patientens vy är token-skyddad i handlern', [ $perm( '/hd/answers' ), $GLOBALS['routes']['/hd/answers']['callback'] ], [ '__return_true', 'mbp_portal_hd_get_answers' ] );
+
+$o = new WC_Order();
+$sub = [ '_mbp_hd_status' => 'submitted', '_mbp_hd_enc' => 'x' ];
+$o->m = $sub;
+t( 'standard: patienten ser ingenting', [ mbp_hd_patient_access( $o ), mbp_hd_can_correct( $o ) ], [ 'none', false ] );
+$o->m = $sub + [ '_mbp_hd_patient_access' => 'view' ];
+t( 'view: kan läsa, inte rätta', [ mbp_hd_patient_access( $o ), mbp_hd_can_correct( $o ) ], [ 'view', false ] );
+$o->m = $sub + [ '_mbp_hd_patient_access' => 'edit' ];
+t( 'edit: kan läsa och rätta', [ mbp_hd_patient_access( $o ), mbp_hd_can_correct( $o ) ], [ 'edit', true ] );
+$o->m = $sub + [ '_mbp_hd_reopened_at' => '2026-12-12 10:00:00' ];
+t( 'öppnad för rättelse räcker för att rätta (utan läsrätt)', [ mbp_hd_patient_access( $o ), mbp_hd_can_correct( $o ) ], [ 'none', true ] );
+$o->m = [ '_mbp_hd_status' => 'deleted', '_mbp_hd_enc' => '', '_mbp_hd_patient_access' => 'edit' ];
+t( 'raderad deklaration: inget synligt trots sparat läge', [ mbp_hd_patient_access( $o ), mbp_hd_can_correct( $o ) ], [ 'none', false ] );
+$o->m = [ '_mbp_hd_status' => 'sent', '_mbp_hd_patient_access' => 'view' ];
+t( 'ej inskickad: inget synligt', mbp_hd_patient_access( $o ), 'none' );
+$o->m = $sub + [ '_mbp_hd_patient_access' => 'knas' ];
+t( 'okänt värde tolkas som none', mbp_hd_patient_access( $o ), 'none' );
+t( 'synlighet kräver personalinloggning', $perm( '/orders/(?P<id>\d+)/health-declaration/access' ), 'mbp_portal_auth_required' );
 
 echo ( $n - $f ) . "/$n ok\n";
 exit( $f ? 1 : 0 );
