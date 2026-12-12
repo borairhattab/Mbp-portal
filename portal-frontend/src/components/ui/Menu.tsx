@@ -70,13 +70,19 @@ export function Menu({ trigger, children, width = 200, align = 'right' }: MenuPr
       setOpen(false)
     }
     const close = () => setOpen(false)
+    // Sidan som rullas stänger menyn (den ligger fast och skulle hamna fel). Men rullar man INNE i menyn, t.ex. en lång
+    // lista i klockan, ska den vara kvar. Scroll-händelser fångas på alla element, så avsändaren måste kontrolleras.
+    const onScroll = (e: Event) => {
+      if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) return
+      setOpen(false)
+    }
     document.addEventListener('mousedown', outside)
     window.addEventListener('resize', close)
-    window.addEventListener('scroll', close, true)
+    window.addEventListener('scroll', onScroll, true)
     return () => {
       document.removeEventListener('mousedown', outside)
       window.removeEventListener('resize', close)
-      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('scroll', onScroll, true)
     }
   }, [open])
 

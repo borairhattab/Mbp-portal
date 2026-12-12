@@ -148,7 +148,11 @@ export function NotificationBell({ events, count, brandCounts, onOpenOrder, onTo
           {tabbed ? `Ingen aktivitet i ${BRAND_META[tab].label}` : 'Ingen aktivitet än'}
         </div>
       ) : (
-        <div style={{ maxHeight: 360, overflowY: 'auto' }}>
+        <div
+          style={{ maxHeight: 360, overflowY: 'auto' }}
+          // Klick på rullningslisten eller mellan raderna ska inte stänga menyn (klick på en rad gör det via raden).
+          onClick={e => { if (e.target === e.currentTarget) e.stopPropagation() }}
+        >
           {shown.map(ev => (
             <div
               key={ev.id}
