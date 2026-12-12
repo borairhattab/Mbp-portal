@@ -256,6 +256,10 @@ export const healthDeclarationApi = {
   delete: (orderId: number) =>
     post<{ ok: boolean; deletedAt?: string; already?: boolean }>(`/orders/${orderId}/health-declaration/delete`),
 
+  /** Styr vad patienten ser av sin inskickade deklaration: none (inget), view (läsa) eller edit (läsa och rätta själv). */
+  setAccess: (orderId: number, mode: 'none' | 'view' | 'edit') =>
+    post<{ ok: boolean; access: 'none' | 'view' | 'edit'; already?: boolean }>(`/orders/${orderId}/health-declaration/access`, { mode }),
+
   /** Öppna den inskickade deklarationen för rättelse (open=true) eller stäng den igen. Mejlar patienten när den öppnas. */
   reopen: (orderId: number, open: boolean) =>
     post<{ ok: boolean; reopened: boolean; mailed?: boolean; already?: boolean }>(`/orders/${orderId}/health-declaration/reopen`, { open }),

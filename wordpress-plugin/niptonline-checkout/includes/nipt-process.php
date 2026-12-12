@@ -1010,7 +1010,7 @@ function mbp_nipt_render_assets(): void {
         /* Redigerad provsvars-PDF: hämtas med personnumret. Filen kommer från niptonline.se (proxy), aldrig från en annan domän. */
         /* Läsläge: patienten kan granska sina inskickade hälsodeklarationssvar (personnumret maskat av servern).
            Rättelse görs av personalen som öppnar deklarationen (se hdCorrection). */
-        function renderHdReviewCard( token, submittedAt ) {
+        function renderHdReviewCard( token, submittedAt, canEdit, onEdit ) {
             const card = el( 'section', { class: 'mbp-nipt-next-action is-info', 'aria-live': 'polite' } );
             card.appendChild( el( 'div', { class: 'mbp-nipt-next-icon' }, [ nextActionIcon( 'hd' ) ] ) );
             const body = el( 'div', {} );
@@ -1019,6 +1019,12 @@ function mbp_nipt_render_assets(): void {
             const btn = el( 'button', { type: 'button', class: 'mbp-nipt-btn-primary', text: 'Granska mina svar' } );
             const out = el( 'div', { style: 'margin-top:14px' } );
             body.appendChild( btn );
+            if ( canEdit ) {
+                // Personalen har tillåtit att patienten rättar själv: öppnar samma formulär som rättelsen (svaren ifyllda).
+                const editBtn = el( 'button', { type: 'button', class: 'mbp-nipt-btn-primary', style: 'margin-left:10px;', text: 'Rätta mina svar', 'data-label': 'Rätta mina svar' } );
+                editBtn.addEventListener( 'click', () => onEdit( editBtn ) );
+                body.appendChild( editBtn );
+            }
             body.appendChild( out );
             let open = false;
             btn.addEventListener( 'click', () => {
@@ -1048,7 +1054,9 @@ function mbp_nipt_render_assets(): void {
                             } );
                             out.appendChild( dl );
                         } );
-                        out.appendChild( el( 'p', { style: 'margin-top:16px;font-size:14px;', text: 'Hittar du något som är fel? Skriv till oss under fliken Meddelanden, så öppnar vi hälsodeklarationen så att du kan rätta den.' } ) );
+                        out.appendChild( el( 'p', { style: 'margin-top:16px;font-size:14px;', text: canEdit
+                            ? 'Hittar du något som är fel? Tryck på Rätta mina svar ovan.'
+                            : 'Hittar du något som är fel? Skriv till oss under fliken Meddelanden, så öppnar vi hälsodeklarationen så att du kan rätta den.' } ) );
                     } )
                     .catch( () => {
                         btn.disabled = false;
@@ -2130,6 +2138,7 @@ function mbp_nipt_render_assets(): void {
 
             const onAction = ( formId, triggerBtn ) => {
                 const anchorCard = triggerBtn.closest( '.mbp-nipt-next-action' );
+                const btnLabel = triggerBtn.getAttribute( 'data-label' ) || actionLabel( formId );
                 if ( anchorCard && anchorCard.nextElementSibling !== formHost ) anchorCard.after( formHost );
                 triggerBtn.disabled = true;
                 triggerBtn.textContent = 'Laddar…';
@@ -2139,7 +2148,7 @@ function mbp_nipt_render_assets(): void {
                     .then( ( { ok, d } ) => {
                         if ( ! ok || ! d.valid ) {
                             triggerBtn.disabled = false;
-                            triggerBtn.textContent = actionLabel( formId );
+                            triggerBtn.textContent = btnLabel;
                             formHost.innerHTML = '';
                             formHost.appendChild( el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-error', text: d.message || 'Kunde inte ladda formuläret. Försök igen.' } ) );
                             return;
@@ -2161,7 +2170,7 @@ function mbp_nipt_render_assets(): void {
                         closeBtn.addEventListener( 'click', () => {
                             formHost.innerHTML = '';
                             triggerBtn.disabled = false;
-                            triggerBtn.textContent = actionLabel( formId );
+                            triggerBtn.textContent = btnLabel;
                             if ( actionCard ) {
                                 actionCard.classList.remove( 'form-open' );
                                 if ( actionCard.scrollIntoView ) actionCard.scrollIntoView( { behavior: 'smooth', block: 'center' } );
@@ -2173,7 +2182,7 @@ function mbp_nipt_render_assets(): void {
                     } )
                     .catch( () => {
                         triggerBtn.disabled = false;
-                        triggerBtn.textContent = actionLabel( formId );
+                        triggerBtn.textContent = btnLabel;
                         formHost.innerHTML = '';
                         formHost.appendChild( el( 'div', { class: 'mbp-nipt-alert mbp-nipt-alert-error', text: 'Kunde inte ladda formuläret. Kontrollera din internetanslutning och försök igen.' } ) );
                     } );
@@ -2206,8 +2215,9 @@ function mbp_nipt_render_assets(): void {
             // Formuläret öppnas direkt under kortet det hör till (hälsodeklaration/provtagning), före kortet med provtagningsställen.
             panelProcess.appendChild( formHost );
             // Inskickad hälsodeklaration: läsläge (inte när den är öppnad för rättelse, då är formuläret nästa åtgärd).
-            if ( data.hd.status === 'submitted' && ! data.hd.reopened ) {
-                panelProcess.appendChild( renderHdReviewCard( token, data.hd.submittedAt ) );
+            // Personalen väljer per order om patienten ser svaren (data.hd.access: none/view/edit). Standard: ingenting.
+            if ( data.hd.status === 'submitted' && ! data.hd.reopened && ( data.hd.access === 'view' || data.hd.access === 'edit' ) ) {
+                panelProcess.appendChild( renderHdReviewCard( token, data.hd.submittedAt, data.hd.access === 'edit', ( b ) => onAction( 'hd', b ) ) );
             }
             // Paketkort (PostNord). Kit-kortet ligger före klinikkortet, retur-kortet efter det. Aldrig båda.
             const pkgCard = data.package && /^(kit|return)$/.test( data.package.phase ) ? renderPackageCard( data.package ) : null;

@@ -452,6 +452,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [hdModalOpen, setHdModalOpen]       = useState(false)
   const [hdReopenedOverride, setHdReopenedOverride] = useState<boolean | null>(null)
   const [hdReopenLoading, setHdReopenLoading] = useState(false)
+  const [hdAccessOverride, setHdAccessOverride] = useState<'none' | 'view' | 'edit' | null>(null)
+  const [hdAccessLoading, setHdAccessLoading] = useState(false)
 
   const [samplingSendOpen, setSamplingSendOpen]         = useState(false)
   const [samplingSendLoading, setSamplingSendLoading]   = useState(false)
@@ -726,6 +728,21 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   }
 
   // Öppna den inskickade deklarationen för rättelse (patienten får formuläret med tidigare svar ifyllda) eller stäng den igen.
+  // Styr per order vad patienten ser av sin inskickade deklaration (standard: inget).
+  const handleHdAccess = async (mode: 'none' | 'view' | 'edit') => {
+    if (!order || hdAccessLoading) return
+    setHdAccessLoading(true)
+    try {
+      const res = await healthDeclarationApi.setAccess(order.id, mode)
+      setHdAccessOverride(res.access)
+      flash(mode === 'none' ? 'Dold för patienten' : mode === 'view' ? 'Synlig för patienten (bara läsa). Patienten får inget mejl, hen ser den på sin sida.' : 'Synlig för patienten, som även kan rätta själv. Patienten får inget mejl, hen ser den på sin sida.')
+    } catch (e: any) {
+      flash('Något gick fel: ' + (e.message ?? 'okänt fel'))
+    } finally {
+      setHdAccessLoading(false)
+    }
+  }
+
   const handleReopenHd = async (open: boolean) => {
     if (!order) return
     if (open && !window.confirm('Öppna hälsodeklarationen för rättelse?\n\nPatienten får ett mejl och kan se sina tidigare svar och skicka in igen. Det nya svaret ersätter det gamla. Har du redan fört in svaren i journalen behöver du föra in rättelsen där också.')) return
@@ -1314,6 +1331,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const hdStatus    = (hdStatusOverride === 'sent' && order.hdStatus === 'submitted') ? order.hdStatus : (hdStatusOverride ?? order.hdStatus)
   const hdSentAt    = hdSentAtOverride ?? order.hdSentAt
   const hdDeletedAt = hdDeletedAtOverride ?? order.hdDeletedAt
+  const hdAccess = hdStatus === 'submitted' ? (hdAccessOverride ?? order.hdAccess ?? 'none') : 'none'
   const hdReopened = (hdReopenedOverride ?? order.hdReopened ?? false) && hdStatus === 'submitted'
 
   const isNiptOrder    = order.items.some(item => item.name.toLowerCase().includes('nipt'))
@@ -2683,7 +2701,37 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               </button>
             )}
             {hdStatus === 'submitted' && isNiptBrand && (
-              <div style={{ marginTop: 10 }}>
+              <div style={{ marginTop: 14 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>Patientens vy av sina svar</div>
+                <div role="group" aria-label="Patientens vy av sina svar" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {([
+                    ['none', 'Dold'],
+                    ['view', 'Visa för patienten'],
+                    ['edit', 'Visa och låt patienten rätta'],
+                  ] as const).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      disabled={hdAccessLoading}
+                      aria-pressed={hdAccess === mode}
+                      onClick={() => hdAccess !== mode && handleHdAccess(mode)}
+                      style={{
+                        border: '1px solid ' + (hdAccess === mode ? 'var(--teal-700)' : 'var(--line)'),
+                        background: hdAccess === mode ? 'var(--teal-50)' : 'transparent',
+                        color: hdAccess === mode ? 'var(--teal-700)' : 'var(--ink-soft)',
+                        fontWeight: hdAccess === mode ? 700 : 500,
+                        borderRadius: 8, padding: '7px 11px', fontSize: 12.5, cursor: hdAccess === mode ? 'default' : 'pointer',
+                      }}
+                    >{label}</button>
+                  ))}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 6, lineHeight: 1.45 }}>
+                  Som standard ser patienten inte sina inskickade svar. Väljer du ett läge syns de på patientens sida, utan mejl. "Rätta" gäller en gång: efter att patienten skickat in går läget tillbaka till "Visa".
+                </div>
+              </div>
+            )}
+            {hdStatus === 'submitted' && isNiptBrand && (
+              <div style={{ marginTop: 14 }}>
                 {hdReopened ? (
                   <Button variant="secondary" size="sm" loading={hdReopenLoading} onClick={() => handleReopenHd(false)}>Stäng rättelsen</Button>
                 ) : (
@@ -2691,7 +2739,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 )}
                 {!hdReopened && (
                   <div style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 6, lineHeight: 1.45 }}>
-                    Patienten får se sina svar och rätta dem på sin sida. Svaret ersätter det tidigare.
+                    Skickar mejl till patienten och öppnar formuläret direkt med svaren ifyllda. Det nya svaret ersätter det tidigare.
                   </div>
                 )}
               </div>

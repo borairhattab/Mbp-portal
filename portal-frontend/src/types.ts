@@ -218,6 +218,8 @@ export interface Order {
   hdDeletedAt: string | null
   /** Inskickad deklaration som personalen öppnat för rättelse (patienten kan rätta sina svar). */
   hdReopened?: boolean
+  /** Vad patienten får se av sin inskickade deklaration: none (standard), view (läsa), edit (läsa och rätta själv). */
+  hdAccess?: 'none' | 'view' | 'edit'
   samplingStatus: 'none' | 'sent' | 'submitted'
   samplingSentAt: string | null
   samplingDate: string | null
