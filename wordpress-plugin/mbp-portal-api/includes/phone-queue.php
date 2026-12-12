@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
    (en förhandsvisning av länken kan aldrig utlösa något).
    ============================================================= */
 
-define( 'MBP_PQ_DB_VERSION', '1' );
+define( 'MBP_PQ_DB_VERSION', '2' );
 /** Högsta verkliga plats => nummer som sägs (resten: "flera"). Klippen heter forsta-<n>/igen-<n>. */
 const MBP_PQ_BUCKETS      = [ 1 => '7', 3 => '9' ];
 const MBP_PQ_CLIPS        = [ 'forsta-7', 'forsta-9', 'forsta-flera', 'igen-7', 'igen-9', 'igen-flera', 'bekraftelse', 'maxtid', 'ej-uppringning' ];
@@ -48,6 +48,7 @@ function mbp_pq_maybe_create_table(): void {
         last_step   DATETIME NOT NULL,
         callback_at DATETIME NULL DEFAULT NULL,
         rung_at     DATETIME NULL DEFAULT NULL,
+        order_enc   TEXT NULL,
         PRIMARY KEY  (id),
         UNIQUE KEY callid (callid),
         KEY token_hash (token_hash),
@@ -197,6 +198,66 @@ function mbp_pq_number_of( array $row ): ?string {
 
 /* ---------- SMS till ägaren ---------- */
 
+/**
+ * Slår upp en niptonline-order på numret som ringer (faktura- eller leveransnummer, i valfritt skrivsätt).
+ * Jämför de sista nio siffrorna i databasen (tål mellanslag, bindestreck, +46 och 0) och kontrollerar sedan exakt i PHP.
+ * Returnerar [ id, number, name, more ] för den senaste ordern, eller null. Aldrig ett undantag: ett fel ger null,
+ * så att samtalet alltid går vidare. Ingen medicinsk information hämtas.
+ */
+function mbp_pq_find_order( string $e164 ): ?array {
+    try {
+        global $wpdb;
+        $digits = preg_replace( '/\D/', '', $e164 );
+        if ( strlen( $digits ) < 9 ) return null;
+        $tail = substr( $digits, -9 );
+        $strip = static fn( string $col ) => "REPLACE(REPLACE(REPLACE(REPLACE({$col},' ',''),'-',''),'(',''),')','')";
+        $hpos = class_exists( '\\Automattic\\WooCommerce\\Utilities\\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+        if ( $hpos ) {
+            $ids = $wpdb->get_col( $wpdb->prepare(
+                "SELECT DISTINCT order_id FROM {$wpdb->prefix}wc_order_addresses WHERE phone <> '' AND RIGHT(" . $strip( 'phone' ) . ", 9) = %s LIMIT 30", $tail ) );
+        } else {
+            $ids = $wpdb->get_col( $wpdb->prepare(
+                "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ('_billing_phone','_shipping_phone') AND RIGHT(" . $strip( 'meta_value' ) . ", 9) = %s LIMIT 30", $tail ) );
+        }
+        $hits = [];
+        foreach ( (array) $ids as $id ) {
+            $o = wc_get_order( (int) $id );
+            if ( ! $o || is_a( $o, 'WC_Order_Refund' ) ) continue;
+            if ( $o->get_meta( '_mbp_brand' ) !== 'niptonline' || $o->get_meta( '_mbp_pv_data_deleted_at' ) ) continue;
+            $match = false;
+            foreach ( [ (string) $o->get_billing_phone(), method_exists( $o, 'get_shipping_phone' ) ? (string) $o->get_shipping_phone() : '' ] as $ph ) {
+                if ( $ph !== '' && mbp_tel_normalize( $ph, true ) === $e164 ) { $match = true; break; }
+            }
+            if ( ! $match ) continue;
+            $hits[] = [ 'ts' => $o->get_date_created() ? $o->get_date_created()->getTimestamp() : 0, 'o' => $o ];
+        }
+        if ( ! $hits ) return null;
+        usort( $hits, static fn( $a, $b ) => $b['ts'] <=> $a['ts'] );
+        $o = $hits[0]['o'];
+        return [
+            'id' => (int) $o->get_id(), 'number' => (string) $o->get_order_number(),
+            'name' => mbp_tel_sms_first_name( (string) $o->get_billing_first_name() ), 'more' => count( $hits ) - 1,
+        ];
+    } catch ( \Throwable $e ) {
+        return null;
+    }
+}
+
+/** Orden som hör till en köpost (lagrad krypterad vid första samtalet), eller null. */
+function mbp_pq_order_of( array $row ): ?array {
+    if ( empty( $row['order_enc'] ) ) return null;
+    $j = mbp_portal_decrypt_message( $row['order_enc'] );
+    $a = $j ? json_decode( $j, true ) : null;
+    return is_array( $a ) && ! empty( $a['id'] ) ? $a : null;
+}
+
+/** Kort text om vem det gäller i SMS: "Anna, order 3922" (tomt om numret inte hör till någon order). */
+function mbp_pq_who( array $row ): string {
+    $o = mbp_pq_order_of( $row );
+    if ( ! $o ) return '';
+    return trim( ( $o['name'] !== '' ? $o['name'] . ', ' : '' ) . 'order ' . $o['number'] . ( ! empty( $o['more'] ) ? ' (+' . (int) $o['more'] . ' till)' : '' ) );
+}
+
 /** Skickar SMS till ägarens mobil (ingen loggning i telefoniloggen, som är kopplad till ordrar). */
 function mbp_pq_sms_owner( string $text ): bool {
     $to = mbp_pq_owner_mobile();
@@ -267,9 +328,11 @@ function mbp_pq_voice( WP_REST_Request $req ) {
         $token = wp_generate_password( 32, false, false );
         global $wpdb;
         $now = mbp_pq_now();
+        $ord = $num ? mbp_pq_find_order( $num ) : null;   // vilken order numret hör till (ingen träff eller fel = null)
         $ok  = $wpdb->insert( mbp_pq_table(), [
             'callid' => $callid, 'token_hash' => hash( 'sha256', $token ), 'token_enc' => mbp_portal_encrypt_message( $token ),
             'from_hash' => $hash, 'number_enc' => $num ? mbp_portal_encrypt_message( $num ) : null,
+            'order_enc' => $ord ? mbp_portal_encrypt_message( wp_json_encode( $ord ) ) : null,
             'status' => 'waiting', 'created_at' => $now, 'last_step' => $now,
         ] );
         if ( ! $ok ) return mbp_pq_json( mbp_pq_fallback_action() );
@@ -277,7 +340,8 @@ function mbp_pq_voice( WP_REST_Request $req ) {
         if ( ! $row ) return mbp_pq_json( mbp_pq_fallback_action() );
 
         if ( mbp_pq_signal_allowed() ) {
-            mbp_pq_sms_owner( 'Telefonkö: någon väntar (' . mbp_pq_waiting_count() . ' i kön). Koppla eller låt vänta: ' . mbp_pq_link( $token ) );
+            $who = mbp_pq_who( $row );
+            mbp_pq_sms_owner( 'Telefonkö: ' . ( $who !== '' ? $who . ' väntar' : 'någon väntar' ) . ' (' . mbp_pq_waiting_count() . ' i kön). Koppla eller låt vänta: ' . mbp_pq_link( $token ) );
         }
         return mbp_pq_json( mbp_pq_wait_action( $row, 0 ) );
     } catch ( \Throwable $e ) {
@@ -293,7 +357,8 @@ function mbp_pq_request_callback( array $row ): array {
     }
     if ( mbp_pq_transition( (int) $row['id'], [ 'waiting', 'connect_req' ], 'callback', [ 'callback_at' => mbp_pq_now() ] ) ) {
         $tok = mbp_pq_token_of( $row );
-        mbp_pq_sms_owner( 'Telefonkö: ring upp ' . mbp_pq_number_of( $row ) . ( $tok ? '. Knapp: ' . mbp_pq_link( $tok ) : '' ) );
+        $who = mbp_pq_who( $row );
+        mbp_pq_sms_owner( 'Telefonkö: ring upp ' . ( $who !== '' ? $who . ', ' : '' ) . mbp_pq_number_of( $row ) . ( $tok ? '. Knapp: ' . mbp_pq_link( $tok ) : '' ) );
     }
     return mbp_pq_play_then_hangup( 'bekraftelse' );
 }
@@ -446,6 +511,7 @@ function mbp_pq_page_html( ?array $row, string $msg = '' ): string {
         $body = '<h1>Vill bli uppringd</h1><p class="num">' . $e( $num ) . '</p><p>Begärde uppringning för ' . intdiv( mbp_pq_age( $row['callback_at'] ), 60 ) . ' min sedan.</p>'
             . $btn( 'ring', $row['status'] === 'calling' ? 'Ring igen' : 'Ring upp' ) . $btn( 'done', 'Markera hanterad', false );
     }
+    if ( $row && ( $who = mbp_pq_who( $row ) ) !== '' ) $body = preg_replace( '#</h1>#', '</h1><p><strong>' . $e( $who ) . '</strong></p>', $body, 1 );   // vem det gäller (om numret hör till en order)
     return '<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'
         . ( $refresh ? '<meta http-equiv="refresh" content="8">' : '' ) . '<title>Telefonkö</title><style>'
         . 'body{font-family:system-ui,sans-serif;max-width:420px;margin:0 auto;padding:28px 20px;color:#1c1b19;background:#f7f5f1}h1{font-size:1.4rem;margin:0 0 .6rem}'
@@ -478,6 +544,7 @@ function mbp_pq_row_out( array $r ): array {
         'waitedSeconds' => mbp_pq_age( $r['created_at'] ),
         'number' => $cb ? mbp_pq_number_of( $r ) : null, 'hasNumber' => ! empty( $r['number_enc'] ),
         'link' => ( $t = mbp_pq_token_of( $r ) ) ? mbp_pq_link( $t ) : null,
+        'order' => mbp_pq_order_of( $r ),   // { id, number, name, more } eller null
     ];
 }
 

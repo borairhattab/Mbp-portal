@@ -4,7 +4,7 @@
 define( 'ABSPATH', '/fake/wp/' ); define( 'HOUR_IN_SECONDS', 3600 ); define( 'MINUTE_IN_SECONDS', 60 ); define( 'ARRAY_A', 'ARRAY_A' );
 $P = rtrim( $argv[1] ?? __DIR__ . '/../../wordpress-plugin/mbp-portal-api', '/' ) . '/';
 define( 'MBP_PORTAL_DIR', $P );
-$GLOBALS['opt'] = [ 'mbp_pq_db_v' => '1', 'mbp_pq_mode' => 'queue', 'mbp_tel_forward_number' => '+46700000009' ];
+$GLOBALS['opt'] = [ 'mbp_pq_db_v' => '2', 'mbp_pq_mode' => 'queue', 'mbp_tel_forward_number' => '+46700000009' ];
 $GLOBALS['tr'] = []; $GLOBALS['elks'] = []; $GLOBALS['elks_fail'] = false; $GLOBALS['apply'] = []; $GLOBALS['apply_fail'] = false;
 function get_option( $k, $d = false ) { return $GLOBALS['opt'][ $k ] ?? $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['opt'][ $k ] = $v; return true; }
@@ -26,7 +26,7 @@ function mbp_portal_encrypt_message( $s ) { return 'enc:' . base64_encode( $s );
 function mbp_portal_decrypt_message( $s ) { return str_starts_with( (string) $s, 'enc:' ) ? base64_decode( substr( $s, 4 ) ) : null; }
 function mbp_tel_webhook_token() { return 'tok'; }
 function mbp_tel_check_token( WP_REST_Request $r ) { return $r->get_param( 'token' ) === 'tok'; }
-function mbp_tel_normalize( string $raw ) { $p = preg_replace( '/[\s\-]/', '', $raw ); return preg_match( '/^\+46\d{8,9}$/', $p ) ? $p : null; }
+function mbp_tel_normalize( string $raw, bool $f = false ) { $p = preg_replace( '/[\s\-]/', '', $raw ); if ( preg_match( '/^0[1-9]\d{7,8}$/', $p ) ) $p = '+46' . substr( $p, 1 ); return preg_match( '/^\+46\d{8,9}$/', $p ) ? $p : null; }
 function mbp_tel_number() { return '+46700000001'; }
 function mbp_tel_sms_sender() { return 'NiptOnline'; }
 function mbp_tel_creds() { return [ 'u', 'p' ]; }
@@ -34,14 +34,34 @@ function mbp_tel_forwarding_state() { return [ 'enabled' => true, 'number' => (s
 function mbp_tel_direct_voice_json() { $f = mbp_tel_forwarding_state(); return $f['number'] !== '' ? wp_json_encode( [ 'connect' => $f['number'] ] ) : wp_json_encode( [ 'hangup' => 'reject' ] ); }
 function mbp_tel_apply_number_config( $w = 'all' ) { $GLOBALS['apply'][] = [ $w, mbp_pq_mode() ]; return $GLOBALS['apply_fail'] ? new WP_Error( 'x', '46elks nekar' ) : true; }
 function mbp_tel_elks( $m, $p, $b = [] ) { $GLOBALS['elks'][] = [ $m, $p, $b ]; return $GLOBALS['elks_fail'] ? new WP_Error( 'elks', 'nere' ) : [ 'id' => 'e' ]; }
+class WC_Order_Refund {}
+class FakeDate { function __construct( private int $t ) {} function getTimestamp() { return $this->t; } }
+class FakeOrder {
+    function __construct( public int $id, public string $brand, public string $first, public string $bill, public string $ship, public string $created, public bool $deleted = false ) {}
+    function get_id() { return $this->id; } function get_order_number() { return (string) ( 3000 + $this->id ); }
+    function get_meta( $k ) { return $k === '_mbp_brand' ? $this->brand : ( $k === '_mbp_pv_data_deleted_at' && $this->deleted ? '2026-12-01' : '' ); }
+    function get_billing_phone() { return $this->bill; } function get_shipping_phone() { return $this->ship; }
+    function get_billing_first_name() { return $this->first; } function get_date_created() { return new FakeDate( strtotime( $this->created ) ); }
+}
+$GLOBALS['orders'] = [
+    501 => new FakeOrder( 501, 'niptonline', 'Anna', '070-725 25 17', '', '2026-12-01' ),
+    502 => new FakeOrder( 502, 'niptonline', 'Anna', '', '+46707252517', '2026-12-10' ),
+    503 => new FakeOrder( 503, 'minablodprover', 'Bo', '0701112233', '', '2026-12-05' ),
+    504 => new FakeOrder( 504, 'niptonline', 'Cia', '0709998877', '', '2026-12-05', true ),
+    505 => new FakeOrder( 505, 'niptonline', 'Åsa', '073 123 45 67', '', '2026-12-06' ),
+];
+function wc_get_order( $id ) { if ( $id === 999 ) throw new RuntimeException( 'WooCommerce nere' ); return $GLOBALS['orders'][ $id ] ?? false; }
+function mbp_tel_sms_first_name( string $raw ): string { return trim( preg_replace( '/[^\p{L} \-]/u', '', $raw ) ); }
 class WP_Error { function __construct( public $code = '', public $message = '', public $data = [] ) {} function get_error_message() { return $this->message; } function get_error_code() { return $this->code; } }
 class WP_REST_Request { function __construct( public array $p = [] ) {} function get_param( $k ) { return $this->p[ $k ] ?? null; } function has_param( $k ) { return isset( $this->p[ $k ] ); } }
 
 class FakeWpdb {
-    public string $prefix = 'wp_'; public int $insert_id = 0; public PDO $pdo;
+    public string $prefix = 'wp_'; public string $postmeta = 'wp_postmeta'; public int $insert_id = 0; public PDO $pdo;
     function __construct() {
         $this->pdo = new PDO( 'sqlite::memory:' );
-        $this->pdo->exec( "CREATE TABLE wp_mbp_portal_phone_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, callid TEXT UNIQUE, token_hash TEXT, token_enc TEXT, from_hash TEXT, number_enc TEXT, status TEXT, created_at TEXT, last_step TEXT, callback_at TEXT, rung_at TEXT)" );
+        $this->pdo->exec( "CREATE TABLE wp_mbp_portal_phone_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, callid TEXT UNIQUE, token_hash TEXT, token_enc TEXT, from_hash TEXT, number_enc TEXT, status TEXT, created_at TEXT, last_step TEXT, callback_at TEXT, rung_at TEXT, order_enc TEXT)" );
+        $this->pdo->exec( "CREATE TABLE wp_postmeta (meta_id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INT, meta_key TEXT, meta_value TEXT)" );
+        @$this->pdo->sqliteCreateFunction( 'pq_right', fn( $s, $n ) => substr( (string) $s, -(int) $n ) );   // SQLite har inte RIGHT() (reserverat ord); MySQL har det
     }
     function prepare( $sql, ...$args ) {
         if ( count( $args ) === 1 && is_array( $args[0] ) ) $args = $args[0];
@@ -49,6 +69,7 @@ class FakeWpdb {
         return preg_replace_callback( '/%[sd]/', function ( $m ) use ( &$i, $args ) { $v = $args[ $i++ ]; return $m[0] === '%d' ? (string) (int) $v : $this->pdo->quote( (string) $v ); }, $sql );
     }
     function get_row( $sql, $o = null ) { $r = $this->pdo->query( $sql )->fetch( PDO::FETCH_ASSOC ); return $r ?: null; }
+    function get_col( $sql ) { return $this->pdo->query( str_replace( 'RIGHT(', 'pq_right(', $sql ) )->fetchAll( PDO::FETCH_COLUMN ); }
     function get_var( $sql ) { $r = $this->pdo->query( $sql )->fetch( PDO::FETCH_NUM ); return $r ? $r[0] : null; }
     function get_results( $sql, $o = null ) { return $this->pdo->query( $sql )->fetchAll( PDO::FETCH_ASSOC ); }
     function query( $sql ) { return $this->pdo->exec( $sql ); }
@@ -209,6 +230,35 @@ $GLOBALS['opt']['mbp_pq_mode'] = 'queue'; call( 'q4', '+46700009993' ); step( 'q
 $GLOBALS['tr'] = []; mbp_pq_cleanup();
 check( 'städning: hängande väntande och gamla uppringningar bort, aktiv rad kvar', row( 'q1' ) === null && row( 'q4' ) === null && row( 'q3' ) !== null );
 check( 'inga rader har nummer i klartext', ! preg_match( '/\+46\d{8}/', json_encode( rows() ) ) );
+
+echo "-- Order som numret hör till\n";
+reset_all();
+foreach ( [ [ 501, '_billing_phone', '070-725 25 17' ], [ 502, '_shipping_phone', '+46707252517' ], [ 503, '_billing_phone', '0701112233' ], [ 504, '_billing_phone', '0709998877' ], [ 505, '_billing_phone', '073 123 45 67' ], [ 999, '_billing_phone', '0703334455' ] ] as $m )
+    $wpdb->query( "INSERT INTO wp_postmeta (post_id,meta_key,meta_value) VALUES ({$m[0]},'{$m[1]}','{$m[2]}')" );
+$r = mbp_pq_find_order( '+46731234567' );
+check( 'nummer med mellanslag på ordern hittas, förnamn och ordernummer', $r && $r['id'] === 505 && $r['name'] === 'Åsa' && $r['number'] === '3505' && $r['more'] === 0 );
+$r = mbp_pq_find_order( '+46707252517' );
+check( 'två ordrar på samma nummer (faktura- och leveransnummer): senaste väljs, +1 till', $r && $r['id'] === 502 && $r['more'] === 1 );
+check( 'order från annan verksamhet än niptonline ger ingen träff', mbp_pq_find_order( '+46701112233' ) === null );
+check( 'order med raderade patientuppgifter hoppas över', mbp_pq_find_order( '+46709998877' ) === null );
+check( 'okänt nummer ger null', mbp_pq_find_order( '+46709990000' ) === null );
+check( 'fel i WooCommerce ger null, aldrig ett undantag', mbp_pq_find_order( '+46703334455' ) === null );
+
+call( 'o1', '+46731234567' );
+check( 'SMS vid ny väntande innehåller förnamn och ordernummer', str_contains( last_sms(), 'Åsa, order 3505 väntar' ) && ! str_contains( last_sms(), 'niptonline' ) );
+$ro = mbp_pq_row_out( row( 'o1' ) );
+check( 'portalraden har order {id, number, name}', $ro['order']['id'] === 505 && $ro['order']['name'] === 'Åsa' && $ro['order']['number'] === '3505' );
+check( 'ordern ligger krypterad i databasen (inget namn i klartext)', ! str_contains( json_encode( rows() ), 'Åsa' ) );
+check( 'länksidan visar vem det gäller', str_contains( mbp_pq_page_html( row( 'o1' ) ), 'Åsa, order 3505' ) );
+step( 'o1', [ 'e' => 'w', 'n' => 1, 'result' => 'failed', 'why' => 'skipped' ] );
+check( 'SMS vid "ring upp" innehåller namn, order och numret', str_contains( last_sms(), 'ring upp Åsa, order 3505, +46731234567' ) );
+
+call( 'o2', '+46709990000' );
+check( 'okänt nummer: SMS som förut ("någon väntar") och order = null', str_contains( last_sms(), 'någon väntar' ) && mbp_pq_row_out( row( 'o2' ) )['order'] === null );
+call( 'o3', '+46703334455' );
+check( 'samtalet går vidare trots fel i uppslaget (rad finns, väntar)', row( 'o3' ) !== null && row( 'o3' )['status'] === 'waiting' );
+call( 'o4', '', [ 'from' => 'hidden' ] );
+check( 'dolt nummer: ingen order, ingen fråga', mbp_pq_row_out( row( 'o4' ) )['order'] === null );
 
 echo "-- Filer och kopplingar\n";
 $tel = file_get_contents( $P . 'includes/telephony.php' ); $main = file_get_contents( $P . 'mbp-portal-api.php' );

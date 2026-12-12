@@ -188,7 +188,7 @@ export function TelefoniScreen({ currentUser, flash, onOpenOrder }: Props) {
         </Card>
       </div>
 
-      <PhoneQueueCard isOwner={isOwner} configured={status.configured} flash={flash} />
+      <PhoneQueueCard isOwner={isOwner} configured={status.configured} flash={flash} onOpenOrder={onOpenOrder} />
 
       {/* Fritt SMS / samtal */}
       <Card style={{ marginBottom: 16 }}>
