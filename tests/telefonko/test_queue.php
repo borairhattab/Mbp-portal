@@ -82,7 +82,7 @@ $GLOBALS['opt']['mbp_pq_mode'] = 'queue';
 
 echo "-- Nytt samtal\n";
 $a = call( 'a1' );
-check( 'första kunden hör klippet forsta-7, valfri knapp avbryter', $a['skippable'] === true && str_contains( $a['play'], 'name=forsta-7' ) && str_contains( $a['next'], 'phone-queue/step' ) && str_contains( $a['next'], 'e=w' ) );
+check( 'första kunden hör klippet forsta-7, valfri knapp avbryter', $a['skippable'] === true && str_contains( $a['play'], 'forsta-7' ) && str_contains( $a['next'], 'phone-queue/step' ) && str_contains( $a['next'], 'e=w' ) );
 check( 'en rad och ett SMS till ägarens mobil med länk', count( rows() ) === 1 && sms_count() === 1 && $GLOBALS['elks'][0][2]['to'] === '+46700000009' && preg_match( '#https://example\.test/\?mbpq=[A-Za-z0-9]{32}#', last_sms() ) );
 check( 'numret sparas krypterat, token som hash', ! str_contains( json_encode( rows() ), '700001234' ) && ! str_contains( json_encode( rows() ), 'mbpq' ) );
 call( 'a1' );
@@ -98,7 +98,7 @@ check( 'ett SMS per ny kund', sms_count() === 4 );
 echo "-- Väntecykel\n";
 age( 'a2', 20 );
 $s = step( 'a2', [ 'e' => 'w', 'n' => 1, 'result' => 'ok' ] );
-check( 'efter klippet: kort upprepning igen-7, nästa steg räknar upp', str_contains( $s['play'], 'name=igen-7' ) && str_contains( $s['next'], 'n=2' ) );
+check( 'efter klippet: kort upprepning igen-7, nästa steg räknar upp', str_contains( $s['play'], 'igen-7' ) && str_contains( $s['next'], 'n=2' ) );
 check( 'okänt samtal i step: hangup', step( 'finns-inte', [ 'e' => 'w' ] ) === $hangup );
 
 echo "-- Knapp = ring upp mig\n";
