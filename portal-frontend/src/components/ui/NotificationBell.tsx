@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { eventsApi } from '../../lib/api'
 import { Menu } from './Menu'
 import { Icon } from './Icon'
 import { Brand, OrderEvent, EVENT_TYPE_LABELS } from '../../types'
@@ -32,12 +33,47 @@ const countsFromEvents = (events: OrderEvent[]): Record<Brand, number> => {
 export function NotificationBell({ events, count, brandCounts, onOpenOrder, onToggleSeen }: Props) {
   // Personalen väljer själv flik. Tills dess öppnas första fliken som har olästa (niptonline först).
   const [picked, setPicked] = useState<Brand | null>(null)
+  // "Visa fler": äldre aktiviteter som hämtats på begäran, per verksamhet (egen sida för varje flik).
+  const [more, setMore] = useState<OrderEvent[]>([])
+  const [paging, setPaging] = useState<Record<string, { next: number; hasMore: boolean }>>({})
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [moreError, setMoreError] = useState(false)
 
   const tabbed = events.some(e => e.brand)            // äldre serversvar saknar brand: då visas en enda lista som förut
   const counts = brandCounts ?? countsFromEvents(events)
   const auto = TABS.find(t => counts[t.key] > 0)?.key ?? 'niptonline'
   const tab: Brand = picked ?? auto
-  const shown = tabbed ? events.filter(e => (e.brand ?? 'minablodprover') === tab) : events
+  // Listan från klockans anrop + äldre som hämtats med "Visa fler" (utan dubbletter, nyast först).
+  const baseIds = new Set(events.map(e => e.id))
+  const merged = [...events, ...more.filter(e => !baseIds.has(e.id))]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
+  const shown = tabbed ? merged.filter(e => (e.brand ?? 'minablodprover') === tab) : merged
+  const pageKey = tabbed ? tab : 'all'
+  const page = paging[pageKey]
+  const canShowMore = !page || page.hasMore
+
+  const showMore = async () => {
+    if (loadingMore) return
+    setLoadingMore(true); setMoreError(false)
+    try {
+      const r = await eventsApi.history({ offset: page?.next ?? 0, limit: 20, brand: tabbed ? tab : undefined })
+      setMore(prev => {
+        const have = new Set(prev.map(e => e.id))
+        return [...prev, ...r.events.filter(e => !have.has(e.id))]
+      })
+      setPaging(prev => ({ ...prev, [pageKey]: { next: r.next, hasMore: r.hasMore } }))
+    } catch {
+      setMoreError(true)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  // Läst/oläst på en rad: samma uppdatering visas direkt även för äldre rader som hämtats med "Visa fler".
+  const toggle = (ev: OrderEvent) => {
+    setMore(prev => prev.map(e => e.id === ev.id ? { ...e, seen: !ev.seen } : e))
+    onToggleSeen(ev)
+  }
 
   return (
     <Menu
@@ -143,7 +179,7 @@ export function NotificationBell({ events, count, brandCounts, onOpenOrder, onTo
                 </div>
               </button>
               <button
-                onClick={e => { e.stopPropagation(); onToggleSeen(ev) }}
+                onClick={e => { e.stopPropagation(); toggle(ev) }}
                 title={ev.seen ? 'Markera som oläst' : 'Markera som läst'}
                 aria-label={ev.seen ? `Markera aktivitet på order ${orderLabel(ev.orderNumber, ev.brand)} som oläst` : `Markera aktivitet på order ${orderLabel(ev.orderNumber, ev.brand)} som läst`}
                 style={{
@@ -156,6 +192,26 @@ export function NotificationBell({ events, count, brandCounts, onOpenOrder, onTo
               </button>
             </div>
           ))}
+        </div>
+      )}
+
+      {(canShowMore || moreError || (page && !page.hasMore && more.length > 0)) && (
+        <div style={{ padding: '6px 8px 4px', borderTop: '1px solid var(--line)', marginTop: 4 }}>
+          {canShowMore ? (
+            <button
+              onClick={e => { e.stopPropagation(); void showMore() }}
+              disabled={loadingMore}
+              style={{
+                width: '100%', padding: '8px 10px', borderRadius: 8, border: '1.5px solid var(--line)', background: 'var(--surface)',
+                cursor: loadingMore ? 'default' : 'pointer', fontFamily: 'inherit', fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)',
+              }}
+            >
+              {loadingMore ? 'Hämtar …' : 'Visa fler'}
+            </button>
+          ) : (
+            <div style={{ textAlign: 'center', fontSize: 11.5, color: 'var(--ink-faint)', padding: '4px 0' }}>Inga äldre aktiviteter</div>
+          )}
+          {moreError && <div style={{ textAlign: 'center', fontSize: 11.5, color: 'var(--danger)', paddingTop: 4 }}>Kunde inte hämta fler. Försök igen.</div>}
         </div>
       )}
     </Menu>

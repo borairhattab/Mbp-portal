@@ -27,6 +27,13 @@ function mbp_portal_register_order_events_routes(): void {
         'permission_callback' => $auth,
     ] );
 
+    // Klockan: "Visa fler". Äldre aktiviteter (lästa och olästa) i sidor, nyast först, valfritt för en verksamhet.
+    register_rest_route( $ns, '/orders/events/history', [
+        'methods'             => 'GET',
+        'callback'            => 'mbp_portal_get_order_events_history',
+        'permission_callback' => $auth,
+    ] );
+
     // Klockan: markera EN händelse som läst eller oläst (rad för rad).
     register_rest_route( $ns, '/orders/events/(?P<event_id>\d+)/mark-seen', [
         'methods'             => 'POST',
@@ -52,25 +59,28 @@ function mbp_portal_register_order_events_routes(): void {
 /** Så många av de senaste aktiviteterna klockan alltid visar, även när allt är avbockat. */
 const MBP_PORTAL_BELL_MIN_EVENTS = 5;
 
+/** En händelse i klockans format, eller null om ordern inte längre finns (raderad/återbetalning). */
+function mbp_portal_bell_format_event( array $row, bool $seen ): ?array {
+    $order = wc_get_order( (int) $row['order_id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) return null;
+    return [
+        'id'           => (int) $row['id'],
+        'orderId'      => (int) $row['order_id'],
+        'orderNumber'  => $order->get_order_number(),
+        'customerName' => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ),
+        'type'         => $row['type'],
+        'createdAt'    => mbp_portal_wp_datetime_to_iso( $row['created_at'] ),
+        'seen'         => $seen,
+        'brand'        => mbp_portal_order_brand( $order ), // klockans flikar per verksamhet
+    ];
+}
+
 /**
  * Klockans lista: alla osedda händelser (som förut, högst 30) och, om det är färre än fem, de senaste redan sedda
  * som fyller upp till fem. Nyast först. 'seen' skiljer dem åt. 'count' är fortfarande antalet OSEDDA (siffran på klockan).
  */
 function mbp_portal_get_unseen_order_events( WP_REST_Request $req ): WP_REST_Response {
-    $format = static function ( array $row, bool $seen ) {
-        $order = wc_get_order( (int) $row['order_id'] );
-        if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) return null;
-        return [
-            'id'           => (int) $row['id'],
-            'orderId'      => (int) $row['order_id'],
-            'orderNumber'  => $order->get_order_number(),
-            'customerName' => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ),
-            'type'         => $row['type'],
-            'createdAt'    => mbp_portal_wp_datetime_to_iso( $row['created_at'] ),
-            'seen'         => $seen,
-            'brand'        => mbp_portal_order_brand( $order ), // klockans flikar per verksamhet
-        ];
-    };
+    $format = 'mbp_portal_bell_format_event';
 
     $events = [];
     foreach ( mbp_portal_get_unseen_events( 30 ) as $row ) {
@@ -105,10 +115,45 @@ function mbp_portal_get_unseen_order_events( WP_REST_Request $req ): WP_REST_Res
     }
 
     return rest_ensure_response( [
-        'count'       => mbp_portal_get_unseen_event_count(),
+        // Bara olästa som går att visa (order finns kvar). En oläst händelse på en raderad order gav en röd prick
+        // som ingen kunde bocka av. Summan av flikarna = siffran på klockan.
+        'count'       => array_sum( $brand_counts ),
         'brandCounts' => $brand_counts,
         'events'      => $events,
     ] );
+}
+
+/**
+ * Klockans "Visa fler": äldre aktiviteter, lästa och olästa, nyast först. offset räknar råa rader (så att sidor hänger ihop
+ * även när rader hoppas över för raderade ordrar eller en annan verksamhet), 'next' är nästa offset och 'hasMore' om det finns mer.
+ * Parametrar: offset (0), limit (20, högst 50), brand (valfri: minablodprover | niptonline | provitalia).
+ */
+function mbp_portal_get_order_events_history( WP_REST_Request $req ): WP_REST_Response {
+    global $wpdb;
+    $table  = $wpdb->prefix . 'mbp_portal_order_events';
+    $offset = max( 0, (int) $req->get_param( 'offset' ) );
+    $limit  = (int) $req->get_param( 'limit' ); if ( $limit < 1 ) $limit = 20; if ( $limit > 50 ) $limit = 50;
+    $brand  = (string) $req->get_param( 'brand' );
+    if ( ! in_array( $brand, [ 'minablodprover', 'niptonline', 'provitalia' ], true ) ) $brand = '';
+
+    $events = []; $hasMore = false; $scanned = 0; $maxScan = 600;
+    while ( count( $events ) < $limit && $scanned < $maxScan ) {
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            "SELECT id, order_id, type, created_at, seen_at FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d",
+            100, $offset
+        ), ARRAY_A ) ?: [];
+        if ( ! $rows ) { $hasMore = false; break; }
+        foreach ( $rows as $i => $row ) {
+            $offset++; $scanned++;
+            $e = mbp_portal_bell_format_event( $row, $row['seen_at'] !== null );
+            if ( $e && ( $brand === '' || $e['brand'] === $brand ) ) $events[] = $e;
+            if ( count( $events ) >= $limit ) { $hasMore = true; break 2; }
+        }
+        if ( count( $rows ) < 100 ) break;
+        $hasMore = true;
+    }
+    // Hoppade vi ur på maxScan kan det finnas mer; annars slut om sista sidan var kortare än 100.
+    return rest_ensure_response( [ 'events' => $events, 'next' => $offset, 'hasMore' => $hasMore ] );
 }
 
 function mbp_portal_mark_order_events_seen_route( WP_REST_Request $req ): WP_REST_Response {

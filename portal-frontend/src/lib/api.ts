@@ -178,6 +178,12 @@ export const eventsApi = {
   unseen: () =>
     get<{ count: number; brandCounts?: Record<import('../types').Brand, number>; events: import('../types').OrderEvent[] }>('/orders/events/unseen'),
 
+  /** Klockans "Visa fler": äldre aktiviteter (lästa och olästa), nyast först. offset = 'next' från förra svaret. */
+  history: (p: { offset: number; limit?: number; brand?: import('../types').Brand }) =>
+    get<{ events: import('../types').OrderEvent[]; next: number; hasMore: boolean }>(
+      `/orders/events/history?offset=${p.offset}&limit=${p.limit ?? 20}${p.brand ? `&brand=${p.brand}` : ''}`,
+    ),
+
   markSeen: (orderId: number) =>
     post<{ ok: boolean }>(`/orders/${orderId}/events/mark-seen`),
 
