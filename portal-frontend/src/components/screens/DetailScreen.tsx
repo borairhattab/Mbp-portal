@@ -371,6 +371,7 @@ function packageLabel(items: { name: string }[]): string | null {
 export function DetailScreen({ order, users, currentUser, onBack, onStatusChange, onToggleGiddir, onAddNote, onSendEmail, onAssign, flash, focusSection, bell, mobileMenu, oldView = false, onSetOldView = () => {} }: Props) {
   const [nvTab, setNvTab] = useState<NvTabKey>(focusSection === 'messages' ? 'kontakt' : 'oversikt')
   const [nvMenu, setNvMenu] = useState(false)
+  const [nvPatOpen, setNvPatOpen] = useState(false)
   const [remissSignal, setRemissSignal] = useState(0)
   const [pnr, setPnr]                   = useState<string | null>(null)
   const [pnrLoading, setPnrLoading]     = useState(false)
@@ -3454,6 +3455,44 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       }
     }
 
+    // Litet patientkort (infällt som standard) med kopiera-knappar
+    const patientMini = (
+      <NvSection title="Patient">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <button type="button" onClick={() => setNvPatOpen(o => !o)} aria-expanded={nvPatOpen}
+            style={{ flex: 1, minWidth: 0, minHeight: 44, border: 'none', background: 'transparent', padding: 0, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', font: 'inherit', cursor: 'pointer' }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>{displayName}</span>
+              <span style={{ display: 'block', fontSize: 12.5, color: 'var(--ink-soft)' }}>Adress och kontaktuppgifter</span>
+            </span>
+            <span style={{ display: 'inline-flex', color: 'var(--teal-700)', transform: nvPatOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}><Icon name="chevDown" size={20} /></span>
+          </button>
+          <CopyButton value={displayName} />
+        </div>
+        {nvPatOpen && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 12, marginTop: 10, borderTop: '1px solid var(--line)' }}>
+            {([['pin', order.customer.address], ['phone', order.customer.phone], ['mail', order.customer.email]] as const).map(([ic, v]) => v ? (
+              <div key={ic} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13.5 }}>
+                <span style={{ color: 'var(--ink-faint)', marginTop: 1 }}><Icon name={ic} size={15} /></span>
+                <span style={{ flex: 1, minWidth: 0, wordBreak: 'break-word' }}>{v}</span>
+                <CopyButton value={v} />
+              </div>
+            ) : null)}
+            {isNiptOrder && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
+                <span>Vill veta fostrets kön:</span>
+                <span style={{ fontWeight: 700, padding: '2px 10px', borderRadius: 999,
+                  background: order.niptRevealSex === 'yes' ? 'var(--green-bg)' : order.niptRevealSex === 'no' ? 'var(--danger-bg)' : 'var(--surface-2)',
+                  color: order.niptRevealSex === 'yes' ? 'var(--green-fg)' : order.niptRevealSex === 'no' ? 'var(--danger)' : 'var(--ink-faint)' }}>
+                  {order.niptRevealSex === 'yes' ? 'Ja' : order.niptRevealSex === 'no' ? 'Nej' : '—'}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+      </NvSection>
+    )
+
     // Åtgärdskort: ansvarig läkare, Provkit-ID och de fyra knapparna (Giddir, LabPortalen, PostNord, Dr.Portal)
     const actionCard = (
       <NvSection title="Åtgärder" tone="solid" mint flat={false}>
@@ -3544,6 +3583,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             )}
           </div>
           <div className="nv-side nv-stack hide-mobile">
+            {patientMini}
             {stepperCard}
           </div>
         </div>
