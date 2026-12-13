@@ -217,12 +217,12 @@ input:focus, textarea:focus, select:focus {
   .nv-name > span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
   .nv-actions { grid-area: actions; justify-self: end; }
 }
-.nv-idcard { display: grid; grid-template-columns: 144px minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 4px; }
-.nv-idcol { padding: 9px 10px 9px 12px; min-width: 0; }
+.nv-idcard { display: grid; grid-template-columns: 132px minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 4px; }
+.nv-idcol { padding: 9px 8px 9px 12px; min-width: 0; }
 .nv-idcol + .nv-idcol { border-left: 1px solid var(--line); }
 .nv-idstate { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
-.nv-idstate > * { max-width: 100%; white-space: normal !important; }
-.nv-idstate > span:first-child { border-radius: 16px !important; }
+.nv-idstate > * { max-width: 100%; white-space: nowrap; }
+.nv-idstate > span:first-child { font-size: 12px !important; padding: 4px 9px !important; gap: 5px !important; }
 .nv-idlbl { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-faint); }
 .nv-idval { font-size: 13px; margin-top: 1px; }
 .nv-idval > span { flex-wrap: wrap; row-gap: 5px; }
