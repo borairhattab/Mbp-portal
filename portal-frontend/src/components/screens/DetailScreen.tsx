@@ -3389,6 +3389,12 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
 
     // Att göra nu: det som är aktuellt just nu, i den ordning det brukar hända
     const todoItems: React.ReactNode[] = []
+    const todoText = (key: string, text: string, btn?: React.ReactNode) => (
+      <div key={key} style={{ fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-soft)' }}>
+        {text}
+        {btn && <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>{btn}</div>}
+      </div>
+    )
     if (isNiptOrder && !niptClosedAt && orderOpen) {
       if (unansweredN > 0) todoItems.push(
         <div key="reply" style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 10, padding: '10px 12px', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -3405,24 +3411,37 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           <Button variant="primary" icon="sms" onClick={() => setNvTab('kontakt')}>Svara patienten</Button>
         </div>
       )
-      if (hdStatus === 'submitted' && samplingStatus === 'submitted' && !drAt) todoItems.push(
-        <div key="dr" style={{ fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-soft)' }}>
-          Provtagningen är rapporterad. Läs hälsodeklarationen och för över den till Dr.Portal, och markera sedan Dr.Portal i åtgärdskortet.
-          <div style={{ marginTop: 8 }}><Button variant="primary" icon="eye" loading={hdRevealLoading} onClick={handleRevealHd}>Visa hälsodeklarationen</Button></div>
-        </div>
-      )
-      if (drAt && samplingStatus === 'submitted' && !niptResultDeliveredAt) todoItems.push(
-        <div key="res" style={{ fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-soft)' }}>
-          Hälsodeklarationen är överförd. När provsvaret kommit från Life Genomics och du rapporterat det, bekräfta här.
-          <div style={{ marginTop: 8 }}><Button variant="primary" icon="sms" onClick={() => setNiptResultOpen(true)}>Markera provsvar rapporterat</Button></div>
-        </div>
-      )
-      if (niptResultDeliveredAt && !niptSurveySentAt) todoItems.push(
-        <div key="svy" style={{ fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-soft)' }}>
-          Provsvaret är rapporterat. Skicka enkäten till patienten.
-          <div style={{ marginTop: 8 }}><Button variant="primary" icon="mail" onClick={() => setNiptSurveyOpen(true)}>Skicka enkät</Button></div>
-        </div>
-      )
+      // Nästa steg i processen, i den ordning det brukar ske. Bara det första som är aktuellt visas.
+      if (!kitId && order.payment.status === 'betald') {
+        todoItems.push(todoText('kit', 'Skanna eller skriv in Provkit-ID i åtgärdskortet och utfärda fraktetiketten.'))
+      } else if (!remissAt || !lpAt) {
+        todoItems.push(todoText('remiss', `Skicka remissen i ${!remissAt && !lpAt ? 'Giddir och LabPortalen' : !remissAt ? 'Giddir' : 'LabPortalen'} och markera den i åtgärdskortet.`))
+      } else if (order.status === 'behandlas') {
+        todoItems.push(todoText('kitsent', 'Provkitet är klart att skickas. Markera Provkit skickat när fraktetiketten är gjord.',
+          <Button variant="primary" loading={statusLoading} onClick={() => handleStatusChange('fardighbehandlad')}>Provkit skickat</Button>))
+      } else if (hdStatus !== 'submitted' || samplingStatus !== 'submitted') {
+        const waitHd = hdStatus !== 'submitted'
+        todoItems.push(todoText('wait',
+          waitHd
+            ? (hdStatus === 'sent' ? 'Väntar på att patienten fyller i hälsodeklarationen och registrerar provtagning.' : 'Hälsodeklarationen är inte skickad. Patienten behöver den och registrera provtagning.')
+            : 'Väntar på att patienten registrerar provtagning. Efter det för du över hälsodeklarationen till Dr.Portal.',
+          <>
+            {waitHd && hdStatus === 'none' && <Button variant="secondary" icon="file" onClick={() => setHdSendOpen(true)}>Skicka hälsodeklaration</Button>}
+            {samplingStatus === 'none' && <Button variant="secondary" icon="clock" onClick={() => setSamplingSendOpen(true)}>Skicka förfrågan om provtagningstid</Button>}
+          </>))
+      } else if (!drAt) {
+        todoItems.push(todoText('dr', 'Provtagningen är rapporterad. Läs hälsodeklarationen, för över den till Dr.Portal och markera Dr.Portal i åtgärdskortet.',
+          <Button variant="primary" icon="eye" loading={hdRevealLoading} onClick={handleRevealHd}>Visa hälsodeklarationen</Button>))
+      } else if (!niptResultDeliveredAt) {
+        todoItems.push(todoText('res', 'Hälsodeklarationen är överförd. När provsvaret kommit från Life Genomics och du rapporterat det, bekräfta här.',
+          <Button variant="primary" icon="sms" onClick={() => setNiptResultOpen(true)}>Markera provsvar rapporterat</Button>))
+      } else if (!niptSurveySentAt && !niptSurveyShownAt) {
+        todoItems.push(todoText('svy', 'Provsvaret är rapporterat. Skicka enkäten till patienten, och avsluta sedan ärendet.',
+          <Button variant="primary" icon="mail" onClick={() => setNiptSurveyOpen(true)}>Skicka enkät</Button>))
+      } else {
+        todoItems.push(todoText('close', 'Provsvaret är rapporterat och enkäten är skickad. Avsluta ärendet när allt är klart.',
+          <Button variant="primary" icon="shield" onClick={() => setNiptCloseOpen(true)}>Avsluta ärende</Button>))
+      }
     }
 
     // Litet patientkort (infällt som standard) med kopiera-knappar
