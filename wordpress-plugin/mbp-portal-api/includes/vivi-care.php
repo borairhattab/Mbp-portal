@@ -1,0 +1,430 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+/* =============================================================
+   VIVI CARE (journalföring av niptonline-ordrar)
+
+   Samma API som Göta Vaccin använder (Vivi Cares public/v1, ett gemensamt Galenius-konto).
+   Plan och beslut: docs/vivi-care-plan.md.
+
+   Flöde: personalen (BankID, personligt) loggar in via QR-kod, ser en förhandsvisning och skickar
+   hälsodeklarationen (och/eller en remisstext + en kort bedömning) som en journalpost "NIPT".
+     POST /bankid/start  ->  POST /bankid/status (poll)  ->  POST /journal
+   Posten SIGNERAS INTE här (manuell signering i Vivi Care, beslut 2026-12-13).
+   Inget raderas automatiskt efter journalföring (manuell radering, beslut 2026-12-13).
+   I journalen hamnar bara hälsodeklaration, remisstext och läkarens bedömning. Inte provsvar,
+   meddelanden, SMS eller samtalsloggar.
+
+   SÄKERHET
+   - Av som standard (brytare). Tenant-GUID sparas som inställning, aldrig i koden.
+   - Vivi Care-token (access/refresh) sparas bara krypterad i en transient per portalanvändare (~58 min).
+   - Personnummer och hälsodeklaration läses och dekrypteras bara på servern vid inskick, och loggas
+     (PNR-DEKRYPTERING, HD-DEKRYPTERING, VIVI-JOURNAL).
+   - Inga anrop mot Vivi Care görs om brytaren är av eller tenant saknas.
+
+   Meta på ordern:
+     _mbp_vivi_records      JSON-lista [ { id, at, by, parts[] } ]  (en post per inskick)
+     _mbp_vivi_hd_sent_at   när hälsodeklarationen först skickades
+   Inställningar: option mbp_vivi_settings = { enabled, tenantId, allowDoctors }.
+   ============================================================= */
+
+const MBP_VIVI_API         = 'https://api.vivi.care/public/v1';
+const MBP_VIVI_TOKEN_TTL   = 3500;   // ~58 min (access-token gäller ~60 min)
+const MBP_VIVI_MAX_ASSESS  = 4000;
+const MBP_VIVI_MAX_REFERRAL = 8000;
+const MBP_VIVI_RECORD_NAME = 'NIPT';
+
+function mbp_portal_register_vivi_routes(): void {
+    $ns   = 'mbp/v1';
+    $auth = 'mbp_portal_auth_required';
+    $own  = 'mbp_portal_agare_required';
+    $routes = [
+        [ '/vivi/status',           'GET',  'mbp_vivi_route_status',        $auth ],
+        [ '/vivi/settings',         'GET',  'mbp_vivi_route_settings_get',  $own  ],
+        [ '/vivi/settings',         'POST', 'mbp_vivi_route_settings_set',  $own  ],
+        [ '/vivi/bankid/start',     'POST', 'mbp_vivi_route_bankid_start',  $auth ],
+        [ '/vivi/bankid/poll',      'POST', 'mbp_vivi_route_bankid_poll',   $auth ],
+        [ '/vivi/logout',           'POST', 'mbp_vivi_route_logout',        $auth ],
+        [ '/orders/(?P<id>\d+)/vivi/prefill', 'GET',  'mbp_vivi_route_prefill', $auth ],
+        [ '/orders/(?P<id>\d+)/vivi/journal', 'POST', 'mbp_vivi_route_journal', $auth ],
+    ];
+    foreach ( $routes as [ $path, $method, $cb, $perm ] ) {
+        register_rest_route( $ns, $path, [ 'methods' => $method, 'callback' => $cb, 'permission_callback' => $perm ] );
+    }
+}
+
+/* ---------------------------------------------------------------- inställningar */
+
+function mbp_vivi_settings(): array {
+    $s = get_option( 'mbp_vivi_settings', [] );
+    $s = is_array( $s ) ? $s : [];
+    return [
+        'enabled'      => ! empty( $s['enabled'] ),
+        'tenantId'     => trim( (string) ( $s['tenantId'] ?? '' ) ),
+        'allowDoctors' => ! empty( $s['allowDoctors'] ),
+    ];
+}
+
+function mbp_vivi_tenant_valid( string $t ): bool {
+    return (bool) preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $t );
+}
+
+function mbp_vivi_enabled(): bool {
+    $s = mbp_vivi_settings();
+    return $s['enabled'] && mbp_vivi_tenant_valid( $s['tenantId'] );
+}
+
+/** Ägare får alltid journalföra. Läkare bara om ägaren tillåtit det. */
+function mbp_vivi_can_journal( ?array $user ): bool {
+    if ( ! $user || ( $user['status'] ?? '' ) !== 'active' ) return false;
+    if ( ( $user['role'] ?? '' ) === 'agare' ) return true;
+    return ( $user['role'] ?? '' ) === 'lakare' && mbp_vivi_settings()['allowDoctors'];
+}
+
+/* ---------------------------------------------------------------- ren logik (testas utan WordPress) */
+
+/** Personnummer som 12 siffror (ÅÅÅÅMMDDNNNN), annars null. 10 siffror får sekel så att åldern blir 10–70 år. */
+function mbp_vivi_pnr12( string $raw, ?int $year_now = null ): ?string {
+    $d = preg_replace( '/\D/', '', $raw );
+    if ( $d === null ) return null;
+    $y = $year_now ?? (int) gmdate( 'Y' );
+    if ( strlen( $d ) === 12 ) {
+        $yy = (int) substr( $d, 0, 4 );
+        return ( $yy >= $y - 120 && $yy <= $y ) ? $d : null;
+    }
+    if ( strlen( $d ) !== 10 ) return null;
+    $yy = (int) substr( $d, 0, 2 );
+    foreach ( [ 2000 + $yy, 1900 + $yy ] as $full ) {
+        $age = $y - $full;
+        if ( $age >= 10 && $age <= 70 ) return $full . substr( $d, 2 );
+    }
+    return null;
+}
+
+/** Hälsodeklarationens svar som journaltext. Identitetsfälten (namn, kontakt, personnummer) lämnas utanför: de finns i patientobjektet. */
+function mbp_vivi_hd_text( array $schema, array $answers, string $submitted_at ): string {
+    unset( $schema['patient'] );
+    $when = $submitted_at !== '' ? substr( $submitted_at, 0, 10 ) : '';
+    $lines   = [];
+    $lines[] = 'Digital hälsodeklaration inför NIPT ifylld av patienten' . ( $when !== '' ? ' ' . $when : '' ) . '.';
+    $fields_by_label = [];
+    foreach ( $schema as $section ) foreach ( $section['fields'] as $f ) {
+        if ( ( $f['validate'] ?? '' ) === 'personnummer' ) $fields_by_label[ $f['label'] ] = true;
+    }
+    foreach ( mbp_hd_readable_answers( $schema, $answers ) as $section ) {
+        $rows = [];
+        foreach ( $section['rows'] as $row ) {
+            if ( isset( $fields_by_label[ $row['label'] ] ) ) continue;
+            $rows[] = '- ' . $row['label'] . ' ' . $row['value'];
+        }
+        if ( ! $rows ) continue;
+        $lines[] = '';
+        $lines[] = $section['title'] . ':';
+        foreach ( $rows as $r ) $lines[] = $r;
+    }
+    return implode( "\n", $lines );
+}
+
+/**
+ * Journalposten. $parts: hd (text), assessment, referral. Tomma delar utelämnas.
+ * Rubriker: Aktuellt (hälsodeklaration), Remiss, Bedömning. Inga vaccinationer.
+ */
+function mbp_vivi_build_payload( array $patient, array $parts, string $date_iso ): array {
+    $items = [];
+    $add = static function ( string $name, string $value ) use ( &$items ) {
+        $value = trim( $value );
+        if ( $value === '' ) return;
+        $items[] = [ 'name' => $name, 'value' => $value, 'sortOrder' => count( $items ) + 1 ];
+    };
+    $add( 'Aktuellt',  (string) ( $parts['hd'] ?? '' ) );
+    $add( 'Remiss',    (string) ( $parts['referral'] ?? '' ) );
+    $add( 'Bedömning', (string) ( $parts['assessment'] ?? '' ) );
+
+    $p = [ 'ssn' => (string) $patient['ssn'] ];
+    foreach ( [ 'givenName', 'familyName', 'email', 'phoneNo' ] as $k ) {
+        if ( ! empty( $patient[ $k ] ) ) $p[ $k ] = (string) $patient[ $k ];
+    }
+    return [
+        'patient'     => $p,
+        'language'    => 'sv',
+        'date'        => $date_iso,
+        'recordName'  => MBP_VIVI_RECORD_NAME,
+        'recordItems' => $items,
+    ];
+}
+
+/** Svar från /bankid/status till ett enkelt tillstånd. */
+function mbp_vivi_parse_bankid_status( array $res ): array {
+    $top  = (string) ( $res['status'] ?? '' );
+    $data = is_array( $res['data'] ?? null ) ? $res['data'] : [];
+    $st   = (string) ( $data['status'] ?? $top );
+    if ( $st === 'OK' ) {
+        $access  = (string) ( $data['tokens']['accessToken'] ?? '' );
+        $refresh = (string) ( $data['tokens']['refreshToken'] ?? '' );
+        if ( $access !== '' ) return [ 'state' => 'authenticated', 'access' => $access, 'refresh' => $refresh ];
+        return [ 'state' => 'failed' ];
+    }
+    if ( $st === 'FAILED' ) return [ 'state' => 'failed' ];
+    return [ 'state' => 'pending', 'qr' => (string) ( $data['qr'] ?? '' ) ];
+}
+
+/* ---------------------------------------------------------------- Vivi Care-anrop */
+
+/**
+ * Anrop mot Vivi Care. Returnerar [ httpkod, avkodad json ] eller WP_Error.
+ * Filtret 'mbp_vivi_http' (tester) kan svara i stället för nätverket.
+ */
+function mbp_vivi_request( string $method, string $path, array $body = [], string $access = '' ) {
+    $s = mbp_vivi_settings();
+    if ( ! mbp_vivi_enabled() ) return new WP_Error( 'mbp_vivi_off', 'Vivi Care är inte påslaget eller saknar Tenant-GUID.', [ 'status' => 409 ] );
+
+    $headers = [ 'Content-Type' => 'application/json', 'tenant' => $s['tenantId'] ];
+    if ( $access !== '' ) $headers['Authorization'] = 'Bearer ' . $access;
+    $args = [ 'method' => strtoupper( $method ), 'headers' => $headers, 'timeout' => 20 ];
+    if ( $body ) $args['body'] = wp_json_encode( $body );
+
+    $fake = apply_filters( 'mbp_vivi_http', null, $method, $path, $body );
+    if ( is_array( $fake ) ) return $fake;
+
+    $resp = wp_remote_request( MBP_VIVI_API . $path, $args );
+    if ( is_wp_error( $resp ) ) return new WP_Error( 'mbp_vivi_net', 'Kunde inte nå Vivi Care.', [ 'status' => 502 ] );
+    $code = (int) wp_remote_retrieve_response_code( $resp );
+    $data = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
+    return [ $code, is_array( $data ) ? $data : [] ];
+}
+
+function mbp_vivi_error_message( int $code, array $data ): string {
+    $m = $data['message'] ?? $data['error'] ?? '';
+    return is_string( $m ) && $m !== '' ? $m : 'Vivi Care svarade med fel (HTTP ' . $code . ').';
+}
+
+/* ---------------------------------------------------------------- token (per portalanvändare, krypterad) */
+
+function mbp_vivi_token_key( int $user_id ): string { return 'mbp_vivi_tok_' . $user_id; }
+
+function mbp_vivi_token_store( int $user_id, string $access, string $refresh ): bool {
+    $enc = function_exists( 'mbp_portal_encrypt_hd' ) ? mbp_portal_encrypt_hd( wp_json_encode( [ 'a' => $access, 'r' => $refresh ] ) ) : null;
+    if ( ! $enc ) return false;   // utan nyckel sparas ingen token i klartext
+    set_transient( mbp_vivi_token_key( $user_id ), $enc, MBP_VIVI_TOKEN_TTL );
+    return true;
+}
+
+function mbp_vivi_token_get( int $user_id ): string {
+    $enc = get_transient( mbp_vivi_token_key( $user_id ) );
+    if ( ! is_string( $enc ) || $enc === '' ) return '';
+    $json = mbp_portal_decrypt_hd( $enc );
+    $d    = $json !== null ? json_decode( $json, true ) : null;
+    return is_array( $d ) ? (string) ( $d['a'] ?? '' ) : '';
+}
+
+function mbp_vivi_token_clear( int $user_id ): void { delete_transient( mbp_vivi_token_key( $user_id ) ); }
+
+/* ---------------------------------------------------------------- rutter: status, inställningar, BankID */
+
+function mbp_vivi_guard(): array|WP_Error {
+    $user = mbp_portal_get_current_user();
+    if ( ! mbp_vivi_enabled() ) return new WP_Error( 'mbp_vivi_off', 'Vivi Care är inte påslaget.', [ 'status' => 409 ] );
+    if ( ! mbp_vivi_can_journal( $user ) ) return new WP_Error( 'mbp_forbidden', 'Du har inte behörighet att journalföra.', [ 'status' => 403 ] );
+    return $user;
+}
+
+function mbp_vivi_route_status() {
+    $user = mbp_portal_get_current_user();
+    $can  = mbp_vivi_enabled() && mbp_vivi_can_journal( $user );
+    return rest_ensure_response( [
+        'enabled'       => mbp_vivi_enabled(),
+        'canJournal'    => $can,
+        'authenticated' => $can && mbp_vivi_token_get( (int) $user['id'] ) !== '',
+    ] );
+}
+
+function mbp_vivi_route_settings_get() {
+    return rest_ensure_response( mbp_vivi_settings() );
+}
+
+function mbp_vivi_route_settings_set( WP_REST_Request $req ) {
+    $cur    = mbp_vivi_settings();
+    $tenant = $req->get_param( 'tenantId' );
+    $tenant = $tenant === null ? $cur['tenantId'] : trim( (string) $tenant );
+    if ( $tenant !== '' && ! mbp_vivi_tenant_valid( $tenant ) ) {
+        return new WP_Error( 'mbp_bad_request', 'Tenant-GUID har fel format (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx).', [ 'status' => 400 ] );
+    }
+    $enabled = $req->get_param( 'enabled' ) === null ? $cur['enabled'] : rest_sanitize_boolean( $req->get_param( 'enabled' ) );
+    if ( $enabled && $tenant === '' ) {
+        return new WP_Error( 'mbp_bad_request', 'Ange Tenant-GUID innan Vivi Care slås på.', [ 'status' => 400 ] );
+    }
+    $allow = $req->get_param( 'allowDoctors' ) === null ? $cur['allowDoctors'] : rest_sanitize_boolean( $req->get_param( 'allowDoctors' ) );
+    update_option( 'mbp_vivi_settings', [ 'enabled' => $enabled, 'tenantId' => $tenant, 'allowDoctors' => $allow ], false );
+
+    $op = mbp_portal_get_current_user();
+    mbp_portal_write_extended_log( $enabled ? 'VIVI-INSTALLNING-PA' : 'VIVI-INSTALLNING-AV', 0, $op );
+    return rest_ensure_response( mbp_vivi_settings() );
+}
+
+function mbp_vivi_route_bankid_start() {
+    $user = mbp_vivi_guard();
+    if ( is_wp_error( $user ) ) return $user;
+    $r = mbp_vivi_request( 'POST', '/bankid/start', [ 'qr' => true ] );
+    if ( is_wp_error( $r ) ) return $r;
+    [ $code, $data ] = $r;
+    if ( $code >= 400 || ( $data['status'] ?? '' ) !== 'success' || empty( $data['data']['id'] ) ) {
+        return new WP_Error( 'mbp_vivi_bankid', 'Kunde inte starta BankID.', [ 'status' => 502 ] );
+    }
+    return rest_ensure_response( [
+        'id'             => (string) $data['data']['id'],
+        'qr'             => (string) ( $data['data']['qr'] ?? '' ),
+        'autostartToken' => (string) ( $data['data']['bankIdAutoStartToken'] ?? '' ),
+    ] );
+}
+
+function mbp_vivi_route_bankid_poll( WP_REST_Request $req ) {
+    $user = mbp_vivi_guard();
+    if ( is_wp_error( $user ) ) return $user;
+    $id = preg_replace( '/[^0-9a-fA-F\-]/', '', (string) $req->get_param( 'id' ) );
+    if ( $id === '' ) return new WP_Error( 'mbp_bad_request', 'Saknar BankID-id.', [ 'status' => 400 ] );
+    $r = mbp_vivi_request( 'POST', '/bankid/status', [ 'id' => $id ] );
+    if ( is_wp_error( $r ) ) return $r;
+    [ $code, $data ] = $r;
+    if ( $code >= 400 ) return new WP_Error( 'mbp_vivi_bankid', mbp_vivi_error_message( $code, $data ), [ 'status' => 502 ] );
+    $st = mbp_vivi_parse_bankid_status( $data );
+    if ( $st['state'] === 'authenticated' ) {
+        if ( ! mbp_vivi_token_store( (int) $user['id'], $st['access'], $st['refresh'] ) ) {
+            return new WP_Error( 'mbp_vivi_key', 'Kunde inte spara inloggningen säkert (krypteringsnyckel saknas).', [ 'status' => 500 ] );
+        }
+        mbp_portal_write_extended_log( 'VIVI-INLOGGNING', 0, $user );
+        return rest_ensure_response( [ 'state' => 'authenticated' ] );
+    }
+    if ( $st['state'] === 'failed' ) {
+        mbp_vivi_token_clear( (int) $user['id'] );
+        return rest_ensure_response( [ 'state' => 'failed' ] );
+    }
+    return rest_ensure_response( [ 'state' => 'pending', 'qr' => $st['qr'] ] );
+}
+
+function mbp_vivi_route_logout() {
+    $user = mbp_portal_get_current_user();
+    if ( $user ) mbp_vivi_token_clear( (int) $user['id'] );
+    return rest_ensure_response( [ 'ok' => true ] );
+}
+
+/* ---------------------------------------------------------------- rutter: förhandsvisning och journalföring */
+
+function mbp_vivi_order_records( WC_Order $order ): array {
+    $raw = json_decode( (string) $order->get_meta( '_mbp_vivi_records' ), true );
+    return is_array( $raw ) ? array_values( $raw ) : [];
+}
+
+function mbp_vivi_load_hd( WC_Order $order ): array|WP_Error {
+    $enc = (string) $order->get_meta( '_mbp_hd_enc' );
+    if ( $enc === '' ) return new WP_Error( 'mbp_no_hd', 'Ordern har ingen hälsodeklaration (den kan redan vara raderad).', [ 'status' => 404 ] );
+    $json    = mbp_portal_decrypt_hd( $enc );
+    $answers = $json !== null ? json_decode( $json, true ) : null;
+    if ( ! is_array( $answers ) ) return new WP_Error( 'mbp_decrypt_failed', 'Hälsodeklarationen kunde inte läsas.', [ 'status' => 500 ] );
+    return $answers;
+}
+
+function mbp_vivi_route_prefill( WP_REST_Request $req ) {
+    $user = mbp_vivi_guard();
+    if ( is_wp_error( $user ) ) return $user;
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! function_exists( 'mbp_dl_is_niptonline' ) || ! mbp_dl_is_niptonline( $order ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte (gäller bara niptonline-ordrar).', [ 'status' => 404 ] );
+    }
+    $records = mbp_vivi_order_records( $order );
+    $hd_text = '';
+    $warnings = [];
+    $answers = mbp_vivi_load_hd( $order );
+    if ( is_wp_error( $answers ) ) {
+        $warnings[] = $answers->get_error_message();
+    } else {
+        $hd_text = mbp_vivi_hd_text( mbp_hd_schema(), $answers, (string) $order->get_meta( '_mbp_hd_submitted_at' ) );
+        mbp_portal_write_extended_log( 'HD-DEKRYPTERING', $order->get_id(), $user );
+    }
+    return rest_ensure_response( [
+        'hdText'        => $hd_text,
+        'hdSentAt'      => (string) $order->get_meta( '_mbp_vivi_hd_sent_at' ) ?: null,
+        'records'       => $records,
+        'authenticated' => mbp_vivi_token_get( (int) $user['id'] ) !== '',
+        'warnings'      => $warnings,
+    ] );
+}
+
+function mbp_vivi_route_journal( WP_REST_Request $req ) {
+    $user = mbp_vivi_guard();
+    if ( is_wp_error( $user ) ) return $user;
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! function_exists( 'mbp_dl_is_niptonline' ) || ! mbp_dl_is_niptonline( $order ) ) {
+        return new WP_Error( 'mbp_not_found', 'Ordern hittades inte (gäller bara niptonline-ordrar).', [ 'status' => 404 ] );
+    }
+    $access = mbp_vivi_token_get( (int) $user['id'] );
+    if ( $access === '' ) return new WP_Error( 'mbp_vivi_auth', 'Inte inloggad i Vivi Care. Logga in med BankID först.', [ 'status' => 409, 'need_auth' => true ] );
+
+    $include_hd = rest_sanitize_boolean( $req->get_param( 'includeHd' ) );
+    $resend     = rest_sanitize_boolean( $req->get_param( 'confirmResend' ) );
+    $assessment = mb_substr( trim( sanitize_textarea_field( wp_unslash( (string) $req->get_param( 'assessment' ) ) ) ), 0, MBP_VIVI_MAX_ASSESS );
+    $referral   = mb_substr( trim( sanitize_textarea_field( wp_unslash( (string) $req->get_param( 'referral' ) ) ) ), 0, MBP_VIVI_MAX_REFERRAL );
+    if ( ! $include_hd && $assessment === '' && $referral === '' ) {
+        return new WP_Error( 'mbp_bad_request', 'Det finns inget att skicka. Välj hälsodeklaration eller skriv en remiss eller bedömning.', [ 'status' => 400 ] );
+    }
+    if ( $include_hd && (string) $order->get_meta( '_mbp_vivi_hd_sent_at' ) !== '' && ! $resend ) {
+        return new WP_Error( 'mbp_vivi_hd_sent', 'Hälsodeklarationen är redan skickad till Vivi Care.', [ 'status' => 409 ] );
+    }
+
+    $answers = null;
+    $hd_text = '';
+    if ( $include_hd ) {
+        $answers = mbp_vivi_load_hd( $order );
+        if ( is_wp_error( $answers ) ) return $answers;
+        $hd_text = mbp_vivi_hd_text( mbp_hd_schema(), $answers, (string) $order->get_meta( '_mbp_hd_submitted_at' ) );
+        mbp_portal_write_extended_log( 'HD-DEKRYPTERING', $order->get_id(), $user );
+    }
+
+    // Personnummer: ordern först, annars hälsodeklarationen.
+    $pnr_raw = '';
+    $pnr_enc = (string) $order->get_meta( '_mbp_pnr_enc' );
+    if ( $pnr_enc !== '' ) {
+        $plain = mbp_portal_decrypt_pnr( $pnr_enc );
+        if ( $plain ) { $pnr_raw = (string) $plain; mbp_portal_write_extended_log( 'PNR-DEKRYPTERING', $order->get_id(), $user ); }
+    }
+    if ( $pnr_raw === '' ) {
+        $hd = $answers ?? mbp_vivi_load_hd( $order );
+        if ( is_array( $hd ) ) $pnr_raw = (string) ( $hd['personnummer'] ?? '' );
+    }
+    $ssn = mbp_vivi_pnr12( $pnr_raw );
+    if ( $ssn === null ) return new WP_Error( 'mbp_vivi_pnr', 'Personnummer saknas eller är ogiltigt på ordern. Det går inte att journalföra utan.', [ 'status' => 422 ] );
+
+    $phone = (string) $order->get_billing_phone();
+    $patient = [
+        'ssn'        => $ssn,
+        'givenName'  => trim( (string) $order->get_billing_first_name() ),
+        'familyName' => trim( (string) $order->get_billing_last_name() ),
+        'email'      => (string) $order->get_billing_email(),
+        'phoneNo'    => function_exists( 'mbp_tel_normalize' ) ? (string) mbp_tel_normalize( $phone, true ) : '',
+    ];
+    $payload = mbp_vivi_build_payload( $patient, [ 'hd' => $hd_text, 'referral' => $referral, 'assessment' => $assessment ], gmdate( 'Y-m-d\TH:i:s\Z' ) );
+
+    $r = mbp_vivi_request( 'POST', '/journal', $payload, $access );
+    if ( is_wp_error( $r ) ) return $r;
+    [ $code, $data ] = $r;
+    if ( $code === 401 ) {
+        mbp_vivi_token_clear( (int) $user['id'] );
+        return new WP_Error( 'mbp_vivi_auth', 'Inloggningen i Vivi Care har gått ut. Logga in med BankID igen.', [ 'status' => 409, 'need_auth' => true ] );
+    }
+    if ( $code >= 400 || ( $data['status'] ?? '' ) !== 'success' ) {
+        mbp_portal_write_extended_log( 'VIVI-JOURNAL-FEL', $order->get_id(), $user );
+        return new WP_Error( 'mbp_vivi_error', mbp_vivi_error_message( $code, $data ), [ 'status' => 502 ] );
+    }
+
+    $record_id = (string) ( $data['data']['recordId'] ?? '' );
+    $now       = current_time( 'mysql' );
+    $parts     = array_values( array_filter( [ $include_hd ? 'Hälsodeklaration' : '', $referral !== '' ? 'Remiss' : '', $assessment !== '' ? 'Bedömning' : '' ] ) );
+    $records   = mbp_vivi_order_records( $order );
+    $records[] = [ 'id' => $record_id, 'at' => $now, 'by' => (string) $user['name'], 'parts' => $parts ];
+    $order->update_meta_data( '_mbp_vivi_records', wp_json_encode( $records ) );
+    if ( $include_hd && (string) $order->get_meta( '_mbp_vivi_hd_sent_at' ) === '' ) $order->update_meta_data( '_mbp_vivi_hd_sent_at', $now );
+    $order->save();
+    $order->add_order_note( sprintf( 'Journalförd i Vivi Care av %s (%s).', $user['name'], implode( ', ', $parts ) ), false );
+    mbp_portal_write_extended_log( 'VIVI-JOURNAL', $order->get_id(), $user );
+
+    return rest_ensure_response( [ 'ok' => true, 'recordId' => $record_id, 'at' => $now, 'records' => $records ] );
+}

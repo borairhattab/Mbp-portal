@@ -57,6 +57,7 @@ require_once MBP_PORTAL_DIR . 'includes/phone-queue.php';
 require_once MBP_PORTAL_DIR . 'includes/order-alerts.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/survey.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/referral.php';
+require_once MBP_PORTAL_DIR . 'includes/vivi-care.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/deviations.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/niptonline-order-status.php';
 require_once MBP_PORTAL_DIR . 'includes/niptonline-attribution.php';
@@ -93,6 +94,7 @@ function mbp_portal_register_all_routes() {
     mbp_pq_register_routes();
     mbp_portal_register_survey_routes();
     mbp_portal_register_referral_routes();
+    mbp_portal_register_vivi_routes();
     mbp_portal_register_deviation_routes();
     mbp_portal_register_niptonline_order_status_routes();
     mbp_portal_register_niptonline_shop_routes();
