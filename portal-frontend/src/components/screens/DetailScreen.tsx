@@ -3708,10 +3708,10 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         )}
       </span>
     )
-    const nvChipsEl = (
+    const nvStatusEl = <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={provStageKey(pv)} />
+    const nvPkgEl = pkgLabel ? <span style={{ fontSize: 13, fontWeight: 700, padding: '3px 11px', borderRadius: 999, background: 'var(--teal)', color: '#fff' }}>{pkgLabel}</span> : null
+    const nvExtraEl = (
       <>
-        <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={provStageKey(pv)} />
-        {pkgLabel && <span style={{ fontSize: 13, fontWeight: 700, padding: '3px 11px', borderRadius: 999, background: 'var(--teal)', color: '#fff' }}>{pkgLabel}</span>}
         {flagOn && (
           <span title={['Flaggad', flagBy ? `av ${flagBy}` : '', flagAtTs ? fmtDateTime(flagAtTs) : ''].filter(Boolean).join(' ')}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'var(--danger-bg)', color: 'var(--danger)' }}>
@@ -3725,6 +3725,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         )}
       </>
     )
+    const nvChipsEl = <>{nvStatusEl}{nvPkgEl}{nvExtraEl}</>
 
     return (
       <div className="nv-root" style={{ animation: 'fadeUp .3s ease' }}>
@@ -3750,13 +3751,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           <div className="nv-mob hide-desktop">
             {nvHeadOpen && (
               <div className="nv-idcard">
-                <div className="nv-idcol">
-                  <div className="nv-idlbl">Order</div>
-                  <div className="nv-mono nv-idval">{orderNo(order)}</div>
-                  <div className="nv-idlbl" style={{ marginTop: 8 }}>Personnummer</div>
-                  <div className="nv-idval">{nvPnrEl}</div>
+                <div className="nv-idrow">
+                  <span className="nv-mono">{orderNo(order)}</span>
+                  {nvPnrEl}
                 </div>
-                <div className="nv-idcol nv-idstate">{nvChipsEl}</div>
+                <div className="nv-idchips">{nvPkgEl}{nvStatusEl}{nvExtraEl}</div>
               </div>
             )}
             <button type="button" className="nv-fold" aria-expanded={nvHeadOpen} aria-label={nvHeadOpen ? 'Fäll in detaljer' : 'Visa detaljer'} onClick={() => setNvHeadOpen(o => !o)}>
