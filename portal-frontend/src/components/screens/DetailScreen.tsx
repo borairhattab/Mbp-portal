@@ -373,6 +373,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [nvMenu, setNvMenu] = useState(false)
   const [nvPatOpen, setNvPatOpen] = useState(false)
   const [remissSignal, setRemissSignal] = useState(0)
+  // Nya arbetsvyn: senast sedda patientmeddelande (lokalt per order). Öppnar du Kontakt räknas tråden som läst.
+  const seenKey = `mbp_msg_seen_${order?.id ?? 0}`
+  const [seenMsgId, setSeenMsgId] = useState<number>(() => { try { return parseInt(localStorage.getItem(seenKey) || '0', 10) || 0 } catch { return 0 } })
   const [pnr, setPnr]                   = useState<string | null>(null)
   const [pnrLoading, setPnrLoading]     = useState(false)
   const [giddirOpen, setGiddirOpen]     = useState(false)
@@ -1316,10 +1319,20 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   // Tråden visas äldst först i en scrollbar ruta. Är man längst ner (eller har själv skickat)
   // följer den med till nyaste meddelandet; läser man äldre meddelanden ligger den kvar.
   const messagesListRef = useRef<HTMLDivElement>(null)
+  // Nya arbetsvyn: när Kontakt-fliken öppnas hoppar tråden alltid längst ner (och räknas som läst)
+  useEffect(() => { if (nvTab === 'kontakt') messagesStickRef.current = true }, [nvTab])
   useEffect(() => {
     const el = messagesListRef.current
     if (el && messagesStickRef.current) el.scrollTop = el.scrollHeight
-  }, [messages, messagesLoading])
+  }, [messages, messagesLoading, nvTab])
+  useEffect(() => {
+    if (nvTab !== 'kontakt' || messages.length === 0) return
+    const last = Math.max(...messages.map(m => m.id))
+    if (last > seenMsgId) {
+      setSeenMsgId(last)
+      try { localStorage.setItem(seenKey, String(last)) } catch { /* ignore */ }
+    }
+  }, [nvTab, messages]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // PostNord-API (fraktsedel + spårning): läget hämtas bara för niptonline-ordrar som inte flyttats/raderats.
   // OBS: hooken måste ligga FÖRE `if (!order)` nedan (hooks får inte köras villkorligt), därför används `order?.`.
@@ -3358,11 +3371,13 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     let unansweredN = 0
     for (let i = messages.length - 1; i >= 0 && messages[i].sender === 'patient'; i--) unansweredN++
     const lastPatientMsg = unansweredN > 0 ? messages[messages.length - 1] : null
+    let unreadN = 0
+    for (let i = messages.length - 1; i >= 0 && messages[i].sender === 'patient' && messages[i].id > seenMsgId; i--) unreadN++
     const lab: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--teal-700)', marginBottom: 6 }
     const orderOpen = order.status !== 'aterbetald' && order.status !== 'avbruten'
     const nvTabs: NvTab[] = [
       { key: 'oversikt', label: 'Översikt', icon: 'checkCircle' },
-      { key: 'kontakt',  label: 'Kontakt',  icon: 'sms', badge: unansweredN },
+      { key: 'kontakt',  label: 'Kontakt',  icon: 'sms', badge: unreadN },
       { key: 'paket',    label: 'Paket',    icon: 'package' },
       { key: 'patient',  label: 'Patient',  icon: 'user' },
       { key: 'order',    label: 'Order',    icon: 'receipt' },
@@ -3400,8 +3415,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       if (unansweredN > 0) todoItems.push(
         <div key="reply" style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 10, padding: '10px 12px', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-            <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 700, padding: '2px 9px', borderRadius: 999, background: 'var(--danger-bg)', color: 'var(--danger)' }}>
-              {unansweredN === 1 ? '1 oläst meddelande' : `${unansweredN} olästa meddelanden`}
+            <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 700, padding: '2px 9px', borderRadius: 999,
+              background: unreadN > 0 ? 'var(--danger-bg)' : 'var(--surface-2)', color: unreadN > 0 ? 'var(--danger)' : 'var(--ink-soft)' }}>
+              {unreadN > 0
+                ? (unreadN === 1 ? '1 oläst meddelande' : `${unreadN} olästa meddelanden`)
+                : (unansweredN === 1 ? 'Obesvarat meddelande' : `${unansweredN} obesvarade meddelanden`)}
             </span>
             {lastPatientMsg && (
               <div style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--ink-soft)', marginTop: 5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
