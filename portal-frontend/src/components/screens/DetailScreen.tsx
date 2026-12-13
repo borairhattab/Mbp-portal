@@ -15,7 +15,7 @@ import { userTitle } from '../../lib/userLabel'
 import { SmsModal, CallModal } from '../telephony/TelephonyModals'
 import { statusLabel, provStageKey, orderNo } from '../../lib/brands'
 import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ProvitaliaInfo, PartnerEvent, ResultSmsPreview, KitHistoryEntry, CancelReason, AutoDoctorMsg } from '../../types'
-import { telephonyApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, SITE_BASE, financeApi } from '../../lib/api'
+import { telephonyApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, viviApi, SITE_BASE, financeApi } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy, daysAgoLabel } from '../../lib/utils'
 import { splitAddress } from '../../lib/address'
 import giddirLogo from '../../assets/giddir-logo.svg'
@@ -25,6 +25,7 @@ import { PostNordApiButton, PostNordCard } from './PostNordApi'
 import { LinkedShipments } from './ShipmentsScreen'
 import { StatusTile, StatusStrip, TileMenuButton, EditIconButton } from './StatusTile'
 import { NvSection, NvTabBar, NvDrawer, NvTab, NvTabKey, usesNewOrderView } from './OrderWorkView'
+import { ViviJournalModal } from './ViviJournalModal'
 
 /** Hur ofta en öppen meddelandetråd hämtas om (bara medan fliken syns). */
 const MESSAGE_POLL_MS = 10_000
@@ -492,6 +493,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [niptSurveyShowLoading, setNiptSurveyShowLoading]   = useState(false)
   const [niptSurveyShownAtOverride, setNiptSurveyShownAtOverride] = useState<string | null>(null)
   const [niptCloseOpen, setNiptCloseOpen]               = useState(false)
+  const [viviOpen, setViviOpen]                         = useState(false)
   const [niptCloseLoading, setNiptCloseLoading]         = useState(false)
   const [niptClosedAtOverride, setNiptClosedAtOverride] = useState<string | null>(null)
 
@@ -1355,6 +1357,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const { data: pnState, refetch: refetchPnState } = useQuery({
     queryKey: ['pnState', order?.id], queryFn: () => postnordApi.state(order!.id),
     enabled: pnApiEligible, staleTime: 60 * 1000, refetchOnWindowFocus: false,
+  })
+  // Vivi Care (journalföring): knappen visas bara om det är påslaget och användaren får journalföra. Hooken före `if (!order)`.
+  const { data: viviStatus } = useQuery({
+    queryKey: ['viviStatus'], queryFn: viviApi.status,
+    enabled: !!order && order.brand === 'niptonline', staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false,
   })
 
   if (!order) {
@@ -3074,6 +3081,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         }
       />
 
+      {viviOpen && <ViviJournalModal orderId={order.id} onClose={() => setViviOpen(false)} flash={flash} />}
+
       {/* Avsluta ärende-modal */}
       <ConfirmModal
         open={niptCloseOpen}
@@ -3672,6 +3681,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               {toolBtn('copy', 'Kopiera ordernr', () => { navigator.clipboard.writeText(orderNo(order)); flash('Ordernummer kopierat') })}
               {toolBtn('flag', flagOn ? 'Ta bort flagga' : 'Flagga order', () => { if (flagOn) handleFlag(false); else { setFlagNote(''); setFlagOpen(true) } })}
               {isNiptBrand && toolBtn('receipt', 'Öppna info-blankett (PDF)', handleOpenInfoBlankett)}
+              {isNiptBrand && viviStatus?.enabled && viviStatus.canJournal && toolBtn('send', 'Skicka till Vivi Care', () => setViviOpen(true))}
               {!order.giddir && orderOpen && toolBtn('journal', 'Markera som flyttad till journal', () => setGiddirOpen(true))}
               {currentUser.role === 'agare' && toolBtn('trend', order.financeExcluded ? 'Räkna i ekonomin igen' : 'Räkna inte i ekonomin (test)', () => handleFinanceExclude(!order.financeExcluded))}
             </div>
@@ -4045,6 +4055,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   {isNiptBrand && (
                     <MenuItem icon="receipt" onClick={handleOpenInfoBlankett}>
                       Öppna info-blankett (PDF)
+                    </MenuItem>
+                  )}
+                  {isNiptBrand && viviStatus?.enabled && viviStatus.canJournal && (
+                    <MenuItem icon="send" onClick={() => setViviOpen(true)}>
+                      Skicka till Vivi Care
                     </MenuItem>
                   )}
                   {!isProvitaliaBrand && !order.giddir && order.status !== 'aterbetald' && order.status !== 'avbruten' && (

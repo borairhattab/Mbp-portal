@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Modal, ConfirmModal } from '../ui/Modal'
 import { Button } from '../ui/Button'
+import { viviReferralKey } from './ViviJournalModal'
 import { niptDeliveryApi } from '../../lib/api'
 import { buildReferralPdf, type ReferralForm, type ReferralTemplate } from '../../lib/referralPdf'
 import type { NiptDelivery } from '../../types'
@@ -97,6 +98,13 @@ export function ReferralModal({ orderId, hasExisting, onClose, onSaved, flash }:
     try {
       const { blob } = await build()
       const r = await niptDeliveryApi.uploadRemiss(orderId, new File([blob], `remiss-${orderNumber}.pdf`, { type: 'application/pdf' }))
+      // Texten sparas i sessionen så att "Skicka till Vivi Care" kan förifylla remissen. Tas bort när posten skickats.
+      try {
+        const f = form!
+        sessionStorage.setItem(viviReferralKey(orderId), [
+          `Remiss till ${f.receiver.trim()}.`, `Frågeställning: ${f.question.trim()}`, `Anamnes: ${f.anamnes.trim()}`,
+        ].join('\n'))
+      } catch { /* ignore */ }
       onSaved(r.delivery)
       flash('Remissen är sparad. Mejla patienten när du vill att hen hämtar den.')
       onClose()

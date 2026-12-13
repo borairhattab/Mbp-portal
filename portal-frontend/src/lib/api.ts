@@ -395,6 +395,23 @@ export const adsApi = {
   exportCsv: () => post<{ count: number; filename: string; csv: string }>('/ads/conversions'),
 }
 
+/* ---------- Vivi Care (journalföring, niptonline) ---------- */
+export interface ViviStatus { enabled: boolean; canJournal: boolean; authenticated: boolean }
+export interface ViviSettings { enabled: boolean; tenantId: string; allowDoctors: boolean }
+export interface ViviRecord { id: string; at: string; by: string; parts: string[] }
+export interface ViviPrefill { hdText: string; hdSentAt: string | null; records: ViviRecord[]; authenticated: boolean; warnings: string[] }
+export const viviApi = {
+  status:       () => get<ViviStatus>('/vivi/status'),
+  settings:     () => get<ViviSettings>('/vivi/settings'),
+  saveSettings: (b: Partial<ViviSettings>) => post<ViviSettings>('/vivi/settings', b),
+  bankidStart:  () => post<{ id: string; qr: string; autostartToken: string }>('/vivi/bankid/start'),
+  bankidPoll:   (id: string) => post<{ state: 'pending' | 'authenticated' | 'failed'; qr?: string }>('/vivi/bankid/poll', { id }),
+  logout:       () => post<{ ok: boolean }>('/vivi/logout'),
+  prefill:      (orderId: number) => get<ViviPrefill>(`/orders/${orderId}/vivi/prefill`),
+  journal:      (orderId: number, b: { includeHd: boolean; confirmResend?: boolean; referral: string; assessment: string }) =>
+    post<{ ok: boolean; recordId: string; at: string; records: ViviRecord[] }>(`/orders/${orderId}/vivi/journal`, b),
+}
+
 /* ---------- Ekonomi (bara ägare, kontrolleras på servern) ---------- */
 export const financeApi = {
   summary: (p: { from: string | null; to: string | null; brand: string; endMonth: string }) => {
