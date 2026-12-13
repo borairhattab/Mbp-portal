@@ -3694,7 +3694,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           <div className="nv-header-row">
             <button type="button" className="nv-iconbtn" aria-label="Tillbaka till beställningar" onClick={onBack}><Icon name="arrowLeft" size={20} /></button>
             <div className="nv-title">
-              <div className="nv-name" style={{ display: 'flex', alignItems: 'center', gap: 2 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayName}</span><CopyButton value={displayName} size={14} /></div>
+              <div className="nv-name"><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayName}</span><CopyButton value={displayName} size={14} /></div>
               <div className="nv-sub">
                 <span className="nv-mono">{orderNo(order)}</span>
                 {order.giddir || pv?.patientDeletedAt ? (
@@ -3719,8 +3719,10 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 )}
               </div>
             </div>
-            <span className="hide-desktop" style={{ display: 'inline-flex' }}>{bell}</span>
-            <button type="button" className="nv-iconbtn hide-desktop" aria-label="Öppna huvudmenyn" onClick={() => setNvMenu(true)}><Icon name="menu" size={22} /></button>
+            <div className="nv-actions hide-desktop">
+              <span style={{ display: 'inline-flex' }}>{bell}</span>
+              <button type="button" className="nv-iconbtn" aria-label="Öppna huvudmenyn" onClick={() => setNvMenu(true)}><Icon name="menu" size={22} /></button>
+            </div>
           </div>
           <div className="nv-chips">
             <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={provStageKey(pv)} />
@@ -3737,7 +3739,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 <Icon name="journal" size={12} /> I Giddir
               </span>
             )}
-            <span style={{ fontSize: 12, color: 'var(--ink-faint)' }}>Skapad {fmtDateTime(order.created)}</span>
+            <span className="nv-created" style={{ fontSize: 12, color: 'var(--ink-faint)' }}>Skapad {fmtDateTime(order.created)}</span>
           </div>
           <NvTabBar tabs={nvTabs} active={nvTab} onChange={setNvTab} where="top" />
         </header>

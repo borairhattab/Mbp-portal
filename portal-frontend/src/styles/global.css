@@ -198,11 +198,29 @@ input:focus, textarea:focus, select:focus {
 }
 .nv-iconbtn:hover { background: var(--surface-2); }
 .nv-title { flex: 1; min-width: 0; }
-.nv-name { font-size: 18px; font-weight: 700; color: var(--ink); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-name { font-size: 18px; font-weight: 700; color: var(--ink); line-height: 1.2; display: flex; align-items: center; gap: 2px; min-width: 0; }
+.nv-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-actions { display: inline-flex; align-items: center; gap: 2px; flex: none; }
 .nv-sub { font-size: 12.5px; color: var(--ink-soft); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
 .nv-mono { font-family: var(--font-mono); font-weight: 600; }
 .nv-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 0 0 8px 54px; }
 @media (min-width: 861px) { .nv-chips { padding-left: 54px; } }
+/* Mobil: symmetrisk header. Pil vänster, klocka+meny höger, namnet centrerat, order/personnummer och chips på egna centrerade rader. */
+@media (max-width: 860px) {
+  .nv-header-row {
+    display: grid; grid-template-columns: 100px minmax(0, 1fr) 100px;
+    grid-template-areas: "back name actions" "sub sub sub";
+    column-gap: 0; row-gap: 0; align-items: center; min-height: 0; padding-bottom: 6px;
+  }
+  .nv-header-row > .nv-iconbtn:first-child { grid-area: back; justify-self: start; }
+  .nv-title { display: contents; }
+  .nv-name { grid-area: name; justify-content: center; text-align: center; font-size: 17px; }
+  .nv-name > span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  .nv-actions { grid-area: actions; justify-self: end; }
+  .nv-sub { grid-area: sub; justify-content: center; margin-top: 2px; gap: 6px 10px; }
+  .nv-chips { justify-content: center; padding: 4px 0 10px; }
+  .nv-created { display: none; }
+}
 .nv-tabs-top { display: flex; gap: 4px; margin-top: 2px; }
 .nv-tabs-top .nv-tab { flex-direction: row; gap: 7px; padding: 10px 14px; border-radius: 10px 10px 0 0; border-bottom: 3px solid transparent; font-size: 14px; }
 .nv-tabs-top .nv-tab.on { border-bottom-color: var(--teal); color: var(--teal-700); background: var(--teal-50); }
