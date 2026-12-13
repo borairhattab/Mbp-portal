@@ -5,14 +5,15 @@ Enda platsen för vad som är öppet. Klart = ta bort raden (historiken finns i 
 ## Att bygga / utreda
 - **Ekonomi-dashboard:** fas 4 och 5 återstår (fas 1–3 är deployade). Plan: `docs/dashboard-plan.md`.
 - **Tillval i niptonline-kassan:** analystillval, blodprovssvar-PDF och betald Digital gender reveal. Kartlagt, ej byggt. Väntar på Provio, priser och start-OK.
-- **Journalföring i Vivi Care:** tillagd 2026-12-11, inget utrett.
+- **NÄSTA STEG: Vivi Care-integration (journalföring).** Beslutat 2026-12-13. Hälsodeklaration och journalförd kommunikation ska flyttas till Vivi Care. Inget utrett än: vi vet inte om Vivi Care har ett API. Behöver från ägaren: avtal/åtkomst, API-dokumentation eller kontakt, och vad som ska journalföras (hälsodeklaration, läkarmeddelanden, provsvar, remisser). Därefter kan SMS-logg, samtalslogg och meddelanden gallras och policyn skrivas om.
+- **Ta bort Google Ads-CSV-exporten** (`mbp-ads-conversions`, kortet i Inställningar). Beslutat 2026-12-13: vi rapporterar inget till Google. Väntar på ägarens OK till deploy.
 - **Redesign av minablodprover.se:** plan i `docs/redesign-plan.md`, ej påbörjad (re-skin på Blocksy/Elementor, inkl. snippet-/CSS-granskning).
 - **Telefonkön:** röstklippet för "maxtid" saknas (övriga klipp är live).
 
 ## Beslut som väntar på ägaren
 - **VIKTIGT: data kvar efter "Avsluta ärende".** HD, personnummer, kunduppgifter, meddelanden och kön-PDF raderas aldrig på niptonline-ordrar. Beslut om radering/gallring saknas.
 - **Gallring av chattmeddelanden** (`mbp_portal_messages`): inget raderas idag, reglerna är obestämda. Loggar sparas tills vidare för evigt (beslut 2026-11-26).
-- **Integritetspolicy niptonline.se (PÅGÅR, 2026-12-13):** många ändringar sedan 2026-10-28 (SMS/46elks, telefonkö, PostNord, kön-PDF/delbar länk, remiss m.m.) och två påståenden stämmer inte (Google-rapportering, lagringstid). Genomgång och textutkast: `docs/integritetspolicy-uppdatering-2026-12.md`. Väntar på dina svar på fråga 1–7 i utkastet, DPO och biträdesavtal med 46elks. Inget publicerat.
+- **Integritetspolicy niptonline.se (SKJUTEN tills Vivi Care är på plats, beslut 2026-12-13):** genomgång och textutkast finns i `docs/integritetspolicy-uppdatering-2026-12.md` (SMS/46elks, telefonkö, PostNord, kön-PDF/delbar länk, remiss, lagringstider). Skrivs om efter Vivi Care. Kvar: bekräfta biträdesavtal med 46elks, DPO läser. Life Genomics = gemensamt ansvariga (art. 26), stämmer redan i texten.
 - **niptonline AI-synlighet:** geoblocken stänger ute ChatGPT-/Claude-bottar, FAQ-/medicinsk schema och llms.txt saknas. Inget ändrat, beslut om bottar väntar.
 
 ## På vänt

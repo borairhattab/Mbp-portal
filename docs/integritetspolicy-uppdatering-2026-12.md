@@ -64,33 +64,23 @@ Kursivt = ny text. Tonen följer resten av policyn. **Ingen text är godkänd av
 - *Köplats vid telefonkö: raderas när ärendet är hanterat.*
 - *Meddelanden i patientportalen, kunduppgifter och personnummer efter avslutat ärende: [att besluta; se avsnitt 4 och fråga 3].*
 
-## 4. Beslut och svar (uppdaterat 2026-12-13 efter ägarens svar)
+## 4. Beslut (ägaren 2026-12-13)
 
-1. **Omfattning: bara niptonline.se.** Mina Blodprover har egen policy och rörs inte här. (Avgjort.)
-2. **Google Ads CSV-exporten behålls.** Policyn måste då bli sann, se avsnitt 4.1.
-3. **Lagring:** ägaren vill att SMS-/samtalslogg och meddelanden finns kvar till efter förlossningen. Alternativt journalföring i Vivi Care, så att hälsodeklarationen flyttas dit. Se avsnitt 4.2 (kräver ett beslut om en konkret tid).
-4. **Biträdesavtal finns** med LabPortalen, Synlab, Unilabs, Life Genomics och (tror ägaren) 46elks. Se avsnitt 4.3: Life Genomics kan inte vara både biträde och gemensamt ansvarig för samma behandling. Avtalen behöver kontrolleras mot texten i punkt 4.
-5. **46elks:** ägaren tror att avtal finns. Bekräfta (avtalet ska vara med Galenius Health AB; kontot delas med Göta vaccin).
-6. **PostNord:** utrett, se avsnitt 4.4.
-7. **DPO** ska läsa texten (särskilt "provsvar klart"-SMS och lagringstiderna).
+1. **Omfattning: bara niptonline.se.** Mina Blodprover har egen policy och rörs inte.
+2. **Vi rapporterar ingenting till Google.** Därför valdes Umami framför Analytics. Policyns mening "Vi rapporterar inga köp eller andra händelser tillbaka till Google" är alltså rätt och ska stå kvar. **Följd:** den manuella CSV-exporten för offline-konverteringar (`mbp-ads-conversions.php`, kort "Google Ads – offline-konverteringar" i Inställningar, `adsApi` i portalen) går emot beslutet och ska tas bort (kräver deploy, ägarens OK). Se avsnitt 4.1.
+3. **Lagring: Vivi Care byggs nu, policyn skrivs om när den är på plats.** Hälsodeklaration och journalförd kommunikation flyttas till Vivi Care. Därefter beslutas vad som fortfarande ska ligga kvar i portalen (SMS-logg, samtalslogg, meddelanden) och hur länge, och gallring byggs. **Policyn ändras inte förrän dess.**
+4. **Life Genomics är gemensamt personuppgiftsansvarig enligt artikel 26**, enligt samtyckesavtalet som patienten signerar. Inget separat biträdesavtal finns. Policyns punkt 4 stämmer alltså redan med verkligheten och ska inte ändras på den punkten. Biträdesavtal finns med LabPortalen, Synlab och Unilabs; 46elks tror ägaren (bekräfta).
+5. **PostNord:** egen personuppgiftsansvarig för transportuppgifterna, se 4.4.
+6. **DPO** läser texten när den skrivs.
 
-### 4.1 Google Ads CSV: hur den påverkar policyn
-Själva exporten är redan förenlig med samtyckesmodellen (bara ordrar där besökaren godkänt marknadsföringscookies, bara gclid + köptid + fast värde 1 kr, inga namn, ingen e-post, inget ordernummer eller paket). Det som ändras i policyn:
-- Ta bort meningen "Vi rapporterar inga köp eller andra händelser tillbaka till Google" (punkt 2) och "Ingen mätning sker…" får stå kvar bara om den fortfarande stämmer.
-- **Google blir mottagare** av klick-ID och köptidpunkt (punkt 4), för ändamålet att se vilka annonser som leder till köp (punkt 3). Rättslig grund är samma samtycke som för klick-ID i övrigt, som kan återkallas.
-- Överföring till tredjeland (Googles servrar, ofta USA) hör hemma i punkt 5.
-- Lagringstid: klick-ID raderas från ordern efter 90 dagar (redan beskrivet). Det som skickats till Google omfattas av Googles egna villkor.
-- Internt: DPIA-raden 93 ("rapporteras inte som konvertering till Google") ska uppdateras, och iOS-ID (gbraid/wbraid) exporteras inte idag.
-Förslag på text i punkt 3: *Mäta köp från våra annonser: om du kommit via en Google Ads-annons och godkänt marknadsföringscookies kan vi i efterhand skicka annonsklickets ID och tidpunkten för köpet till Google, så att vi ser vilka annonser som gett köp. Inga namn, kontaktuppgifter, ordervärden eller uppgifter om vilket paket du köpt skickas. Rättslig grund: ditt samtycke, som du kan återkalla via cookieinställningarna.*
+### 4.1 Google Ads-exporten tas bort
+- Ta bort `wordpress-plugin/mu-plugins/mbp-ads-conversions.php` från repo och live (backup först), samt kortet i `SettingsScreen.tsx` och `adsApi` i `api.ts`. Bygg om portalen.
+- **Behåll** gclid/gbraid/wbraid som flagga för "kom via annons" (används av dashboardens kostnad per order och intäkt per annonskrona, och står redan i policyn). Policyn ska beskriva ändamålet som intern uppföljning, inte rapportering. Klick-ID raderas redan efter 90 dagar.
+- Policyn: ingen ändring av meningen om Google. Rätta ändamålet för klick-ID om det i texten kopplas till konverteringsfönster.
+- Internt: DPIA-raden 93 stämmer då igen och behöver inte uppdateras.
 
-### 4.2 Lagring av SMS, samtalslogg, meddelanden (och hälsodeklaration, personnummer)
-Problemet är inte att vi sparar länge utan att policyn lovar "endast så länge det krävs" medan inget gallras och ingen tid anges. Dataskyddsförordningen kräver att vi anger lagringstid (eller kriterierna) och att den har ett ändamål. "Om det skulle komma på tal" är för vagt som ändamål; ett konkret ändamål ("kunna besvara frågor och klagomål, och visa vad vi kommunicerat med dig, till en tid efter beräknad förlossning") är bättre. Alternativ:
-- **A. Behåll i portalen, med fast tid** (t.ex. beräknat förlossningsdatum + 6 eller 12 månader, eller fast 24 månader efter avslutat ärende). Kräver gallring (cron, jfr `mbp_attr_gallring_daily`) och ett uttryckligt beslut. Det beräknade förlossningsdatumet finns redan på ordern.
-- **B. Journalför i Vivi Care.** Hälsodeklaration och läkarkommunikation som är vård hör till journalen (patientdatalagen, normalt minst 10 år). Då behöver portalen inte spara dem efter avslutat ärende, och SMS-logg, samtalslogg och driftmeddelanden kan gallras efter en kort tid (t.ex. 12 månader). Det är det renaste, men Vivi Care-journalen är inte utredd eller byggd. **Policyn får inte lova det förrän det finns.**
-- **Rekommendation:** gör A nu med en tid ägaren väljer (så att policyn blir sann), och korta tiderna när B är på plats. Meddelanden som är medicinsk kommunikation med läkare kan räknas som vårddokumentation (DPO bedömer). Det är också det som avgör om 10 år gäller för just dem.
-
-### 4.3 Roller: biträde eller gemensamt ansvar?
-Policyn punkt 4 säger att laboratoriet (Life Genomics) är **gemensamt personuppgiftsansvarig** enligt artikel 26 för analysen, med eget samtyckesformulär. Ägaren har också **biträdesavtal** med Life Genomics. De två går inte ihop för samma behandling: ett biträde följer bara våra instruktioner, en gemensam ansvarig bestämmer själv över ändamål och medel. Rimligt är att båda stämmer för olika delar (t.ex. Life Genomics som biträde för Doctors Portal-systemet, men eget/gemensamt ansvar för analysen), men då måste texten säga det. **Behov:** läs avtalen och beskriv rollerna rätt (Life Genomics, Synlab, Unilabs, LabPortalen).
+### 4.2 Lagring: vänta på Vivi Care
+Beslutat att bygga journalföringen först. Öppna frågor som behövs för bygget finns i `docs/todo.md` (Vivi Care). När den är på plats: bestäm kvarvarande data i portalen och tiden, bygg gallring, skriv sedan punkt 2, 4 och 7 i policyn.
 
 ### 4.4 PostNord
 Utrett ur PostNords egna dokument (se källor nedan):
