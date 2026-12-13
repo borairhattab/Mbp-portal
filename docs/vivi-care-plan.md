@@ -73,3 +73,6 @@ Samma mönster som Göta Vaccin, anpassat till portalens React-gränssnitt och R
 
 ## 7. Patientens kontaktuppgifter skickas inte (beslut 2026-12-14)
 Vivi Care skapar en patient om personnumret är nytt och sparar då e-post och telefon om de skickas med. Dokumentationen säger inget om att Vivi då skickar något till patienten, men inte heller motsatsen. Därför skickas bara personnummer och namn, aldrig e-post eller telefon. Fråga Vivi Care om de skickar notiser eller bjuder in nya patienter innan vi eventuellt lägger till kontaktuppgifter.
+
+## 8. Vem journalposten gäller (beslut 2026-12-14)
+Ordern kan vara lagd av någon annan än patienten, så namn och personnummer på ordern kan skilja sig från hälsodeklarationen (som patienten själv fyller i). **Hälsodeklarationens person har företräde** (namn och personnummer). Finns ingen läsbar hälsodeklaration används ordern. Skiljer personnumren sig visas en varning och "Skicka" spärras tills personalen kryssat i att posten ska skapas på hälsodeklarationens person (servern kräver `confirmIdentity`). Skiljer bara namnet visas en varning. Fönstret visar alltid "Journalförs på: namn, personnummer (maskat)".

@@ -91,6 +91,21 @@ $ass_only = mbp_vivi_build_payloads( $patient, [ 'hd' => '', 'referral' => '  ',
 t( 'bara bedömning blir en egen post', [ array_column( $ass_only, 'part' ), $ass_only[0]['payload']['recordName'] ], [ [ 'Bedömning' ], 'Bedömning' ] );
 t( 'inget att skicka ger inga poster', mbp_vivi_build_payloads( $patient, [ 'hd' => '', 'referral' => '', 'assessment' => '' ], 'x' ), [] );
 
+/* ---- vem posten gäller ---- */
+$oid = [ 'ssn' => '199001011234', 'given' => 'Erik', 'family' => 'Svensson' ];
+$hid = [ 'ssn' => '199203034321', 'given' => 'Anna', 'family' => 'Svensson' ];
+$i1 = mbp_vivi_identity( $oid, $hid );
+t( 'annat personnummer i hälsodeklarationen: hälsodeklarationens person används och det flaggas', [ $i1['ssn'], $i1['givenName'], $i1['source'], $i1['mismatch'] ], [ '199203034321', 'Anna', 'halsodeklaration', true ] );
+$i2 = mbp_vivi_identity( $oid, [ 'ssn' => '199001011234', 'given' => 'Erik', 'family' => 'Svensson' ] );
+t( 'samma person: ingen flagga', [ $i2['mismatch'], $i2['nameDiffers'], $i2['source'] ], [ false, false, 'halsodeklaration' ] );
+$i3 = mbp_vivi_identity( $oid, [ 'ssn' => '199001011234', 'given' => 'Erika', 'family' => 'Svensson' ] );
+t( 'samma personnummer men annat namn: bara varning', [ $i3['mismatch'], $i3['nameDiffers'] ], [ false, true ] );
+$i4 = mbp_vivi_identity( $oid, null );
+t( 'ingen hälsodeklaration: ordern används', [ $i4['ssn'], $i4['givenName'], $i4['source'], $i4['mismatch'] ], [ '199001011234', 'Erik', 'order', false ] );
+$i5 = mbp_vivi_identity( [ 'ssn' => null, 'given' => 'Erik', 'family' => 'S' ], $hid );
+t( 'ordern saknar personnummer: hälsodeklarationens används utan flagga', [ $i5['ssn'], $i5['mismatch'] ], [ '199203034321', false ] );
+t( 'personnumret maskas', [ mbp_vivi_mask_ssn( '199203034321' ), mbp_vivi_mask_ssn( null ) ], [ '19920303-••••', '–' ] );
+
 /* ---- BankID-svar ---- */
 t( 'bankid: väntar', mbp_vivi_parse_bankid_status( [ 'status' => 'pending-user-action', 'data' => [ 'status' => 'PENDING', 'qr' => 'q1' ] ] ), [ 'state' => 'pending', 'qr' => 'q1' ] );
 t( 'bankid: klart', mbp_vivi_parse_bankid_status( [ 'status' => 'success', 'data' => [ 'status' => 'OK', 'tokens' => [ 'accessToken' => 'A', 'refreshToken' => 'R' ] ] ] ), [ 'state' => 'authenticated', 'access' => 'A', 'refresh' => 'R' ] );
@@ -198,6 +213,19 @@ t( 'andra posten sönder: delvis lyckat besked', [ $part->c ?? '', $part->d['sen
 t( 'den första sparades ändå på ordern', [ count( json_decode( $order4->get_meta( '_mbp_vivi_records' ), true ) ), $order4->get_meta( '_mbp_vivi_hd_sent_at' ) !== '' ], [ 1, true ] );
 $GLOBALS['fake'] = function ( $method, $path, $body ) { if ( $path === '/journal' ) return $GLOBALS['journal_reply']; return [ 404, [] ]; };
 $GLOBALS['cur_order'] = $order; mbp_vivi_token_store( 1, 'ACCESS-9', 'R' );
+
+/* Ordern på en annan person än hälsodeklarationen: spärr tills bekräftat, därefter journalförs hälsodeklarationens person. */
+$other = $answers; $other['personnummer'] = '199203034321'; $other['first_name'] = 'Maja'; $other['last_name'] = 'Berg';
+$order5 = new WC_Order(); $order5->m = [ '_mbp_hd_enc' => mbp_portal_encrypt_hd( json_encode( $other ) ), '_mbp_pnr_enc' => 'PNR:900101-1234' ];
+$GLOBALS['cur_order'] = $order5; $GLOBALS['http'] = [];
+$GLOBALS['journal_reply'] = [ 200, [ 'status' => 'success', 'data' => [ 'recordId' => 'rec-m' ] ] ];
+$blocked = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'includeHd' => true ] ) );
+t( 'avvikande personnummer spärras utan bekräftelse', [ $blocked->c ?? '', count( $GLOBALS['http'] ) ], [ 'mbp_vivi_identity', 0 ] );
+$okid = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'includeHd' => true, 'confirmIdentity' => true ] ) );
+t( 'efter bekräftelse journalförs hälsodeklarationens person', [ $okid['ok'] ?? null, $GLOBALS['http'][0][2]['patient']['ssn'] ?? '', $GLOBALS['http'][0][2]['patient']['givenName'] ?? '' ], [ true, '199203034321', 'Maja' ] );
+$pre5 = mbp_vivi_route_prefill( new WP_REST_Request( [ 'id' => 77 ] ) );
+t( 'förhandsvisningen varnar och visar vem posten gäller', [ $pre5['identity']['name'], $pre5['identity']['pnr'], $pre5['identity']['mismatch'], count( $pre5['warnings'] ) ], [ 'Maja Berg', '19920303-••••', true, 1 ] );
+$GLOBALS['cur_order'] = $order; mbp_vivi_token_store( 1, 'ACCESS-8', 'R' );
 
 $GLOBALS['journal_reply'] = [ 401, [ 'message' => 'Unauthorized' ] ];
 $exp = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'assessment' => 'Mer.' ] ) );

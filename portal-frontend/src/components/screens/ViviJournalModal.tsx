@@ -25,6 +25,7 @@ export function ViviJournalModal({ orderId, onClose, flash }: { orderId: number;
   const [authed, setAuthed] = useState(false)
   const [includeHd, setIncludeHd] = useState(true)
   const [resend, setResend] = useState(false)
+  const [idOk, setIdOk] = useState(false)
   const [referral, setReferral] = useState('')
   const [assessment, setAssessment] = useState('')
   const [showHd, setShowHd] = useState(false)
@@ -81,7 +82,7 @@ export function ViviJournalModal({ orderId, onClose, flash }: { orderId: number;
   const send = async () => {
     setConfirm(false); setBusy(true); setError('')
     try {
-      const r = await viviApi.journal(orderId, { includeHd, confirmResend: resend, referral, assessment })
+      const r = await viviApi.journal(orderId, { includeHd, confirmResend: resend, confirmIdentity: idOk, referral, assessment })
       try { sessionStorage.removeItem(viviReferralKey(orderId)) } catch { /* ignore */ }
       qc.invalidateQueries({ queryKey: ['order', orderId] })
       flash('Skickat till Vivi Care. Signera posten i Vivi Care.')
@@ -110,7 +111,7 @@ export function ViviJournalModal({ orderId, onClose, flash }: { orderId: number;
         footer={authed && pre ? (
           <>
             <Button variant="secondary" onClick={onClose} disabled={busy}>Avbryt</Button>
-            <Button variant="primary" icon="send" loading={busy} disabled={nothing || (includeHd && hdSent && !resend)} onClick={() => setConfirm(true)}>Skicka till journal</Button>
+            <Button variant="primary" icon="send" loading={busy} disabled={nothing || (includeHd && hdSent && !resend) || (!!pre?.identity.mismatch && !idOk)} onClick={() => setConfirm(true)}>Skicka till journal</Button>
           </>
         ) : undefined}>
         {!pre && !error && <div style={{ color: 'var(--ink-faint)', fontSize: 14 }}>Hämtar underlag…</div>}
@@ -136,6 +137,17 @@ export function ViviJournalModal({ orderId, onClose, flash }: { orderId: number;
 
         {pre && authed && (
           <div>
+            <div style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '10px 12px', fontSize: 13.5, lineHeight: 1.55, marginBottom: 14 }}>
+              <strong>Journalförs på:</strong> {pre.identity.name || '–'}, {pre.identity.pnr}
+              <span style={{ color: 'var(--ink-faint)' }}> ({pre.identity.source === 'halsodeklaration' ? 'enligt hälsodeklarationen' : 'enligt ordern'})</span>
+              {pre.identity.mismatch && (
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 8, color: 'var(--danger)', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={idOk} onChange={e => setIdOk(e.target.checked)} style={{ marginTop: 3 }} />
+                  <span>Personnumret på ordern skiljer sig från hälsodeklarationens. Jag har kontrollerat att posten ska skapas på personen ovan.</span>
+                </label>
+              )}
+            </div>
+
             {pre.records.length > 0 && (
               <div style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '10px 12px', fontSize: 13, lineHeight: 1.55, marginBottom: 14 }}>
                 <strong>Tidigare skickat:</strong>{' '}

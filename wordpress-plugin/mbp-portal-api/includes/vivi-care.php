@@ -106,6 +106,33 @@ function mbp_vivi_pnr12( string $raw, ?int $year_now = null ): ?string {
     return null;
 }
 
+/** Personnummer för visning: 8 första siffrorna, resten dolt. */
+function mbp_vivi_mask_ssn( ?string $ssn ): string {
+    return $ssn ? substr( $ssn, 0, 8 ) . '-••••' : '–';
+}
+
+/**
+ * Vem posten gäller. Hälsodeklarationen är ifylld av patienten själv och har företräde: ordern kan ha lagts av någon annan
+ * (annat namn och personnummer på köpet). Finns ingen läsbar hälsodeklaration används ordern.
+ * $order_id och $hd_id: [ 'ssn' => 12 siffror|null, 'given' => str, 'family' => str ].
+ * mismatch = personnumren skiljer sig (spärr tills personalen bekräftat). nameDiffers = bara namnen skiljer sig (varning).
+ */
+function mbp_vivi_identity( array $order_id, ?array $hd_id ): array {
+    $use_hd = $hd_id !== null && ! empty( $hd_id['ssn'] );
+    $c      = $use_hd ? $hd_id : $order_id;
+    $mis    = $use_hd && ! empty( $order_id['ssn'] ) && substr( (string) $hd_id['ssn'], -10 ) !== substr( (string) $order_id['ssn'], -10 );
+    $norm   = static fn( array $i ) => mb_strtolower( trim( ( $i['given'] ?? '' ) . ' ' . ( $i['family'] ?? '' ) ) );
+    return [
+        'ssn'         => $c['ssn'] ?? null,
+        'givenName'   => (string) ( $c['given'] ?? '' ),
+        'familyName'  => (string) ( $c['family'] ?? '' ),
+        'source'      => $use_hd ? 'halsodeklaration' : 'order',
+        'mismatch'    => $mis,
+        'nameDiffers' => $use_hd && $norm( $hd_id ) !== '' && $norm( $order_id ) !== '' && $norm( $hd_id ) !== $norm( $order_id ),
+        'orderSsn'    => $order_id['ssn'] ?? null,
+    ];
+}
+
 /** Hälsodeklarationens svar som journaltext. Identitetsfälten (namn, kontakt, personnummer) lämnas utanför: de finns i patientobjektet. */
 function mbp_vivi_hd_text( array $schema, array $answers, string $submitted_at ): string {
     unset( $schema['patient'] );
@@ -350,6 +377,25 @@ function mbp_vivi_load_hd( WC_Order $order ): array|WP_Error {
     return $answers;
 }
 
+function mbp_vivi_load_identity( WC_Order $order, ?array $answers, array $user ): array {
+    $pnr_raw = '';
+    $pnr_enc = (string) $order->get_meta( '_mbp_pnr_enc' );
+    if ( $pnr_enc !== '' ) {
+        $plain = mbp_portal_decrypt_pnr( $pnr_enc );
+        if ( $plain ) { $pnr_raw = (string) $plain; mbp_portal_write_extended_log( 'PNR-DEKRYPTERING', $order->get_id(), $user ); }
+    }
+    $order_id = [ 'ssn' => mbp_vivi_pnr12( $pnr_raw ), 'given' => trim( (string) $order->get_billing_first_name() ), 'family' => trim( (string) $order->get_billing_last_name() ) ];
+    $hd_id = null;
+    if ( is_array( $answers ) ) {
+        $hd_id = [ 'ssn' => mbp_vivi_pnr12( (string) ( $answers['personnummer'] ?? '' ) ), 'given' => trim( (string) ( $answers['first_name'] ?? '' ) ), 'family' => trim( (string) ( $answers['last_name'] ?? '' ) ) ];
+    }
+    return mbp_vivi_identity( $order_id, $hd_id );
+}
+
+function mbp_vivi_identity_message( array $id ): string {
+    return 'Personnumret på ordern (' . mbp_vivi_mask_ssn( $id['orderSsn'] ) . ') skiljer sig från hälsodeklarationens (' . mbp_vivi_mask_ssn( $id['ssn'] ) . '). Journalposten skapas på hälsodeklarationens person. Kontrollera att det är rätt person.';
+}
+
 function mbp_vivi_route_prefill( WP_REST_Request $req ) {
     $user = mbp_vivi_guard();
     if ( is_wp_error( $user ) ) return $user;
@@ -367,7 +413,12 @@ function mbp_vivi_route_prefill( WP_REST_Request $req ) {
         $hd_text = mbp_vivi_hd_text( mbp_hd_schema(), $answers, (string) $order->get_meta( '_mbp_hd_submitted_at' ) );
         mbp_portal_write_extended_log( 'HD-DEKRYPTERING', $order->get_id(), $user );
     }
+    $id = mbp_vivi_load_identity( $order, is_array( $answers ) ? $answers : null, $user );
+    if ( $id['ssn'] === null ) $warnings[] = 'Personnummer saknas eller är ogiltigt. Det går inte att journalföra utan.';
+    if ( $id['mismatch'] ) $warnings[] = mbp_vivi_identity_message( $id );
+    elseif ( $id['nameDiffers'] ) $warnings[] = 'Namnet i hälsodeklarationen skiljer sig från namnet på ordern. Journalposten skapas på hälsodeklarationens uppgifter.';
     return rest_ensure_response( [
+        'identity'      => [ 'name' => trim( $id['givenName'] . ' ' . $id['familyName'] ), 'pnr' => mbp_vivi_mask_ssn( $id['ssn'] ), 'source' => $id['source'], 'mismatch' => $id['mismatch'] ],
         'hdText'        => $hd_text,
         'hdSentAt'      => (string) $order->get_meta( '_mbp_vivi_hd_sent_at' ) ?: null,
         'records'       => $records,
@@ -406,25 +457,18 @@ function mbp_vivi_route_journal( WP_REST_Request $req ) {
         mbp_portal_write_extended_log( 'HD-DEKRYPTERING', $order->get_id(), $user );
     }
 
-    // Personnummer: ordern först, annars hälsodeklarationen.
-    $pnr_raw = '';
-    $pnr_enc = (string) $order->get_meta( '_mbp_pnr_enc' );
-    if ( $pnr_enc !== '' ) {
-        $plain = mbp_portal_decrypt_pnr( $pnr_enc );
-        if ( $plain ) { $pnr_raw = (string) $plain; mbp_portal_write_extended_log( 'PNR-DEKRYPTERING', $order->get_id(), $user ); }
+    // Vem posten gäller: hälsodeklarationens person (patienten fyller i den själv), annars ordern.
+    if ( ! is_array( $answers ) ) {
+        $hd_try = mbp_vivi_load_hd( $order );
+        $answers = is_array( $hd_try ) ? $hd_try : null;
+        if ( $answers !== null ) mbp_portal_write_extended_log( 'HD-DEKRYPTERING', $order->get_id(), $user );
     }
-    if ( $pnr_raw === '' ) {
-        $hd = $answers ?? mbp_vivi_load_hd( $order );
-        if ( is_array( $hd ) ) $pnr_raw = (string) ( $hd['personnummer'] ?? '' );
+    $id = mbp_vivi_load_identity( $order, $answers, $user );
+    if ( $id['ssn'] === null ) return new WP_Error( 'mbp_vivi_pnr', 'Personnummer saknas eller är ogiltigt. Det går inte att journalföra utan.', [ 'status' => 422 ] );
+    if ( $id['mismatch'] && ! rest_sanitize_boolean( $req->get_param( 'confirmIdentity' ) ) ) {
+        return new WP_Error( 'mbp_vivi_identity', mbp_vivi_identity_message( $id ), [ 'status' => 409 ] );
     }
-    $ssn = mbp_vivi_pnr12( $pnr_raw );
-    if ( $ssn === null ) return new WP_Error( 'mbp_vivi_pnr', 'Personnummer saknas eller är ogiltigt på ordern. Det går inte att journalföra utan.', [ 'status' => 422 ] );
-
-    $patient = [
-        'ssn'        => $ssn,
-        'givenName'  => trim( (string) $order->get_billing_first_name() ),
-        'familyName' => trim( (string) $order->get_billing_last_name() ),
-    ];
+    $patient = [ 'ssn' => $id['ssn'], 'givenName' => $id['givenName'], 'familyName' => $id['familyName'] ];
     $posts = mbp_vivi_build_payloads( $patient, [ 'hd' => $hd_text, 'referral' => $referral, 'assessment' => $assessment ], gmdate( 'Y-m-d\TH:i:s\Z' ) );
 
     // En journalpost per del. Går en post bra men nästa inte sparas de som gick bra ändå (de ligger redan i Vivi Care).
