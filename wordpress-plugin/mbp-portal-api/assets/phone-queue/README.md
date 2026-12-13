@@ -24,7 +24,8 @@ Tillägg sist i forsta-* och igen-* (beslutat 2026-12-12), efter "Annars vänta 
 - igen-*: varje upprepning (kort, ingen hälsning).
 - bekraftelse: kunden har valt uppringning, innan samtalet läggs på (även om kunden ringer igen).
 - maxtid: efter max väntetid (30 min), erbjud uppringning en sista gång.
-- ej-uppringning: kunden trycker men numret är dolt/utländskt.
+- ej-uppringning: kunden trycker men numret är dolt/utländskt. Efter klippet går samtalet tillbaka till vänteslingan (nästa igen-klipp börjar med tal), så klippet ska sluta med 8–10 s musik. Inspelad 2026-12-13 (23,7 s inkl. musik).
+- maxtid ska säga att samtalet avslutas om kunden inte trycker 1 (utan tryck läggs samtalet på). Ej inspelad än.
 
 Numret som sägs hör ihop med verklig plats: 1 → 7, 2–3 → 9, 4 eller fler → 11 (filen heter forsta-flera).
 Ändras gränserna görs det i `MBP_PQ_BUCKETS` i `includes/phone-queue.php`.
