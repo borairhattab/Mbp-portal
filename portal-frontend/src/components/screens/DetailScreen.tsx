@@ -6,7 +6,6 @@ import { NiptDeliveryCard } from './NiptDeliveryCard'
 import { Icon, IconName } from '../ui/Icon'
 import { Button } from '../ui/Button'
 import { StatusChip } from '../ui/StatusChip'
-import { AdsBadge } from '../ui/AdsBadge'
 import { Avatar } from '../ui/Avatar'
 import { CopyButton } from '../ui/CopyButton'
 import { KitIdInput } from '../ui/KitIdInput'
@@ -3713,7 +3712,6 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       <>
         <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={provStageKey(pv)} />
         {pkgLabel && <span style={{ fontSize: 13, fontWeight: 700, padding: '3px 11px', borderRadius: 999, background: 'var(--teal)', color: '#fff' }}>{pkgLabel}</span>}
-        <AdsBadge show={!!order.fromAds} />
         {flagOn && (
           <span title={['Flaggad', flagBy ? `av ${flagBy}` : '', flagAtTs ? fmtDateTime(flagAtTs) : ''].filter(Boolean).join(' ')}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'var(--danger-bg)', color: 'var(--danger)' }}>
@@ -3842,7 +3840,6 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 }}>{pkgLabel}</span>
               )}
               <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={provStageKey(pv)} />
-              <AdsBadge show={!!order.fromAds} />
               {flagOn && (
                 <span
                   title={['Flaggad', flagBy ? `av ${flagBy}` : '', flagAtTs ? fmtDateTime(flagAtTs) : ''].filter(Boolean).join(' ')}
