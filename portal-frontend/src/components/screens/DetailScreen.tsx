@@ -3634,7 +3634,26 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               <div className="nv-name">{displayName}</div>
               <div className="nv-sub">
                 <span className="nv-mono">{orderNo(order)}</span>
-                <span className="nv-mono" title="Personnummer">{order.pnrMasked || '—'}</span>
+                {order.giddir || pv?.patientDeletedAt ? (
+                  <span className="nv-mono" title="Personnummer raderat">Personnummer raderat</span>
+                ) : pnr ? (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                    <span className="nv-mono" title="Personnummer">{pnr}</span>
+                    <CopyButton value={pnr} size={13} />
+                  </span>
+                ) : (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <span className="nv-mono" title="Personnummer">{order.pnrMasked || '—'}</span>
+                    {order.hasPnr && (
+                      <button type="button" onClick={revealPnr} disabled={pnrLoading} aria-label="Visa och dekryptera personnummer"
+                        style={{ background: 'var(--teal-50)', border: 'none', borderRadius: 8, color: 'var(--teal-700)', fontSize: 12, fontWeight: 600, cursor: 'pointer', padding: '3px 9px', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        {pnrLoading
+                          ? <><Icon name="loader" size={12} style={{ animation: 'spin .8s linear infinite' }} /> Dekrypterar…</>
+                          : <><Icon name="eye" size={13} /> Visa</>}
+                      </button>
+                    )}
+                  </span>
+                )}
               </div>
             </div>
             <span className="hide-desktop" style={{ display: 'inline-flex' }}>{bell}</span>
