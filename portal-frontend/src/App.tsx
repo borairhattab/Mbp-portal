@@ -6,6 +6,7 @@ import { LoginScreen } from './components/screens/LoginScreen'
 import { DashboardScreen } from './components/screens/DashboardScreen'
 import { OrdersScreen, ORDERS_VIEW_KEY } from './components/screens/OrdersScreen'
 import { DetailScreen } from './components/screens/DetailScreen'
+import { readOldOrderView, writeOldOrderView, usesNewOrderView } from './components/screens/OrderWorkView'
 import { SettingsScreen } from './components/screens/SettingsScreen'
 import { SurveyScreen } from './components/screens/SurveyScreen'
 import { TelefoniScreen } from './components/screens/TelefoniScreen'
@@ -49,6 +50,8 @@ export default function App() {
   const [view, setView]         = useState<View>('dashboard')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [detailFocus, setDetailFocus] = useState<string | null>(null)
+  const [oldOrderView, setOldOrderViewState] = useState<boolean>(readOldOrderView)
+  const setOldOrderView = (v: boolean) => { writeOldOrderView(v); setOldOrderViewState(v) }
   const [toast, setToast]       = useState<string | null>(null)
   const [inactiveWarn, setInactiveWarn] = useState(false)
   const mainRef = useRef<HTMLElement | null>(null)
@@ -304,6 +307,8 @@ export default function App() {
   }
 
   const selectedOrder: Order | null = orders.find((o: Order) => o.id === selectedId) ?? null
+  // Nya arbetsvyn har egen header och egna flikar längst ner, så appens mobilfält och bottennavigering döljs då
+  const nvActive = (view as string) === 'detail' && !!selectedOrder && usesNewOrderView(selectedOrder.brand, oldOrderView)
 
   if (authLoading) {
     return (
@@ -365,7 +370,7 @@ export default function App() {
         )}
 
         {/* Toppbar – mobil: bara notisklockan (användarmenyn finns under Inställningar) */}
-        <div className="hide-desktop" style={{
+        {!nvActive && <div className="hide-desktop" style={{
           position: 'sticky', top: 0, zIndex: 10,
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           padding: 'calc(8px + env(safe-area-inset-top)) 16px 8px',
@@ -392,7 +397,7 @@ export default function App() {
             onOpenOrder={openOrder}
             onToggleSeen={toggleEventSeen}
           />
-        </div>
+        </div>}
 
         {/* Toppbar */}
         <div className="hide-mobile" style={{
@@ -498,6 +503,29 @@ export default function App() {
             }}
             flash={flash}
             focusSection={detailFocus}
+            oldView={oldOrderView}
+            onSetOldView={setOldOrderView}
+            bell={
+              <NotificationBell
+                events={unseenEvents?.events ?? []}
+                count={unseenEvents?.count ?? 0}
+                brandCounts={unseenEvents?.brandCounts}
+                onOpenOrder={openOrder}
+                onToggleSeen={toggleEventSeen}
+              />
+            }
+            mobileMenu={
+              <Sidebar
+                view={view}
+                onNav={handleNav}
+                user={user}
+                onLogout={logout}
+                newCount={newOrderCount}
+                deviationCount={unhandledDeviations?.count ?? 0}
+                telefoniCount={telephonyStatus?.unread ?? 0}
+                shipmentsCount={shipSummary?.flagged ?? 0}
+              />
+            }
           />
         )}
         {view === 'shipments' && (
@@ -515,9 +543,9 @@ export default function App() {
         </div>
       </main>
 
-      <div className="hide-desktop">
+      {!nvActive && <div className="hide-desktop">
         <BottomNav view={view} onNav={handleNav} newCount={newOrderCount} deviationCount={unhandledDeviations?.count ?? 0} telefoniCount={telephonyStatus?.unread ?? 0} shipmentsCount={shipSummary?.flagged ?? 0} isOwner={user.role === 'agare'} />
-      </div>
+      </div>}
 
       <Toast message={toast} />
     </div>

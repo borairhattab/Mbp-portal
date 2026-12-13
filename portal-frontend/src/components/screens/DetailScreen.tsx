@@ -3,7 +3,7 @@ import { useQueryClient, useQuery } from '@tanstack/react-query'
 import { Card } from '../ui/Card'
 import { AttributionCard } from '../ui/AttributionCard'
 import { NiptDeliveryCard } from './NiptDeliveryCard'
-import { Icon } from '../ui/Icon'
+import { Icon, IconName } from '../ui/Icon'
 import { Button } from '../ui/Button'
 import { StatusChip } from '../ui/StatusChip'
 import { AdsBadge } from '../ui/AdsBadge'
@@ -25,6 +25,7 @@ import { NearestClinicsCard } from './NearestClinicsCard'
 import { PostNordApiButton, PostNordCard } from './PostNordApi'
 import { LinkedShipments } from './ShipmentsScreen'
 import { StatusTile, StatusStrip, TileMenuButton, EditIconButton } from './StatusTile'
+import { NvSection, NvTabBar, NvDrawer, NvTab, NvTabKey, usesNewOrderView } from './OrderWorkView'
 
 /** Hur ofta en öppen meddelandetråd hämtas om (bara medan fliken syns). */
 const MESSAGE_POLL_MS = 10_000
@@ -46,6 +47,11 @@ interface Props {
   onAssign: (id: number, userId: number | null) => void
   flash: (msg: string) => void
   focusSection?: string | null
+  /** Nya arbetsvyn: notisklockan och huvudmenyn (mobil) skickas in från App. */
+  bell?: React.ReactNode
+  mobileMenu?: React.ReactNode
+  oldView?: boolean
+  onSetOldView?: (v: boolean) => void
 }
 
 /** Kort med hopfällbart innehåll – rubriken är knappen. Infällt från början. */
@@ -362,7 +368,10 @@ function packageLabel(items: { name: string }[]): string | null {
   return null
 }
 
-export function DetailScreen({ order, users, currentUser, onBack, onStatusChange, onToggleGiddir, onAddNote, onSendEmail, onAssign, flash, focusSection }: Props) {
+export function DetailScreen({ order, users, currentUser, onBack, onStatusChange, onToggleGiddir, onAddNote, onSendEmail, onAssign, flash, focusSection, bell, mobileMenu, oldView = false, onSetOldView = () => {} }: Props) {
+  const [nvTab, setNvTab] = useState<NvTabKey>(focusSection === 'messages' ? 'kontakt' : 'oversikt')
+  const [nvMenu, setNvMenu] = useState(false)
+  const [nvPatOpen, setNvPatOpen] = useState(false)
   const [pnr, setPnr]                   = useState<string | null>(null)
   const [pnrLoading, setPnrLoading]     = useState(false)
   const [giddirOpen, setGiddirOpen]     = useState(false)
@@ -1388,295 +1397,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     ? groupBy(order.packageSnapshot, (a: AnalysisEntry) => a.kategori)
     : null
 
-  return (
-    <div style={{ animation: 'fadeUp .3s ease' }}>
-      {/* Tillbaka */}
-      <button
-        className="hide-mobile"
-        onClick={onBack}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 7,
-          background: 'none', border: 'none', cursor: 'pointer',
-          fontSize: 13.5, fontWeight: 600, color: 'var(--ink-soft)',
-          marginBottom: 20, padding: 0,
-        }}
-      >
-        <Icon name="arrowLeft" size={16} /> Alla beställningar
-      </button>
-
-      {/* Ny aktivitet */}
-      {order.unseenEventTypes.length > 0 && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap',
-          padding: '10px 14px', borderRadius: 11, marginBottom: 16,
-          background: 'var(--teal-50)', border: '1px solid var(--teal-100)',
-          fontSize: 13, fontWeight: 600, color: 'var(--teal-700)',
-        }}>
-          <Icon name="info" size={15} />
-          Ny aktivitet: {order.unseenEventTypes.map(t => EVENT_TYPE_LABELS[t]).join(', ')}
-        </div>
-      )}
-
-      {/* Header */}
-      <div style={{
-        display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16,
-        marginBottom: 24, justifyContent: 'space-between',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-          <Avatar name={displayName} size={52} />
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <h1 style={{ fontSize: 22 }}>{displayName}</h1>
-              <span style={{
-                fontFamily: 'var(--font-mono)', fontSize: 12.5, fontWeight: 600,
-                padding: '3px 10px', borderRadius: 999,
-                background: 'var(--surface-2)', color: 'var(--ink-soft)',
-              }}>{orderNo(order)}</span>
-              {pkgLabel && (
-                <span style={{
-                  fontSize: 14, fontWeight: 700, letterSpacing: '.01em',
-                  padding: '4px 13px', borderRadius: 999,
-                  background: 'var(--teal)', color: '#fff',
-                }}>{pkgLabel}</span>
-              )}
-              <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={provStageKey(pv)} />
-              <AdsBadge show={!!order.fromAds} />
-              {flagOn && (
-                <span
-                  title={['Flaggad', flagBy ? `av ${flagBy}` : '', flagAtTs ? fmtDateTime(flagAtTs) : ''].filter(Boolean).join(' ')}
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 5,
-                    fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999,
-                    background: 'var(--danger-bg)', color: 'var(--danger)',
-                  }}
-                >
-                  <Icon name="flag" size={12} /> Flaggad{flagNoteTxt ? `: ${flagNoteTxt}` : ''}
-                </span>
-              )}
-              {order.giddir && (
-                <span style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 5,
-                  fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999,
-                  background: 'var(--green-bg)', color: 'var(--green-fg)',
-                }}>
-                  <Icon name="journal" size={12} /> I Giddir
-                </span>
-              )}
-            </div>
-            <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 4 }}>
-              Skapad {fmtDateTime(order.created)}
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      {/* Åtgärdskort: ansvarig läkare, Provkit-ID, knappar och statusbrickor samlade i ett kort */}
-      {(() => {
-        // niptonline: betald order som inte är avslutad men saknar Provkit-ID. Rött om kitet redan är skickat / prov lämnat.
-        const kitMissing = isNiptBrand && !kitId && order.payment.status === 'betald'
-          && (order.status === 'behandlas' || order.status === 'fardighbehandlad') && !order.giddir && !niptClosedAt
-        const kitUrgent  = kitMissing && (order.status === 'fardighbehandlad' || samplingStatus === 'submitted')
-        const canNewKit  = isNiptBrand && !!kitId && !niptClosedAt && !niptResultDeliveredAt
-        // Meddelanden från patienten sedan personalens senaste svar
-        let unanswered = 0
-        for (let i = messages.length - 1; i >= 0 && messages[i].sender === 'patient'; i--) unanswered++
-        const messagesClosed = messagesStatus === 'closed'
-        const jumpToMessages = () => messagesAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        const lab: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--ink-faint)', marginBottom: 2 }
-        return (
-          <Card padding={0} style={{ marginBottom: 24, ...(kitUrgent ? { border: '1.5px solid var(--danger)' } : {}) }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 28px', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px 14px' }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 36px', alignItems: 'center', minWidth: 0 }}>
-                {/* Ansvarig läkare */}
-                <div className="order-panel-doc" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                  {assignee && <Avatar name={assignee.name} size={34} />}
-                  <div style={{ lineHeight: 1.25, minWidth: 0 }}>
-                    <div style={lab}>Ansvarig läkare</div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                      {assignee
-                        ? <span title={userTitle(assignee)} style={{ fontSize: 14.5, fontWeight: 600 }}>{assignee.name}</span>
-                        : <span style={{ fontSize: 14, color: 'var(--ink-faint)' }}>Ej tilldelad</span>}
-                      <Menu align="left" trigger={<EditIconButton label="Ändra ansvarig läkare" />}>
-                        <MenuItem onClick={() => onAssign(order.id, null)}>Ej tilldelad</MenuItem>
-                        <MenuDivider />
-                        {users.filter(u => u.status === 'active').map(u => (
-                          <MenuItem key={u.id} icon={order.assignee === u.id ? 'check' : undefined} onClick={() => onAssign(order.id, u.id)}>
-                            {u.name}
-                          </MenuItem>
-                        ))}
-                      </Menu>
-                    </div>
-                  </div>
-                  {isNiptOrder && (
-                    <span className="hide-desktop" style={{ marginLeft: 'auto', display: 'inline-flex' }}>
-                      <MessageJumpButton count={unanswered} closed={messagesClosed} onClick={jumpToMessages} />
-                    </span>
-                  )}
-                </div>
-
-                {/* Provkit-ID – numret på kitet som skickats hem till patienten (identifierar patienten hos labbet) */}
-                {isNiptOrder && (
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ ...lab, color: kitUrgent ? 'var(--danger)' : 'var(--ink-faint)' }}>Provkit ID</div>
-                    {kitId && !kitIdEditing ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 28 }}>
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600, letterSpacing: '.03em', marginRight: 4 }}>{kitId}</span>
-                        <CopyButton value={kitId} />
-                        <EditIconButton label="Ändra Provkit-ID" onClick={() => { setKitIdInput(kitId); setKitIdEditing(true) }} />
-                      </div>
-                    ) : (
-                      <form
-                        onSubmit={e => { e.preventDefault(); handleSaveKitId() }}
-                        style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}
-                      >
-                        <KitIdInput value={kitIdInput} onChange={setKitIdInput} placeholder="Ange nummer" width={190} />
-                        <Button type="submit" variant="primary" size="sm" loading={kitIdSaving} disabled={!kitIdInput.trim() && !kitId}>
-                          Spara
-                        </Button>
-                        {kitIdEditing && (
-                          <Button type="button" variant="ghost" size="sm" onClick={() => setKitIdEditing(false)}>Avbryt</Button>
-                        )}
-                      </form>
-                    )}
-                    {kitUrgent && (
-                      <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--danger)', marginTop: 4 }}>
-                        Saknas fast kitet är skickat eller provet lämnat. Fyll i nu.
-                      </div>
-                    )}
-                    {kitMissing && !kitUrgent && (
-                      <div style={{ fontSize: 12.5, color: 'var(--amber-fg)', marginTop: 4 }}>
-                        Fyll i Provkit-ID innan provkitet skickas.
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Knappar */}
-              <div className="order-panel-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                {isNiptBrand ? (
-                  <Menu
-                    width={290}
-                    align="left"
-                    trigger={
-                      <Button variant="secondary" icon="mail" iconRight="chevDown">
-                        <span>Mejla<span className="hide-mobile"> patient</span></span>
-                      </Button>
-                    }
-                  >
-                    <MenuItem icon="send" onClick={() => setNiptSendOpen(true)}>
-                      {niptProcessSentAt ? 'Skicka ny NIPT-processlänk' : 'Skicka NIPT-processlänk'}
-                    </MenuItem>
-                    <MenuItem icon="clock" onClick={() => setSamplingSendOpen(true)}>
-                      Skicka förfrågan om provtagningstid
-                    </MenuItem>
-                    {isNiptOrder && (hdStatus === 'none' || hdStatus === 'sent') && (
-                      <MenuItem icon="file" onClick={() => setHdSendOpen(true)}>
-                        {hdStatus === 'sent' ? 'Skicka hälsodeklaration igen' : 'Skicka hälsodeklaration'}
-                      </MenuItem>
-                    )}
-                    <MenuDivider />
-                    <MenuItem icon="edit" onClick={() => {
-                      setEmailTemplate(EMAIL_TEMPLATES[EMAIL_TEMPLATES.length - 1])
-                      setEmailSubject('')
-                      setEmailBody(NIPT_EMAIL_SIGNATURE)
-                      setEmailOpen(true)
-                    }}>
-                      Eget meddelande
-                    </MenuItem>
-                  </Menu>
-                ) : isProvitaliaBrand ? null : (
-                  <Button variant="secondary" icon="mail" onClick={() => setEmailOpen(true)}>
-                    Mejla kund
-                  </Button>
-                )}
-
-                {isNiptOrder && (
-                  <MessageJumpButton className="hide-mobile" count={unanswered} closed={messagesClosed} onClick={jumpToMessages} />
-                )}
-
-                {!isProvitaliaBrand && <Menu trigger={
-                  <Button variant="primary" iconRight="chevDown" loading={statusLoading}>
-                    Ändra status
-                  </Button>
-                }>
-                  {(['behandlas', 'fardighbehandlad'] as OrderStatus[]).map(s => (
-                    <MenuItem
-                      key={s}
-                      icon={order.status === s ? 'check' : undefined}
-                      onClick={() => handleStatusChange(s)}
-                    >
-                      {statusLabel(s, order.brand, STATUSES[s].label)}
-                    </MenuItem>
-                  ))}
-                  <MenuDivider />
-                  <MenuItem icon="refund" danger onClick={openRefundModal} disabled={refundRemaining <= 0}>
-                    {refundRemaining <= 0 ? 'Fullt återbetald' : 'Återbetala'}
-                  </MenuItem>
-                </Menu>}
-
-                <Menu
-                  trigger={
-                    <button className="dots-btn" aria-label="Fler åtgärder" style={{
-                      width: 42, height: 42, borderRadius: 'var(--r-btn)',
-                      background: 'var(--surface)', border: '1.5px solid var(--line)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      cursor: 'pointer', color: 'var(--ink-soft)',
-                    }}>
-                      <Icon name="dots" size={18} />
-                    </button>
-                  }
-                >
-                  {isNiptBrand && !order.redacted && telPhone && (
-                    <>
-                      <MenuItem icon="phoneCall" onClick={() => setCallOpen(true)}>
-                        Ring upp patient
-                      </MenuItem>
-                      <MenuItem icon="sms" onClick={() => setSmsOpen(true)}>
-                        Skicka SMS
-                      </MenuItem>
-                      <MenuDivider />
-                    </>
-                  )}
-                  {canNewKit && (
-                    <MenuItem icon="package" onClick={() => { setKitNewId(''); setKitNewNote(''); setKitNewOpen(true) }}>
-                      Nytt kit (patienten får nytt Provkit-ID)
-                    </MenuItem>
-                  )}
-                  {isNiptBrand && (
-                    <MenuItem icon="receipt" onClick={handleOpenInfoBlankett}>
-                      Öppna info-blankett (PDF)
-                    </MenuItem>
-                  )}
-                  {!isProvitaliaBrand && !order.giddir && order.status !== 'aterbetald' && order.status !== 'avbruten' && (
-                    <MenuItem icon="journal" onClick={() => setGiddirOpen(true)}>
-                      Markera som flyttad till journal
-                    </MenuItem>
-                  )}
-                  {isNiptOrder && !isNiptBrand && !isProvitaliaBrand && (
-                    <MenuItem icon="clock" onClick={() => setSamplingSendOpen(true)}>
-                      Skicka provtagningstid-förfrågan
-                    </MenuItem>
-                  )}
-                  <MenuItem icon="external" onClick={() => window.open(`${SITE_BASE}/wp-admin/post.php?post=${order.id}&action=edit`, '_blank')}>
-                    Öppna i WooCommerce
-                  </MenuItem>
-                  <MenuItem icon="copy" onClick={() => { navigator.clipboard.writeText(orderNo(order)); flash('Ordernummer kopierat') }}>
-                    Kopiera ordernr
-                  </MenuItem>
-                  <MenuItem icon="flag" onClick={() => { if (flagOn) handleFlag(false); else { setFlagNote(''); setFlagOpen(true) } }}>
-                    {flagOn ? 'Ta bort flagga' : 'Flagga order'}
-                  </MenuItem>
-                  {currentUser.role === 'agare' && (
-                    <MenuItem icon="trend" onClick={() => handleFinanceExclude(!order.financeExcluded)}>
-                      {order.financeExcluded ? 'Räkna i ekonomin igen' : 'Räkna inte i ekonomin (test)'}
-                    </MenuItem>
-                  )}
-                </Menu>
-              </div>
-            </div>
-
+  // ── Delblock: samma JSX används av både gamla vyn och nya arbetsvyn ──
+  const statusTiles = (
+    <>
             {/* Statusbrickor */}
             <StatusStrip>
               <MarkTile
@@ -1735,10 +1458,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 )
               })()}
             </StatusStrip>
-          </Card>
-        )
-      })()}
+    </>
+  )
 
+  const bRefund = (
+    <>
       {/* Återbetalning: ordern kan ha ändrats (t.ex. paketbyte) trots att orderraden står kvar som köpt */}
       {(order.totalRefunded || 0) > 0 && order.status !== 'avbruten' && (() => {
         const fullyRefunded = order.totalRefunded >= order.total - 0.005
@@ -1776,6 +1500,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         )
       })()}
 
+    </>
+  )
+
+  const bCancelled = (
+    <>
       {/* Avbruten/misslyckad beställning */}
       {order.status === 'avbruten' && (
         <div style={{
@@ -1793,6 +1522,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         </div>
       )}
 
+    </>
+  )
+
+  const bGiddir = (
+    <>
       {/* Giddir-banner */}
       {order.status !== 'aterbetald' && order.status !== 'avbruten' && (
         order.giddir ? (
@@ -1830,6 +1564,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         ) : null
       )}
 
+    </>
+  )
+
+  const bClosed = (
+    <>
       {/* NIPT-ärendet avslutat */}
       {isNiptOrder && niptClosedAt && (
         <div style={{
@@ -1857,6 +1596,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       )}
 
 
+    </>
+  )
+
+  const stepperCard = (
+    <>
       {/* NIPT-process – samma steg som patienten ser på sin sida */}
       {isNiptOrder && (() => {
         const kitDone = order.payment.status === 'betald'
@@ -1930,20 +1674,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         )
       })()}
 
-      {/* Provitalia-ärendet: steg och notis till Provitalia */}
-      {isProvitaliaBrand && pv && (
-        <ProvitaliaCard pv={pv} orderId={order.id} createdAt={order.created} remissAt={remissAt} remissBy={remissBy} lpAt={lpAt} lpBy={lpBy} doneAt={doneAt} doneBy={doneBy}
-          resending={pvResending} onResend={handleResendPartnerEvent} uploading={pvUploading} onUpload={f => { void handleUploadResult(f) }}
-          onPickCorrection={setPvCorrFile} onDecline={() => setPvDeclineOpen(true)}
-          onDelete={setPvConfirm} flash={flash}
-          isOwner={currentUser.role === 'agare'} restoring={pvRestoring}
-          onCancel={() => { setPvCancelReason(''); setPvCancelOpen(true) }} onRestore={handleRestoreOrder} onDestroy={() => { setPvDestroyText(''); setPvDestroyOpen(true) }} />
-      )}
+    </>
+  )
 
-      {/* Tvåkolumns-layout */}
-      <div className="detail-grid">
-        {/* Vänsterkolumn */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+  const lProducts = (
+    <>
           {/* Beställda produkter */}
           <Card>
             <h2 style={{ marginBottom: 18 }}>Beställda produkter</h2>
@@ -2003,10 +1738,15 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             </div>
           </Card>
 
+    </>
+  )
+
+  const lAnalyses = (
+    <>
           {/* Remiss-checklista */}
           {snapshotGroups && Object.keys(snapshotGroups).length > 0 && (
             <Card>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div className="nv-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                 <h2>Analyser i remissen</h2>
                 <Button
                   variant="ghost" size="sm" icon="copy"
@@ -2053,6 +1793,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             </Card>
           )}
 
+    </>
+  )
+
+  const lMessages = (
+    <>
           {/* Meddelanden (endast NIPT) – direkt under Analyser i remissen */}
           {isNiptOrder && <div ref={messagesAnchorRef} style={{ scrollMarginTop: 16 }} />}
           {isNiptOrder && (
@@ -2185,12 +1930,24 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             </Card>
           )}
 
-          {/* Närmaste provtagningsställen (niptonline), samma uppgifter som patienten ser */}
+    </>
+  )
+
+  const lPostnord = (
+    <>
           {pnApiEligible && pnState?.enabled && pnState.booked && <PostNordCard key={`pn-${order.id}`} orderId={order.id} state={pnState} />}
           {pnApiEligible && pnState?.enabled && <LinkedShipments key={`ls-${order.id}`} orderId={order.id} />}
+    </>
+  )
 
+  const lClinics = (
+    <>
           {isNiptBrand && <NearestClinicsCard key={order.id} orderId={order.id} />}
+    </>
+  )
 
+  const lOldKits = (
+    <>
           {/* Tidigare provkit (ersatta kit). Medvetet långt från det aktuella Provkit-ID:t och gråmarkerade. */}
           {isNiptBrand && kitHistory.length > 0 && (
             <CollapsibleCard title="Tidigare provkit" count={kitHistory.length}>
@@ -2213,7 +1970,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               ))}
             </CollapsibleCard>
           )}
+    </>
+  )
 
+  const lNotes = (
+    <>
           {/* Anteckningar */}
           <CollapsibleCard title="Anteckningar" count={order.notes.length}>
             {order.notes.length === 0 && (
@@ -2277,13 +2038,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               </Button>
             </div>
           </CollapsibleCard>
-        </div>
+    </>
+  )
 
-        {/* Högerkolumn (sidebar) */}
-        <div className="detail-grid-sidebar" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Kunduppgifter */}
-          <Card>
-            <h2 style={{ marginBottom: 14 }}>Kunduppgifter</h2>
+  const rCust = (
+    <>
             {pv?.patientDeletedAt && (
               <div style={{ fontSize: 12.5, color: 'var(--green-fg)', background: 'var(--green-bg)', borderRadius: 10, padding: '9px 12px', marginBottom: 12, lineHeight: 1.5 }}>
                 Patientuppgifterna raderades {fmtDateTime(pv.patientDeletedAt)}{pv.patientDeletedBy ? ` (${pv.patientDeletedBy})` : ''}.
@@ -2305,7 +2064,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 </Button>
               </div>
             )}
+    </>
+  )
 
+  const rPnr = (
+    <>
             {/* Personnummer */}
             <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)', marginBottom: 8 }}>
@@ -2352,7 +2115,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 </div>
               )}
             </div>
+    </>
+  )
 
+  const rFromOrder = (
+    <>
             {/* Från beställningen (endast NIPT) */}
             {isNiptOrder && (
               <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
@@ -2386,6 +2153,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               </div>
             )}
 
+    </>
+  )
+
+  const rProc = (
+    <>
             {/* Kronologisk ordning: processlänk, provtagningstid, provsvar, ärende */}
             {/* NIPT-processlänk (endast NIPT) */}
             {isNiptOrder && (
@@ -2425,6 +2197,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               </div>
             )}
 
+    </>
+  )
+
+  const rSampling = (
+    <>
             {/* Provtagningstid (endast NIPT) */}
             {isNiptOrder && (
               <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
@@ -2517,6 +2294,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               </div>
             )}
 
+    </>
+  )
+
+  const rResult = (
+    <>
             {/* Provsvar (endast NIPT) */}
             {isNiptOrder && (
               <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
@@ -2548,6 +2330,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               </div>
             )}
 
+    </>
+  )
+
+  const rSurvey = (
+    <>
             {/* Enkät (endast NIPT, niptonline) */}
             {isNiptOrder && isNiptBrand && (
               <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
@@ -2605,6 +2392,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               </div>
             )}
 
+    </>
+  )
+
+  const rCase = (
+    <>
             {/* Ärende (endast NIPT) */}
             {isNiptOrder && (
               <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
@@ -2633,8 +2425,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 )}
               </div>
             )}
-          </Card>
+    </>
+  )
 
+  const rHd = (
+    <>
           {/* Hälsodeklaration – bara NIPT-ordrar, eller ordrar som redan har en deklaration (så den går att läsa/radera) */}
           {(isNiptOrder || hdStatus !== 'none') && (
           <Card>
@@ -2758,7 +2553,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               </div>
             )}
           </Card>)}
+    </>
+  )
 
+  const rPay = (
+    <>
           {/* Betalning (Provitalia faktureras i efterhand, ingen betalning i portalen) */}
           {!isProvitaliaBrand && <Card>
             <h2 style={{ marginBottom: 14 }}>Betalning</h2>
@@ -2783,10 +2582,18 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               )}
             </div>
           </Card>}
+    </>
+  )
 
+  const rAds = (
+    <>
           {/* Annonsattribution (servern skickar den bara till ägare) */}
           {order.attribution && <AttributionCard attribution={order.attribution} />}
+    </>
+  )
 
+  const rProv = (
+    <>
           {/* Provtagning */}
           {order.ort && (
             <Card>
@@ -2795,6 +2602,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             </Card>
           )}
 
+    </>
+  )
+
+  const rHist = (
+    <>
           {/* Historik */}
           <CollapsibleCard title="Historik" count={order.notes.length}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
@@ -2821,12 +2633,18 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               ))}
             </div>
           </CollapsibleCard>
-        </div>
-      </div>
+    </>
+  )
 
+  const deliveryEl = (
+    <>
       {/* niptonline: redigerad provsvars-PDF och reveal-kuvert (allra längst ner) */}
       {isNiptBrand && <NiptDeliveryCard key={order.id} orderId={order.id} initial={order.niptDelivery} flash={flash} />}
+    </>
+  )
 
+  const tailEl = (
+    <>
       {undoBar && (
         <div role="status" style={{
           position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 9999,
@@ -3526,6 +3344,701 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           <p style={{ fontSize: 12, color: 'var(--ink-faint)' }}>Skickas till: {order.customer.email}</p>
         </div>
       </Modal>
+    </>
+  )
+
+  const useNewView = usesNewOrderView(order.brand, oldView)
+  // ── Ny arbetsvy (flikar). Använder samma delblock och modaler som gamla vyn. ──
+  if (useNewView) {
+    const kitMissing = !kitId && order.payment.status === 'betald'
+      && (order.status === 'behandlas' || order.status === 'fardighbehandlad') && !order.giddir && !niptClosedAt
+    const kitUrgent  = kitMissing && (order.status === 'fardighbehandlad' || samplingStatus === 'submitted')
+    const canNewKit  = !!kitId && !niptClosedAt && !niptResultDeliveredAt
+    let unansweredN = 0
+    for (let i = messages.length - 1; i >= 0 && messages[i].sender === 'patient'; i--) unansweredN++
+    const lastPatientMsg = unansweredN > 0 ? messages[messages.length - 1] : null
+    const lab: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--teal-700)', marginBottom: 6 }
+    const orderOpen = order.status !== 'aterbetald' && order.status !== 'avbruten'
+    const nvTabs: NvTab[] = [
+      { key: 'oversikt', label: 'Översikt', icon: 'checkCircle' },
+      { key: 'kontakt',  label: 'Kontakt',  icon: 'sms', badge: unansweredN },
+      { key: 'paket',    label: 'Paket',    icon: 'package' },
+      { key: 'patient',  label: 'Patient',  icon: 'user' },
+      { key: 'order',    label: 'Order',    icon: 'receipt' },
+    ]
+    const mono: React.CSSProperties = { fontFamily: 'var(--font-mono)', fontWeight: 600 }
+
+    // Ändra status: exakt som tidigare (Behandlas, Provkit skickat, Återbetala)
+    const statusMenu = (
+      <Menu width={300} align="left" trigger={
+        <Button variant="primary" size="lg" iconRight="chevDown" loading={statusLoading} style={{ width: '100%', justifyContent: 'center', minHeight: 52, fontSize: 16 }}>
+          Ändra status
+        </Button>
+      }>
+        {(['behandlas', 'fardighbehandlad'] as OrderStatus[]).map(s => (
+          <MenuItem key={s} icon={order.status === s ? 'check' : undefined} onClick={() => handleStatusChange(s)}>
+            {statusLabel(s, order.brand, STATUSES[s].label)}
+          </MenuItem>
+        ))}
+        <MenuDivider />
+        <MenuItem icon="refund" danger onClick={openRefundModal} disabled={refundRemaining <= 0}>
+          {refundRemaining <= 0 ? 'Fullt återbetald' : 'Återbetala'}
+        </MenuItem>
+      </Menu>
+    )
+
+    // Att göra nu: det som är aktuellt just nu, i den ordning det brukar hända
+    const todoItems: React.ReactNode[] = []
+    if (isNiptOrder && !niptClosedAt && orderOpen) {
+      if (unansweredN > 0) todoItems.push(
+        <div key="reply" style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 10, padding: '10px 12px', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+            <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 700, padding: '2px 9px', borderRadius: 999, background: 'var(--danger-bg)', color: 'var(--danger)' }}>
+              {unansweredN === 1 ? '1 oläst meddelande' : `${unansweredN} olästa meddelanden`}
+            </span>
+            {lastPatientMsg && (
+              <div style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--ink-soft)', marginTop: 5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                {String((lastPatientMsg as { body?: string; text?: string }).body ?? (lastPatientMsg as { text?: string }).text ?? '')}
+              </div>
+            )}
+          </div>
+          <Button variant="primary" icon="sms" onClick={() => setNvTab('kontakt')}>Svara patienten</Button>
+        </div>
+      )
+      if (hdStatus === 'submitted' && samplingStatus === 'submitted' && !drAt) todoItems.push(
+        <div key="dr" style={{ fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-soft)' }}>
+          Provtagningen är rapporterad. Läs hälsodeklarationen och för över den till Dr.Portal, och markera sedan Dr.Portal i åtgärdskortet.
+          <div style={{ marginTop: 8 }}><Button variant="primary" icon="eye" loading={hdRevealLoading} onClick={handleRevealHd}>Visa hälsodeklarationen</Button></div>
+        </div>
+      )
+      if (drAt && samplingStatus === 'submitted' && !niptResultDeliveredAt) todoItems.push(
+        <div key="res" style={{ fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-soft)' }}>
+          Hälsodeklarationen är överförd. När provsvaret kommit från Life Genomics och du rapporterat det, bekräfta här.
+          <div style={{ marginTop: 8 }}><Button variant="primary" icon="sms" onClick={() => setNiptResultOpen(true)}>Markera provsvar rapporterat</Button></div>
+        </div>
+      )
+      if (niptResultDeliveredAt && !niptSurveySentAt) todoItems.push(
+        <div key="svy" style={{ fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-soft)' }}>
+          Provsvaret är rapporterat. Skicka enkäten till patienten.
+          <div style={{ marginTop: 8 }}><Button variant="primary" icon="mail" onClick={() => setNiptSurveyOpen(true)}>Skicka enkät</Button></div>
+        </div>
+      )
+    }
+
+    // Litet patientkort (infällt som standard) med kopiera-knappar
+    const patientMini = (
+      <NvSection title="Patient">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <button type="button" onClick={() => setNvPatOpen(o => !o)} aria-expanded={nvPatOpen}
+            style={{ flex: 1, minWidth: 0, minHeight: 44, border: 'none', background: 'transparent', padding: 0, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', font: 'inherit', cursor: 'pointer' }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>{displayName}</span>
+              <span style={{ display: 'block', fontSize: 12.5, color: 'var(--ink-soft)' }}>Adress och kontaktuppgifter</span>
+            </span>
+            <span style={{ display: 'inline-flex', color: 'var(--teal-700)', transform: nvPatOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}><Icon name="chevDown" size={20} /></span>
+          </button>
+          <CopyButton value={displayName} />
+        </div>
+        {nvPatOpen && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 12, marginTop: 10, borderTop: '1px solid var(--line)' }}>
+            {([['pin', order.customer.address], ['phone', order.customer.phone], ['mail', order.customer.email]] as const).map(([ic, v]) => v ? (
+              <div key={ic} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13.5 }}>
+                <span style={{ color: 'var(--ink-faint)', marginTop: 1 }}><Icon name={ic} size={15} /></span>
+                <span style={{ flex: 1, minWidth: 0, wordBreak: 'break-word' }}>{v}</span>
+                <CopyButton value={v} />
+              </div>
+            ) : null)}
+            {isNiptOrder && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
+                <span>Vill veta fostrets kön:</span>
+                <span style={{ fontWeight: 700, padding: '2px 10px', borderRadius: 999,
+                  background: order.niptRevealSex === 'yes' ? 'var(--green-bg)' : order.niptRevealSex === 'no' ? 'var(--danger-bg)' : 'var(--surface-2)',
+                  color: order.niptRevealSex === 'yes' ? 'var(--green-fg)' : order.niptRevealSex === 'no' ? 'var(--danger)' : 'var(--ink-faint)' }}>
+                  {order.niptRevealSex === 'yes' ? 'Ja' : order.niptRevealSex === 'no' ? 'Nej' : '—'}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+      </NvSection>
+    )
+
+    // Åtgärdskort: ansvarig läkare, Provkit-ID och de fyra knapparna (Giddir, LabPortalen, PostNord, Dr.Portal)
+    const actionCard = (
+      <NvSection title="Åtgärder" tone="solid" mint flat={false}>
+        <div className="order-panel-doc" style={{ marginBottom: 14 }}>
+          <div style={lab}>Ansvarig läkare</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {assignee && <Avatar name={assignee.name} size={32} />}
+            {assignee
+              ? <span title={userTitle(assignee)} style={{ fontSize: 14.5, fontWeight: 600 }}>{assignee.name}</span>
+              : <span style={{ fontSize: 14, color: 'var(--ink-faint)' }}>Ej tilldelad</span>}
+            <Menu align="left" trigger={<EditIconButton label="Ändra ansvarig läkare" />}>
+              <MenuItem onClick={() => onAssign(order.id, null)}>Ej tilldelad</MenuItem>
+              <MenuDivider />
+              {users.filter(u => u.status === 'active').map(u => (
+                <MenuItem key={u.id} icon={order.assignee === u.id ? 'check' : undefined} onClick={() => onAssign(order.id, u.id)}>{u.name}</MenuItem>
+              ))}
+            </Menu>
+          </div>
+        </div>
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ ...lab, color: kitUrgent ? 'var(--danger)' : 'var(--teal-700)' }}>Provkit ID</div>
+          {kitId && !kitIdEditing ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', minHeight: 32 }}>
+              <span style={{ ...mono, fontSize: 15.5, letterSpacing: '.03em', marginRight: 4 }}>{kitId}</span>
+              <CopyButton value={kitId} />
+              <EditIconButton label="Ändra Provkit-ID" onClick={() => { setKitIdInput(kitId); setKitIdEditing(true) }} />
+              {canNewKit && (
+                <Button variant="secondary" size="sm" icon="package" style={{ marginLeft: 8 }}
+                  onClick={() => { setKitNewId(''); setKitNewNote(''); setKitNewOpen(true) }}>Nytt kit</Button>
+              )}
+            </div>
+          ) : (
+            <form onSubmit={e => { e.preventDefault(); handleSaveKitId() }} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
+              <KitIdInput value={kitIdInput} onChange={setKitIdInput} placeholder="Ange nummer" width={190} />
+              <Button type="submit" variant="primary" size="sm" loading={kitIdSaving} disabled={!kitIdInput.trim() && !kitId}>Spara</Button>
+              {kitIdEditing && <Button type="button" variant="ghost" size="sm" onClick={() => setKitIdEditing(false)}>Avbryt</Button>}
+            </form>
+          )}
+          {kitUrgent && <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--danger)', marginTop: 4 }}>Saknas fast kitet är skickat eller provet lämnat. Fyll i nu.</div>}
+          {kitMissing && !kitUrgent && <div style={{ fontSize: 12.5, color: 'var(--amber-fg)', marginTop: 4 }}>Provkit-ID saknas. Fyll i det innan du väljer Provkit skickat.</div>}
+        </div>
+        <div style={{ ...lab, marginTop: 4 }}>Handläggning</div>
+        {statusTiles}
+      </NvSection>
+    )
+
+    const mejlaMenu = (
+      <Menu width={290} align="left" trigger={<Button variant="secondary" icon="mail" iconRight="chevDown">Mejla patient</Button>}>
+        <MenuItem icon="send" onClick={() => setNiptSendOpen(true)}>{niptProcessSentAt ? 'Skicka ny NIPT-processlänk' : 'Skicka NIPT-processlänk'}</MenuItem>
+        <MenuItem icon="clock" onClick={() => setSamplingSendOpen(true)}>Skicka förfrågan om provtagningstid</MenuItem>
+        {(hdStatus === 'none' || hdStatus === 'sent') && (
+          <MenuItem icon="file" onClick={() => setHdSendOpen(true)}>{hdStatus === 'sent' ? 'Skicka hälsodeklaration igen' : 'Skicka hälsodeklaration'}</MenuItem>
+        )}
+        <MenuDivider />
+        <MenuItem icon="edit" onClick={() => {
+          setEmailTemplate(EMAIL_TEMPLATES[EMAIL_TEMPLATES.length - 1]); setEmailSubject(''); setEmailBody(NIPT_EMAIL_SIGNATURE); setEmailOpen(true)
+        }}>Eget meddelande</MenuItem>
+      </Menu>
+    )
+
+    const toolBtn = (icon: IconName, label: string, onClick: () => void, danger?: boolean) => (
+      <Button variant={danger ? 'danger' : 'secondary'} size="sm" icon={icon} onClick={onClick}>{label}</Button>
+    )
+
+    const tabContent: Record<NvTabKey, React.ReactNode> = {
+      oversikt: (
+        <div className="nv-cols">
+          <div className="nv-stack">
+            {bCancelled}{bGiddir}{bClosed}{bRefund}
+            {todoItems.length > 0 && (
+              <NvSection title="Att göra nu" tone="solid" mint flat={false}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{todoItems}</div>
+              </NvSection>
+            )}
+            <div className="nv-stack hide-desktop">{patientMini}</div>
+            {order.status === 'behandlas' && !order.giddir && orderOpen && statusMenu}
+            {actionCard}
+            {isNiptOrder && (
+              <>
+                <div className="nv-stack hide-desktop">{stepperCard}</div>
+                {deliveryEl}
+                <NvSection title="Processlänk" tone={niptProcessSentAt ? 'done' : 'todo'}>{rProc}</NvSection>
+                {rHd}
+                <NvSection title="Provtagning" tone={samplingStatus === 'submitted' ? 'done' : 'todo'}>{rSampling}</NvSection>
+                <NvSection title="Provsvar" tone={niptResultDeliveredAt ? 'done' : (samplingStatus === 'submitted' ? 'now' : 'todo')}>{rResult}</NvSection>
+                <NvSection title="Enkät" tone={niptSurveySentAt ? 'done' : (niptResultDeliveredAt ? 'now' : 'lock')}>{rSurvey}</NvSection>
+                <NvSection title="Avsluta ärende" tone={niptClosedAt ? 'done' : 'todo'}>{rCase}</NvSection>
+              </>
+            )}
+          </div>
+          <div className="nv-side nv-stack hide-mobile">
+            {patientMini}
+            {stepperCard}
+          </div>
+        </div>
+      ),
+      kontakt: (
+        <div className="nv-stack">
+          <NvSection title="Kontakta patienten" flat={false}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {telPhone && !order.redacted && (
+                <>
+                  <Button variant="secondary" icon="phoneCall" onClick={() => setCallOpen(true)}>Ring upp</Button>
+                  <Button variant="secondary" icon="sms" onClick={() => setSmsOpen(true)}>SMS</Button>
+                </>
+              )}
+              {mejlaMenu}
+            </div>
+          </NvSection>
+          {lMessages}
+        </div>
+      ),
+      paket: (
+        <div className="nv-stack">
+          {pnApiEligible && pnState?.enabled ? lPostnord : (
+            <NvSection title="Paketspårning" tone="todo" right={<span />}>
+              <div style={{ fontSize: 13, color: 'var(--ink-soft)', lineHeight: 1.5 }}>
+                Ingen försändelse att följa än. Utfärda fraktetikett under Översikt, så visas spårningen här.
+              </div>
+            </NvSection>
+          )}
+        </div>
+      ),
+      patient: (
+        <div className="nv-stack">
+          <NvSection title="Patientuppgifter">
+            {rCust}
+            {rPnr}
+            {rFromOrder}
+          </NvSection>
+          {lClinics}
+          {lOldKits}
+        </div>
+      ),
+      order: (
+        <div className="nv-stack">
+          {lProducts}
+          {lAnalyses}
+          {rPay}
+          <NvSection title="Återbetalning och verktyg" flat={false}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {!isProvitaliaBrand && toolBtn('refund', refundRemaining <= 0 ? 'Fullt återbetald' : 'Återbetala', openRefundModal, true)}
+              {toolBtn('external', 'Öppna i WooCommerce', () => window.open(`${SITE_BASE}/wp-admin/post.php?post=${order.id}&action=edit`, '_blank'))}
+              {toolBtn('copy', 'Kopiera ordernr', () => { navigator.clipboard.writeText(orderNo(order)); flash('Ordernummer kopierat') })}
+              {toolBtn('flag', flagOn ? 'Ta bort flagga' : 'Flagga order', () => { if (flagOn) handleFlag(false); else { setFlagNote(''); setFlagOpen(true) } })}
+              {isNiptBrand && toolBtn('receipt', 'Öppna info-blankett (PDF)', handleOpenInfoBlankett)}
+              {!order.giddir && orderOpen && toolBtn('journal', 'Markera som flyttad till journal', () => setGiddirOpen(true))}
+              {currentUser.role === 'agare' && toolBtn('trend', order.financeExcluded ? 'Räkna i ekonomin igen' : 'Räkna inte i ekonomin (test)', () => handleFinanceExclude(!order.financeExcluded))}
+            </div>
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--line)', fontSize: 12.5, color: 'var(--ink-faint)' }}>
+              Något som saknas eller känns fel i nya vyn?{' '}
+              <button type="button" onClick={() => onSetOldView(true)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--teal-700)', fontWeight: 600, cursor: 'pointer', font: 'inherit', textDecoration: 'underline' }}>Byt till gamla orderytan</button>
+            </div>
+          </NvSection>
+          {rAds}
+          {rProv}
+          {lNotes}
+          {rHist}
+        </div>
+      ),
+    }
+
+    return (
+      <div className="nv-root" style={{ animation: 'fadeUp .3s ease' }}>
+        <header className="nv-header">
+          <div className="nv-header-row">
+            <button type="button" className="nv-iconbtn" aria-label="Tillbaka till beställningar" onClick={onBack}><Icon name="arrowLeft" size={20} /></button>
+            <div className="nv-title">
+              <div className="nv-name">{displayName}</div>
+              <div className="nv-sub">
+                <span className="nv-mono">{orderNo(order)}</span>
+                <span className="nv-mono" title="Personnummer">{order.pnrMasked || '—'}</span>
+              </div>
+            </div>
+            <span className="hide-desktop" style={{ display: 'inline-flex' }}>{bell}</span>
+            <button type="button" className="nv-iconbtn hide-desktop" aria-label="Öppna huvudmenyn" onClick={() => setNvMenu(true)}><Icon name="menu" size={22} /></button>
+          </div>
+          <div className="nv-chips">
+            <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={provStageKey(pv)} />
+            {pkgLabel && <span style={{ fontSize: 13, fontWeight: 700, padding: '3px 11px', borderRadius: 999, background: 'var(--teal)', color: '#fff' }}>{pkgLabel}</span>}
+            <AdsBadge show={!!order.fromAds} />
+            {flagOn && (
+              <span title={['Flaggad', flagBy ? `av ${flagBy}` : '', flagAtTs ? fmtDateTime(flagAtTs) : ''].filter(Boolean).join(' ')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'var(--danger-bg)', color: 'var(--danger)' }}>
+                <Icon name="flag" size={12} /> Flaggad{flagNoteTxt ? `: ${flagNoteTxt}` : ''}
+              </span>
+            )}
+            {order.giddir && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'var(--green-bg)', color: 'var(--green-fg)' }}>
+                <Icon name="journal" size={12} /> I Giddir
+              </span>
+            )}
+            <span style={{ fontSize: 12, color: 'var(--ink-faint)' }}>Skapad {fmtDateTime(order.created)}</span>
+          </div>
+          <NvTabBar tabs={nvTabs} active={nvTab} onChange={setNvTab} where="top" />
+        </header>
+
+        {order.unseenEventTypes.length > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 11, marginBottom: 14, background: 'var(--teal-50)', border: '1px solid var(--teal-100)', fontSize: 13, fontWeight: 600, color: 'var(--teal-700)' }}>
+            <Icon name="info" size={15} />
+            Ny aktivitet: {order.unseenEventTypes.map(t => EVENT_TYPE_LABELS[t]).join(', ')}
+          </div>
+        )}
+
+        <div className="nv-content">{tabContent[nvTab]}</div>
+
+        <NvTabBar tabs={nvTabs} active={nvTab} onChange={setNvTab} where="bottom" />
+        <NvDrawer open={nvMenu} onClose={() => setNvMenu(false)}>{mobileMenu}</NvDrawer>
+        {tailEl}
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ animation: 'fadeUp .3s ease' }}>
+      {/* Tillbaka */}
+      <button
+        className="hide-mobile"
+        onClick={onBack}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 7,
+          background: 'none', border: 'none', cursor: 'pointer',
+          fontSize: 13.5, fontWeight: 600, color: 'var(--ink-soft)',
+          marginBottom: 20, padding: 0,
+        }}
+      >
+        <Icon name="arrowLeft" size={16} /> Alla beställningar
+      </button>
+      {isNiptBrand && (
+        <div style={{ marginBottom: 14, fontSize: 12.5, color: 'var(--ink-faint)' }}>
+          Du ser den gamla orderytan.{' '}
+          <button type="button" onClick={() => onSetOldView(false)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--teal-700)', fontWeight: 600, cursor: 'pointer', font: 'inherit', textDecoration: 'underline' }}>Prova nya arbetsvyn</button>
+        </div>
+      )}
+
+      {/* Ny aktivitet */}
+      {order.unseenEventTypes.length > 0 && (
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap',
+          padding: '10px 14px', borderRadius: 11, marginBottom: 16,
+          background: 'var(--teal-50)', border: '1px solid var(--teal-100)',
+          fontSize: 13, fontWeight: 600, color: 'var(--teal-700)',
+        }}>
+          <Icon name="info" size={15} />
+          Ny aktivitet: {order.unseenEventTypes.map(t => EVENT_TYPE_LABELS[t]).join(', ')}
+        </div>
+      )}
+
+      {/* Header */}
+      <div style={{
+        display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16,
+        marginBottom: 24, justifyContent: 'space-between',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <Avatar name={displayName} size={52} />
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <h1 style={{ fontSize: 22 }}>{displayName}</h1>
+              <span style={{
+                fontFamily: 'var(--font-mono)', fontSize: 12.5, fontWeight: 600,
+                padding: '3px 10px', borderRadius: 999,
+                background: 'var(--surface-2)', color: 'var(--ink-soft)',
+              }}>{orderNo(order)}</span>
+              {pkgLabel && (
+                <span style={{
+                  fontSize: 14, fontWeight: 700, letterSpacing: '.01em',
+                  padding: '4px 13px', borderRadius: 999,
+                  background: 'var(--teal)', color: '#fff',
+                }}>{pkgLabel}</span>
+              )}
+              <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={provStageKey(pv)} />
+              <AdsBadge show={!!order.fromAds} />
+              {flagOn && (
+                <span
+                  title={['Flaggad', flagBy ? `av ${flagBy}` : '', flagAtTs ? fmtDateTime(flagAtTs) : ''].filter(Boolean).join(' ')}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                    fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999,
+                    background: 'var(--danger-bg)', color: 'var(--danger)',
+                  }}
+                >
+                  <Icon name="flag" size={12} /> Flaggad{flagNoteTxt ? `: ${flagNoteTxt}` : ''}
+                </span>
+              )}
+              {order.giddir && (
+                <span style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5,
+                  fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999,
+                  background: 'var(--green-bg)', color: 'var(--green-fg)',
+                }}>
+                  <Icon name="journal" size={12} /> I Giddir
+                </span>
+              )}
+            </div>
+            <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 4 }}>
+              Skapad {fmtDateTime(order.created)}
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Åtgärdskort: ansvarig läkare, Provkit-ID, knappar och statusbrickor samlade i ett kort */}
+      {(() => {
+        // niptonline: betald order som inte är avslutad men saknar Provkit-ID. Rött om kitet redan är skickat / prov lämnat.
+        const kitMissing = isNiptBrand && !kitId && order.payment.status === 'betald'
+          && (order.status === 'behandlas' || order.status === 'fardighbehandlad') && !order.giddir && !niptClosedAt
+        const kitUrgent  = kitMissing && (order.status === 'fardighbehandlad' || samplingStatus === 'submitted')
+        const canNewKit  = isNiptBrand && !!kitId && !niptClosedAt && !niptResultDeliveredAt
+        // Meddelanden från patienten sedan personalens senaste svar
+        let unanswered = 0
+        for (let i = messages.length - 1; i >= 0 && messages[i].sender === 'patient'; i--) unanswered++
+        const messagesClosed = messagesStatus === 'closed'
+        const jumpToMessages = () => messagesAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        const lab: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--ink-faint)', marginBottom: 2 }
+        return (
+          <Card padding={0} style={{ marginBottom: 24, ...(kitUrgent ? { border: '1.5px solid var(--danger)' } : {}) }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 28px', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px 14px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 36px', alignItems: 'center', minWidth: 0 }}>
+                {/* Ansvarig läkare */}
+                <div className="order-panel-doc" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                  {assignee && <Avatar name={assignee.name} size={34} />}
+                  <div style={{ lineHeight: 1.25, minWidth: 0 }}>
+                    <div style={lab}>Ansvarig läkare</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      {assignee
+                        ? <span title={userTitle(assignee)} style={{ fontSize: 14.5, fontWeight: 600 }}>{assignee.name}</span>
+                        : <span style={{ fontSize: 14, color: 'var(--ink-faint)' }}>Ej tilldelad</span>}
+                      <Menu align="left" trigger={<EditIconButton label="Ändra ansvarig läkare" />}>
+                        <MenuItem onClick={() => onAssign(order.id, null)}>Ej tilldelad</MenuItem>
+                        <MenuDivider />
+                        {users.filter(u => u.status === 'active').map(u => (
+                          <MenuItem key={u.id} icon={order.assignee === u.id ? 'check' : undefined} onClick={() => onAssign(order.id, u.id)}>
+                            {u.name}
+                          </MenuItem>
+                        ))}
+                      </Menu>
+                    </div>
+                  </div>
+                  {isNiptOrder && (
+                    <span className="hide-desktop" style={{ marginLeft: 'auto', display: 'inline-flex' }}>
+                      <MessageJumpButton count={unanswered} closed={messagesClosed} onClick={jumpToMessages} />
+                    </span>
+                  )}
+                </div>
+
+                {/* Provkit-ID – numret på kitet som skickats hem till patienten (identifierar patienten hos labbet) */}
+                {isNiptOrder && (
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ ...lab, color: kitUrgent ? 'var(--danger)' : 'var(--ink-faint)' }}>Provkit ID</div>
+                    {kitId && !kitIdEditing ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 28 }}>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600, letterSpacing: '.03em', marginRight: 4 }}>{kitId}</span>
+                        <CopyButton value={kitId} />
+                        <EditIconButton label="Ändra Provkit-ID" onClick={() => { setKitIdInput(kitId); setKitIdEditing(true) }} />
+                      </div>
+                    ) : (
+                      <form
+                        onSubmit={e => { e.preventDefault(); handleSaveKitId() }}
+                        style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}
+                      >
+                        <KitIdInput value={kitIdInput} onChange={setKitIdInput} placeholder="Ange nummer" width={190} />
+                        <Button type="submit" variant="primary" size="sm" loading={kitIdSaving} disabled={!kitIdInput.trim() && !kitId}>
+                          Spara
+                        </Button>
+                        {kitIdEditing && (
+                          <Button type="button" variant="ghost" size="sm" onClick={() => setKitIdEditing(false)}>Avbryt</Button>
+                        )}
+                      </form>
+                    )}
+                    {kitUrgent && (
+                      <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--danger)', marginTop: 4 }}>
+                        Saknas fast kitet är skickat eller provet lämnat. Fyll i nu.
+                      </div>
+                    )}
+                    {kitMissing && !kitUrgent && (
+                      <div style={{ fontSize: 12.5, color: 'var(--amber-fg)', marginTop: 4 }}>
+                        Fyll i Provkit-ID innan provkitet skickas.
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Knappar */}
+              <div className="order-panel-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                {isNiptBrand ? (
+                  <Menu
+                    width={290}
+                    align="left"
+                    trigger={
+                      <Button variant="secondary" icon="mail" iconRight="chevDown">
+                        <span>Mejla<span className="hide-mobile"> patient</span></span>
+                      </Button>
+                    }
+                  >
+                    <MenuItem icon="send" onClick={() => setNiptSendOpen(true)}>
+                      {niptProcessSentAt ? 'Skicka ny NIPT-processlänk' : 'Skicka NIPT-processlänk'}
+                    </MenuItem>
+                    <MenuItem icon="clock" onClick={() => setSamplingSendOpen(true)}>
+                      Skicka förfrågan om provtagningstid
+                    </MenuItem>
+                    {isNiptOrder && (hdStatus === 'none' || hdStatus === 'sent') && (
+                      <MenuItem icon="file" onClick={() => setHdSendOpen(true)}>
+                        {hdStatus === 'sent' ? 'Skicka hälsodeklaration igen' : 'Skicka hälsodeklaration'}
+                      </MenuItem>
+                    )}
+                    <MenuDivider />
+                    <MenuItem icon="edit" onClick={() => {
+                      setEmailTemplate(EMAIL_TEMPLATES[EMAIL_TEMPLATES.length - 1])
+                      setEmailSubject('')
+                      setEmailBody(NIPT_EMAIL_SIGNATURE)
+                      setEmailOpen(true)
+                    }}>
+                      Eget meddelande
+                    </MenuItem>
+                  </Menu>
+                ) : isProvitaliaBrand ? null : (
+                  <Button variant="secondary" icon="mail" onClick={() => setEmailOpen(true)}>
+                    Mejla kund
+                  </Button>
+                )}
+
+                {isNiptOrder && (
+                  <MessageJumpButton className="hide-mobile" count={unanswered} closed={messagesClosed} onClick={jumpToMessages} />
+                )}
+
+                {!isProvitaliaBrand && <Menu trigger={
+                  <Button variant="primary" iconRight="chevDown" loading={statusLoading}>
+                    Ändra status
+                  </Button>
+                }>
+                  {(['behandlas', 'fardighbehandlad'] as OrderStatus[]).map(s => (
+                    <MenuItem
+                      key={s}
+                      icon={order.status === s ? 'check' : undefined}
+                      onClick={() => handleStatusChange(s)}
+                    >
+                      {statusLabel(s, order.brand, STATUSES[s].label)}
+                    </MenuItem>
+                  ))}
+                  <MenuDivider />
+                  <MenuItem icon="refund" danger onClick={openRefundModal} disabled={refundRemaining <= 0}>
+                    {refundRemaining <= 0 ? 'Fullt återbetald' : 'Återbetala'}
+                  </MenuItem>
+                </Menu>}
+
+                <Menu
+                  trigger={
+                    <button className="dots-btn" aria-label="Fler åtgärder" style={{
+                      width: 42, height: 42, borderRadius: 'var(--r-btn)',
+                      background: 'var(--surface)', border: '1.5px solid var(--line)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: 'pointer', color: 'var(--ink-soft)',
+                    }}>
+                      <Icon name="dots" size={18} />
+                    </button>
+                  }
+                >
+                  {isNiptBrand && !order.redacted && telPhone && (
+                    <>
+                      <MenuItem icon="phoneCall" onClick={() => setCallOpen(true)}>
+                        Ring upp patient
+                      </MenuItem>
+                      <MenuItem icon="sms" onClick={() => setSmsOpen(true)}>
+                        Skicka SMS
+                      </MenuItem>
+                      <MenuDivider />
+                    </>
+                  )}
+                  {canNewKit && (
+                    <MenuItem icon="package" onClick={() => { setKitNewId(''); setKitNewNote(''); setKitNewOpen(true) }}>
+                      Nytt kit (patienten får nytt Provkit-ID)
+                    </MenuItem>
+                  )}
+                  {isNiptBrand && (
+                    <MenuItem icon="receipt" onClick={handleOpenInfoBlankett}>
+                      Öppna info-blankett (PDF)
+                    </MenuItem>
+                  )}
+                  {!isProvitaliaBrand && !order.giddir && order.status !== 'aterbetald' && order.status !== 'avbruten' && (
+                    <MenuItem icon="journal" onClick={() => setGiddirOpen(true)}>
+                      Markera som flyttad till journal
+                    </MenuItem>
+                  )}
+                  {isNiptOrder && !isNiptBrand && !isProvitaliaBrand && (
+                    <MenuItem icon="clock" onClick={() => setSamplingSendOpen(true)}>
+                      Skicka provtagningstid-förfrågan
+                    </MenuItem>
+                  )}
+                  <MenuItem icon="external" onClick={() => window.open(`${SITE_BASE}/wp-admin/post.php?post=${order.id}&action=edit`, '_blank')}>
+                    Öppna i WooCommerce
+                  </MenuItem>
+                  <MenuItem icon="copy" onClick={() => { navigator.clipboard.writeText(orderNo(order)); flash('Ordernummer kopierat') }}>
+                    Kopiera ordernr
+                  </MenuItem>
+                  <MenuItem icon="flag" onClick={() => { if (flagOn) handleFlag(false); else { setFlagNote(''); setFlagOpen(true) } }}>
+                    {flagOn ? 'Ta bort flagga' : 'Flagga order'}
+                  </MenuItem>
+                  {currentUser.role === 'agare' && (
+                    <MenuItem icon="trend" onClick={() => handleFinanceExclude(!order.financeExcluded)}>
+                      {order.financeExcluded ? 'Räkna i ekonomin igen' : 'Räkna inte i ekonomin (test)'}
+                    </MenuItem>
+                  )}
+                </Menu>
+              </div>
+            </div>
+
+            {statusTiles}
+          </Card>
+        )
+      })()}
+
+      {bRefund}
+      {bCancelled}
+      {bGiddir}
+      {bClosed}
+      {stepperCard}
+      {/* Provitalia-ärendet: steg och notis till Provitalia */}
+      {isProvitaliaBrand && pv && (
+        <ProvitaliaCard pv={pv} orderId={order.id} createdAt={order.created} remissAt={remissAt} remissBy={remissBy} lpAt={lpAt} lpBy={lpBy} doneAt={doneAt} doneBy={doneBy}
+          resending={pvResending} onResend={handleResendPartnerEvent} uploading={pvUploading} onUpload={f => { void handleUploadResult(f) }}
+          onPickCorrection={setPvCorrFile} onDecline={() => setPvDeclineOpen(true)}
+          onDelete={setPvConfirm} flash={flash}
+          isOwner={currentUser.role === 'agare'} restoring={pvRestoring}
+          onCancel={() => { setPvCancelReason(''); setPvCancelOpen(true) }} onRestore={handleRestoreOrder} onDestroy={() => { setPvDestroyText(''); setPvDestroyOpen(true) }} />
+      )}
+
+      {/* Tvåkolumns-layout */}
+      <div className="detail-grid">
+        {/* Vänsterkolumn */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          {lProducts}
+          {lAnalyses}
+          {lMessages}
+          {/* Närmaste provtagningsställen (niptonline), samma uppgifter som patienten ser */}
+          {lPostnord}
+
+          {lClinics}
+
+          {lOldKits}
+
+          {lNotes}
+        </div>
+
+        {/* Högerkolumn (sidebar) */}
+        <div className="detail-grid-sidebar" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {/* Kunduppgifter */}
+          <Card>
+            <h2 style={{ marginBottom: 14 }}>Kunduppgifter</h2>
+            {rCust}
+
+            {rPnr}
+
+            {rFromOrder}
+            {rProc}
+            {rSampling}
+            {rResult}
+            {rSurvey}
+            {rCase}
+          </Card>
+
+          {rHd}
+
+          {rPay}
+
+          {rAds}
+
+          {rProv}
+          {rHist}
+        </div>
+      </div>
+
+      {deliveryEl}
+
+      {tailEl}
     </div>
   )
 }

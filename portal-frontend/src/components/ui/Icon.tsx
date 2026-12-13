@@ -5,7 +5,7 @@ import {
   ArrowLeft, ExternalLink, Flag, Clock, Edit2, X, Droplets, Send, TrendingUp,
   Settings, Package, Download, Info, AlertTriangle, CheckCircle2, Loader2,
   UserCheck, Archive, Trash2, RotateCcw, FileText, Printer, MessageSquare, PhoneCall,
-  Camera, Flashlight,
+  Camera, Flashlight, Menu as MenuLines,
 } from 'lucide-react'
 
 const ICONS = {
@@ -24,6 +24,7 @@ const ICONS = {
   eyeOff:     EyeOff,
   plus:       Plus,
   dots:       MoreHorizontal,
+  menu:       MenuLines,
   card:       CreditCard,
   cart:       ShoppingCart,
   journal:    BookOpen,

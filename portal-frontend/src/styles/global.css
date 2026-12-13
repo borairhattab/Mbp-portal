@@ -180,3 +180,64 @@ input:focus, textarea:focus, select:focus {
 @media (max-width: 860px) {
   .brand-card-niptonline { order: -1; }
 }
+
+/* ── Orderdetalj: ny arbetsvy (flikar, sticky header, rubrikfält) ── */
+.nv-root { --nv-top: 0px; }
+@media (min-width: 861px) { .nv-root { --nv-top: 61px; } }
+.nv-header {
+  position: sticky; top: var(--nv-top); z-index: 9;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  margin: calc(-1 * clamp(16px, 4vw, 40px)) calc(-1 * clamp(16px, 4vw, 40px)) 16px;
+  padding: calc(8px + env(safe-area-inset-top)) clamp(16px, 4vw, 40px) 0;
+}
+@media (min-width: 861px) { .nv-header { padding-top: 12px; } }
+.nv-header-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-bottom: 8px; }
+.nv-iconbtn {
+  flex: none; width: 44px; height: 44px; border: none; background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--ink-soft); border-radius: 12px;
+}
+.nv-iconbtn:hover { background: var(--surface-2); }
+.nv-title { flex: 1; min-width: 0; }
+.nv-name { font-size: 18px; font-weight: 700; color: var(--ink); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-sub { font-size: 12.5px; color: var(--ink-soft); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+.nv-mono { font-family: var(--font-mono); font-weight: 600; }
+.nv-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 0 0 8px 54px; }
+@media (min-width: 861px) { .nv-chips { padding-left: 54px; } }
+.nv-tabs-top { display: flex; gap: 4px; margin-top: 2px; }
+.nv-tabs-top .nv-tab { flex-direction: row; gap: 7px; padding: 10px 14px; border-radius: 10px 10px 0 0; border-bottom: 3px solid transparent; font-size: 14px; }
+.nv-tabs-top .nv-tab.on { border-bottom-color: var(--teal); color: var(--teal-700); background: var(--teal-50); }
+.nv-tabs-bottom {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex;
+  background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px calc(8px + env(safe-area-inset-bottom));
+}
+.nv-tabs-bottom .nv-tab { flex: 1; min-width: 0; flex-direction: column; gap: 2px; padding: 4px 0; font-size: 10.5px; }
+.nv-tabs-bottom .nv-tab.on { color: var(--teal-700); }
+.nv-tabs-bottom .nv-tab.on .nv-tab-icon { background: var(--teal-50); }
+.nv-tab { display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; font-family: inherit; font-weight: 600; color: var(--ink-faint); }
+.nv-tab-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 28px; border-radius: 14px; }
+.nv-tabs-top .nv-tab-icon { width: auto; height: auto; }
+.nv-badge { position: absolute; top: -4px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 10.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.nv-tabs-top .nv-badge { position: static; margin-left: 5px; }
+.nv-content { padding-bottom: 96px; }
+@media (min-width: 861px) { .nv-content { padding-bottom: 40px; } }
+.nv-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .nv-cols { grid-template-columns: 1fr; } }
+.nv-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.nv-side { position: sticky; top: calc(var(--nv-top) + 128px); }
+@media (max-width: 860px) { .nv-side { position: static; } }
+.nv-section { border-radius: var(--r-card); overflow: hidden; box-shadow: var(--shadow-card); }
+.nv-band { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; min-height: 22px; }
+.nv-body { padding: 16px; }
+.nv-flat > div:first-child { margin-top: 0 !important; padding-top: 0 !important; border-top: none !important; }
+/* Befintliga kort i nya vyn får samma färgade rubrikfält */
+.nv-stack > div[style*="padding: 24px"] > h2:first-child,
+.nv-stack > div[style*="padding: 24px"] > .nv-head:first-child {
+  margin: -24px -24px 16px !important; padding: 10px 24px; background: var(--teal-50); color: var(--teal-700);
+  border-bottom: 1px solid var(--teal-100); border-radius: var(--r-card) var(--r-card) 0 0; font-size: 14.5px; font-weight: 700;
+}
+.nv-stack > div[style*="padding: 24px"] > .nv-head:first-child h2 { margin: 0; font-size: inherit; color: inherit; }
+.nv-drawer { position: fixed; inset: 0; z-index: 40; }
+.nv-drawer-backdrop { position: absolute; inset: 0; background: rgba(27, 43, 46, .45); }
+.nv-drawer-panel { position: absolute; left: 0; top: 0; bottom: 0; width: min(300px, 86vw); background: var(--surface); box-shadow: 0 0 40px rgba(0,0,0,.25); overflow-y: auto; }
+.nv-drawer-panel aside { width: 100% !important; flex: none !important; height: auto !important; position: static !important; border-right: none !important; }
+.nv-drawer-close { position: absolute; right: 6px; top: 6px; z-index: 2; }
