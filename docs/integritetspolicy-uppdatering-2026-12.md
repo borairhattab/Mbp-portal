@@ -2,7 +2,7 @@
 
 Status: **utkast, inget publicerat.** Publicerad policy: `wordpress-theme/niptonline/page-integritetspolicy.php`, "Senast uppdaterad 2026-10-28". Underlag: koden i repot per 2026-12-13. Allt under "Verifiera" är sådant jag inte kunnat avgöra ur koden.
 
-Gäller bara niptonline.se. minablodprover.se har egen policy (ligger inte i repot, se fråga 1).
+Gäller bara niptonline.se. Mina Blodprover har egen policy och ska inte ändras här (beslut 2026-12-13).
 
 ## 1. Det som har hänt sedan 2026-10-28 och inte står i policyn
 
@@ -64,15 +64,41 @@ Kursivt = ny text. Tonen följer resten av policyn. **Ingen text är godkänd av
 - *Köplats vid telefonkö: raderas när ärendet är hanterat.*
 - *Meddelanden i patientportalen, kunduppgifter och personnummer efter avslutat ärende: [att besluta; se avsnitt 4 och fråga 3].*
 
-## 4. Beslut och frågor till dig
+## 4. Beslut och svar (uppdaterat 2026-12-13 efter ägarens svar)
 
-1. **Gäller uppdateringen bara niptonline.se, eller även minablodprover.se:s policy?** Den ligger i WordPress, inte i repot, och jag har inte läst den. Telefonkön, SMS och PostNord rör sannolikt båda.
-2. **Google Ads CSV-exporten:** används den (har du laddat upp en fil)? Beroende på svar: ändra policytexten, eller stäng av exporten.
-3. **Lagringstid efter "Avsluta ärende"** och för **SMS-/samtalslogg** och **chattmeddelanden**. Jag föreslog 24 månader för SMS-/samtalslogg (som annonsdata) men det är inte beslutat. Ändra aldrig policyn till en tid som vi inte har en gallringsfunktion för; då behöver gallring byggas först (jfr `mbp_attr_gallring_daily`). Minnesanteckningen "loggar sparas för evigt" (beslut 2026-11-26) gäller fortfarande tills du säger annat.
-4. **Roller för lab och remisssystem:** Vilka tar emot vad? (Life Genomics via Doctors Portal; Synlab/Unilabs via LabPortalen; vem driver LabPortalen och finns biträdesavtal?) Behövs svar från labbet eller DPO.
-5. **46elks biträdesavtal:** finns det mellan Galenius Health AB och 46elks (kontot delas med Göta vaccin)?
-6. **DPO (dpo@niptonline.se)** ska läsa texten, särskilt om "provsvar klart"-SMS räknas som journalrelaterat (då kan 10 år gälla).
-7. **Kitfrakt:** får vi säga att PostNord är egen personuppgiftsansvarig för transporten, eller har ni avtal som gör dem till biträde?
+1. **Omfattning: bara niptonline.se.** Mina Blodprover har egen policy och rörs inte här. (Avgjort.)
+2. **Google Ads CSV-exporten behålls.** Policyn måste då bli sann, se avsnitt 4.1.
+3. **Lagring:** ägaren vill att SMS-/samtalslogg och meddelanden finns kvar till efter förlossningen. Alternativt journalföring i Vivi Care, så att hälsodeklarationen flyttas dit. Se avsnitt 4.2 (kräver ett beslut om en konkret tid).
+4. **Biträdesavtal finns** med LabPortalen, Synlab, Unilabs, Life Genomics och (tror ägaren) 46elks. Se avsnitt 4.3: Life Genomics kan inte vara både biträde och gemensamt ansvarig för samma behandling. Avtalen behöver kontrolleras mot texten i punkt 4.
+5. **46elks:** ägaren tror att avtal finns. Bekräfta (avtalet ska vara med Galenius Health AB; kontot delas med Göta vaccin).
+6. **PostNord:** utrett, se avsnitt 4.4.
+7. **DPO** ska läsa texten (särskilt "provsvar klart"-SMS och lagringstiderna).
+
+### 4.1 Google Ads CSV: hur den påverkar policyn
+Själva exporten är redan förenlig med samtyckesmodellen (bara ordrar där besökaren godkänt marknadsföringscookies, bara gclid + köptid + fast värde 1 kr, inga namn, ingen e-post, inget ordernummer eller paket). Det som ändras i policyn:
+- Ta bort meningen "Vi rapporterar inga köp eller andra händelser tillbaka till Google" (punkt 2) och "Ingen mätning sker…" får stå kvar bara om den fortfarande stämmer.
+- **Google blir mottagare** av klick-ID och köptidpunkt (punkt 4), för ändamålet att se vilka annonser som leder till köp (punkt 3). Rättslig grund är samma samtycke som för klick-ID i övrigt, som kan återkallas.
+- Överföring till tredjeland (Googles servrar, ofta USA) hör hemma i punkt 5.
+- Lagringstid: klick-ID raderas från ordern efter 90 dagar (redan beskrivet). Det som skickats till Google omfattas av Googles egna villkor.
+- Internt: DPIA-raden 93 ("rapporteras inte som konvertering till Google") ska uppdateras, och iOS-ID (gbraid/wbraid) exporteras inte idag.
+Förslag på text i punkt 3: *Mäta köp från våra annonser: om du kommit via en Google Ads-annons och godkänt marknadsföringscookies kan vi i efterhand skicka annonsklickets ID och tidpunkten för köpet till Google, så att vi ser vilka annonser som gett köp. Inga namn, kontaktuppgifter, ordervärden eller uppgifter om vilket paket du köpt skickas. Rättslig grund: ditt samtycke, som du kan återkalla via cookieinställningarna.*
+
+### 4.2 Lagring av SMS, samtalslogg, meddelanden (och hälsodeklaration, personnummer)
+Problemet är inte att vi sparar länge utan att policyn lovar "endast så länge det krävs" medan inget gallras och ingen tid anges. Dataskyddsförordningen kräver att vi anger lagringstid (eller kriterierna) och att den har ett ändamål. "Om det skulle komma på tal" är för vagt som ändamål; ett konkret ändamål ("kunna besvara frågor och klagomål, och visa vad vi kommunicerat med dig, till en tid efter beräknad förlossning") är bättre. Alternativ:
+- **A. Behåll i portalen, med fast tid** (t.ex. beräknat förlossningsdatum + 6 eller 12 månader, eller fast 24 månader efter avslutat ärende). Kräver gallring (cron, jfr `mbp_attr_gallring_daily`) och ett uttryckligt beslut. Det beräknade förlossningsdatumet finns redan på ordern.
+- **B. Journalför i Vivi Care.** Hälsodeklaration och läkarkommunikation som är vård hör till journalen (patientdatalagen, normalt minst 10 år). Då behöver portalen inte spara dem efter avslutat ärende, och SMS-logg, samtalslogg och driftmeddelanden kan gallras efter en kort tid (t.ex. 12 månader). Det är det renaste, men Vivi Care-journalen är inte utredd eller byggd. **Policyn får inte lova det förrän det finns.**
+- **Rekommendation:** gör A nu med en tid ägaren väljer (så att policyn blir sann), och korta tiderna när B är på plats. Meddelanden som är medicinsk kommunikation med läkare kan räknas som vårddokumentation (DPO bedömer). Det är också det som avgör om 10 år gäller för just dem.
+
+### 4.3 Roller: biträde eller gemensamt ansvar?
+Policyn punkt 4 säger att laboratoriet (Life Genomics) är **gemensamt personuppgiftsansvarig** enligt artikel 26 för analysen, med eget samtyckesformulär. Ägaren har också **biträdesavtal** med Life Genomics. De två går inte ihop för samma behandling: ett biträde följer bara våra instruktioner, en gemensam ansvarig bestämmer själv över ändamål och medel. Rimligt är att båda stämmer för olika delar (t.ex. Life Genomics som biträde för Doctors Portal-systemet, men eget/gemensamt ansvar för analysen), men då måste texten säga det. **Behov:** läs avtalen och beskriv rollerna rätt (Life Genomics, Synlab, Unilabs, LabPortalen).
+
+### 4.4 PostNord
+Utrett ur PostNords egna dokument (se källor nedan):
+- **För själva paketinnehållet** är PostNord varken ansvarig eller biträde. Avsändaren (vi) är ansvarig. Våra kit och prov innehåller dock inga personuppgifter i klartext utöver det som står på paketet.
+- **För logistikuppgifter** (namn, adress, telefon och e-post för avsändare och mottagare, spårning, utlämning) säger PostNord Sverige AB att de är **personuppgiftsansvariga** när de behandlar uppgifterna för sortering, spårning och utdelning.
+- **Slutsats:** PostNord är **egen personuppgiftsansvarig** för transportuppgifterna, inte vårt biträde. Ingen biträdesavtalsmall behövs. Policyn ska säga att vi lämnar uppgifterna till PostNord för transporten, och att PostNord ansvarar för sin egen behandling enligt sin integritetspolicy (länk).
+- Osäkert: om vårt avtal/villkor med PostNord (API-avtalet för fraktsedlar) säger något annat. Läs det.
+Källor: [PostNord Sverige, privacy policy](https://www.postnord.se/en/privacy-policy/), [PostNord group, privacy notice](https://group.postnord.com/privacy-notice/), [PostNord, camera surveillance notice (om avsändare/innehåll)](https://www.postnord.se/en/privacy-notice--camera-surveillance/).
 
 ## 5. Verifiera (jag kunde inte avgöra ur koden)
 - Att ingen samtalsinspelning är aktiv hos 46elks.
