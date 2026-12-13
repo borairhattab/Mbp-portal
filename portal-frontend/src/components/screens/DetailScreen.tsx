@@ -1325,6 +1325,21 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     const el = messagesListRef.current
     if (el && messagesStickRef.current) el.scrollTop = el.scrollHeight
   }, [messages, messagesLoading, nvTab])
+  // ...och sidan scrollas så att slutet av chatten (senaste meddelandet och skrivrutan) syns, inte bara tråden inuti kortet.
+  // Körs när fliken öppnas och när tråden precis laddats klart. Väntar en stund så layouten hunnit sätta sig.
+  const messagesBottomRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (nvTab !== 'kontakt' || messagesLoading) return
+    const go = () => {
+      const list = messagesListRef.current
+      if (list) list.scrollTop = list.scrollHeight
+      messagesBottomRef.current?.scrollIntoView({ block: 'end' })
+    }
+    go()
+    const t1 = setTimeout(go, 60)
+    const t2 = setTimeout(go, 250)
+    return () => { clearTimeout(t1); clearTimeout(t2) }
+  }, [nvTab, messagesLoading])
   useEffect(() => {
     if (nvTab !== 'kontakt' || messages.length === 0) return
     const last = Math.max(...messages.map(m => m.id))
@@ -3620,6 +3635,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             </div>
           </NvSection>
           {lMessages}
+          <div ref={messagesBottomRef} style={{ scrollMarginBottom: 100 }} />
         </div>
       ),
       paket: (
