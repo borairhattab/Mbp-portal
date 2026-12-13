@@ -813,7 +813,7 @@ function mbp_nipt_render_assets(): void {
         function hdEarlyWarning( ga, onOk, onCancel ) {
             const d = new Date( ga.utc - 210 * 86400000 );
             const p2 = ( n ) => String( n ).padStart( 2, '0' );
-            const earliest = p2( d.getUTCDate() ) + '-' + p2( d.getUTCMonth() + 1 ) + '-' + p2( d.getUTCFullYear() % 100 );
+            const earliest = p2( d.getUTCDate() ) + '-' + p2( d.getUTCMonth() + 1 ) + '-' + String( d.getUTCFullYear() );
             const prevFocus = document.activeElement;
             const overlay = el( 'div', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'hd-early-title', style: 'position:fixed;inset:0;z-index:99999;background:rgba(20,30,35,.5);display:flex;align-items:center;justify-content:center;padding:16px' } );
             const dlg = el( 'div', { style: 'background:#fff;color:#1a2b32;border-radius:14px;max-width:420px;width:100%;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.3);font-size:15px;line-height:1.55' } );
