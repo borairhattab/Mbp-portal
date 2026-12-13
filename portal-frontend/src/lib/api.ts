@@ -571,6 +571,8 @@ export const paketApi = {
 export interface PhoneQueueItem {
   id: number; status: 'waiting' | 'connect_req' | 'connecting' | 'connected' | 'callback' | 'calling'
   live: boolean; position: number | null; waitedSeconds: number; number: string | null; hasNumber: boolean
+  /** Begäran om uppringning som ligger kvar fast personen ringt in igen: sekunder sedan, och om hen väntar i kön just nu. */
+  recalledSeconds: number | null; reCalling: boolean
   /** Niptonline-order som numret hör till (slås upp vid inringning), annars null. */
   order: { id: number; number: string; name: string; more: number } | null
 }

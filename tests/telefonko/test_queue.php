@@ -4,7 +4,7 @@
 define( 'ABSPATH', '/fake/wp/' ); define( 'HOUR_IN_SECONDS', 3600 ); define( 'MINUTE_IN_SECONDS', 60 ); define( 'ARRAY_A', 'ARRAY_A' );
 $P = rtrim( $argv[1] ?? __DIR__ . '/../../wordpress-plugin/mbp-portal-api', '/' ) . '/';
 define( 'MBP_PORTAL_DIR', $P );
-$GLOBALS['opt'] = [ 'mbp_pq_db_v' => '2', 'mbp_pq_mode' => 'queue', 'mbp_tel_forward_number' => '+46700000009' ];
+$GLOBALS['opt'] = [ 'mbp_pq_db_v' => '3', 'mbp_pq_mode' => 'queue', 'mbp_tel_forward_number' => '+46700000009' ];
 $GLOBALS['tr'] = []; $GLOBALS['elks'] = []; $GLOBALS['elks_fail'] = false; $GLOBALS['apply'] = []; $GLOBALS['apply_fail'] = false;
 function get_option( $k, $d = false ) { return $GLOBALS['opt'][ $k ] ?? $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['opt'][ $k ] = $v; return true; }
@@ -59,7 +59,7 @@ class FakeWpdb {
     public string $prefix = 'wp_'; public string $postmeta = 'wp_postmeta'; public int $insert_id = 0; public PDO $pdo;
     function __construct() {
         $this->pdo = new PDO( 'sqlite::memory:' );
-        $this->pdo->exec( "CREATE TABLE wp_mbp_portal_phone_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, callid TEXT UNIQUE, token_hash TEXT, token_enc TEXT, from_hash TEXT, number_enc TEXT, status TEXT, created_at TEXT, last_step TEXT, callback_at TEXT, rung_at TEXT, order_enc TEXT)" );
+        $this->pdo->exec( "CREATE TABLE wp_mbp_portal_phone_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, callid TEXT UNIQUE, token_hash TEXT, token_enc TEXT, from_hash TEXT, number_enc TEXT, status TEXT, created_at TEXT, last_step TEXT, callback_at TEXT, rung_at TEXT, order_enc TEXT, recalled_at TEXT)" );
         $this->pdo->exec( "CREATE TABLE wp_postmeta (meta_id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INT, meta_key TEXT, meta_value TEXT)" );
         @$this->pdo->sqliteCreateFunction( 'pq_right', fn( $s, $n ) => substr( (string) $s, -(int) $n ) );   // SQLite har inte RIGHT() (reserverat ord); MySQL har det
     }
@@ -132,7 +132,30 @@ check( 'ett tryck till ger inget nytt SMS', sms_count() === 1 );
 check( 'kunden som ligger i uppringningslistan räknas inte i köplatsen (c får plats 2)', mbp_pq_position( row( 'c1' ) ) === 2 );
 $GLOBALS['elks'] = [];
 $x = call( 'b2', '+46700005555' );
-check( 'ringer igen efter begärd uppringning: bekräftelse + lägg på, ingen ny rad/SMS', str_contains( $x['play'], 'bekraftelse' ) && $x['next'] === $hangup && sms_count() === 0 && row( 'b2' ) === null );
+check( 'ringer igen efter begärd uppringning: samtalet börjar om från början (kö, inte bekräftelse)', str_contains( $x['play'], 'forsta-' ) && $x['skippable'] === true && row( 'b2' )['status'] === 'waiting' );
+check( 'begäran ligger kvar som callback och är markerad "ringde in igen"', row( 'b1' )['status'] === 'callback' && ! empty( row( 'b1' )['recalled_at'] ) && ! empty( row( 'b1' )['number_enc'] ) );
+check( 'SMS till ägaren säger att uppringningen ligger kvar', sms_count() === 1 && str_contains( last_sms(), 'väntar igen' ) );
+$out = mbp_pq_row_out( row( 'b1' ), [ hash( 'sha256', '+46700005555' ) => true ] );
+check( 'portalen får recalledSeconds och reCalling=true medan personen väntar', $out['recalledSeconds'] !== null && $out['reCalling'] === true && $out['number'] === '+46700005555' );
+$out = mbp_pq_row_out( row( 'b1' ), [] );
+check( 'reCalling=false när personen lagt på igen', $out['recalledSeconds'] !== null && $out['reCalling'] === false );
+check( 'en vanlig begäran har inga recalled-fält', mbp_pq_row_out( array_merge( row( 'b1' ), [ 'recalled_at' => null ] ) )['recalledSeconds'] === null );
+$GLOBALS['elks'] = [];
+$b2id = row( 'b2' )['id'];
+$x = call( 'b3', '+46700005555' );
+check( 'tredje samtalet medan b2 väntar: samma rad (ingen dubblett), börjar om', $x['skippable'] === true && row( 'b3' )['id'] === $b2id && row( 'b2' ) === null && row( 'b3' )['status'] === 'waiting' && sms_count() === 0 );
+$s = step( 'b3', [ 'e' => 'w', 'n' => 1, 'result' => 'failed', 'why' => 'skipped' ] );
+check( 'trycker 1 igen: bekräftelse, den gamla begäran förnyas, ingen dubblett eller SMS', str_contains( $s['play'], 'bekraftelse' ) && row( 'b3' ) === null && row( 'b1' )['status'] === 'callback' && empty( row( 'b1' )['recalled_at'] ) && sms_count() === 0 );
+$n = 0; foreach ( rows() as $r ) if ( $r['from_hash'] === hash( 'sha256', '+46700005555' ) ) $n++;
+check( 'bara en rad för numret', $n === 1 );
+$GLOBALS['elks'] = [];
+$GLOBALS['opt']['mbp_tel_forward_number'] = '+46700000009';
+[ $ok ] = mbp_pq_do_action( row( 'b1' ), 'ring' );
+check( 'manuell uppringning fungerar fortfarande för begäran som ringt in igen', $ok === true && row( 'b1' )['status'] === 'calling' );
+$GLOBALS['elks'] = [];
+call( 'b4', '+46700005555' );
+check( 'ringer igen medan uppringning pågår: ny kö-rad, begäran (calling) ligger kvar och markeras', row( 'b4' )['status'] === 'waiting' && row( 'b1' )['status'] === 'calling' && ! empty( row( 'b1' )['recalled_at'] ) );
+mbp_pq_delete( (int) row( 'b4' )['id'] );
 
 echo "-- Dolt nummer\n";
 $h = call( 'h1', 'hidden' ); $GLOBALS['elks'] = [];

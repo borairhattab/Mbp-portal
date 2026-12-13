@@ -21,6 +21,14 @@ function itemText(it: PhoneQueueItem): string {
   return `Vill bli uppringd · ${it.number ?? ''}`
 }
 
+/** Extra rad när en begäran om uppringning ligger kvar fast personen ringt in igen. */
+function recalledText(it: PhoneQueueItem): string | null {
+  if (it.recalledSeconds == null) return null
+  return it.reCalling
+    ? 'Ringde in igen och väntar i kön nu · begäran ligger kvar'
+    : `Ringde in igen för ${Math.floor(it.recalledSeconds / 60)} min sedan · begäran ligger kvar`
+}
+
 /** Telefonkön: läge Direkt/Kö (ägare), kölista med "Koppla till mig" / "Ring upp". */
 export function PhoneQueueCard({ isOwner, configured, flash, onOpenOrder }: { isOwner: boolean; configured: boolean; flash: (m: string) => void; onOpenOrder?: (id: number) => void }) {
   const qc = useQueryClient()
@@ -88,9 +96,10 @@ export function PhoneQueueCard({ isOwner, configured, flash, onOpenOrder }: { is
         <div style={{ marginTop: 14, borderTop: '1px solid var(--line)' }}>
           {data.items.map(it => (
             <div key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--line)', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: 200, fontSize: 13.5, fontWeight: 600, color: (it.status === 'waiting' || it.status === 'connect_req') && !it.live ? 'var(--ink-faint)' : 'var(--ink)' }}>
+              <div style={{ flex: 1, minWidth: 200, fontSize: 13.5, fontWeight: 600, color: ((it.status === 'waiting' || it.status === 'connect_req') && !it.live) || it.reCalling ? 'var(--ink-faint)' : 'var(--ink)' }}>
                 {it.order && <div style={{ marginBottom: 2 }}>{it.order.name ? `${it.order.name} · ` : ''}order {it.order.number}{it.order.more > 0 ? ` (+${it.order.more} till)` : ''}</div>}
                 {itemText(it)}
+                {recalledText(it) && <div style={{ marginTop: 2, fontSize: 12.5, fontWeight: 500, color: it.reCalling ? 'var(--amber-fg)' : 'var(--ink-soft)' }}>{recalledText(it)}</div>}
               </div>
               {it.order && onOpenOrder && <Button disabled={busy} onClick={() => onOpenOrder(it.order!.id)}>Öppna order</Button>}
               {it.status === 'waiting' && it.live && <Button variant="primary" disabled={busy} onClick={() => act(it.id, 'connect')}>Koppla till mig</Button>}

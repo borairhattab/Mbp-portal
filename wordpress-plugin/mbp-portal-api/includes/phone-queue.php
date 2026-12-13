@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
    (en förhandsvisning av länken kan aldrig utlösa något).
    ============================================================= */
 
-define( 'MBP_PQ_DB_VERSION', '2' );
+define( 'MBP_PQ_DB_VERSION', '3' );
 /** Högsta verkliga plats => nummer som sägs (resten: "flera"). Klippen heter forsta-<n>/igen-<n>. */
 const MBP_PQ_BUCKETS      = [ 1 => '7', 3 => '9' ];
 const MBP_PQ_CLIPS        = [ 'forsta-7', 'forsta-9', 'forsta-flera', 'igen-7', 'igen-9', 'igen-flera', 'bekraftelse', 'maxtid', 'ej-uppringning' ];
@@ -49,6 +49,7 @@ function mbp_pq_maybe_create_table(): void {
         callback_at DATETIME NULL DEFAULT NULL,
         rung_at     DATETIME NULL DEFAULT NULL,
         order_enc   TEXT NULL,
+        recalled_at DATETIME NULL DEFAULT NULL,
         PRIMARY KEY  (id),
         UNIQUE KEY callid (callid),
         KEY token_hash (token_hash),
@@ -313,16 +314,17 @@ function mbp_pq_voice( WP_REST_Request $req ) {
         $num  = mbp_tel_normalize( (string) $req->get_param( 'from' ) );   // null = dolt eller utländskt nummer
         $hash = $num ? hash( 'sha256', $num ) : null;
 
+        $again = false;   // personen har en begäran om uppringning som ligger kvar och ringde nu in igen
         if ( $hash ) {
-            $old = mbp_pq_row_by( 'from_hash', $hash );
-            if ( $old && in_array( $old['status'], [ 'callback', 'calling' ], true ) ) {
-                return mbp_pq_json( mbp_pq_play_then_hangup( 'bekraftelse' ) );   // redan på listan för uppringning
+            global $wpdb;
+            $t   = mbp_pq_table();
+            $cur = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t} WHERE from_hash = %s AND status IN ('waiting','connect_req') ORDER BY id DESC LIMIT 1", $hash ), ARRAY_A );
+            if ( is_array( $cur ) ) {                                           // nytt samtal från samma nummer: behåll platsen
+                $wpdb->update( $t, [ 'callid' => $callid, 'last_step' => mbp_pq_now() ], [ 'id' => (int) $cur['id'] ] );
+                return mbp_pq_json( mbp_pq_wait_action( $cur, 0 ) );
             }
-            if ( $old && in_array( $old['status'], [ 'waiting', 'connect_req' ], true ) ) {
-                global $wpdb;                                                   // nytt samtal från samma nummer: behåll platsen
-                $wpdb->update( mbp_pq_table(), [ 'callid' => $callid, 'last_step' => mbp_pq_now() ], [ 'id' => (int) $old['id'] ] );
-                return mbp_pq_json( mbp_pq_wait_action( $old, 0 ) );
-            }
+            // Begäran om uppringning ligger kvar i listan (den tas inte bort), men samtalet börjar om från början.
+            $again = (int) $wpdb->query( $wpdb->prepare( "UPDATE {$t} SET recalled_at = %s WHERE from_hash = %s AND status IN ('callback','calling')", mbp_pq_now(), $hash ) ) > 0;
         }
 
         $token = wp_generate_password( 32, false, false );
@@ -341,7 +343,7 @@ function mbp_pq_voice( WP_REST_Request $req ) {
 
         if ( mbp_pq_signal_allowed() ) {
             $who = mbp_pq_who( $row );
-            mbp_pq_sms_owner( 'Telefonkö: ' . ( $who !== '' ? $who . ' väntar' : 'någon väntar' ) . ' (' . mbp_pq_waiting_count() . ' i kön). Koppla eller låt vänta: ' . mbp_pq_link( $token ) );
+            mbp_pq_sms_owner( 'Telefonkö: ' . ( $who !== '' ? $who . ' väntar' : 'någon väntar' ) . ( $again ? ' igen (uppringning ligger kvar i listan)' : '' ) . ' (' . mbp_pq_waiting_count() . ' i kön). Koppla eller låt vänta: ' . mbp_pq_link( $token ) );
         }
         return mbp_pq_json( mbp_pq_wait_action( $row, 0 ) );
     } catch ( \Throwable $e ) {
@@ -354,6 +356,17 @@ function mbp_pq_request_callback( array $row ): array {
     if ( empty( $row['number_enc'] ) ) {
         // Dolt eller utländskt nummer: vi kan inte ringa upp. Säg det och gå tillbaka till kön.
         return [ 'play' => mbp_pq_clip_url( 'ej-uppringning' ), 'skippable' => false, 'next' => mbp_pq_hook_url( 'step', [ 'e' => 'w', 'n' => 1 ] ) ];
+    }
+    if ( ! empty( $row['from_hash'] ) ) {
+        // Samma person har redan en begäran i listan: förnya den i stället för att skapa en dubblett.
+        global $wpdb;
+        $t   = mbp_pq_table();
+        $old = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t} WHERE from_hash = %s AND id <> %d AND status IN ('callback','calling') ORDER BY id DESC LIMIT 1", $row['from_hash'], (int) $row['id'] ), ARRAY_A );
+        if ( is_array( $old ) ) {
+            $wpdb->query( $wpdb->prepare( "UPDATE {$t} SET callback_at = %s, recalled_at = NULL WHERE id = %d", mbp_pq_now(), (int) $old['id'] ) );
+            mbp_pq_delete( (int) $row['id'] );
+            return mbp_pq_play_then_hangup( 'bekraftelse' );
+        }
     }
     if ( mbp_pq_transition( (int) $row['id'], [ 'waiting', 'connect_req' ], 'callback', [ 'callback_at' => mbp_pq_now() ] ) ) {
         $tok = mbp_pq_token_of( $row );
@@ -509,6 +522,7 @@ function mbp_pq_page_html( ?array $row, string $msg = '' ): string {
     } else {   // callback | calling
         $num  = mbp_pq_number_of( $row );
         $body = '<h1>Vill bli uppringd</h1><p class="num">' . $e( $num ) . '</p><p>Begärde uppringning för ' . intdiv( mbp_pq_age( $row['callback_at'] ), 60 ) . ' min sedan.</p>'
+            . ( ! empty( $row['recalled_at'] ) ? '<p class="n">Personen ringde in igen för ' . intdiv( mbp_pq_age( $row['recalled_at'] ), 60 ) . ' min sedan. Begäran ligger kvar.</p>' : '' )
             . $btn( 'ring', $row['status'] === 'calling' ? 'Ring igen' : 'Ring upp' ) . $btn( 'done', 'Markera hanterad', false );
     }
     if ( $row && ( $who = mbp_pq_who( $row ) ) !== '' ) $body = preg_replace( '#</h1>#', '</h1><p><strong>' . $e( $who ) . '</strong></p>', $body, 1 );   // vem det gäller (om numret hör till en order)
@@ -536,7 +550,7 @@ function mbp_pq_set_mode( string $mode ) {
     return true;
 }
 
-function mbp_pq_row_out( array $r ): array {
+function mbp_pq_row_out( array $r, array $liveHashes = [] ): array {
     $cb = in_array( $r['status'], [ 'callback', 'calling' ], true );
     return [
         'id' => (int) $r['id'], 'status' => $r['status'], 'live' => mbp_pq_row_live( $r ),
@@ -545,6 +559,9 @@ function mbp_pq_row_out( array $r ): array {
         'number' => $cb ? mbp_pq_number_of( $r ) : null, 'hasNumber' => ! empty( $r['number_enc'] ),
         'link' => ( $t = mbp_pq_token_of( $r ) ) ? mbp_pq_link( $t ) : null,
         'order' => mbp_pq_order_of( $r ),   // { id, number, name, more } eller null
+        // Begäran som ligger kvar medan personen ringt in igen: när, och om hen är i kön just nu.
+        'recalledSeconds' => ( $cb && ! empty( $r['recalled_at'] ) ) ? mbp_pq_age( $r['recalled_at'] ) : null,
+        'reCalling' => $cb && ! empty( $r['recalled_at'] ) && ! empty( $r['from_hash'] ) && isset( $liveHashes[ $r['from_hash'] ] ),
     ];
 }
 
@@ -552,11 +569,13 @@ function mbp_pq_route_status( WP_REST_Request $req ) {
     global $wpdb;
     $t    = mbp_pq_table();
     $rows = get_option( 'mbp_pq_db_v' ) === MBP_PQ_DB_VERSION ? $wpdb->get_results( "SELECT * FROM {$t} ORDER BY id ASC", ARRAY_A ) : [];
+    $live = [];   // nummer (hash) som just nu finns i kön eller i samtal
+    foreach ( $rows ?: [] as $r ) if ( ! empty( $r['from_hash'] ) && in_array( $r['status'], [ 'waiting', 'connect_req', 'connecting', 'connected' ], true ) && mbp_pq_row_live( $r ) ) $live[ $r['from_hash'] ] = true;
     $audio = [];
     foreach ( MBP_PQ_CLIPS as $c ) $audio[ $c ] = mbp_pq_clip_file( $c ) !== null;
     return rest_ensure_response( [
         'mode' => mbp_pq_mode(), 'settings' => mbp_pq_settings(), 'ownerMobile' => mbp_pq_owner_mobile(),
-        'items' => array_map( 'mbp_pq_row_out', $rows ?: [] ), 'audio' => $audio, 'ipStat' => get_option( 'mbp_pq_ipstat', null ),
+        'items' => array_map( fn( $r ) => mbp_pq_row_out( $r, $live ), $rows ?: [] ), 'audio' => $audio, 'ipStat' => get_option( 'mbp_pq_ipstat', null ),
     ] );
 }
 
