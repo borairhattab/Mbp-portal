@@ -8,7 +8,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
    Plan och beslut: docs/vivi-care-plan.md.
 
    Flöde: personalen (BankID, personligt) loggar in via QR-kod, ser en förhandsvisning och skickar
-   hälsodeklarationen (och/eller en remisstext + en kort bedömning) som en journalpost "NIPT".
+   hälsodeklarationen och/eller en remisstext, med en kort bedömning, som EGNA journalposter:
+   en post "Hälsodeklaration", en post "Remiss" (och en post "Bedömning" om bara den skickas).
+   Bedömningen följer med som rubrik i den första posten.
      POST /bankid/start  ->  POST /bankid/status (poll)  ->  POST /journal
    Posten SIGNERAS INTE här (manuell signering i Vivi Care, beslut 2026-12-13).
    Inget raderas automatiskt efter journalföring (manuell radering, beslut 2026-12-13).
@@ -32,7 +34,10 @@ const MBP_VIVI_API         = 'https://api.vivi.care/public/v1';
 const MBP_VIVI_TOKEN_TTL   = 3500;   // ~58 min (access-token gäller ~60 min)
 const MBP_VIVI_MAX_ASSESS  = 4000;
 const MBP_VIVI_MAX_REFERRAL = 8000;
-const MBP_VIVI_RECORD_NAME = 'NIPT';
+/** Journalpostens namn (recordName) och rubriken inuti (recordItems[].name) per del. */
+const MBP_VIVI_NAME_HD         = 'Hälsodeklaration';
+const MBP_VIVI_NAME_REFERRAL   = 'Remiss';
+const MBP_VIVI_NAME_ASSESSMENT = 'Bedömning';
 
 function mbp_portal_register_vivi_routes(): void {
     $ns   = 'mbp/v1';
@@ -125,21 +130,14 @@ function mbp_vivi_hd_text( array $schema, array $answers, string $submitted_at )
     return implode( "\n", $lines );
 }
 
-/**
- * Journalposten. $parts: hd (text), assessment, referral. Tomma delar utelämnas.
- * Rubriker: Aktuellt (hälsodeklaration), Remiss, Bedömning. Inga vaccinationer.
- */
-function mbp_vivi_build_payload( array $patient, array $parts, string $date_iso ): array {
+/** En journalpost: patient + postens namn + rubriker (tomma rubriker utelämnas). Inga vaccinationer. */
+function mbp_vivi_build_payload( array $patient, string $record_name, array $items_in, string $date_iso ): array {
     $items = [];
-    $add = static function ( string $name, string $value ) use ( &$items ) {
-        $value = trim( $value );
-        if ( $value === '' ) return;
-        $items[] = [ 'name' => $name, 'value' => $value, 'sortOrder' => count( $items ) + 1 ];
-    };
-    $add( 'Aktuellt',  (string) ( $parts['hd'] ?? '' ) );
-    $add( 'Remiss',    (string) ( $parts['referral'] ?? '' ) );
-    $add( 'Bedömning', (string) ( $parts['assessment'] ?? '' ) );
-
+    foreach ( $items_in as $name => $value ) {
+        $value = trim( (string) $value );
+        if ( $value === '' ) continue;
+        $items[] = [ 'name' => (string) $name, 'value' => $value, 'sortOrder' => count( $items ) + 1 ];
+    }
     $p = [ 'ssn' => (string) $patient['ssn'] ];
     foreach ( [ 'givenName', 'familyName', 'email', 'phoneNo' ] as $k ) {
         if ( ! empty( $patient[ $k ] ) ) $p[ $k ] = (string) $patient[ $k ];
@@ -148,9 +146,36 @@ function mbp_vivi_build_payload( array $patient, array $parts, string $date_iso 
         'patient'     => $p,
         'language'    => 'sv',
         'date'        => $date_iso,
-        'recordName'  => MBP_VIVI_RECORD_NAME,
+        'recordName'  => $record_name,
         'recordItems' => $items,
     ];
+}
+
+/**
+ * Delarna som journalposter, i den ordning de skickas: Hälsodeklaration, Remiss.
+ * Bedömningen följer med i den första posten; finns bara bedömningen blir det en egen post "Bedömning".
+ * Returnerar [ [ 'part' => 'Hälsodeklaration', 'payload' => … ], … ]. Tomma delar ger ingen post.
+ */
+function mbp_vivi_build_payloads( array $patient, array $parts, string $date_iso ): array {
+    $hd  = trim( (string) ( $parts['hd'] ?? '' ) );
+    $ref = trim( (string) ( $parts['referral'] ?? '' ) );
+    $ass = trim( (string) ( $parts['assessment'] ?? '' ) );
+    $out = [];
+    $ass_left = $ass;
+    if ( $hd !== '' ) {
+        $items = [ MBP_VIVI_NAME_HD => $hd ];
+        if ( $ass_left !== '' ) { $items[ MBP_VIVI_NAME_ASSESSMENT ] = $ass_left; $ass_left = ''; }
+        $out[] = [ 'part' => MBP_VIVI_NAME_HD, 'payload' => mbp_vivi_build_payload( $patient, MBP_VIVI_NAME_HD, $items, $date_iso ) ];
+    }
+    if ( $ref !== '' ) {
+        $items = [ MBP_VIVI_NAME_REFERRAL => $ref ];
+        if ( $ass_left !== '' ) { $items[ MBP_VIVI_NAME_ASSESSMENT ] = $ass_left; $ass_left = ''; }
+        $out[] = [ 'part' => MBP_VIVI_NAME_REFERRAL, 'payload' => mbp_vivi_build_payload( $patient, MBP_VIVI_NAME_REFERRAL, $items, $date_iso ) ];
+    }
+    if ( $ass_left !== '' ) {
+        $out[] = [ 'part' => MBP_VIVI_NAME_ASSESSMENT, 'payload' => mbp_vivi_build_payload( $patient, MBP_VIVI_NAME_ASSESSMENT, [ MBP_VIVI_NAME_ASSESSMENT => $ass_left ], $date_iso ) ];
+    }
+    return $out;
 }
 
 /** Svar från /bankid/status till ett enkelt tillstånd. */
@@ -401,30 +426,45 @@ function mbp_vivi_route_journal( WP_REST_Request $req ) {
         'email'      => (string) $order->get_billing_email(),
         'phoneNo'    => function_exists( 'mbp_tel_normalize' ) ? (string) mbp_tel_normalize( $phone, true ) : '',
     ];
-    $payload = mbp_vivi_build_payload( $patient, [ 'hd' => $hd_text, 'referral' => $referral, 'assessment' => $assessment ], gmdate( 'Y-m-d\TH:i:s\Z' ) );
+    $posts = mbp_vivi_build_payloads( $patient, [ 'hd' => $hd_text, 'referral' => $referral, 'assessment' => $assessment ], gmdate( 'Y-m-d\TH:i:s\Z' ) );
 
-    $r = mbp_vivi_request( 'POST', '/journal', $payload, $access );
-    if ( is_wp_error( $r ) ) return $r;
-    [ $code, $data ] = $r;
-    if ( $code === 401 ) {
-        mbp_vivi_token_clear( (int) $user['id'] );
-        return new WP_Error( 'mbp_vivi_auth', 'Inloggningen i Vivi Care har gått ut. Logga in med BankID igen.', [ 'status' => 409, 'need_auth' => true ] );
+    // En journalpost per del. Går en post bra men nästa inte sparas de som gick bra ändå (de ligger redan i Vivi Care).
+    $records  = mbp_vivi_order_records( $order );
+    $sent     = [];
+    $failure  = null;
+    foreach ( $posts as $post ) {
+        $r = mbp_vivi_request( 'POST', '/journal', $post['payload'], $access );
+        if ( is_wp_error( $r ) ) { $failure = $r; break; }
+        [ $code, $data ] = $r;
+        if ( $code === 401 ) {
+            mbp_vivi_token_clear( (int) $user['id'] );
+            $failure = new WP_Error( 'mbp_vivi_auth', 'Inloggningen i Vivi Care har gått ut. Logga in med BankID igen.', [ 'status' => 409, 'need_auth' => true ] );
+            break;
+        }
+        if ( $code >= 400 || ( $data['status'] ?? '' ) !== 'success' ) {
+            mbp_portal_write_extended_log( 'VIVI-JOURNAL-FEL', $order->get_id(), $user );
+            $failure = new WP_Error( 'mbp_vivi_error', mbp_vivi_error_message( $code, $data ), [ 'status' => 502 ] );
+            break;
+        }
+        $now      = current_time( 'mysql' );
+        $sent[]   = $post['part'];
+        $records[] = [ 'id' => (string) ( $data['data']['recordId'] ?? '' ), 'at' => $now, 'by' => (string) $user['name'], 'parts' => [ $post['part'] ] ];
+        if ( $post['part'] === MBP_VIVI_NAME_HD && (string) $order->get_meta( '_mbp_vivi_hd_sent_at' ) === '' ) $order->update_meta_data( '_mbp_vivi_hd_sent_at', $now );
     }
-    if ( $code >= 400 || ( $data['status'] ?? '' ) !== 'success' ) {
-        mbp_portal_write_extended_log( 'VIVI-JOURNAL-FEL', $order->get_id(), $user );
-        return new WP_Error( 'mbp_vivi_error', mbp_vivi_error_message( $code, $data ), [ 'status' => 502 ] );
+
+    if ( $sent ) {
+        $order->update_meta_data( '_mbp_vivi_records', wp_json_encode( $records ) );
+        $order->save();
+        $order->add_order_note( sprintf( 'Journalförd i Vivi Care av %s (%s).', $user['name'], implode( ', ', $sent ) ), false );
+        mbp_portal_write_extended_log( 'VIVI-JOURNAL', $order->get_id(), $user );
+    }
+    if ( $failure ) {
+        if ( $sent ) {
+            $d = $failure->get_error_data(); $d = is_array( $d ) ? $d : [];
+            return new WP_Error( 'mbp_vivi_partial', 'Skickades till Vivi Care: ' . implode( ', ', $sent ) . '. Nästa del misslyckades: ' . $failure->get_error_message(), $d + [ 'status' => 502, 'sent' => $sent ] );
+        }
+        return $failure;
     }
 
-    $record_id = (string) ( $data['data']['recordId'] ?? '' );
-    $now       = current_time( 'mysql' );
-    $parts     = array_values( array_filter( [ $include_hd ? 'Hälsodeklaration' : '', $referral !== '' ? 'Remiss' : '', $assessment !== '' ? 'Bedömning' : '' ] ) );
-    $records   = mbp_vivi_order_records( $order );
-    $records[] = [ 'id' => $record_id, 'at' => $now, 'by' => (string) $user['name'], 'parts' => $parts ];
-    $order->update_meta_data( '_mbp_vivi_records', wp_json_encode( $records ) );
-    if ( $include_hd && (string) $order->get_meta( '_mbp_vivi_hd_sent_at' ) === '' ) $order->update_meta_data( '_mbp_vivi_hd_sent_at', $now );
-    $order->save();
-    $order->add_order_note( sprintf( 'Journalförd i Vivi Care av %s (%s).', $user['name'], implode( ', ', $parts ) ), false );
-    mbp_portal_write_extended_log( 'VIVI-JOURNAL', $order->get_id(), $user );
-
-    return rest_ensure_response( [ 'ok' => true, 'recordId' => $record_id, 'at' => $now, 'records' => $records ] );
+    return rest_ensure_response( [ 'ok' => true, 'sent' => $sent, 'records' => $records ] );
 }

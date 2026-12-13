@@ -89,7 +89,12 @@ export function ViviJournalModal({ orderId, onClose, flash }: { orderId: number;
       onClose()
     } catch (e: any) {
       const data = e instanceof ApiError ? (e.data as { code?: string; data?: { need_auth?: boolean } }) : null
-      if (data?.code === 'mbp_vivi_auth' || data?.data?.need_auth) { setAuthed(false); setBank('idle'); setError('Inloggningen i Vivi Care har gått ut. Logga in med BankID igen.') }
+      if (data?.code === 'mbp_vivi_partial') {
+        // En del gick redan till Vivi Care: läs om vad som är skickat så att den inte skickas igen.
+        setError(e?.message ?? 'Delvis skickat')
+        viviApi.prefill(orderId).then(p => { if (alive.current) { setPre(p); setIncludeHd(false) } }).catch(() => {})
+        qc.invalidateQueries({ queryKey: ['order', orderId] })
+      } else if (data?.code === 'mbp_vivi_auth' || data?.data?.need_auth) { setAuthed(false); setBank('idle'); setError('Inloggningen i Vivi Care har gått ut. Logga in med BankID igen.') }
       else setError(e?.message ?? 'Kunde inte skicka till Vivi Care')
     } finally { setBusy(false) }
   }
@@ -170,14 +175,14 @@ export function ViviJournalModal({ orderId, onClose, flash }: { orderId: number;
                 placeholder="Kort bedömning som hamnar under rubriken Bedömning i journalen." />
             </label>
             <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 12, lineHeight: 1.5 }}>
-              Provsvar, meddelanden, SMS och samtalsloggar följer inte med. Posten skapas som journal "NIPT" och signeras i Vivi Care.
+              Provsvar, meddelanden, SMS och samtalsloggar följer inte med. Hälsodeklarationen och remissen skickas som egna journalposter ("Hälsodeklaration" och "Remiss"). Bedömningen följer med i den första. Signera i Vivi Care.
             </div>
           </div>
         )}
       </Modal>
       <ConfirmModal open={confirm} onClose={() => setConfirm(false)} onConfirm={send} loading={busy}
         title="Skicka till Vivi Care?"
-        body={<div style={{ fontSize: 14, lineHeight: 1.6 }}>Du skickar {parts.join(', ')} till patientens journal. En journalpost kan inte tas bort efteråt.</div>}
+        body={<div style={{ fontSize: 14, lineHeight: 1.6 }}>Du skickar {parts.join(', ')} till patientens journal som {Number(includeHd && hasHd) + Number(!!referral.trim()) > 1 ? 'separata journalposter' : 'en journalpost'}. En journalpost kan inte tas bort efteråt.</div>}
         confirmLabel="Skicka till journal" />
     </>
   )

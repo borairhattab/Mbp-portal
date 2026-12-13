@@ -1,6 +1,6 @@
 # Vivi Care-integration för niptonline: kartläggning och plan (2026-12-13)
 
-Status: **BYGGT 2026-12-13 (grenen feat/vivi-care), EJ deployat, inga anrop gjorda mot Vivi Care.** Beslut från ägaren: samma tenant som Göta Vaccin, bara ägaren journalför till att börja med, hälsodeklaration + remiss + kort bedömning ingår (inte provsvar, meddelanden, SMS eller samtalslogg), journalnamn NIPT, manuell signering, manuell radering. Deploy: `tools/ship.sh tools/deploy-vivi-care.sh`. Kvar före skarp användning: Tenant-GUID i Inställningar, testpatient (se frågor nedan).
+Status: **BYGGT 2026-12-13 (grenen feat/vivi-care), EJ deployat, inga anrop gjorda mot Vivi Care.** Beslut från ägaren: samma tenant som Göta Vaccin, bara ägaren journalför till att börja med, hälsodeklaration + remiss + kort bedömning ingår (inte provsvar, meddelanden, SMS eller samtalslogg), journalposter "Hälsodeklaration" och "Remiss" (egna poster, bedömningen i den första), manuell signering, manuell radering. Deploy: `tools/ship.sh tools/deploy-vivi-care.sh`. Kvar före skarp användning: Tenant-GUID i Inställningar, testpatient (se frågor nedan).
 
 Tidigare status: kartlagt, inget byggt. Beslut 2026-12-13: Vivi Care byggs nu, och integritetspolicyn skrivs om när den är på plats (`docs/integritetspolicy-uppdatering-2026-12.md`).
 
