@@ -371,6 +371,7 @@ function packageLabel(items: { name: string }[]): string | null {
 export function DetailScreen({ order, users, currentUser, onBack, onStatusChange, onToggleGiddir, onAddNote, onSendEmail, onAssign, flash, focusSection, bell, mobileMenu, oldView = false, onSetOldView = () => {} }: Props) {
   const [nvTab, setNvTab] = useState<NvTabKey>(focusSection === 'messages' ? 'kontakt' : 'oversikt')
   const [nvMenu, setNvMenu] = useState(false)
+  const [nvHeadOpen, setNvHeadOpen] = useState(true)
   const [nvPatOpen, setNvPatOpen] = useState(false)
   const [remissSignal, setRemissSignal] = useState(0)
   // Nya arbetsvyn: senast sedda patientmeddelande (lokalt per order). Öppnar du Kontakt räknas tråden som läst.
@@ -3688,6 +3689,45 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       ),
     }
 
+    const nvPnrEl = order.giddir || pv?.patientDeletedAt ? (
+      <span className="nv-mono" title="Personnummer raderat">Personnummer raderat</span>
+    ) : pnr ? (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+        <span className="nv-mono" title="Personnummer">{pnr}</span>
+        <CopyButton value={pnr} size={13} />
+      </span>
+    ) : (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <span className="nv-mono" title="Personnummer">{order.pnrMasked || '—'}</span>
+        {order.hasPnr && (
+          <button type="button" onClick={revealPnr} disabled={pnrLoading} aria-label="Visa och dekryptera personnummer"
+            style={{ background: 'var(--teal-50)', border: 'none', borderRadius: 8, color: 'var(--teal-700)', fontSize: 12, fontWeight: 600, cursor: 'pointer', padding: '3px 9px', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            {pnrLoading
+              ? <><Icon name="loader" size={12} style={{ animation: 'spin .8s linear infinite' }} /> Dekrypterar…</>
+              : <><Icon name="eye" size={13} /> Visa</>}
+          </button>
+        )}
+      </span>
+    )
+    const nvChipsEl = (
+      <>
+        <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={provStageKey(pv)} />
+        {pkgLabel && <span style={{ fontSize: 13, fontWeight: 700, padding: '3px 11px', borderRadius: 999, background: 'var(--teal)', color: '#fff' }}>{pkgLabel}</span>}
+        <AdsBadge show={!!order.fromAds} />
+        {flagOn && (
+          <span title={['Flaggad', flagBy ? `av ${flagBy}` : '', flagAtTs ? fmtDateTime(flagAtTs) : ''].filter(Boolean).join(' ')}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'var(--danger-bg)', color: 'var(--danger)' }}>
+            <Icon name="flag" size={12} /> Flaggad{flagNoteTxt ? `: ${flagNoteTxt}` : ''}
+          </span>
+        )}
+        {order.giddir && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'var(--green-bg)', color: 'var(--green-fg)' }}>
+            <Icon name="journal" size={12} /> I Giddir
+          </span>
+        )}
+      </>
+    )
+
     return (
       <div className="nv-root" style={{ animation: 'fadeUp .3s ease' }}>
         <header className="nv-header">
@@ -3695,28 +3735,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             <button type="button" className="nv-iconbtn" aria-label="Tillbaka till beställningar" onClick={onBack}><Icon name="arrowLeft" size={20} /></button>
             <div className="nv-title">
               <div className="nv-name"><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayName}</span><CopyButton value={displayName} size={14} /></div>
-              <div className="nv-sub">
+              <div className="nv-sub hide-mobile">
                 <span className="nv-mono">{orderNo(order)}</span>
-                {order.giddir || pv?.patientDeletedAt ? (
-                  <span className="nv-mono" title="Personnummer raderat">Personnummer raderat</span>
-                ) : pnr ? (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
-                    <span className="nv-mono" title="Personnummer">{pnr}</span>
-                    <CopyButton value={pnr} size={13} />
-                  </span>
-                ) : (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <span className="nv-mono" title="Personnummer">{order.pnrMasked || '—'}</span>
-                    {order.hasPnr && (
-                      <button type="button" onClick={revealPnr} disabled={pnrLoading} aria-label="Visa och dekryptera personnummer"
-                        style={{ background: 'var(--teal-50)', border: 'none', borderRadius: 8, color: 'var(--teal-700)', fontSize: 12, fontWeight: 600, cursor: 'pointer', padding: '3px 9px', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        {pnrLoading
-                          ? <><Icon name="loader" size={12} style={{ animation: 'spin .8s linear infinite' }} /> Dekrypterar…</>
-                          : <><Icon name="eye" size={13} /> Visa</>}
-                      </button>
-                    )}
-                  </span>
-                )}
+                {nvPnrEl}
               </div>
             </div>
             <div className="nv-actions hide-desktop">
@@ -3724,22 +3745,25 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               <button type="button" className="nv-iconbtn" aria-label="Öppna huvudmenyn" onClick={() => setNvMenu(true)}><Icon name="menu" size={22} /></button>
             </div>
           </div>
-          <div className="nv-chips">
-            <StatusChip status={order.status} closed={!!niptClosedAt} brand={order.brand} progress={{ hdStatus, samplingStatus, niptResultDeliveredAt }} provStage={provStageKey(pv)} />
-            {pkgLabel && <span style={{ fontSize: 13, fontWeight: 700, padding: '3px 11px', borderRadius: 999, background: 'var(--teal)', color: '#fff' }}>{pkgLabel}</span>}
-            <AdsBadge show={!!order.fromAds} />
-            {flagOn && (
-              <span title={['Flaggad', flagBy ? `av ${flagBy}` : '', flagAtTs ? fmtDateTime(flagAtTs) : ''].filter(Boolean).join(' ')}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'var(--danger-bg)', color: 'var(--danger)' }}>
-                <Icon name="flag" size={12} /> Flaggad{flagNoteTxt ? `: ${flagNoteTxt}` : ''}
-              </span>
+          <div className="nv-chips hide-mobile">
+            {nvChipsEl}
+            <span style={{ fontSize: 12, color: 'var(--ink-faint)' }}>Skapad {fmtDateTime(order.created)}</span>
+          </div>
+          <div className="nv-mob hide-desktop">
+            {nvHeadOpen && (
+              <div className="nv-idcard">
+                <div className="nv-idcol">
+                  <div className="nv-idlbl">Order</div>
+                  <div className="nv-mono nv-idval">{orderNo(order)}</div>
+                  <div className="nv-idlbl" style={{ marginTop: 8 }}>Personnummer</div>
+                  <div className="nv-idval">{nvPnrEl}</div>
+                </div>
+                <div className="nv-idcol nv-idstate">{nvChipsEl}</div>
+              </div>
             )}
-            {order.giddir && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'var(--green-bg)', color: 'var(--green-fg)' }}>
-                <Icon name="journal" size={12} /> I Giddir
-              </span>
-            )}
-            <span className="nv-created" style={{ fontSize: 12, color: 'var(--ink-faint)' }}>Skapad {fmtDateTime(order.created)}</span>
+            <button type="button" className="nv-fold" aria-expanded={nvHeadOpen} aria-label={nvHeadOpen ? 'Fäll in detaljer' : 'Visa detaljer'} onClick={() => setNvHeadOpen(o => !o)}>
+              <Icon name="chevDown" size={18} style={{ transform: nvHeadOpen ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
+            </button>
           </div>
           <NvTabBar tabs={nvTabs} active={nvTab} onChange={setNvTab} where="top" />
         </header>

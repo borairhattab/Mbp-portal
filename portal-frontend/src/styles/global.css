@@ -205,22 +205,27 @@ input:focus, textarea:focus, select:focus {
 .nv-mono { font-family: var(--font-mono); font-weight: 600; }
 .nv-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 0 0 8px 54px; }
 @media (min-width: 861px) { .nv-chips { padding-left: 54px; } }
-/* Mobil: symmetrisk header. Pil vänster, klocka+meny höger, namnet centrerat, order/personnummer och chips på egna centrerade rader. */
+/* Mobil: namnrad (pil | namn | klocka+meny) + utfällbar identitetsremsa (order/personnummer + status/paket/flaggor) */
 @media (max-width: 860px) {
   .nv-header-row {
-    display: grid; grid-template-columns: 100px minmax(0, 1fr) 100px;
-    grid-template-areas: "back name actions" "sub sub sub";
-    column-gap: 0; row-gap: 0; align-items: center; min-height: 0; padding-bottom: 6px;
+    display: grid; grid-template-columns: 100px minmax(0, 1fr) 100px; grid-template-areas: "back name actions";
+    column-gap: 0; align-items: center; min-height: 0; padding-bottom: 0;
   }
   .nv-header-row > .nv-iconbtn:first-child { grid-area: back; justify-self: start; }
   .nv-title { display: contents; }
   .nv-name { grid-area: name; justify-content: center; text-align: center; font-size: 17px; }
   .nv-name > span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
   .nv-actions { grid-area: actions; justify-self: end; }
-  .nv-sub { grid-area: sub; justify-content: center; margin-top: 2px; gap: 6px 10px; }
-  .nv-chips { justify-content: center; padding: 4px 0 10px; }
-  .nv-created { display: none; }
 }
+.nv-idcard { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 4px; }
+.nv-idcol { padding: 9px 12px; min-width: 0; }
+.nv-idcol + .nv-idcol { border-left: 1px solid var(--line); }
+.nv-idstate { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
+.nv-idlbl { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-faint); }
+.nv-idval { font-size: 13px; margin-top: 1px; }
+.nv-idval > span { flex-wrap: wrap; row-gap: 5px; }
+.nv-mono { white-space: nowrap; }
+.nv-fold { display: flex; align-items: center; justify-content: center; width: 100%; height: 26px; border: none; background: transparent; color: var(--ink-faint); cursor: pointer; }
 .nv-tabs-top { display: flex; gap: 4px; margin-top: 2px; }
 .nv-tabs-top .nv-tab { flex-direction: row; gap: 7px; padding: 10px 14px; border-radius: 10px 10px 0 0; border-bottom: 3px solid transparent; font-size: 14px; }
 .nv-tabs-top .nv-tab.on { border-bottom-color: var(--teal); color: var(--teal-700); background: var(--teal-50); }
