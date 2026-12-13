@@ -5,7 +5,7 @@ Enda platsen för vad som är öppet. Klart = ta bort raden (historiken finns i 
 ## Att bygga / utreda
 - **Ekonomi-dashboard:** fas 4 och 5 återstår (fas 1–3 är deployade). Plan: `docs/dashboard-plan.md`.
 - **Tillval i niptonline-kassan:** analystillval, blodprovssvar-PDF och betald Digital gender reveal. Kartlagt, ej byggt. Väntar på Provio, priser och start-OK.
-- **NÄSTA STEG: Vivi Care-integration (journalföring).** Beslutat 2026-12-13. Hälsodeklaration och journalförd kommunikation ska flyttas till Vivi Care. Inget utrett än: vi vet inte om Vivi Care har ett API. Behöver från ägaren: avtal/åtkomst, API-dokumentation eller kontakt, och vad som ska journalföras (hälsodeklaration, läkarmeddelanden, provsvar, remisser). Därefter kan SMS-logg, samtalslogg och meddelanden gallras och policyn skrivas om.
+- **NÄSTA STEG: Vivi Care-integration (journalföring), kartlagd 2026-12-13.** Samma API som Göta Vaccin (BankID per läkare, `POST /journal`). Plan och 9 frågor: `docs/vivi-care-plan.md`. Väntar på ägarens svar (tenant, vem journalför, vad ska in, signera, radering efteråt, testpatient, biträdesavtal). Därefter kan SMS-logg, samtalslogg och meddelanden gallras och integritetspolicyn skrivas om.
 - **Ta bort Google Ads-CSV-exporten** (`mbp-ads-conversions`, kortet i Inställningar). Beslutat 2026-12-13: vi rapporterar inget till Google. Väntar på ägarens OK till deploy.
 - **Redesign av minablodprover.se:** plan i `docs/redesign-plan.md`, ej påbörjad (re-skin på Blocksy/Elementor, inkl. snippet-/CSS-granskning).
 - **Telefonkön:** röstklippet för "maxtid" saknas (övriga klipp är live).
