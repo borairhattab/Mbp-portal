@@ -61,14 +61,14 @@ rollback() {
   mk "test -f $b/portal-index.html && cp -p $b/portal-index.html $PORTAL/index.html" && echo "  återställt: portalens index.html"
   # Huvudfilen först: därefter laddar inget den nya filen, och den kan tas bort (den fanns inte före deployen).
   mk "cp -p $b/referral.php $MPLUG/$REF" && echo "  återställt (MBP): $REF" || echo "  ÅTERSTÄLLNINGEN AV $REF MISSLYCKADES – backup: $b"
-  mk "cp -p $b/$MAIN $MPLUG/$MAIN && rm -f $MPLUG/$NEW" && echo "  återställt (MBP): $MAIN, och $NEW borttagen" || echo "  ÅTERSTÄLLNINGEN AV $MAIN MISSLYCKADES – backup: $b"
+  mk "cp -p $b/$MAIN $MPLUG/$MAIN && if [ -f $b/vivi-care.php ]; then cp -p $b/vivi-care.php $MPLUG/$NEW; else rm -f $MPLUG/$NEW; fi" && echo "  återställt (MBP): $MAIN och $NEW" || echo "  ÅTERSTÄLLNINGEN AV $MAIN MISSLYCKADES – backup: $b"
   echo "  efter: home=$(http $SITE/) portal=$(http $SITE/portal/) packages=$(http $API/niptonline/packages) partner=$(guard)"
 }
 if [ "$MODE" = "rollback" ]; then rollback "${2:?ange backupmapp}"; exit 0; fi
 [ "$MODE" = "deploy" ] || { echo "okänt läge: $MODE"; exit 2; }
 
 echo "== Backup ($BK)"
-mk "[ ! -f $MPLUG/$NEW ] && mkdir -p $BK && cp -p $MPLUG/$MAIN $BK/$MAIN && cp -p $MPLUG/$REF $BK/referral.php && cp -p $PORTAL/index.html $BK/portal-index.html && ls $BK" || { echo "BACKUP MISSLYCKADES (eller $NEW finns redan på servern) – avbryter"; exit 1; }
+mk "mkdir -p $BK && { [ ! -f $MPLUG/$NEW ] || cp -p $MPLUG/$NEW $BK/vivi-care.php; } && cp -p $MPLUG/$MAIN $BK/$MAIN && cp -p $MPLUG/$REF $BK/referral.php && cp -p $PORTAL/index.html $BK/portal-index.html && ls $BK" || { echo "BACKUP MISSLYCKADES – avbryter"; exit 1; }
 die() { bad "$*"; rollback "$BK"; echo; echo "DRIFTSÄTTNINGEN AVBRÖTS OCH ÅTERSTÄLLDES."; exit 1; }
 check_same() { local a i; for i in 1 2 3; do a="$(snap)"; [ "$a" = "$BEFORE" ] && return 0; echo "  (försök $i avvek, väntar och provar igen)"; sleep 6; done; echo "$a" | sed 's/^/  efter: /'; die "$1: svaren skiljer från utgångsläget"; }
 
