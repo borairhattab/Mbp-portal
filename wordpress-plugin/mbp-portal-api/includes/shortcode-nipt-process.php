@@ -808,6 +808,36 @@ function mbp_nipt_render_assets(): void {
             return { days: ga, weeks: weeks, d: ga - weeks * 7, utc: eddUtc };
         }
 
+        /* Varning när patienten bekräftar en vecka före 10+0 (dag 70). Tidigaste provdag = förlossningsdatum minus 210 dagar (= 10+0).
+           Inga beroenden av sidans CSS. "Jag har förstått" släpper igenom bekräftelsen, "Avbryt" tar bort valet. */
+        function hdEarlyWarning( ga, onOk, onCancel ) {
+            const d = new Date( ga.utc - 210 * 86400000 );
+            const p2 = ( n ) => String( n ).padStart( 2, '0' );
+            const earliest = p2( d.getUTCDate() ) + '-' + p2( d.getUTCMonth() + 1 ) + '-' + String( d.getUTCFullYear() );
+            const prevFocus = document.activeElement;
+            const overlay = el( 'div', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'hd-early-title', style: 'position:fixed;inset:0;z-index:99999;background:rgba(20,30,35,.5);display:flex;align-items:center;justify-content:center;padding:16px' } );
+            const dlg = el( 'div', { style: 'background:#fff;color:#1a2b32;border-radius:14px;max-width:420px;width:100%;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.3);font-size:15px;line-height:1.55' } );
+            dlg.appendChild( el( 'div', { id: 'hd-early-title', style: 'font-size:17px;font-weight:700;margin-bottom:8px', text: 'Du är inte i vecka 10+0 än' } ) );
+            dlg.appendChild( el( 'div', { text: 'Du kan inte ta ditt prov innan du är i vecka 10+0. Det blir tidigast ' + earliest + '.' } ) );
+            const row = el( 'div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin-top:18px' } );
+            const ok = el( 'button', { type: 'button', text: 'Jag har förstått', style: 'flex:1 1 auto;min-height:46px;padding:10px 18px;border:0;border-radius:10px;background:var(--nipt-primary,#1D8A98);color:#fff;font-size:15px;font-weight:700;cursor:pointer' } );
+            const cancel = el( 'button', { type: 'button', text: 'Avbryt', style: 'flex:1 1 auto;min-height:46px;padding:10px 18px;border:1.5px solid #cfd9dc;border-radius:10px;background:#fff;color:#445459;font-size:15px;font-weight:600;cursor:pointer' } );
+            row.appendChild( ok ); row.appendChild( cancel ); dlg.appendChild( row ); overlay.appendChild( dlg );
+            function close( accepted ) {
+                document.removeEventListener( 'keydown', onKey, true );
+                overlay.remove();
+                if ( prevFocus && prevFocus.focus ) { try { prevFocus.focus(); } catch ( e ) {} }
+                if ( accepted ) onOk(); else onCancel();
+            }
+            function onKey( e ) { if ( e.key === 'Escape' ) { e.preventDefault(); close( false ); } }
+            ok.addEventListener( 'click', () => close( true ) );
+            cancel.addEventListener( 'click', () => close( false ) );
+            overlay.addEventListener( 'click', ( e ) => { if ( e.target === overlay ) close( false ); } );
+            document.addEventListener( 'keydown', onKey, true );
+            document.body.appendChild( overlay );
+            ok.focus();
+        }
+
         /* Under datumfältet: visar veckan som datumet ger och ber patienten bekräfta den. Datum som ger vecka utanför 4–42 blockeras.
            Bekräftelsen skickas som <fältnyckel>_confirmed = 'ja' och kontrolleras även av servern. */
         function attachGaCheck( field, input, wrap, values, warnCls ) {
@@ -853,6 +883,14 @@ function mbp_nipt_render_assets(): void {
                     confirmHolder.value = v === 'ja' ? 'ja' : '';
                     hint.style.display = v === 'ja' ? 'none' : 'block';
                     if ( v !== 'ja' ) input.focus();
+                    // Före vecka 10+0 går provet inte att ta: varna och låt patienten förstå eller avbryta.
+                    if ( v === 'ja' && ga.days < 70 ) {
+                        confirmHolder.value = '';
+                        hdEarlyWarning( ga, () => { confirmHolder.value = 'ja'; }, () => {
+                            confirmHolder.value = ''; pick.value = '';
+                            grp.querySelectorAll( 'button' ).forEach( b => b.classList.remove( 'selected' ) );
+                        } );
+                    }
                 } );
                 box.appendChild( grp );
                 box.appendChild( hint );
