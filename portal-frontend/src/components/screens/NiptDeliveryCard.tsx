@@ -207,8 +207,6 @@ export function NiptDeliveryCard({ orderId, initial, flash, writeSignal = 0 }: {
         </>
       ))}
 
-      {writing && <ReferralModal orderId={orderId} hasExisting={remissThere} onClose={() => setWriting(false)} onSaved={setD} flash={flash} />}
-
       {/* ---------- 1. Redigerad PDF ---------- */}
       {section('Redigerad provsvars-PDF', (
         <>
@@ -379,6 +377,9 @@ export function NiptDeliveryCard({ orderId, initial, flash, writeSignal = 0 }: {
       <ConfirmModal open={delRv} onClose={() => busy !== 'del-rv' && setDelRv(false)} danger title="Radera det stora ögonblicket" confirmLabel="Radera permanent" loading={busy === 'del-rv'}
         onConfirm={() => run('del-rv', async () => { setD((await niptDeliveryApi.deleteReveal(orderId)).delivery); setDelRv(false); setLink(null); setShown(null); flash('Det stora ögonblicket är raderat') }, 'Kunde inte radera')}
         body={<>Könet, kön-PDF:en och alla länkar (även den som patienten delat med anhöriga) raderas. Det går inte att ångra.</>} />
+
+      {/* Utanför det hopfällda innehållet, så att Skriv remiss kan öppnas även när kortet är hopfällt (från Att göra nu) */}
+      {writing && <ReferralModal orderId={orderId} hasExisting={remissThere} onClose={() => setWriting(false)} onSaved={setD} flash={flash} />}
     </Card>
   )
 }
