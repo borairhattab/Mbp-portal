@@ -372,6 +372,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [nvTab, setNvTab] = useState<NvTabKey>(focusSection === 'messages' ? 'kontakt' : 'oversikt')
   const [nvMenu, setNvMenu] = useState(false)
   const [nvPatOpen, setNvPatOpen] = useState(false)
+  const [remissSignal, setRemissSignal] = useState(0)
   const [pnr, setPnr]                   = useState<string | null>(null)
   const [pnrLoading, setPnrLoading]     = useState(false)
   const [giddirOpen, setGiddirOpen]     = useState(false)
@@ -2639,7 +2640,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const deliveryEl = (
     <>
       {/* niptonline: redigerad provsvars-PDF och reveal-kuvert (allra längst ner) */}
-      {isNiptBrand && <NiptDeliveryCard key={order.id} orderId={order.id} initial={order.niptDelivery} flash={flash} />}
+      {isNiptBrand && <NiptDeliveryCard key={order.id} orderId={order.id} initial={order.niptDelivery} flash={flash} writeSignal={remissSignal} />}
     </>
   )
 
@@ -3435,12 +3436,22 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       } else if (!niptResultDeliveredAt) {
         todoItems.push(todoText('res', 'Hälsodeklarationen är överförd. När provsvaret kommit från Life Genomics och du rapporterat det, bekräfta här.',
           <Button variant="primary" icon="sms" onClick={() => setNiptResultOpen(true)}>Markera provsvar rapporterat</Button>))
-      } else if (!niptSurveySentAt && !niptSurveyShownAt) {
-        todoItems.push(todoText('svy', 'Provsvaret är rapporterat. Skicka enkäten till patienten, och avsluta sedan ärendet.',
-          <Button variant="primary" icon="mail" onClick={() => setNiptSurveyOpen(true)}>Skicka enkät</Button>))
       } else {
-        todoItems.push(todoText('close', 'Provsvaret är rapporterat och enkäten är skickad. Avsluta ärendet när allt är klart.',
-          <Button variant="primary" icon="shield" onClick={() => setNiptCloseOpen(true)}>Avsluta ärende</Button>))
+        // Provsvar rapporterat: flera val som kan göras i valfri ordning. "Skicka till journal" (Vivi Care) läggs till här senare.
+        const surveyDone = !!(niptSurveySentAt || niptSurveyShownAt)
+        const choice = (key: string, text: string, btn: React.ReactNode) => (
+          <div key={key} style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 10, padding: '10px 12px', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{ flex: '1 1 200px', minWidth: 0, fontSize: 13.5, lineHeight: 1.45, color: 'var(--ink-soft)' }}>{text}</div>
+            {btn}
+          </div>
+        )
+        todoItems.push(<div key="intro" style={{ fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-soft)' }}>Provsvaret är rapporterat. Välj vad som ska göras härnäst, i valfri ordning.</div>)
+        todoItems.push(choice('svy', surveyDone ? 'Enkäten är skickad.' : 'Skicka enkäten till patienten.',
+          surveyDone ? <Button variant="secondary" icon="check" disabled>Enkät skickad</Button> : <Button variant="primary" icon="mail" onClick={() => setNiptSurveyOpen(true)}>Skicka enkät</Button>))
+        todoItems.push(choice('remiss', 'Behöver patienten en remiss, till exempel vid inkonklusivt eller högrisk? Skriv den här.',
+          <Button variant="secondary" icon="file" onClick={() => setRemissSignal(n => n + 1)}>Skriv remiss</Button>))
+        todoItems.push(choice('close', 'Avsluta ärendet när allt är klart. Patientens länk spärras och tråden stängs.',
+          <Button variant={surveyDone ? 'primary' : 'secondary'} icon="shield" onClick={() => setNiptCloseOpen(true)}>Avsluta ärende</Button>))
       }
     }
 

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Card } from '../ui/Card'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -28,9 +28,11 @@ const isoToLocal = (iso: string | null) => {
  * (kön som kön-PDF och/eller digitalt avslöjande, med en delbar länk som patienten själv skapar).
  * Originalrapporten laddas aldrig upp. Könet visas aldrig i portalen förrän personalen aktivt klickar "Visa vad som är inställt".
  */
-export function NiptDeliveryCard({ orderId, initial, flash }: {
+export function NiptDeliveryCard({ orderId, initial, flash, writeSignal = 0 }: {
   orderId: number
   initial: NiptDelivery | null | undefined
+  /** Räknas upp utifrån (t.ex. från "Att göra nu") för att öppna Skriv remiss. */
+  writeSignal?: number
   flash: (m: string) => void
 }) {
   const [d, setD] = useState<NiptDelivery | null>(initial ?? null)
@@ -40,6 +42,9 @@ export function NiptDeliveryCard({ orderId, initial, flash }: {
   const [remissUploading, setRemissUploading] = useState(false)
   const [delRemiss, setDelRemiss] = useState(false)
   const [writing, setWriting] = useState(false)
+  // Öppnar bara vid en ny signal, inte när kortet monteras om efter ett flikbyte
+  const seenSignal = useRef(writeSignal)
+  useEffect(() => { if (writeSignal !== seenSignal.current) { seenSignal.current = writeSignal; setWriting(true) } }, [writeSignal])
   const [notifyRemissAsk, setNotifyRemissAsk] = useState(false)
   const [sexUploading, setSexUploading] = useState(false)
   const [delSex, setDelSex] = useState(false)
