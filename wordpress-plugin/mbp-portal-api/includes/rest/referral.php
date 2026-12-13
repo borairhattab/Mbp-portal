@@ -190,6 +190,35 @@ function mbp_ref_format_pnr( string $raw ): string {
     return trim( $raw );
 }
 
+/**
+ * Vem remissen gäller. Hälsodeklarationen är ifylld av patienten själv och har företräde: ordern kan vara lagd av någon annan
+ * (annat namn och personnummer på köpet). Ren funktion (testas utan WordPress).
+ * $order: [ 'name', 'pnr' ]. $hd: [ 'name', 'pnr', 'phone' ] eller null (ingen läsbar hälsodeklaration).
+ * Returnerar [ 'name', 'pnr', 'phone' (tom = använd ordern), 'source' => 'halsodeklaration'|'order', 'warnings' => [] ].
+ */
+function mbp_ref_identity( array $order, ?array $hd ): array {
+    $digits   = static fn( string $v ) => preg_replace( '/\D/', '', $v );
+    $o_pnr    = trim( (string) ( $order['pnr'] ?? '' ) );
+    $h_pnr    = $hd ? trim( (string) ( $hd['pnr'] ?? '' ) ) : '';
+    $warnings = [];
+    if ( $h_pnr !== '' ) {
+        $same = $o_pnr !== '' && substr( $digits( $o_pnr ), -10 ) === substr( $digits( $h_pnr ), -10 );
+        if ( $o_pnr === '' ) {
+            $warnings[] = 'Ordern saknar personnummer, så personnumret och namnet är hämtade ur hälsodeklarationen. Patienten kan då inte öppna remissen på sin sida.';
+        } elseif ( ! $same ) {
+            $warnings[] = 'Ordern är lagd på en annan person än hälsodeklarationen. Remissen är förifylld med hälsodeklarationens namn och personnummer. Adressen är från ordern: kontrollera den.';
+        }
+        $h_name = trim( (string) ( $hd['name'] ?? '' ) );
+        if ( $same && $h_name !== '' && mb_strtolower( $h_name ) !== mb_strtolower( trim( (string) ( $order['name'] ?? '' ) ) ) && trim( (string) ( $order['name'] ?? '' ) ) !== '' ) {
+            $warnings[] = 'Namnet i hälsodeklarationen skiljer sig från namnet på ordern. Remissen är förifylld med hälsodeklarationens.';
+        }
+        return [ 'name' => $h_name !== '' ? $h_name : trim( (string) ( $order['name'] ?? '' ) ), 'pnr' => $h_pnr, 'phone' => $same ? '' : trim( (string) ( $hd['phone'] ?? '' ) ),
+                 'source' => 'halsodeklaration', 'warnings' => $warnings ];
+    }
+    if ( $o_pnr === '' ) $warnings[] = 'Personnummer saknas. Skriv in det för hand.';
+    return [ 'name' => trim( (string) ( $order['name'] ?? '' ) ), 'pnr' => $o_pnr, 'phone' => '', 'source' => 'order', 'warnings' => $warnings ];
+}
+
 function mbp_ref_route_prefill( WP_REST_Request $req ) {
     $order = wc_get_order( (int) $req['id'] );
     if ( ! mbp_dl_is_niptonline( $order ) ) return new WP_Error( 'mbp_not_found', 'Ordern hittades inte (gäller bara niptonline-ordrar).', [ 'status' => 404 ] );
@@ -229,15 +258,11 @@ function mbp_ref_route_prefill( WP_REST_Request $req ) {
             mbp_portal_write_extended_log( 'PNR-DEKRYPTERING', $order->get_id(), $me );
         }
     }
-    $hd_pnr = (string) ( $answers['personnummer'] ?? '' );
-    if ( $pnr === '' && $hd_pnr !== '' ) {
-        $pnr        = $hd_pnr;
-        $warnings[] = 'Ordern saknar personnummer, så det är hämtat ur hälsodeklarationen. Patienten kan då inte öppna remissen på sin sida.';
-    } elseif ( $pnr === '' ) {
-        $warnings[] = 'Personnummer saknas. Skriv in det för hand.';
-    } elseif ( $hd_pnr !== '' && substr( preg_replace( '/\D/', '', $pnr ), -10 ) !== substr( preg_replace( '/\D/', '', $hd_pnr ), -10 ) ) {
-        $warnings[] = 'Personnumret på ordern skiljer sig från det i hälsodeklarationen. Kontrollera.';
-    }
+    $idn = mbp_ref_identity(
+        [ 'name' => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ), 'pnr' => $pnr ],
+        is_array( $answers ) ? [ 'name' => trim( (string) ( $answers['first_name'] ?? '' ) . ' ' . (string) ( $answers['last_name'] ?? '' ) ), 'pnr' => (string) ( $answers['personnummer'] ?? '' ), 'phone' => (string) ( $answers['phone'] ?? '' ) ] : null
+    );
+    foreach ( $idn['warnings'] as $w ) $warnings[] = $w;
 
     $today = wp_date( 'Y-m-d' );
     $address = array_filter( [
@@ -247,6 +272,7 @@ function mbp_ref_route_prefill( WP_REST_Request $req ) {
     ] );
     $phone = $order->get_billing_phone();
     if ( $phone === '' && method_exists( $order, 'get_shipping_phone' ) ) $phone = $order->get_shipping_phone();
+    if ( $idn['phone'] !== '' ) $phone = $idn['phone'];   // ordern är lagd på någon annan: patientens eget nummer ur hälsodeklarationen
 
     mbp_portal_write_extended_log( 'REMISS-UNDERLAG', $order->get_id(), $me );
 
@@ -256,8 +282,8 @@ function mbp_ref_route_prefill( WP_REST_Request $req ) {
         'unit'        => MBP_REF_UNIT,
         'doctor'      => $doctor['name'] . ( $title !== '' ? ', ' . $title : '' ),
         'receiver'    => '',
-        'pnr'         => mbp_ref_format_pnr( $pnr ),
-        'name'        => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ),
+        'pnr'         => mbp_ref_format_pnr( $idn['pnr'] ),
+        'name'        => $idn['name'],
         'address'     => implode( "\n", $address ),
         'phone'       => (string) $phone,
         'date'        => $today,

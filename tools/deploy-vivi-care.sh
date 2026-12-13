@@ -3,6 +3,7 @@
 #   MBP (plugin mbp-portal-api):
 #     includes/vivi-care.php   – NY: BankID, journalpost, inställningar (rutter /vivi/* och /orders/{id}/vivi/*)
 #     mbp-portal-api.php       – laddar och registrerar rutterna
+#     includes/rest/referral.php – remissens namn/personnummer: hälsodeklarationens person har företräde (ordern kan vara lagd av någon annan)
 #   Portalens frontend: knapp "Skicka till Vivi Care", BankID-/journalfönster, Inställningar > Vivi Care.
 # Ingen databas ändras, inget anrop görs mot Vivi Care och inget skickas till någon patient.
 # Vivi Care-anrop görs först när ägaren slagit på brytaren, lagt in Tenant-GUID och själv loggat in med BankID.
@@ -19,7 +20,7 @@ NIPT="https://niptonline.se"
 SITE="https://minablodprover.se"; API="$SITE/wp-json/mbp/v1"
 MPLUG="public_html/wp-content/plugins/mbp-portal-api"; PORTAL="public_html/portal"
 LM="wordpress-plugin/mbp-portal-api"
-NEW="includes/vivi-care.php"; MAIN="mbp-portal-api.php"
+NEW="includes/vivi-care.php"; MAIN="mbp-portal-api.php"; REF="includes/rest/referral.php"
 mk()  { ssh -i "$MKEY" -o BatchMode=yes -o ConnectTimeout=30 "$MH" "$@"; }
 mup() { scp -q -i "$MKEY" -o BatchMode=yes "$1" "$MH:$2"; }
 ok()  { echo "  ok    $*"; }
@@ -29,7 +30,8 @@ md5s() { if command -v md5sum >/dev/null 2>&1; then md5sum | cut -c1-32; else md
 pre_ok=1; fail_pre() { bad "$*"; pre_ok=0; }
 
 echo "== Förkontroller"
-for f in $NEW $MAIN; do [ -f "$LM/$f" ] && ok "finns lokalt: $f" || fail_pre "saknas lokalt: $f"; done
+for f in $NEW $MAIN $REF; do [ -f "$LM/$f" ] && ok "finns lokalt: $f" || fail_pre "saknas lokalt: $f"; done
+grep -q "mbp_ref_identity" "$LM/$REF" && ok "remissen använder hälsodeklarationens person" || fail_pre "referral.php saknar ändringen"
 grep -q "mbp_portal_register_vivi_routes();" "$LM/$MAIN" && grep -q "includes/vivi-care.php" "$LM/$MAIN" && ok "huvudfilen laddar Vivi-rutterna" || fail_pre "huvudfilen laddar inte Vivi-rutterna"
 tools/run-php-tests.sh >/dev/null 2>&1 && ok "PHP-testerna är gröna" || fail_pre "PHP-testerna är inte gröna (kör tools/run-php-tests.sh)"
 JS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' portal-frontend/dist/index.html | head -1)"
@@ -58,6 +60,7 @@ rollback() {
   echo "== ÅTERSTÄLLER från $b"
   mk "test -f $b/portal-index.html && cp -p $b/portal-index.html $PORTAL/index.html" && echo "  återställt: portalens index.html"
   # Huvudfilen först: därefter laddar inget den nya filen, och den kan tas bort (den fanns inte före deployen).
+  mk "cp -p $b/referral.php $MPLUG/$REF" && echo "  återställt (MBP): $REF" || echo "  ÅTERSTÄLLNINGEN AV $REF MISSLYCKADES – backup: $b"
   mk "cp -p $b/$MAIN $MPLUG/$MAIN && rm -f $MPLUG/$NEW" && echo "  återställt (MBP): $MAIN, och $NEW borttagen" || echo "  ÅTERSTÄLLNINGEN AV $MAIN MISSLYCKADES – backup: $b"
   echo "  efter: home=$(http $SITE/) portal=$(http $SITE/portal/) packages=$(http $API/niptonline/packages) partner=$(guard)"
 }
@@ -65,13 +68,15 @@ if [ "$MODE" = "rollback" ]; then rollback "${2:?ange backupmapp}"; exit 0; fi
 [ "$MODE" = "deploy" ] || { echo "okänt läge: $MODE"; exit 2; }
 
 echo "== Backup ($BK)"
-mk "[ ! -f $MPLUG/$NEW ] && mkdir -p $BK && cp -p $MPLUG/$MAIN $BK/$MAIN && cp -p $PORTAL/index.html $BK/portal-index.html && ls $BK" || { echo "BACKUP MISSLYCKADES (eller $NEW finns redan på servern) – avbryter"; exit 1; }
+mk "[ ! -f $MPLUG/$NEW ] && mkdir -p $BK && cp -p $MPLUG/$MAIN $BK/$MAIN && cp -p $MPLUG/$REF $BK/referral.php && cp -p $PORTAL/index.html $BK/portal-index.html && ls $BK" || { echo "BACKUP MISSLYCKADES (eller $NEW finns redan på servern) – avbryter"; exit 1; }
 die() { bad "$*"; rollback "$BK"; echo; echo "DRIFTSÄTTNINGEN AVBRÖTS OCH ÅTERSTÄLLDES."; exit 1; }
 check_same() { local a i; for i in 1 2 3; do a="$(snap)"; [ "$a" = "$BEFORE" ] && return 0; echo "  (försök $i avvek, väntar och provar igen)"; sleep 6; done; echo "$a" | sed 's/^/  efter: /'; die "$1: svaren skiljer från utgångsläget"; }
 
 echo "== MBP-backend (nya filen först, huvudfilen sist)"
 mup "$LM/$NEW" "$MPLUG/$NEW.ny" && mk "php -l $MPLUG/$NEW.ny >/dev/null && mv $MPLUG/$NEW.ny $MPLUG/$NEW" || die "uppladdning/php -l $NEW"
 ok "uppladdad och lintad: $NEW"
+mup "$LM/$REF" "$MPLUG/$REF.ny" && mk "php -l $MPLUG/$REF.ny >/dev/null && mv $MPLUG/$REF.ny $MPLUG/$REF" || die "uppladdning/php -l $REF"
+ok "uppladdad och lintad: $REF"
 mup "$LM/$MAIN" "$MPLUG/$MAIN.ny" && mk "php -l $MPLUG/$MAIN.ny >/dev/null && mv $MPLUG/$MAIN.ny $MPLUG/$MAIN" || die "uppladdning/php -l $MAIN"
 ok "uppladdad och lintad: $MAIN"
 sleep 2; check_same "efter MBP-backend"; ok "sajt, portal, niptonline-kassa, patientformulär och partner-API oförändrade"
