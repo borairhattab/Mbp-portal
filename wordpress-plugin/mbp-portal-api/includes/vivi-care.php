@@ -139,7 +139,9 @@ function mbp_vivi_build_payload( array $patient, string $record_name, array $ite
         $items[] = [ 'name' => (string) $name, 'value' => $value, 'sortOrder' => count( $items ) + 1 ];
     }
     $p = [ 'ssn' => (string) $patient['ssn'] ];
-    foreach ( [ 'givenName', 'familyName', 'email', 'phoneNo' ] as $k ) {
+    // Bara namn och personnummer. E-post och telefon skickas MEDVETET inte: Vivi Care skapar patienten om personnumret är nytt,
+    // och vi vet inte om de då skickar något till patienten. Utan kontaktuppgifter finns inget att skicka till.
+    foreach ( [ 'givenName', 'familyName' ] as $k ) {
         if ( ! empty( $patient[ $k ] ) ) $p[ $k ] = (string) $patient[ $k ];
     }
     return [
@@ -418,13 +420,10 @@ function mbp_vivi_route_journal( WP_REST_Request $req ) {
     $ssn = mbp_vivi_pnr12( $pnr_raw );
     if ( $ssn === null ) return new WP_Error( 'mbp_vivi_pnr', 'Personnummer saknas eller är ogiltigt på ordern. Det går inte att journalföra utan.', [ 'status' => 422 ] );
 
-    $phone = (string) $order->get_billing_phone();
     $patient = [
         'ssn'        => $ssn,
         'givenName'  => trim( (string) $order->get_billing_first_name() ),
         'familyName' => trim( (string) $order->get_billing_last_name() ),
-        'email'      => (string) $order->get_billing_email(),
-        'phoneNo'    => function_exists( 'mbp_tel_normalize' ) ? (string) mbp_tel_normalize( $phone, true ) : '',
     ];
     $posts = mbp_vivi_build_payloads( $patient, [ 'hd' => $hd_text, 'referral' => $referral, 'assessment' => $assessment ], gmdate( 'Y-m-d\TH:i:s\Z' ) );
 

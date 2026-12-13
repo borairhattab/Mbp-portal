@@ -70,3 +70,6 @@ Samma mönster som Göta Vaccin, anpassat till portalens React-gränssnitt och R
 - Journalförd data kan inte raderas på patientens begäran (patientdatalagen). Policyn måste säga det när den skrivs om (Göta Vaccins rutin har samma text).
 - Dubbelinskick: spärra knappen efter lyckat anrop och spara `recordId`, så att samma order inte journalförs två gånger.
 - Servern har tidigare dödat långa `wp`-kommandon. Anropen är korta REST-anrop, så det rör inte detta.
+
+## 7. Patientens kontaktuppgifter skickas inte (beslut 2026-12-14)
+Vivi Care skapar en patient om personnumret är nytt och sparar då e-post och telefon om de skickas med. Dokumentationen säger inget om att Vivi då skickar något till patienten, men inte heller motsatsen. Därför skickas bara personnummer och namn, aldrig e-post eller telefon. Fråga Vivi Care om de skickar notiser eller bjuder in nya patienter innan vi eventuellt lägger till kontaktuppgifter.

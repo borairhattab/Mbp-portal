@@ -83,7 +83,7 @@ t( 'hälsodeklaration och remiss blir två egna poster i den ordningen', array_c
 t( 'postnamn och språk', [ $posts[0]['payload']['recordName'], $posts[1]['payload']['recordName'], $posts[0]['payload']['language'] ], [ 'Hälsodeklaration', 'Remiss', 'sv' ] );
 t( 'bedömningen följer med i den första posten', array_map( fn( $i ) => $i['name'], $posts[0]['payload']['recordItems'] ), [ 'Hälsodeklaration', 'Bedömning' ] );
 t( 'remissposten har bara remissrubriken', array_map( fn( $i ) => [ $i['name'], $i['sortOrder'] ], $posts[1]['payload']['recordItems'] ), [ [ 'Remiss', 1 ] ] );
-t( 'tomt telefonnummer utelämnas', array_key_exists( 'phoneNo', $posts[0]['payload']['patient'] ), false );
+t( 'bara personnummer och namn skickas om patienten (aldrig e-post eller telefon)', array_keys( $posts[0]['payload']['patient'] ), [ 'ssn', 'givenName', 'familyName' ] );
 t( 'inga vaccinationer skickas', array_key_exists( 'vaccinations', $posts[0]['payload'] ), false );
 $ref_only = mbp_vivi_build_payloads( $patient, [ 'hd' => '', 'referral' => 'Remiss', 'assessment' => 'Kommentar' ], '2026-12-14T09:00:00Z' );
 t( 'bara remiss + bedömning: en post, bedömningen med', [ array_column( $ref_only, 'part' ), array_map( fn( $i ) => $i['name'], $ref_only[0]['payload']['recordItems'] ) ], [ [ 'Remiss' ], [ 'Remiss', 'Bedömning' ] ] );
@@ -168,7 +168,7 @@ $call = end( $GLOBALS['http'] );
 t( 'anropet gick till /journal', [ $call[0], $call[1] ], [ 'POST', '/journal' ] );
 t( 'personnummer expanderat till 12 siffror', $call[2]['patient']['ssn'], '199001011234' );
 t( 'en post "Hälsodeklaration" med hälsodeklaration och bedömning', [ $call[2]['recordName'], array_column( $call[2]['recordItems'], 'name' ), count( $GLOBALS['http'] ) ], [ 'Hälsodeklaration', [ 'Hälsodeklaration', 'Bedömning' ], 1 ] );
-t( 'telefonnumret normaliserat', $call[2]['patient']['phoneNo'], '+46701234567' );
+t( 'e-post och telefon skickas inte till Vivi Care', [ array_key_exists( 'email', $call[2]['patient'] ), array_key_exists( 'phoneNo', $call[2]['patient'] ) ], [ false, false ] );
 t( 'ordern markerad och noterad', [ $order->get_meta( '_mbp_vivi_hd_sent_at' ) !== '', count( json_decode( $order->get_meta( '_mbp_vivi_records' ), true ) ), count( $order->notes ) ], [ true, 1, 1 ] );
 t( 'dekryptering och journalföring loggades', array_values( array_intersect( $GLOBALS['logs'], [ 'HD-DEKRYPTERING', 'PNR-DEKRYPTERING', 'VIVI-JOURNAL' ] ) ), [ 'HD-DEKRYPTERING', 'PNR-DEKRYPTERING', 'VIVI-JOURNAL' ] );
 t( 'skickar inte /sign (manuell signering)', array_filter( $GLOBALS['http'], fn( $h ) => str_contains( $h[1], 'sign' ) ), [] );
