@@ -269,6 +269,8 @@ export interface Order {
   niptLastSeenAt?: string | null
   niptResultDeliveredAt: string | null
   niptClosedAt: string | null
+  /** När hälsodeklarationen skickades till Vivi Care (journalförd), annars null. */
+  viviHdSentAt?: string | null
   niptSurveySentAt?: string | null
   niptSurveyShownAt?: string | null
   niptSurveyDone?: boolean

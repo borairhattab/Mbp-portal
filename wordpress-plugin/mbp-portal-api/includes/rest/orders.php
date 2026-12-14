@@ -213,6 +213,7 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'niptLastSeenAt'      => $order->get_meta( '_mbp_nipt_last_seen_at' ) ?: null,
         'niptResultDeliveredAt' => $order->get_meta( '_mbp_nipt_result_delivered_at' ) ?: null,
         'niptClosedAt'    => $order->get_meta( '_mbp_nipt_closed_at' ) ?: null,
+        'viviHdSentAt'    => $order->get_meta( '_mbp_vivi_hd_sent_at' ) ?: null,   // hälsodeklarationen skickad till Vivi Care
         // Patientenkät: skickad (personal) och besvarad (markör, aldrig själva svaret).
         'niptSurveySentAt' => $order->get_meta( '_mbp_nipt_survey_sent_at' ) ?: null,
         'niptSurveyShownAt' => $order->get_meta( '_mbp_nipt_survey_shown_at' ) ?: null,

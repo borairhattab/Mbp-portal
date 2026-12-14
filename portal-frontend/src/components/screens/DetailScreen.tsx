@@ -26,7 +26,7 @@ import { PackageChangeModal } from './PackageChangeModal'
 import { LinkedShipments } from './ShipmentsScreen'
 import { StatusTile, StatusStrip, TileMenuButton, EditIconButton } from './StatusTile'
 import { NvSection, NvTabBar, NvDrawer, NvTab, NvTabKey, usesNewOrderView } from './OrderWorkView'
-import { ViviJournalModal } from './ViviJournalModal'
+import { ViviJournalModal, VIVI_LOW_RISK_TEXT } from './ViviJournalModal'
 
 /** Hur ofta en öppen meddelandetråd hämtas om (bara medan fliken syns). */
 const MESSAGE_POLL_MS = 10_000
@@ -498,6 +498,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [niptSurveyShownAtOverride, setNiptSurveyShownAtOverride] = useState<string | null>(null)
   const [niptCloseOpen, setNiptCloseOpen]               = useState(false)
   const [viviOpen, setViviOpen]                         = useState(false)
+  const [viviLowRisk, setViviLowRisk]                   = useState(false)
   const [niptCloseLoading, setNiptCloseLoading]         = useState(false)
   const [niptClosedAtOverride, setNiptClosedAtOverride] = useState<string | null>(null)
 
@@ -3152,7 +3153,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         }
       />
 
-      {viviOpen && <ViviJournalModal orderId={order.id} onClose={() => setViviOpen(false)} flash={flash} />}
+      {viviOpen && <ViviJournalModal orderId={order.id} onClose={() => { setViviOpen(false); setViviLowRisk(false) }} flash={flash} defaultAssessment={viviLowRisk ? VIVI_LOW_RISK_TEXT : ''} />}
 
       {/* Avsluta ärende-modal */}
       <ConfirmModal
@@ -3563,6 +3564,13 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           surveyDone ? <Button variant="secondary" icon="check" disabled>Enkät skickad</Button> : <Button variant="primary" icon="mail" onClick={() => setNiptSurveyOpen(true)}>Skicka enkät</Button>))
         todoItems.push(choice('remiss', 'Behöver patienten en remiss, till exempel vid inkonklusivt eller högrisk? Skriv den här.',
           <Button variant="secondary" icon="file" onClick={() => setRemissSignal(n => n + 1)}>Skriv remiss</Button>))
+        if (isNiptBrand && viviStatus?.enabled && viviStatus.canJournal) {
+          todoItems.push(choice('vivi',
+            order.viviHdSentAt ? `Hälsodeklarationen är journalförd i Vivi Care (${order.viviHdSentAt.slice(0, 10)}).` : 'Normalt provsvar utan remiss? Journalför hälsodeklarationen i Vivi Care med standardbedömningen "låg risk".',
+            order.viviHdSentAt
+              ? <Button variant="secondary" icon="check" disabled>Journalförd</Button>
+              : <Button variant="primary" icon="send" onClick={() => { setViviLowRisk(true); setViviOpen(true) }}>Journalför (låg risk)</Button>))
+        }
         todoItems.push(choice('close', 'Avsluta ärendet när allt är klart. Patientens länk spärras och tråden stängs.',
           <Button variant={surveyDone ? 'primary' : 'secondary'} icon="shield" onClick={() => setNiptCloseOpen(true)}>Avsluta ärende</Button>))
       }

@@ -14,11 +14,14 @@ const lab: React.CSSProperties = { display: 'block', fontSize: 12.5, fontWeight:
 /** Remisstext som ReferralModal sparar i sessionen när remissen sparats, så att den kan följa med till journalen. */
 export const viviReferralKey = (orderId: number) => `mbp_vivi_ref_${orderId}`
 
+/** Standardbedömning för ett normalt provsvar utan remiss (ägarens text). Kan ändras i fönstret före inskick. */
+export const VIVI_LOW_RISK_TEXT = 'Nipt visar låg risk för samtliga testade avvikelser.'
+
 /**
  * Skicka till Vivi Care: personlig BankID-inloggning (QR), förhandsvisning av hälsodeklarationen,
  * remisstext och en kort bedömning från läkaren. Posten signeras inte här. Journalposter kan inte raderas.
  */
-export function ViviJournalModal({ orderId, onClose, flash }: { orderId: number; onClose: () => void; flash: (m: string) => void }) {
+export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = '' }: { orderId: number; onClose: () => void; flash: (m: string) => void; defaultAssessment?: string }) {
   const qc = useQueryClient()
   const [pre, setPre] = useState<ViviPrefill | null>(null)
   const [error, setError] = useState('')
@@ -27,7 +30,7 @@ export function ViviJournalModal({ orderId, onClose, flash }: { orderId: number;
   const [resend, setResend] = useState(false)
   const [idOk, setIdOk] = useState(false)
   const [referral, setReferral] = useState('')
-  const [assessment, setAssessment] = useState('')
+  const [assessment, setAssessment] = useState(defaultAssessment)
   const [showHd, setShowHd] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -84,7 +87,7 @@ export function ViviJournalModal({ orderId, onClose, flash }: { orderId: number;
     try {
       const r = await viviApi.journal(orderId, { includeHd, confirmResend: resend, confirmIdentity: idOk, referral, assessment })
       try { sessionStorage.removeItem(viviReferralKey(orderId)) } catch { /* ignore */ }
-      qc.invalidateQueries({ queryKey: ['order', orderId] })
+      qc.invalidateQueries({ queryKey: ['orders'] })
       flash('Skickat till Vivi Care. Signera posten i Vivi Care.')
       void r
       onClose()
@@ -94,7 +97,7 @@ export function ViviJournalModal({ orderId, onClose, flash }: { orderId: number;
         // En del gick redan till Vivi Care: läs om vad som är skickat så att den inte skickas igen.
         setError(e?.message ?? 'Delvis skickat')
         viviApi.prefill(orderId).then(p => { if (alive.current) { setPre(p); setIncludeHd(false) } }).catch(() => {})
-        qc.invalidateQueries({ queryKey: ['order', orderId] })
+        qc.invalidateQueries({ queryKey: ['orders'] })
       } else if (data?.code === 'mbp_vivi_auth' || data?.data?.need_auth) { setAuthed(false); setBank('idle'); setError('Inloggningen i Vivi Care har gått ut. Logga in med BankID igen.') }
       else setError(e?.message ?? 'Kunde inte skicka till Vivi Care')
     } finally { setBusy(false) }
@@ -185,6 +188,12 @@ export function ViviJournalModal({ orderId, onClose, flash }: { orderId: number;
               <span style={lab}>Bedömning / kommentar från läkare (valfritt)</span>
               <textarea value={assessment} onChange={e => setAssessment(e.target.value)} rows={4} maxLength={4000} style={inp}
                 placeholder="Kort bedömning som hamnar under rubriken Bedömning i journalen." />
+              {assessment !== VIVI_LOW_RISK_TEXT && (
+                <button type="button" onClick={() => setAssessment(VIVI_LOW_RISK_TEXT)}
+                  style={{ border: 'none', background: 'none', padding: 0, marginTop: 6, color: 'var(--teal-700)', fontSize: 13, cursor: 'pointer' }}>
+                  Använd standardtext: låg risk
+                </button>
+              )}
             </label>
             <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 12, lineHeight: 1.5 }}>
               Provsvar, meddelanden, SMS och samtalsloggar följer inte med. Hälsodeklarationen och remissen skickas som egna journalposter ("Hälsodeklaration" och "Remiss"). Bedömningen följer med i den första. Signera i Vivi Care.
