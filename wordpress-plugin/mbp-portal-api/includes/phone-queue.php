@@ -357,18 +357,13 @@ function mbp_pq_request_callback( array $row ): array {
         // Dolt eller utländskt nummer: vi kan inte ringa upp. Säg det och gå tillbaka till kön.
         return [ 'play' => mbp_pq_clip_url( 'ej-uppringning' ), 'skippable' => false, 'next' => mbp_pq_hook_url( 'step', [ 'e' => 'w', 'n' => 1 ] ) ];
     }
-    if ( ! empty( $row['from_hash'] ) ) {
-        // Samma person har redan en begäran i listan: förnya den i stället för att skapa en dubblett.
-        global $wpdb;
-        $t   = mbp_pq_table();
-        $old = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t} WHERE from_hash = %s AND id <> %d AND status IN ('callback','calling') ORDER BY id DESC LIMIT 1", $row['from_hash'], (int) $row['id'] ), ARRAY_A );
-        if ( is_array( $old ) ) {
-            $wpdb->query( $wpdb->prepare( "UPDATE {$t} SET callback_at = %s, recalled_at = NULL WHERE id = %d", mbp_pq_now(), (int) $old['id'] ) );
-            mbp_pq_delete( (int) $row['id'] );
-            return mbp_pq_play_then_hangup( 'bekraftelse' );
-        }
-    }
     if ( mbp_pq_transition( (int) $row['id'], [ 'waiting', 'connect_req' ], 'callback', [ 'callback_at' => mbp_pq_now() ] ) ) {
+        if ( ! empty( $row['from_hash'] ) ) {
+            // En äldre begäran från samma nummer ersätts av den här (ingen dubblett). Den nya raden behålls så att länken i
+            // "väntar"-SMS:et fortfarande gäller, och ägaren får ett nytt SMS med numret.
+            global $wpdb;
+            $wpdb->query( $wpdb->prepare( "DELETE FROM " . mbp_pq_table() . " WHERE from_hash = %s AND id <> %d AND status IN ('callback','calling')", $row['from_hash'], (int) $row['id'] ) );
+        }
         $tok = mbp_pq_token_of( $row );
         $who = mbp_pq_who( $row );
         mbp_pq_sms_owner( 'Telefonkö: ring upp ' . ( $who !== '' ? $who . ', ' : '' ) . mbp_pq_number_of( $row ) . ( $tok ? '. Knapp: ' . mbp_pq_link( $tok ) : '' ) );
