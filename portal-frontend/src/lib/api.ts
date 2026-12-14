@@ -3,6 +3,14 @@ const BASE = (import.meta.env.VITE_API_BASE as string) || ''
 export const SITE_BASE = BASE
 const WP   = `${BASE}/wp-json/mbp/v1`
 
+/** Sätts av App: anropas när servern säger att inloggningen gått ut mitt i en session (401 utanför /auth/). */
+let unauthorizedHandler: (() => void) | null = null
+export const setUnauthorizedHandler = (fn: (() => void) | null) => { unauthorizedHandler = fn }
+function unauthorized(path: string): Error {
+  if (!path.startsWith('/auth/')) unauthorizedHandler?.()   // inloggningsförsök och /auth/me ska inte räknas som utgången session
+  return new Error('Unauthorized')
+}
+
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${WP}${path}`, {
     method,
@@ -11,9 +19,7 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
     body: body ? JSON.stringify(body) : undefined,
   })
 
-  if (res.status === 401) {
-    throw new Error('Unauthorized')
-  }
+  if (res.status === 401) throw unauthorized(path)
 
   const data = await res.json().catch(() => ({}))
 
@@ -467,7 +473,7 @@ export const niptDeliveryApi = {
     fd.append('file', file)
     const res = await fetch(`${WP}/orders/${id}/nipt-delivery/pdf`, { method: 'POST', credentials: 'include', body: fd })
     const data = await res.json().catch(() => ({}))
-    if (res.status === 401) throw new Error('Unauthorized')
+    if (res.status === 401) throw unauthorized('/orders')
     if (!res.ok) throw new ApiError((data as { message?: string }).message ?? `HTTP ${res.status}`, res.status, data)
     return data as { delivery: import('../types').NiptDelivery }
   },
@@ -478,7 +484,7 @@ export const niptDeliveryApi = {
     fd.append('file', file)
     const res = await fetch(`${WP}/orders/${id}/nipt-delivery/sexpdf`, { method: 'POST', credentials: 'include', body: fd })
     const data = await res.json().catch(() => ({}))
-    if (res.status === 401) throw new Error('Unauthorized')
+    if (res.status === 401) throw unauthorized('/orders')
     if (!res.ok) throw new ApiError((data as { message?: string }).message ?? `HTTP ${res.status}`, res.status, data)
     return data as { delivery: import('../types').NiptDelivery }
   },
@@ -489,7 +495,7 @@ export const niptDeliveryApi = {
     fd.append('file', file)
     const res = await fetch(`${WP}/orders/${id}/nipt-delivery/remiss`, { method: 'POST', credentials: 'include', body: fd })
     const data = await res.json().catch(() => ({}))
-    if (res.status === 401) throw new Error('Unauthorized')
+    if (res.status === 401) throw unauthorized('/orders')
     if (!res.ok) throw new ApiError((data as { message?: string }).message ?? `HTTP ${res.status}`, res.status, data)
     return data as { delivery: import('../types').NiptDelivery }
   },
@@ -522,7 +528,7 @@ export const provitaliaApi = {
     if (correction) fd.append('correction', '1')   // bekräftelse: ny fil efter Provitalias kvittens = rättelse
     const res = await fetch(`${WP}/orders/${id}/provitalia/result`, { method: 'POST', credentials: 'include', body: fd })
     const data = await res.json().catch(() => ({}))
-    if (res.status === 401) throw new Error('Unauthorized')
+    if (res.status === 401) throw unauthorized('/orders')
     if (!res.ok) throw new ApiError((data as { message?: string }).message ?? `HTTP ${res.status}`, res.status, data)
     return data as { provitalia: import('../types').ProvitaliaInfo }
   },

@@ -17,7 +17,7 @@ import { Icon } from './components/ui/Icon'
 import { Menu, MenuItem, MenuDivider } from './components/ui/Menu'
 import { NotificationBell } from './components/ui/NotificationBell'
 import { PortalUser, Order, OrderEvent, TelephonyStatus, Brand } from './types'
-import { authApi, ordersApi, usersApi, eventsApi, deviationsApi, telephonyApi, shipmentsApi, ShipmentSummary } from './lib/api'
+import { authApi, setUnauthorizedHandler, ordersApi, usersApi, eventsApi, deviationsApi, telephonyApi, shipmentsApi, ShipmentSummary } from './lib/api'
 import { useInactivityLogout } from './hooks/useInactivityLogout'
 import { isNewOrder, hasOpenCorrection } from './lib/brands'
 
@@ -54,6 +54,7 @@ export default function App() {
   const setOldOrderView = (v: boolean) => { writeOldOrderView(v); setOldOrderViewState(v) }
   const [toast, setToast]       = useState<string | null>(null)
   const [inactiveWarn, setInactiveWarn] = useState(false)
+  const [sessionExpired, setSessionExpired] = useState(false)
   const mainRef = useRef<HTMLElement | null>(null)
   const pendingScroll = useRef<number | null>(null)
   // Scrollposition: en order öppnas alltid överst (annars ärvde den listans position), och går man
@@ -158,6 +159,25 @@ export default function App() {
     setInactiveWarn(false)
     qc.clear()
   }, [qc])
+
+  // Servern säger 401 mitt i en session (inloggningen har gått ut): skicka till inloggningen med ett tydligt besked
+  // i stället för att låta portalen se inloggad ut medan varje knapp ger "Unauthorized".
+  useEffect(() => {
+    if (!user) { setUnauthorizedHandler(null); return }
+    let done = false
+    setUnauthorizedHandler(() => {
+      if (done) return
+      done = true
+      setSessionExpired(true)
+      setUser(null)
+      setView('dashboard')
+      setSelectedId(null)
+      try { sessionStorage.removeItem(NAV_KEY); sessionStorage.removeItem('mbp_settings_tab'); sessionStorage.removeItem(ORDERS_VIEW_KEY) } catch { /* ignore */ }
+      setInactiveWarn(false)
+      qc.clear()
+    })
+    return () => setUnauthorizedHandler(null)
+  }, [user, qc])
 
   useInactivityLogout(
     logout,
@@ -323,8 +343,8 @@ export default function App() {
   if (!user) {
     return (
       <>
-        <LoginScreen onLogin={() => {
-          authApi.me().then(u => setUser(u)).catch(() => {})
+        <LoginScreen notice={sessionExpired ? 'Din inloggning har gått ut. Logga in igen.' : undefined} onLogin={() => {
+          authApi.me().then(u => { setSessionExpired(false); setUser(u) }).catch(() => {})
         }} />
         <Toast message={toast} />
       </>

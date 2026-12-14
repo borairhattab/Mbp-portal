@@ -6,9 +6,11 @@ import { OtpInput } from '../ui/OtpInput'
 
 interface Props {
   onLogin: () => void
+  /** Visas överst, t.ex. när sessionen gått ut. */
+  notice?: string
 }
 
-export function LoginScreen({ onLogin }: Props) {
+export function LoginScreen({ onLogin, notice }: Props) {
   const [step, setStep]         = useState<'credentials' | 'totp'>('credentials')
   const [stepToken, setStepToken] = useState('')
   const [userEmail, setUserEmail] = useState('')
@@ -77,6 +79,7 @@ export function LoginScreen({ onLogin }: Props) {
             <form onSubmit={onCredentials}>
               <h1 className="lg-h">Välkommen tillbaka</h1>
               <p className="lg-sub">Logga in i orderportalen för att hantera beställningar och provsvar.</p>
+              {notice && <div className="lg-error" role="status">{notice}</div>}
 
               <label className="lg-field">
                 <span className="lg-label">E-postadress</span>
