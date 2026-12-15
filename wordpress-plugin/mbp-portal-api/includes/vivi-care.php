@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
    - Inga anrop mot Vivi Care görs om brytaren är av eller tenant saknas.
 
    Meta på ordern:
-     _mbp_vivi_records      JSON-lista [ { id, at, by, parts[] } ]  (en post per inskick)
+     _mbp_vivi_records      JSON-lista [ { id, at, by, parts[], signed } ]  (en post per inskick)
      _mbp_vivi_hd_sent_at   när hälsodeklarationen först skickades
    Inställningar: option mbp_vivi_settings = { enabled, tenantId, allowDoctors }.
    ============================================================= */
@@ -34,6 +34,7 @@ const MBP_VIVI_API         = 'https://api.vivi.care/public/v1';
 const MBP_VIVI_TOKEN_TTL   = 3500;   // ~58 min (access-token gäller ~60 min)
 const MBP_VIVI_MAX_ASSESS  = 4000;
 const MBP_VIVI_MAX_REFERRAL = 8000;
+const MBP_VIVI_MAX_HD       = 30000;
 /** Journalpostens namn (recordName) och rubriken inuti (recordItems[].name) per del. */
 const MBP_VIVI_NAME_HD         = 'Hälsodeklaration';
 const MBP_VIVI_NAME_REFERRAL   = 'Remiss';
@@ -247,6 +248,17 @@ function mbp_vivi_request( string $method, string $path, array $body = [], strin
     return [ $code, is_array( $data ) ? $data : [] ];
 }
 
+/** Signerar en journalpost (låser den). Misslyckas det finns posten kvar osignerad i Vivi Care. */
+function mbp_vivi_sign_record( string $record_id, string $access, int $user_id ): bool {
+    $id = preg_replace( '/[^0-9a-zA-Z\-]/', '', $record_id );
+    if ( $id === '' ) return false;
+    $r = mbp_vivi_request( 'POST', '/journal/' . $id . '/sign', [], $access );
+    if ( is_wp_error( $r ) ) return false;
+    [ $code, $data ] = $r;
+    if ( $code === 401 ) { mbp_vivi_token_clear( $user_id ); return false; }
+    return $code < 400 && ( $data['status'] ?? '' ) === 'success';
+}
+
 function mbp_vivi_error_message( int $code, array $data ): string {
     $m = $data['message'] ?? $data['error'] ?? '';
     return is_string( $m ) && $m !== '' ? $m : 'Vivi Care svarade med fel (HTTP ' . $code . ').';
@@ -441,6 +453,11 @@ function mbp_vivi_route_journal( WP_REST_Request $req ) {
     $resend     = rest_sanitize_boolean( $req->get_param( 'confirmResend' ) );
     $assessment = mb_substr( trim( sanitize_textarea_field( wp_unslash( (string) $req->get_param( 'assessment' ) ) ) ), 0, MBP_VIVI_MAX_ASSESS );
     $referral   = mb_substr( trim( sanitize_textarea_field( wp_unslash( (string) $req->get_param( 'referral' ) ) ) ), 0, MBP_VIVI_MAX_REFERRAL );
+    // Signera direkt efter inskick (standard). Posten låses då i Vivi Care.
+    $sign_param = $req->get_param( 'sign' );
+    $do_sign    = $sign_param === null ? true : rest_sanitize_boolean( $sign_param );
+    // Hälsodeklarationstexten kan ha redigerats i rutan (t.ex. ett felifyllt svar). Tom text = den som portalen genererar.
+    $hd_edit    = mb_substr( trim( sanitize_textarea_field( wp_unslash( (string) $req->get_param( 'hdText' ) ) ) ), 0, MBP_VIVI_MAX_HD );
     if ( ! $include_hd && $assessment === '' && $referral === '' ) {
         return new WP_Error( 'mbp_bad_request', 'Det finns inget att skicka. Välj hälsodeklaration eller skriv en remiss eller bedömning.', [ 'status' => 400 ] );
     }
@@ -451,13 +468,18 @@ function mbp_vivi_route_journal( WP_REST_Request $req ) {
         return new WP_Error( 'mbp_vivi_hd_sent', 'Hälsodeklarationen är redan skickad till Vivi Care.', [ 'status' => 409 ] );
     }
 
-    $answers = null;
-    $hd_text = '';
+    $answers   = null;
+    $hd_text   = '';
+    $hd_edited = false;
     if ( $include_hd ) {
         $answers = mbp_vivi_load_hd( $order );
         if ( is_wp_error( $answers ) ) return $answers;
         $hd_text = mbp_vivi_hd_text( mbp_hd_schema(), $answers, (string) $order->get_meta( '_mbp_hd_submitted_at' ) );
         mbp_portal_write_extended_log( 'HD-DEKRYPTERING', $order->get_id(), $user );
+        if ( $hd_edit !== '' ) {
+            $hd_edited = $hd_edit !== trim( sanitize_textarea_field( $hd_text ) );
+            $hd_text   = $hd_edit;
+        }
     }
 
     // Vem posten gäller: hälsodeklarationens person (patienten fyller i den själv), annars ordern.
@@ -477,6 +499,7 @@ function mbp_vivi_route_journal( WP_REST_Request $req ) {
     // En journalpost per del. Går en post bra men nästa inte sparas de som gick bra ändå (de ligger redan i Vivi Care).
     $records  = mbp_vivi_order_records( $order );
     $sent     = [];
+    $unsigned = [];
     $failure  = null;
     foreach ( $posts as $post ) {
         $r = mbp_vivi_request( 'POST', '/journal', $post['payload'], $access );
@@ -494,14 +517,23 @@ function mbp_vivi_route_journal( WP_REST_Request $req ) {
         }
         $now      = current_time( 'mysql' );
         $sent[]   = $post['part'];
-        $records[] = [ 'id' => (string) ( $data['data']['recordId'] ?? '' ), 'at' => $now, 'by' => (string) $user['name'], 'parts' => [ $post['part'] ] ];
+        $rec_id   = (string) ( $data['data']['recordId'] ?? '' );
+        $signed   = false;
+        if ( $do_sign ) {
+            $signed = $rec_id !== '' && mbp_vivi_sign_record( $rec_id, $access, (int) $user['id'] );
+            if ( ! $signed ) $unsigned[] = $post['part'];
+            mbp_portal_write_extended_log( $signed ? 'VIVI-SIGNERA' : 'VIVI-SIGNERA-FEL', $order->get_id(), $user );
+        }
+        $records[] = [ 'id' => $rec_id, 'at' => $now, 'by' => (string) $user['name'], 'parts' => [ $post['part'] ], 'signed' => $signed ];
         if ( $post['part'] === MBP_VIVI_NAME_HD && (string) $order->get_meta( '_mbp_vivi_hd_sent_at' ) === '' ) $order->update_meta_data( '_mbp_vivi_hd_sent_at', $now );
     }
 
     if ( $sent ) {
         $order->update_meta_data( '_mbp_vivi_records', wp_json_encode( $records ) );
         $order->save();
-        $order->add_order_note( sprintf( 'Journalförd i Vivi Care av %s (%s).', $user['name'], implode( ', ', $sent ) ), false );
+        $order->add_order_note( sprintf( 'Journalförd i Vivi Care av %s (%s)%s%s.', $user['name'], implode( ', ', $sent ),
+            $do_sign ? ( $unsigned ? '; signering misslyckades för ' . implode( ', ', $unsigned ) : ' och signerad' ) : ', ej signerad',
+            $hd_edited ? '; hälsodeklarationens text redigerades före inskick' : '' ), false );
         mbp_portal_write_extended_log( 'VIVI-JOURNAL', $order->get_id(), $user );
     }
     if ( $failure ) {
@@ -512,5 +544,5 @@ function mbp_vivi_route_journal( WP_REST_Request $req ) {
         return $failure;
     }
 
-    return rest_ensure_response( [ 'ok' => true, 'sent' => $sent, 'records' => $records ] );
+    return rest_ensure_response( [ 'ok' => true, 'sent' => $sent, 'unsigned' => $unsigned, 'signed' => $do_sign && ! $unsigned, 'records' => $records ] );
 }

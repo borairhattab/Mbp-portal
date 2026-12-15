@@ -53,6 +53,8 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
   }
   const useHighRisk = () => { setAssessment(VIVI_HIGH_RISK_TEXT); window.setTimeout(selectBlank, 0) }
   const [showHd, setShowHd] = useState(false)
+  const [hdEdit, setHdEdit] = useState('')
+  const [sign, setSign] = useState(true)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -70,7 +72,7 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
     viviApi.prefill(orderId)
       .then(p => {
         if (!alive.current) return
-        setPre(p); setAuthed(p.authenticated)
+        setPre(p); setAuthed(p.authenticated); setHdEdit(p.hdText)
         setIncludeHd(!!p.hdText && !p.hdSentAt)
         try { setReferral(sessionStorage.getItem(viviReferralKey(orderId)) ?? '') } catch { /* ignore */ }
       })
@@ -106,11 +108,12 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
   const send = async () => {
     setConfirm(false); setBusy(true); setError('')
     try {
-      const r = await viviApi.journal(orderId, { includeHd, confirmResend: resend, confirmIdentity: idOk, referral, assessment })
+      const r = await viviApi.journal(orderId, { includeHd, confirmResend: resend, confirmIdentity: idOk, referral, assessment, sign, hdText: hdChanged ? hdEdit : '' })
       try { sessionStorage.removeItem(viviReferralKey(orderId)) } catch { /* ignore */ }
       qc.invalidateQueries({ queryKey: ['orders'] })
-      flash('Skickat till Vivi Care. Signera posten i Vivi Care.')
-      void r
+      flash(!sign ? 'Skickat till Vivi Care. Signera posten i Vivi Care.'
+        : r.unsigned?.length ? `Skickat till Vivi Care, men signeringen misslyckades för ${r.unsigned.join(', ')}. Signera i Vivi Care.`
+        : 'Skickat och signerat i Vivi Care.')
       onClose()
     } catch (e: any) {
       const data = e instanceof ApiError ? (e.data as { code?: string; data?: { need_auth?: boolean } }) : null
@@ -126,6 +129,8 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
 
   const hdSent = !!pre?.hdSentAt
   const hasHd = !!pre?.hdText
+  const hdChanged = includeHd && hasHd && hdEdit !== (pre?.hdText ?? '')
+  const hdEmpty = includeHd && hasHd && !hdEdit.trim()
   const nothing = !(includeHd && hasHd) && !referral.trim() && !assessment.trim()
   const parts = [includeHd && hasHd ? 'hälsodeklarationen' : '', referral.trim() ? 'remisstexten' : '', assessment.trim() ? 'bedömningen' : ''].filter(Boolean)
 
@@ -135,7 +140,7 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
         footer={authed && pre ? (
           <>
             <Button variant="secondary" onClick={onClose} disabled={busy}>Avbryt</Button>
-            <Button variant="primary" icon="send" loading={busy} disabled={nothing || blankLeft || (includeHd && hdSent && !resend) || (!!pre?.identity.mismatch && !idOk)} onClick={() => setConfirm(true)}>Skicka till journal</Button>
+            <Button variant="primary" icon="send" loading={busy} disabled={nothing || blankLeft || hdEmpty || (includeHd && hdSent && !resend) || (!!pre?.identity.mismatch && !idOk)} onClick={() => setConfirm(true)}>Skicka till journal</Button>
           </>
         ) : undefined}>
         {!pre && !error && <div style={{ color: 'var(--ink-faint)', fontSize: 14 }}>Hämtar underlag…</div>}
@@ -175,7 +180,7 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
             {pre.records.length > 0 && (
               <div style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '10px 12px', fontSize: 13, lineHeight: 1.55, marginBottom: 14 }}>
                 <strong>Tidigare skickat:</strong>{' '}
-                {pre.records.map(r => `${r.parts.join(' + ')} (${r.at.slice(0, 16).replace('T', ' ')}, ${r.by})`).join('; ')}
+                {pre.records.map(r => `${r.parts.join(' + ')} (${r.at.slice(0, 16).replace('T', ' ')}, ${r.by}, ${r.signed ? 'signerad' : 'ej signerad'})`).join('; ')}
               </div>
             )}
 
@@ -193,9 +198,17 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
               {hasHd && (
                 <div style={{ margin: '8px 0 0 24px' }}>
                   <button type="button" onClick={() => setShowHd(s => !s)} style={{ border: 'none', background: 'none', padding: 0, color: 'var(--teal-700)', fontSize: 13, cursor: 'pointer' }}>
-                    {showHd ? 'Dölj förhandsvisning' : 'Visa förhandsvisning'}
+                    {showHd ? 'Dölj texten' : 'Visa och redigera texten'}{hdChanged && !showHd ? ' (ändrad)' : ''}
                   </button>
-                  {showHd && <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 12.5, lineHeight: 1.55, background: 'var(--surface-2)', borderRadius: 10, padding: '10px 12px', marginTop: 8, maxHeight: 260, overflow: 'auto' }}>{pre.hdText}</pre>}
+                  {showHd && (
+                    <div style={{ marginTop: 8 }}>
+                      <textarea value={hdEdit} onChange={e => setHdEdit(e.target.value)} rows={16} maxLength={30000} style={{ ...inp, fontSize: 12.5 }} />
+                      <div style={{ fontSize: 12.5, color: hdEmpty ? 'var(--danger, #b42318)' : 'var(--ink-faint)', marginTop: 4, lineHeight: 1.5 }}>
+                        {hdEmpty ? 'Texten får inte vara tom.' : 'Rätta det som är felifyllt, t.ex. ett svar. Ändringen gäller bara journalposten. Hälsodeklarationen i portalen ändras inte.'}
+                        {hdChanged && <> <button type="button" onClick={() => setHdEdit(pre.hdText)} style={{ border: 'none', background: 'none', padding: 0, color: 'var(--teal-700)', fontSize: 12.5, cursor: 'pointer' }}>Återställ originaltexten</button></>}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -229,15 +242,19 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
                 )}
               </div>
             </label>
-            <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 12, lineHeight: 1.5 }}>
-              Provsvar, meddelanden, SMS och samtalsloggar följer inte med. Hälsodeklarationen och remissen skickas som egna journalposter ("Hälsodeklaration" och "Remiss"). Bedömningen följer med i den första. Signera i Vivi Care.
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 14, cursor: 'pointer', marginTop: 14 }}>
+              <input type="checkbox" checked={sign} onChange={e => setSign(e.target.checked)} style={{ marginTop: 3 }} />
+              <span><strong>Signera journalposterna direkt</strong> med din inloggning. Signerade poster låses och kan inte ändras i Vivi Care.</span>
+            </label>
+            <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 10, lineHeight: 1.5 }}>
+              Provsvar, meddelanden, SMS och samtalsloggar följer inte med. Hälsodeklarationen och remissen skickas som egna journalposter ("Hälsodeklaration" och "Remiss"). Bedömningen följer med i den första.{sign ? '' : ' Signera posterna själv i Vivi Care.'}
             </div>
           </div>
         )}
       </Modal>
       <ConfirmModal open={confirm} onClose={() => setConfirm(false)} onConfirm={send} loading={busy}
         title="Skicka till Vivi Care?"
-        body={<div style={{ fontSize: 14, lineHeight: 1.6 }}>Du skickar {parts.join(', ')} till patientens journal som {Number(includeHd && hasHd) + Number(!!referral.trim()) > 1 ? 'separata journalposter' : 'en journalpost'}. En journalpost kan inte tas bort efteråt.</div>}
+        body={<div style={{ fontSize: 14, lineHeight: 1.6 }}>Du skickar {parts.join(', ')} till patientens journal som {Number(includeHd && hasHd) + Number(!!referral.trim()) > 1 ? 'separata journalposter' : 'en journalpost'}. {sign ? ' Posterna signeras direkt och låses.' : ''} En journalpost kan inte tas bort efteråt.{hdChanged ? ' Hälsodeklarationens text är ändrad jämfört med originalet.' : ''}</div>}
         confirmLabel="Skicka till journal" />
     </>
   )

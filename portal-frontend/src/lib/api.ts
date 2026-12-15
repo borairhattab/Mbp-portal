@@ -404,7 +404,7 @@ export const adsApi = {
 /* ---------- Vivi Care (journalföring, niptonline) ---------- */
 export interface ViviStatus { enabled: boolean; canJournal: boolean; authenticated: boolean }
 export interface ViviSettings { enabled: boolean; tenantId: string; allowDoctors: boolean }
-export interface ViviRecord { id: string; at: string; by: string; parts: string[] }
+export interface ViviRecord { id: string; at: string; by: string; parts: string[]; signed?: boolean }
 export interface ViviIdentity { name: string; pnr: string; source: 'halsodeklaration' | 'order'; mismatch: boolean }
 export interface ViviPrefill { identity: ViviIdentity; hdText: string; hdSentAt: string | null; records: ViviRecord[]; authenticated: boolean; warnings: string[] }
 export const viviApi = {
@@ -415,8 +415,8 @@ export const viviApi = {
   bankidPoll:   (id: string) => post<{ state: 'pending' | 'authenticated' | 'failed'; qr?: string }>('/vivi/bankid/poll', { id }),
   logout:       () => post<{ ok: boolean }>('/vivi/logout'),
   prefill:      (orderId: number) => get<ViviPrefill>(`/orders/${orderId}/vivi/prefill`),
-  journal:      (orderId: number, b: { includeHd: boolean; confirmResend?: boolean; confirmIdentity?: boolean; referral: string; assessment: string }) =>
-    post<{ ok: boolean; recordId: string; at: string; records: ViviRecord[] }>(`/orders/${orderId}/vivi/journal`, b),
+  journal:      (orderId: number, b: { includeHd: boolean; confirmResend?: boolean; confirmIdentity?: boolean; referral: string; assessment: string; sign?: boolean; hdText?: string }) =>
+    post<{ ok: boolean; sent: string[]; unsigned: string[]; signed: boolean; records: ViviRecord[] }>(`/orders/${orderId}/vivi/journal`, b),
 }
 
 /* ---------- Ekonomi (bara ägare, kontrolleras på servern) ---------- */

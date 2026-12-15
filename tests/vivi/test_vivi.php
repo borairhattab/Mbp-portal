@@ -147,11 +147,13 @@ t( 'inställningar: på utan tenant nekas', is_wp_error( $bad2 ), true );
 $ok = mbp_vivi_route_settings_set( new WP_REST_Request( [ 'tenantId' => $TENANT, 'enabled' => true ] ) );
 t( 'inställningar: sparas', [ $ok['enabled'], $ok['tenantId'], $ok['allowDoctors'] ], [ true, $TENANT, false ] );
 
+$GLOBALS['sign_reply'] = [ 200, [ 'status' => 'success' ] ];
 /* ---- BankID-inloggning med fejkat Vivi Care ---- */
 $GLOBALS['fake'] = function ( $method, $path, $body ) {
     if ( $path === '/bankid/start' ) return [ 200, [ 'status' => 'success', 'data' => [ 'id' => 'abc-123', 'qr' => 'bankid.qr.0', 'bankIdAutoStartToken' => 'tok' ] ] ];
     if ( $path === '/bankid/status' ) return [ 200, [ 'status' => 'success', 'data' => [ 'status' => 'OK', 'tokens' => [ 'accessToken' => 'ACCESS-1', 'refreshToken' => 'REFRESH-1' ] ] ] ];
     if ( $path === '/journal' ) return $GLOBALS['journal_reply'];
+    if ( preg_match( '#^/journal/[^/]+/sign$#', $path ) ) return $GLOBALS['sign_reply'];
     return [ 404, [] ];
 };
 $s = mbp_vivi_route_bankid_start();
@@ -177,7 +179,7 @@ $GLOBALS['http'] = []; $GLOBALS['logs'] = [];
 $nothing = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77 ] ) );
 t( 'inget att skicka nekas', [ is_wp_error( $nothing ), count( $GLOBALS['http'] ) ], [ true, 0 ] );
 
-$res = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'includeHd' => true, 'assessment' => 'Kort bedömning.' ] ) );
+$res = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'includeHd' => true, 'assessment' => 'Kort bedömning.' ] ) );
 t( 'journalfört', [ $res['ok'] ?? null, $res['sent'] ?? null ], [ true, [ 'Hälsodeklaration' ] ] );
 $call = end( $GLOBALS['http'] );
 t( 'anropet gick till /journal', [ $call[0], $call[1] ], [ 'POST', '/journal' ] );
@@ -186,11 +188,11 @@ t( 'en post "Hälsodeklaration" med hälsodeklaration och bedömning', [ $call[2
 t( 'e-post och telefon skickas inte till Vivi Care', [ array_key_exists( 'email', $call[2]['patient'] ), array_key_exists( 'phoneNo', $call[2]['patient'] ) ], [ false, false ] );
 t( 'ordern markerad och noterad', [ $order->get_meta( '_mbp_vivi_hd_sent_at' ) !== '', count( json_decode( $order->get_meta( '_mbp_vivi_records' ), true ) ), count( $order->notes ) ], [ true, 1, 1 ] );
 t( 'dekryptering och journalföring loggades', array_values( array_intersect( $GLOBALS['logs'], [ 'HD-DEKRYPTERING', 'PNR-DEKRYPTERING', 'VIVI-JOURNAL' ] ) ), [ 'HD-DEKRYPTERING', 'PNR-DEKRYPTERING', 'VIVI-JOURNAL' ] );
-t( 'skickar inte /sign (manuell signering)', array_filter( $GLOBALS['http'], fn( $h ) => str_contains( $h[1], 'sign' ) ), [] );
+t( 'sign:false signerar inte', array_filter( $GLOBALS['http'], fn( $h ) => str_contains( $h[1], 'sign' ) ), [] );
 
-$again = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'includeHd' => true ] ) );
+$again = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'includeHd' => true ] ) );
 t( 'hälsodeklarationen skickas inte två gånger av misstag', [ is_wp_error( $again ), $again->c ?? '' ], [ true, 'mbp_vivi_hd_sent' ] );
-$later = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'referral' => 'Remiss för fostermedicinsk bedömning.' ] ) );
+$later = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'referral' => 'Remiss för fostermedicinsk bedömning.' ] ) );
 t( 'remiss kan skickas senare utan hälsodeklarationen', [ $later['ok'] ?? null, count( $later['records'] ?? [] ) ], [ true, 2 ] );
 t( 'andra posten heter Remiss och har bara remissrubriken', [ end( $GLOBALS['http'] )[2]['recordName'], array_column( end( $GLOBALS['http'] )[2]['recordItems'], 'name' ) ], [ 'Remiss', [ 'Remiss' ] ] );
 
@@ -199,19 +201,48 @@ $order3 = new WC_Order(); $order3->m = [ '_mbp_hd_enc' => mbp_portal_encrypt_hd(
 $GLOBALS['cur_order'] = $order3; $GLOBALS['http'] = [];
 $n_calls = 0;
 $GLOBALS['journal_reply'] = [ 200, [ 'status' => 'success', 'data' => [ 'recordId' => 'rec-x' ] ] ];
-$both = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'includeHd' => true, 'referral' => 'Remiss X', 'assessment' => 'Ok.' ] ) );
+$both = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'includeHd' => true, 'referral' => 'Remiss X', 'assessment' => 'Ok.' ] ) );
 t( 'två delar ger två anrop i ordning', [ $both['sent'] ?? null, array_map( fn( $h ) => $h[2]['recordName'], $GLOBALS['http'] ) ], [ [ 'Hälsodeklaration', 'Remiss' ], [ 'Hälsodeklaration', 'Remiss' ] ] );
 t( 'bedömningen skickades en gång (första posten)', array_map( fn( $h ) => in_array( 'Bedömning', array_column( $h[2]['recordItems'], 'name' ), true ), $GLOBALS['http'] ), [ true, false ] );
 $order4 = new WC_Order(); $order4->m = [ '_mbp_hd_enc' => mbp_portal_encrypt_hd( json_encode( $answers ) ), '_mbp_pnr_enc' => 'PNR:900101-1234' ];
 $GLOBALS['cur_order'] = $order4; $GLOBALS['http'] = [];
 $GLOBALS['fake'] = function ( $method, $path, $body ) {
     if ( $path === '/journal' ) { static $c = 0; $c++; return $c === 1 ? [ 200, [ 'status' => 'success', 'data' => [ 'recordId' => 'rec-1' ] ] ] : [ 500, [ 'message' => 'Sönder' ] ]; }
+    if ( preg_match( '#^/journal/[^/]+/sign$#', $path ) ) return $GLOBALS['sign_reply'];
     return [ 404, [] ];
 };
-$part = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'includeHd' => true, 'referral' => 'Remiss Y' ] ) );
+$part = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'includeHd' => true, 'referral' => 'Remiss Y' ] ) );
 t( 'andra posten sönder: delvis lyckat besked', [ $part->c ?? '', $part->d['sent'] ?? null ], [ 'mbp_vivi_partial', [ 'Hälsodeklaration' ] ] );
 t( 'den första sparades ändå på ordern', [ count( json_decode( $order4->get_meta( '_mbp_vivi_records' ), true ) ), $order4->get_meta( '_mbp_vivi_hd_sent_at' ) !== '' ], [ 1, true ] );
-$GLOBALS['fake'] = function ( $method, $path, $body ) { if ( $path === '/journal' ) return $GLOBALS['journal_reply']; return [ 404, [] ]; };
+$GLOBALS['fake'] = function ( $method, $path, $body ) { if ( $path === '/journal' ) return $GLOBALS['journal_reply']; if ( preg_match( '#^/journal/[^/]+/sign$#', $path ) ) return $GLOBALS['sign_reply']; return [ 404, [] ]; };
+/* ---- signering direkt vid inskick + redigerad hälsodeklaration ---- */
+$order5 = new WC_Order(); $order5->m = [ '_mbp_hd_enc' => mbp_portal_encrypt_hd( json_encode( $answers ) ), '_mbp_pnr_enc' => 'PNR:900101-1234' ];
+$GLOBALS['cur_order'] = $order5; $GLOBALS['http'] = []; $GLOBALS['logs'] = [];
+$GLOBALS['journal_reply'] = [ 200, [ 'status' => 'success', 'data' => [ 'recordId' => 'rec-sig-1' ] ] ];
+$GLOBALS['sign_reply'] = [ 200, [ 'status' => 'success' ] ];
+$sg = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'includeHd' => true, 'hdText' => "Hälsodeklaration\nBF: 1 st rättad", 'assessment' => 'Ok.' ] ) );
+$paths = array_map( fn( $h ) => $h[0] . ' ' . $h[1], $GLOBALS['http'] );
+t( 'signerar som standard direkt efter posten', $paths, [ 'POST /journal', 'POST /journal/rec-sig-1/sign' ] );
+t( 'svar: signerad, inga osignerade', [ $sg['signed'] ?? null, $sg['unsigned'] ?? null ], [ true, [] ] );
+t( 'posten sparad som signerad', json_decode( $order5->get_meta( '_mbp_vivi_records' ), true )[0]['signed'], true );
+t( 'signeringen loggades', in_array( 'VIVI-SIGNERA', $GLOBALS['logs'], true ), true );
+t( 'notisen säger signerad och redigerad text', [ str_contains( end( $order5->notes ), 'och signerad' ), str_contains( end( $order5->notes ), 'redigerades' ) ], [ true, true ] );
+$hd_item = array_values( array_filter( $GLOBALS['http'][0][2]['recordItems'], fn( $i ) => $i['name'] === 'Hälsodeklaration' ) )[0]['value'] ?? '';
+t( 'den redigerade hälsodeklarationstexten skickas (inte den genererade)', $hd_item, "Hälsodeklaration\nBF: 1 st rättad" );
+
+$order6 = new WC_Order(); $order6->m = [ '_mbp_hd_enc' => mbp_portal_encrypt_hd( json_encode( $answers ) ), '_mbp_pnr_enc' => 'PNR:900101-1234' ];
+$GLOBALS['cur_order'] = $order6; $GLOBALS['http'] = [];
+$gen = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'includeHd' => true ] ) );
+$gen_item = array_values( array_filter( $GLOBALS['http'][0][2]['recordItems'], fn( $i ) => $i['name'] === 'Hälsodeklaration' ) )[0]['value'] ?? '';
+t( 'utan hdText används den genererade texten och noten säger inte redigerad', [ $gen_item !== '' && ! str_contains( $gen_item, 'BF: 1 st' ), str_contains( end( $order6->notes ), 'redigerades' ) ], [ true, false ] );
+
+$order7 = new WC_Order(); $order7->m = [ '_mbp_hd_enc' => mbp_portal_encrypt_hd( json_encode( $answers ) ), '_mbp_pnr_enc' => 'PNR:900101-1234' ];
+$GLOBALS['cur_order'] = $order7; $GLOBALS['http'] = []; $GLOBALS['logs'] = [];
+$GLOBALS['sign_reply'] = [ 500, [ 'message' => 'Kan inte signera' ] ];
+$bad = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'includeHd' => true, 'assessment' => 'Ok.' ] ) );
+t( 'signering misslyckas: posten är ändå skickad och markeras osignerad', [ $bad['ok'] ?? null, $bad['sent'] ?? null, $bad['unsigned'] ?? null, $bad['signed'] ?? null ], [ true, [ 'Hälsodeklaration' ], [ 'Hälsodeklaration' ], false ] );
+t( 'misslyckad signering sparas som signed=false och noteras', [ json_decode( $order7->get_meta( '_mbp_vivi_records' ), true )[0]['signed'], str_contains( end( $order7->notes ), 'signering misslyckades' ), in_array( 'VIVI-SIGNERA-FEL', $GLOBALS['logs'], true ) ], [ false, true, true ] );
+$GLOBALS['sign_reply'] = [ 200, [ 'status' => 'success' ] ];
 $GLOBALS['cur_order'] = $order; mbp_vivi_token_store( 1, 'ACCESS-9', 'R' );
 
 /* Ordern på en annan person än hälsodeklarationen: spärr tills bekräftat, därefter journalförs hälsodeklarationens person. */
@@ -219,37 +250,37 @@ $other = $answers; $other['personnummer'] = '199203034321'; $other['first_name']
 $order5 = new WC_Order(); $order5->m = [ '_mbp_hd_enc' => mbp_portal_encrypt_hd( json_encode( $other ) ), '_mbp_pnr_enc' => 'PNR:900101-1234' ];
 $GLOBALS['cur_order'] = $order5; $GLOBALS['http'] = [];
 $GLOBALS['journal_reply'] = [ 200, [ 'status' => 'success', 'data' => [ 'recordId' => 'rec-m' ] ] ];
-$blocked = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'includeHd' => true ] ) );
+$blocked = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'includeHd' => true ] ) );
 t( 'avvikande personnummer spärras utan bekräftelse', [ $blocked->c ?? '', count( $GLOBALS['http'] ) ], [ 'mbp_vivi_identity', 0 ] );
-$okid = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'includeHd' => true, 'confirmIdentity' => true ] ) );
+$okid = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'includeHd' => true, 'confirmIdentity' => true ] ) );
 t( 'efter bekräftelse journalförs hälsodeklarationens person', [ $okid['ok'] ?? null, $GLOBALS['http'][0][2]['patient']['ssn'] ?? '', $GLOBALS['http'][0][2]['patient']['givenName'] ?? '' ], [ true, '199203034321', 'Maja' ] );
 $pre5 = mbp_vivi_route_prefill( new WP_REST_Request( [ 'id' => 77 ] ) );
 t( 'förhandsvisningen varnar och visar vem posten gäller', [ $pre5['identity']['name'], $pre5['identity']['pnr'], $pre5['identity']['mismatch'], count( $pre5['warnings'] ) ], [ 'Maja Berg', '19920303-••••', true, 1 ] );
 $GLOBALS['cur_order'] = $order; mbp_vivi_token_store( 1, 'ACCESS-8', 'R' );
 
 $GLOBALS['journal_reply'] = [ 401, [ 'message' => 'Unauthorized' ] ];
-$exp = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'assessment' => 'Mer.' ] ) );
+$exp = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'assessment' => 'Mer.' ] ) );
 t( 'utgången token: ber om ny BankID (inte portalens 401)', [ is_wp_error( $exp ), $exp->c ?? '', $exp->d['status'] ?? 0 ], [ true, 'mbp_vivi_auth', 409 ] );
 t( 'token rensad efter 401', mbp_vivi_token_get( 1 ), '' );
 mbp_vivi_token_store( 1, 'ACCESS-9', 'R' );
 $cnt = count( $GLOBALS['http'] );
-$blank = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'assessment' => 'Nipt visar hög risk för ___. Informationssamtal förs.' ] ) );
+$blank = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'assessment' => 'Nipt visar hög risk för ___. Informationssamtal förs.' ] ) );
 t( 'kvarvarande lucka (___) i bedömningen spärras utan anrop till Vivi', [ $blank->c ?? '', $blank->d['status'] ?? 0, count( $GLOBALS['http'] ) ], [ 'mbp_vivi_blank', 400, $cnt ] );
-$blank2 = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'referral' => 'Remiss för ___' ] ) );
+$blank2 = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'referral' => 'Remiss för ___' ] ) );
 t( 'kvarvarande lucka i remissen spärras', $blank2->c ?? '', 'mbp_vivi_blank' );
 mbp_vivi_token_clear( 1 );
-$none = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'assessment' => 'Mer.' ] ) );
+$none = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'assessment' => 'Mer.' ] ) );
 t( 'utan token: ber om BankID utan att anropa Vivi Care', [ $none->c ?? '', count( $GLOBALS['http'] ) ], [ 'mbp_vivi_auth', count( $GLOBALS['http'] ) ] );
 
 $order2 = new WC_Order(); $order2->m = [ '_mbp_hd_enc' => mbp_portal_encrypt_hd( json_encode( [ 'edd' => '2027-03-01' ] ) ) ];
 $GLOBALS['cur_order'] = $order2;
 mbp_vivi_token_store( 1, 'ACCESS-2', 'R' );
-$nopnr = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'includeHd' => true ] ) );
+$nopnr = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'includeHd' => true ] ) );
 t( 'saknat personnummer nekas', [ is_wp_error( $nopnr ), $nopnr->c ?? '' ], [ true, 'mbp_vivi_pnr' ] );
 
 $GLOBALS['cur_order'] = $order; mbp_vivi_token_store( 1, 'ACCESS-3', 'R' );
 $GLOBALS['journal_reply'] = [ 500, [ 'message' => 'Serverfel hos Vivi' ] ];
-$err = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'assessment' => 'Försök.' ] ) );
+$err = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'sign' => false, 'assessment' => 'Försök.' ] ) );
 t( 'serverfel visas och ordern ändras inte', [ $err->c ?? '', count( json_decode( $order->get_meta( '_mbp_vivi_records' ), true ) ) ], [ 'mbp_vivi_error', 2 ] );
 
 $GLOBALS['cur_order'] = null;
