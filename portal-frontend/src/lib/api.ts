@@ -93,8 +93,8 @@ export const ordersApi = {
     post<{ kitId: string | null }>(`/orders/${id}/kit-id`, { kit_id }),
 
   /** Nytt provkit: det aktuella ID:t arkiveras med kommentar, markeringar och provtagning nollställs. Returnerar hela ordern. */
-  replaceKitId: (id: number, kit_id: string, note?: string) =>
-    post<import('../types').Order>(`/orders/${id}/kit-id/replace`, { kit_id, note: note ?? '' }),
+  replaceKitId: (id: number, kit_id: string, note?: string, shipping?: 'keep' | 'archive') =>
+    post<import('../types').Order>(`/orders/${id}/kit-id/replace`, { kit_id, note: note ?? '', ...(shipping ? { shipping } : {}) }),
 
   setRemissGiddir: (id: number, sent: boolean) =>
     post<{ remissGiddirAt: string | null; remissGiddirBy: string | null; provitalia?: import('../types').ProvitaliaInfo | null }>(`/orders/${id}/remiss-giddir`, { sent }),

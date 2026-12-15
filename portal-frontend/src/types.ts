@@ -252,6 +252,8 @@ export interface Order {
   /** Fraktsedel skapad via PostNord-API: försändelsenummer utgående kit / retur (null = ej bokad via API). */
   pnOutId?: string | null
   pnRetId?: string | null
+  /** När fraktsedeln bokades via API (null = ej bokad). */
+  pnBookedAt?: string | null
   /** Ordern har ett sparat Google Ads-klick-ID (gclid). Frånvaro betyder inte säkert 'inte från Ads' – gclid sparas bara om besökaren godkänt marknadsföring. */
   fromAds?: boolean
   /** Ekonomi: markerad som test, räknas inte i översiktens siffror (sätts av ägare). */

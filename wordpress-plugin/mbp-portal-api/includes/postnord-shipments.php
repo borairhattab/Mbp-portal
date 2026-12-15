@@ -607,6 +607,10 @@ function mbp_pnx_route_labels( WP_REST_Request $req ) {
 		if ( $o && (string) $o->get_meta( '_mbp_pn_' . ( $r['dir'] === 'out' ? 'out' : 'ret' ) . '_id' ) === $r['tracking_id'] ) {
 			$out = (string) $o->get_meta( '_mbp_pn_label_out' );
 			$ret = (string) $o->get_meta( '_mbp_pn_label_ret' );
+		} elseif ( $o && function_exists( 'mbp_pn_history_labels' ) ) {
+			// Arkiverad vid nytt kit: etiketterna ligger kvar i ordens historik.
+			$h = mbp_pn_history_labels( $o, (string) $r['tracking_id'] );
+			if ( $h ) { $out = $h['out']; $ret = $h['ret']; }
 		}
 	}
 	if ( $out === '' && $ret === '' && ! $qr ) return new WP_Error( 'mbp_pn_no_labels', 'Etiketterna finns inte kvar (raderade eller ersatta av nytt kit).', [ 'status' => 404 ] );
