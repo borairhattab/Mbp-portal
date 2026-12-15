@@ -15,13 +15,14 @@ import { userTitle } from '../../lib/userLabel'
 import { SmsModal, CallModal } from '../telephony/TelephonyModals'
 import { statusLabel, provStageKey, orderNo } from '../../lib/brands'
 import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ProvitaliaInfo, PartnerEvent, ResultSmsPreview, KitHistoryEntry, CancelReason, AutoDoctorMsg } from '../../types'
-import { telephonyApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, viviApi, SITE_BASE, financeApi } from '../../lib/api'
+import { telephonyApi, packageChangeApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, viviApi, SITE_BASE, financeApi } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy, daysAgoLabel } from '../../lib/utils'
 import { splitAddress } from '../../lib/address'
 import giddirLogo from '../../assets/giddir-logo.svg'
 import geneplanetIcon from '../../assets/geneplanet-icon.svg'
 import { NearestClinicsCard } from './NearestClinicsCard'
 import { PostNordApiButton, PostNordCard } from './PostNordApi'
+import { PackageChangeModal } from './PackageChangeModal'
 import { LinkedShipments } from './ShipmentsScreen'
 import { StatusTile, StatusStrip, TileMenuButton, EditIconButton } from './StatusTile'
 import { NvSection, NvTabBar, NvDrawer, NvTab, NvTabKey, usesNewOrderView } from './OrderWorkView'
@@ -384,6 +385,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [callOpen, setCallOpen]         = useState(false)
   const [giddirLoading, setGiddirLoading]= useState(false)
   const [refundOpen, setRefundOpen]     = useState(false)
+  const [pkgOpen, setPkgOpen]           = useState(false)
   const [refundLoading, setRefundLoading]= useState(false)
   const [refundAmount, setRefundAmount] = useState('')
   const [refundReason, setRefundReason] = useState('')
@@ -1362,6 +1364,12 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   // PostNord-API (fraktsedel + spårning): läget hämtas bara för niptonline-ordrar som inte flyttats/raderats.
   // OBS: hooken måste ligga FÖRE `if (!order)` nedan (hooks får inte köras villkorligt), därför används `order?.`.
   const pnApiEligible = !!order && order.brand === 'niptonline' && !order.giddir && !order.redacted && !!order.customer.shipTo
+  // Paketbyte (uppgradera/nedgradera): visar knappen, bannern och väntande betallänk (bara niptonline)
+  const { data: pkgState } = useQuery({
+    queryKey: ['pkgState', order?.id, false], queryFn: () => packageChangeApi.state(order!.id),
+    enabled: !!order && order.brand === 'niptonline',
+    refetchInterval: q => (q.state.data?.pending ? 60_000 : false),
+  })
   const { data: pnState, refetch: refetchPnState } = useQuery({
     queryKey: ['pnState', order?.id], queryFn: () => postnordApi.state(order!.id),
     enabled: pnApiEligible, staleTime: 60 * 1000, refetchOnWindowFocus: false,
@@ -1514,6 +1522,27 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
 
   const bRefund = (
     <>
+      {/* Paketbyte: genomförda byten och väntande betallänk */}
+      {((order.packageChanges?.length ?? 0) > 0 || pkgState?.pending) && (
+        <div style={{
+          display: 'flex', alignItems: 'flex-start', gap: 12, padding: '16px 20px', borderRadius: 14, marginBottom: 24,
+          background: 'var(--teal-50)', border: '1.5px solid var(--teal)', color: 'var(--ink)',
+        }}>
+          <Icon name="package" size={18} style={{ flexShrink: 0, marginTop: 1, color: 'var(--teal)' }} />
+          <div style={{ fontSize: 13.5, lineHeight: 1.55, flex: 1 }}>
+            <strong>Paketbyte på ordern</strong>
+            {(order.packageChanges ?? []).map((c, i) => (
+              <div key={i}>{fmtDateTime(c.at)} · {c.from} → {c.to} ({c.kind === 'upgrade' ? '+' : '−'}{kr(c.diff)}){c.by ? ` · ${c.by}` : ''}</div>
+            ))}
+            {pkgState?.pending && (
+              <div style={{ marginTop: 4 }}>
+                <strong>Väntar på betalning:</strong> {kr(pkgState.pending.amount)} för {pkgState.pending.toLabel}.{' '}
+                <button type="button" onClick={() => setPkgOpen(true)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--teal-700)', fontWeight: 600, cursor: 'pointer', font: 'inherit', textDecoration: 'underline' }}>Öppna</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {/* Återbetalning: ordern kan ha ändrats (t.ex. paketbyte) trots att orderraden står kvar som köpt */}
       {(order.totalRefunded || 0) > 0 && order.status !== 'avbruten' && (() => {
         const fullyRefunded = order.totalRefunded >= order.total - 0.005
@@ -2758,6 +2787,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         </>
       )}
 
+      {isNiptBrand && (
+        <PackageChangeModal open={pkgOpen} onClose={() => setPkgOpen(false)} orderId={order.id} orderNumber={orderNo(order)}
+          canSms={!!telPhone} flash={flash} onChanged={() => onStatusChange(order.id, order.status)} />
+      )}
+
       {/* Hälsodeklaration – visningsmodal */}
       <Modal
         open={kitNewOpen}
@@ -3714,6 +3748,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           <NvSection title="Återbetalning och verktyg" flat={false}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {!isProvitaliaBrand && toolBtn('refund', refundRemaining <= 0 ? 'Fullt återbetald' : 'Återbetala', openRefundModal, true)}
+              {isNiptBrand && (pkgState?.eligible || pkgState?.pending) && toolBtn('package', 'Byt paket', () => setPkgOpen(true))}
               {toolBtn('external', 'Öppna i WooCommerce', () => window.open(`${SITE_BASE}/wp-admin/post.php?post=${order.id}&action=edit`, '_blank'))}
               {toolBtn('copy', 'Kopiera ordernr', () => { navigator.clipboard.writeText(orderNo(order)); flash('Ordernummer kopierat') })}
               {toolBtn('flag', flagOn ? 'Ta bort flagga' : 'Flagga order', () => { if (flagOn) handleFlag(false); else { setFlagNote(''); setFlagOpen(true) } })}
@@ -4056,6 +4091,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                     </MenuItem>
                   ))}
                   <MenuDivider />
+                  {isNiptBrand && (pkgState?.eligible || pkgState?.pending) && (
+                    <MenuItem icon="package" onClick={() => setPkgOpen(true)}>Byt paket</MenuItem>
+                  )}
                   <MenuItem icon="refund" danger onClick={openRefundModal} disabled={refundRemaining <= 0}>
                     {refundRemaining <= 0 ? 'Fullt återbetald' : 'Återbetala'}
                   </MenuItem>

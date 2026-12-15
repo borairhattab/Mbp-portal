@@ -68,6 +68,7 @@ require_once MBP_PORTAL_DIR . 'includes/auto-messages.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/staff-nearest-clinics.php';
 require_once MBP_PORTAL_DIR . 'includes/postnord.php';
 require_once MBP_PORTAL_DIR . 'includes/postnord-shipments.php';
+require_once MBP_PORTAL_DIR . 'includes/package-change.php';
 require_once MBP_PORTAL_DIR . 'includes/postnord-patient.php';
 require_once MBP_PORTAL_DIR . 'includes/finance.php';
 

@@ -248,6 +248,8 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'pnOutId'         => (string) $order->get_meta( '_mbp_pn_out_id' ) ?: null,
         'pnRetId'         => (string) $order->get_meta( '_mbp_pn_ret_id' ) ?: null,
         'pnBookedAt'      => (string) $order->get_meta( '_mbp_pn_booked_at' ) ?: null,
+        // Paketbyten (uppgradering/nedgradering) på ordern, äldst först. Se includes/package-change.php.
+        'packageChanges'  => function_exists( 'mbp_pkg_changes_public' ) ? mbp_pkg_changes_public( $order ) : [],
         // Bara en flagga – själva gclid lämnar aldrig servern till portalen.
         'fromAds'         => mbp_portal_attr_from_ads( $order ),
         // Första/sista annonsklicket: bara för ägare (annars null). Se niptonline-attribution.php.
