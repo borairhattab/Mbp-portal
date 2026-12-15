@@ -247,7 +247,7 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
               <span><strong>Signera journalposterna direkt</strong> med din inloggning. Signerade poster låses och kan inte ändras i Vivi Care.</span>
             </label>
             <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 10, lineHeight: 1.5 }}>
-              Provsvar, meddelanden, SMS och samtalsloggar följer inte med. Hälsodeklarationen och remissen skickas som egna journalposter ("Hälsodeklaration" och "Remiss"). Bedömningen följer med i den första.{sign ? '' : ' Signera posterna själv i Vivi Care.'}
+              Provsvar, meddelanden, SMS och samtalsloggar följer inte med. Hälsodeklarationen och remissen skickas som egna journalposter ("Nipt journal" och "Remiss"). Bedömningen följer med i den första.{sign ? '' : ' Signera posterna själv i Vivi Care.'}
             </div>
           </div>
         )}

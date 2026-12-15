@@ -39,6 +39,8 @@ const MBP_VIVI_MAX_HD       = 30000;
 const MBP_VIVI_NAME_HD         = 'Hälsodeklaration';
 const MBP_VIVI_NAME_REFERRAL   = 'Remiss';
 const MBP_VIVI_NAME_ASSESSMENT = 'Bedömning';
+// Journalpostens rubrik (recordName) för hälsodeklarationen och en fristående bedömning. Delrubrikerna inuti posten behåller sina namn.
+const MBP_VIVI_RECORD_NAME    = 'Nipt journal';
 
 function mbp_portal_register_vivi_routes(): void {
     $ns   = 'mbp/v1';
@@ -195,7 +197,7 @@ function mbp_vivi_build_payloads( array $patient, array $parts, string $date_iso
     if ( $hd !== '' ) {
         $items = [ MBP_VIVI_NAME_HD => $hd ];
         if ( $ass_left !== '' ) { $items[ MBP_VIVI_NAME_ASSESSMENT ] = $ass_left; $ass_left = ''; }
-        $out[] = [ 'part' => MBP_VIVI_NAME_HD, 'payload' => mbp_vivi_build_payload( $patient, MBP_VIVI_NAME_HD, $items, $date_iso ) ];
+        $out[] = [ 'part' => MBP_VIVI_NAME_HD, 'payload' => mbp_vivi_build_payload( $patient, MBP_VIVI_RECORD_NAME, $items, $date_iso ) ];
     }
     if ( $ref !== '' ) {
         $items = [ MBP_VIVI_NAME_REFERRAL => $ref ];
@@ -203,7 +205,7 @@ function mbp_vivi_build_payloads( array $patient, array $parts, string $date_iso
         $out[] = [ 'part' => MBP_VIVI_NAME_REFERRAL, 'payload' => mbp_vivi_build_payload( $patient, MBP_VIVI_NAME_REFERRAL, $items, $date_iso ) ];
     }
     if ( $ass_left !== '' ) {
-        $out[] = [ 'part' => MBP_VIVI_NAME_ASSESSMENT, 'payload' => mbp_vivi_build_payload( $patient, MBP_VIVI_NAME_ASSESSMENT, [ MBP_VIVI_NAME_ASSESSMENT => $ass_left ], $date_iso ) ];
+        $out[] = [ 'part' => MBP_VIVI_NAME_ASSESSMENT, 'payload' => mbp_vivi_build_payload( $patient, MBP_VIVI_RECORD_NAME, [ MBP_VIVI_NAME_ASSESSMENT => $ass_left ], $date_iso ) ];
     }
     return $out;
 }
