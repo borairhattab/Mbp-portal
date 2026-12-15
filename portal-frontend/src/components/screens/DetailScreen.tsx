@@ -373,7 +373,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [nvTab, setNvTab] = useState<NvTabKey>(focusSection === 'messages' ? 'kontakt' : 'oversikt')
   const [nvMenu, setNvMenu] = useState(false)
   const [nvHeadOpen, setNvHeadOpen] = useState(true)
-  const [nvPatOpen, setNvPatOpen] = useState(false)
+  const [nvPatOpen, setNvPatOpen] = useState(true)
   const [remissSignal, setRemissSignal] = useState(0)
   // Nya arbetsvyn: senast sedda patientmeddelande (lokalt per order). Öppnar du Kontakt räknas tråden som läst.
   const seenKey = `mbp_msg_seen_${order?.id ?? 0}`
@@ -3579,7 +3579,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       }
     }
 
-    // Litet patientkort (infällt som standard) med kopiera-knappar
+    // Litet patientkort (utfällt som standard, går att fälla in) med kopiera-knappar
     const patientMini = (
       <NvSection title="Patient">
         <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
