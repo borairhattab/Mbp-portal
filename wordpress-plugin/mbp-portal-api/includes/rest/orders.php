@@ -247,6 +247,9 @@ function mbp_portal_format_order( WC_Order $order ): array {
         // Fraktsedel skapad via PostNord-API: försändelsenummer för utgående kit och retur (null = ej bokad via API).
         'pnOutId'         => (string) $order->get_meta( '_mbp_pn_out_id' ) ?: null,
         'pnRetId'         => (string) $order->get_meta( '_mbp_pn_ret_id' ) ?: null,
+        'pnBookedAt'      => (string) $order->get_meta( '_mbp_pn_booked_at' ) ?: null,
+        // Paketbyten (uppgradering/nedgradering) på ordern, äldst först. Se includes/package-change.php.
+        'packageChanges'  => function_exists( 'mbp_pkg_changes_public' ) ? mbp_pkg_changes_public( $order ) : [],
         // Bara en flagga – själva gclid lämnar aldrig servern till portalen.
         'fromAds'         => mbp_portal_attr_from_ads( $order ),
         // Första/sista annonsklicket: bara för ägare (annars null). Se niptonline-attribution.php.
@@ -922,6 +925,12 @@ function mbp_portal_replace_kit_id( WP_REST_Request $req ): WP_REST_Response|WP_
     $note = sanitize_text_field( (string) ( $req->get_param( 'note' ) ?? '' ) );
     $note = trim( function_exists( 'mb_substr' ) ? mb_substr( $note, 0, 140 ) : substr( $note, 0, 140 ) );
 
+    // En redan bokad fraktsedel: hör den till det gamla kitet (arkiveras, standard) eller till det nya (behålls)?
+    $shipping = (string) ( $req->get_param( 'shipping' ) ?? 'archive' );
+    if ( ! in_array( $shipping, [ 'archive', 'keep' ], true ) ) {
+        return new WP_Error( 'mbp_bad_request', 'Ogiltigt val för fraktsedeln (archive eller keep).', [ 'status' => 400 ] );
+    }
+
     $history = mbp_portal_kit_history( $order );
     foreach ( $history as $h ) {
         if ( isset( $h['id'] ) && strcasecmp( (string) $h['id'], $new ) === 0 ) {
@@ -966,9 +975,9 @@ function mbp_portal_replace_kit_id( WP_REST_Request $req ): WP_REST_Response|WP_
     $order->update_meta_data( '_mbp_kit_id', $new );
     $order->update_meta_data( '_mbp_kit_id_history', wp_json_encode( $history, JSON_UNESCAPED_UNICODE ) );
 
-    // Nollställ allt som hörde till det gamla kitet.
+    // Nollställ allt som hörde till det gamla kitet. Fraktsedeln nollställs bara om den hörde till det gamla kitet.
+    $ship = function_exists( 'mbp_pn_kit_change_shipping' ) ? mbp_pn_kit_change_shipping( $order, $shipping ) : 'none';
     foreach ( [
-        '_mbp_postnord_at', '_mbp_postnord_by',
         '_mbp_remiss_giddir_at', '_mbp_remiss_giddir_by',
         '_mbp_remiss_lp_at', '_mbp_remiss_lp_by',
         '_mbp_remisser_done_at', '_mbp_remisser_done_by',
@@ -976,8 +985,11 @@ function mbp_portal_replace_kit_id( WP_REST_Request $req ): WP_REST_Response|WP_
     ] as $k ) {
         $order->delete_meta_data( $k );
     }
-    // Fraktsedeln som bokats via PostNord-API hör till det gamla kitet: arkiveras så nya kan bokas.
-    if ( function_exists( 'mbp_pn_archive_booking' ) ) mbp_pn_archive_booking( $order );
+    // Fraktsedeln (markeringen "Fraktsedel skapad") nollställs om den hörde till det gamla kitet. Behålls den
+    // (bokad för det nya kitet) lämnas både bokningen och markeringen orörda.
+    if ( $ship !== 'kept' ) {
+        foreach ( [ '_mbp_postnord_at', '_mbp_postnord_by' ] as $k ) $order->delete_meta_data( $k );
+    }
     if ( $had_sampl ) {
         foreach ( [ '_mbp_sampling_date', '_mbp_sampling_time', '_mbp_sampling_comment', '_mbp_sampling_submitted_at' ] as $k ) {
             $order->delete_meta_data( $k );
@@ -987,10 +999,12 @@ function mbp_portal_replace_kit_id( WP_REST_Request $req ): WP_REST_Response|WP_
     $order->save();
 
     $order->add_order_note( sprintf(
-        'Nytt provkit registrerat av %s: %s (ersätter %s).%s Fraktsedel-, remiss- och Dr.Portal-markeringar nollställda%s.',
+        'Nytt provkit registrerat av %s: %s (ersätter %s).%s %s och Dr.Portal-markeringar nollställda%s.%s',
         $operator['name'], $new, $old,
         $note !== '' ? ' Kommentar: ' . $note . '.' : '',
-        $had_sampl ? ' samt rapporterad provtagning' : ''
+        $ship === 'kept' ? 'Remiss-' : 'Fraktsedel-, remiss-',
+        $had_sampl ? ' samt rapporterad provtagning' : '',
+        $ship === 'kept' ? ' Bokad fraktsedel behölls för det nya kitet.' : ( $ship === 'archived' ? ' Bokad fraktsedel arkiverades (etiketterna finns kvar i historiken).' : '' )
     ), false );
     mbp_portal_write_extended_log( 'KIT-ID-BYTT', $order->get_id(), $operator );
 

@@ -465,15 +465,60 @@ function mbp_pn_archive_booking( WC_Order $order ): void {
 	if ( $out === '' && $ret === '' ) return;
 	$hist = json_decode( (string) $order->get_meta( '_mbp_pn_history' ), true );
 	$hist = is_array( $hist ) ? $hist : [];
-	array_unshift( $hist, [
+	// Allt som behövs för att kunna återställa bokningen eller skriva ut etiketterna igen sparas i historiken
+	// (etikett-PDF:erna, spårningslänkarna, bokningsnumret). Inget raderas.
+	$entry = [
 		'outId' => $out ?: null, 'retId' => $ret ?: null,
 		'bookedAt' => (string) $order->get_meta( '_mbp_pn_booked_at' ) ?: null,
 		'bookedBy' => (string) $order->get_meta( '_mbp_pn_booked_by' ) ?: null,
-	] );
+	];
+	foreach ( [ 'out_url' => 'outUrl', 'ret_url' => 'retUrl', 'label_out' => 'labelOut', 'label_ret' => 'labelRet', 'booking_id' => 'bookingId', 'env' => 'env' ] as $meta => $key ) {
+		$v = (string) $order->get_meta( '_mbp_pn_' . $meta );
+		if ( $v !== '' ) $entry[ $key ] = $v;
+	}
+	array_unshift( $hist, $entry );
 	$order->update_meta_data( '_mbp_pn_history', wp_json_encode( $hist ) );
 	foreach ( [ 'out_id', 'ret_id', 'out_url', 'ret_url', 'label_out', 'label_ret', 'booking_id', 'booked_at', 'booked_by', 'env', 'warning', 'partial' ] as $k ) {
 		$order->delete_meta_data( '_mbp_pn_' . $k );
 	}
+}
+
+/** Bokad fraktsedel (PostNord-API) som just nu hänger på ordern, eller null. Används av "Nytt kit". */
+function mbp_pn_booking_info( WC_Order $order ): ?array {
+	$out = (string) $order->get_meta( '_mbp_pn_out_id' );
+	$ret = (string) $order->get_meta( '_mbp_pn_ret_id' );
+	if ( $out === '' && $ret === '' ) return null;
+	return [
+		'outId' => $out ?: null, 'retId' => $ret ?: null,
+		'bookedAt' => (string) $order->get_meta( '_mbp_pn_booked_at' ) ?: null,
+		'bookedBy' => (string) $order->get_meta( '_mbp_pn_booked_by' ) ?: null,
+	];
+}
+
+/** Etiketterna för ett försändelsenummer som arkiverats i ordens historik (efter nytt kit), eller null. */
+function mbp_pn_history_labels( WC_Order $order, string $tracking_id ): ?array {
+	if ( $tracking_id === '' ) return null;
+	$hist = json_decode( (string) $order->get_meta( '_mbp_pn_history' ), true );
+	foreach ( is_array( $hist ) ? $hist : [] as $h ) {
+		if ( ( $h['outId'] ?? '' ) === $tracking_id || ( $h['retId'] ?? '' ) === $tracking_id ) {
+			$out = (string) ( $h['labelOut'] ?? '' ); $ret = (string) ( $h['labelRet'] ?? '' );
+			return ( $out !== '' || $ret !== '' ) ? [ 'out' => $out, 'ret' => $ret ] : null;
+		}
+	}
+	return null;
+}
+
+/**
+ * Vad "Nytt kit" gör med en redan bokad fraktsedel. $mode:
+ *  - 'archive' (standard): fraktsedeln hörde till det gamla kitet. Flyttas till historiken, "Fraktsedel skapad" nollställs.
+ *  - 'keep': fraktsedeln bokades för det nya kitet. Allt ligger kvar orört.
+ * Returnerar 'archived', 'kept' eller 'none' (ingen bokning fanns).
+ */
+function mbp_pn_kit_change_shipping( WC_Order $order, string $mode ): string {
+	if ( mbp_pn_booking_info( $order ) === null ) return 'none';
+	if ( $mode === 'keep' ) return 'kept';
+	mbp_pn_archive_booking( $order );
+	return 'archived';
 }
 
 /* -------------------------------------------------------------------- spårning */

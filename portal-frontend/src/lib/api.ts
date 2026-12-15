@@ -99,8 +99,8 @@ export const ordersApi = {
     post<{ kitId: string | null }>(`/orders/${id}/kit-id`, { kit_id }),
 
   /** Nytt provkit: det aktuella ID:t arkiveras med kommentar, markeringar och provtagning nollställs. Returnerar hela ordern. */
-  replaceKitId: (id: number, kit_id: string, note?: string) =>
-    post<import('../types').Order>(`/orders/${id}/kit-id/replace`, { kit_id, note: note ?? '' }),
+  replaceKitId: (id: number, kit_id: string, note?: string, shipping?: 'keep' | 'archive') =>
+    post<import('../types').Order>(`/orders/${id}/kit-id/replace`, { kit_id, note: note ?? '', ...(shipping ? { shipping } : {}) }),
 
   setRemissGiddir: (id: number, sent: boolean) =>
     post<{ remissGiddirAt: string | null; remissGiddirBy: string | null; provitalia?: import('../types').ProvitaliaInfo | null }>(`/orders/${id}/remiss-giddir`, { sent }),
@@ -638,4 +638,28 @@ export const telephonyApi = {
   },
   markRead:    (data: { order_id?: number; peer?: string }) => post<{ unread: number }>('/telephony/read', data),
   resultSmsPreview: (orderId: number) => get<import('../types').ResultSmsPreview>(`/telephony/result-sms-preview?order_id=${orderId}`),
+}
+
+
+/* ---------- Paketbyte (uppgradera/nedgradera lagd order) ---------- */
+export interface PkgOption { slug: string; label: string; price: number; direction: 'up' | 'down'; amount: number }
+export interface PkgPending { to: string; toLabel: string; amount: number; url: string; createdAt: string | null; createdBy: string | null; sent: string[]; smsText: string }
+export interface PkgCandidate { id: string; amount: number; createdAt: string; emailMatch: boolean }
+export interface PkgState {
+  eligible: boolean; reason: string | null
+  current: { slug: string; label: string; price: number | null } | null
+  options: PkgOption[]; warnings: string[]
+  history: import('../types').PackageChange[]
+  pending: PkgPending | null; candidates: PkgCandidate[]
+}
+export const packageChangeApi = {
+  state:     (id: number, candidates = false) => get<PkgState>(`/orders/${id}/package-change${candidates ? '?candidates=1' : ''}`),
+  link:      (id: number, to: string, resetRemiss: boolean) => post<PkgState>(`/orders/${id}/package-change/link`, { to, lab_confirmed: true, reset_remiss: resetRemiss }),
+  sendLink:  (id: number) => post<PkgState>(`/orders/${id}/package-change/send-link`, {}),
+  check:     (id: number) => post<PkgState>(`/orders/${id}/package-change/check`, {}),
+  cancel:    (id: number) => post<PkgState>(`/orders/${id}/package-change/cancel`, {}),
+  attach:    (id: number, to: string, paymentIntent: string, resetRemiss: boolean, notify: boolean) =>
+    post<import('../types').Order>(`/orders/${id}/package-change/attach`, { to, payment_intent: paymentIntent, lab_confirmed: true, reset_remiss: resetRemiss, notify }),
+  downgrade: (id: number, to: string, resetRemiss: boolean) =>
+    post<import('../types').Order>(`/orders/${id}/package-change/downgrade`, { to, lab_confirmed: true, reset_remiss: resetRemiss }),
 }

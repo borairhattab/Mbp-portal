@@ -444,6 +444,14 @@ function mbp_portal_niptonline_stripe_webhook( WP_REST_Request $req ) {
     // "Betalning via Kort"-anteckningar + dubbla bekräftelsemejl, upptäckt
     // på order #3749). payment_intent.succeeded räcker ensamt, plus /tack-
     // sidans pollning som reserv om webhooken skulle utebli helt.
+    // Betallänk för paketbyte (skapad i portalen, se package-change.php): hanteras separat och får aldrig
+    // röra ordens betalstatus (ordern är redan betald, ett misslyckat försök ska inte sätta den "failed").
+    if ( in_array( $type, [ 'payment_intent.succeeded', 'payment_intent.processing', 'payment_intent.payment_failed' ], true )
+        && ( $obj['metadata']['kind'] ?? '' ) === 'package_upgrade' ) {
+        if ( $type === 'payment_intent.succeeded' && function_exists( 'mbp_pkg_webhook_succeeded' ) ) mbp_pkg_webhook_succeeded( (array) $obj );
+        return new WP_REST_Response( [ 'ok' => true ], 200 );
+    }
+
     $handled = [ 'payment_intent.succeeded', 'payment_intent.processing', 'payment_intent.payment_failed' ];
     if ( in_array( $type, $handled, true ) ) {
         $pi_id    = $obj['payment_intent'] ?? ( $obj['id'] ?? '' );

@@ -252,6 +252,10 @@ export interface Order {
   /** Fraktsedel skapad via PostNord-API: försändelsenummer utgående kit / retur (null = ej bokad via API). */
   pnOutId?: string | null
   pnRetId?: string | null
+  /** När fraktsedeln bokades via API (null = ej bokad). */
+  pnBookedAt?: string | null
+  /** Paketbyten på ordern (uppgradering/nedgradering), äldst först. */
+  packageChanges?: PackageChange[]
   /** Ordern har ett sparat Google Ads-klick-ID (gclid). Frånvaro betyder inte säkert 'inte från Ads' – gclid sparas bara om besökaren godkänt marknadsföring. */
   fromAds?: boolean
   /** Ekonomi: markerad som test, räknas inte i översiktens siffror (sätts av ägare). */
@@ -616,4 +620,9 @@ export interface FinanceProduct {
 export interface FinanceExpense {
   id: number; date: string; category: string; brand: '' | Brand; cents: number; note: string
   recurring: boolean; rfrom: string; rto: string
+}
+
+/** Ett genomfört paketbyte på en order (se package-change.php). */
+export interface PackageChange {
+  at: string; from: string; to: string; kind: 'upgrade' | 'downgrade'; diff: number; by: string; via: string
 }

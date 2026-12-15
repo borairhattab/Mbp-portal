@@ -15,13 +15,14 @@ import { userTitle } from '../../lib/userLabel'
 import { SmsModal, CallModal } from '../telephony/TelephonyModals'
 import { statusLabel, provStageKey, orderNo } from '../../lib/brands'
 import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ProvitaliaInfo, PartnerEvent, ResultSmsPreview, KitHistoryEntry, CancelReason, AutoDoctorMsg } from '../../types'
-import { telephonyApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, viviApi, SITE_BASE, financeApi } from '../../lib/api'
+import { telephonyApi, packageChangeApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, viviApi, SITE_BASE, financeApi } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy, daysAgoLabel } from '../../lib/utils'
 import { splitAddress } from '../../lib/address'
 import giddirLogo from '../../assets/giddir-logo.svg'
 import geneplanetIcon from '../../assets/geneplanet-icon.svg'
 import { NearestClinicsCard } from './NearestClinicsCard'
 import { PostNordApiButton, PostNordCard } from './PostNordApi'
+import { PackageChangeModal } from './PackageChangeModal'
 import { LinkedShipments } from './ShipmentsScreen'
 import { StatusTile, StatusStrip, TileMenuButton, EditIconButton } from './StatusTile'
 import { NvSection, NvTabBar, NvDrawer, NvTab, NvTabKey, usesNewOrderView } from './OrderWorkView'
@@ -384,6 +385,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [callOpen, setCallOpen]         = useState(false)
   const [giddirLoading, setGiddirLoading]= useState(false)
   const [refundOpen, setRefundOpen]     = useState(false)
+  const [pkgOpen, setPkgOpen]           = useState(false)
   const [refundLoading, setRefundLoading]= useState(false)
   const [refundAmount, setRefundAmount] = useState('')
   const [refundReason, setRefundReason] = useState('')
@@ -398,6 +400,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [kitNewId, setKitNewId]         = useState('')
   const [kitNewNote, setKitNewNote]     = useState('')
   const [kitNewSaving, setKitNewSaving] = useState(false)
+  // Redan bokad fraktsedel vid nytt kit: hör den till det nya kitet (behåll) eller det gamla (arkivera)?
+  const [kitShipChoice, setKitShipChoice] = useState<'keep' | 'archive' | null>(null)
   const [kitHistOverride, setKitHistOverride] = useState<KitHistoryEntry[] | undefined>(undefined)
   // Spärr: "Färdigbehandlad" (provkit skickat) på niptonline kräver registrerat Provkit-ID.
   const [kitGuardOpen, setKitGuardOpen]     = useState(false)
@@ -795,18 +799,24 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     if (!order) return
     const value = kitNewId.trim()
     if (!value) return
+    if (kitShip && !kitShipEffective) return
     setKitNewSaving(true)
     try {
-      const res = await ordersApi.replaceKitId(order.id, value, kitNewNote.trim())
+      const res = await ordersApi.replaceKitId(order.id, value, kitNewNote.trim(), kitShip ? kitShipEffective ?? undefined : undefined)
+      const keptShip = !!kitShip && kitShipEffective === 'keep'
       setKitIdOverride(res.kitId ?? null)
       setKitHistOverride(res.kitIdHistory ?? [])
       // Visa nollställningen direkt (listan hämtas om i bakgrunden)
       const none = { at: null, by: null }
-      setPnOverride(none); setRemissOverride(none); setLpOverride(none); setDoneOverride(none); setDrOverride(none)
+      if (!keptShip) setPnOverride(none)
+      setRemissOverride(none); setLpOverride(none); setDoneOverride(none); setDrOverride(none)
       setSamplingStatusOverride('none')
-      setKitNewOpen(false); setKitNewId(''); setKitNewNote('')
+      setKitNewOpen(false); setKitNewId(''); setKitNewNote(''); setKitShipChoice(null)
+      refetchPnState()
       onStatusChange(order.id, order.status)
-      flash('Nytt provkit registrerat. Remisser, fraktsedel och provtagning är nollställda')
+      flash(keptShip
+        ? 'Nytt provkit registrerat. Fraktsedeln behölls. Remisser och provtagning är nollställda'
+        : 'Nytt provkit registrerat. Remisser, fraktsedel och provtagning är nollställda')
     } catch (e: any) {
       flash(e.message ?? 'Kunde inte registrera nytt provkit')
     } finally {
@@ -1354,6 +1364,12 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   // PostNord-API (fraktsedel + spårning): läget hämtas bara för niptonline-ordrar som inte flyttats/raderats.
   // OBS: hooken måste ligga FÖRE `if (!order)` nedan (hooks får inte köras villkorligt), därför används `order?.`.
   const pnApiEligible = !!order && order.brand === 'niptonline' && !order.giddir && !order.redacted && !!order.customer.shipTo
+  // Paketbyte (uppgradera/nedgradera): visar knappen, bannern och väntande betallänk (bara niptonline)
+  const { data: pkgState } = useQuery({
+    queryKey: ['pkgState', order?.id, false], queryFn: () => packageChangeApi.state(order!.id),
+    enabled: !!order && order.brand === 'niptonline',
+    refetchInterval: q => (q.state.data?.pending ? 60_000 : false),
+  })
   const { data: pnState, refetch: refetchPnState } = useQuery({
     queryKey: ['pnState', order?.id], queryFn: () => postnordApi.state(order!.id),
     enabled: pnApiEligible, staleTime: 60 * 1000, refetchOnWindowFocus: false,
@@ -1410,6 +1426,13 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const drAt           = drOverride !== undefined ? drOverride.at : (order.drPortalAt ?? null)
   const drBy           = drOverride !== undefined ? drOverride.by : (order.drPortalBy ?? null)
   const pnAt           = pnOverride !== undefined ? pnOverride.at : (order.postnordAt ?? null)
+  // Redan bokad fraktsedel (PostNord-API) som "Nytt kit" måste ta ställning till
+  const kitShip = pnState?.booked
+    ? { out: pnState.outId, ret: pnState.retId, at: pnState.bookedAt ?? null }
+    : (order.pnOutId || order.pnRetId) ? { out: order.pnOutId ?? null, ret: order.pnRetId ?? null, at: order.pnBookedAt ?? null } : null
+  const kitShipRecent = !!kitShip && (!kitShip.at || Date.now() - new Date(kitShip.at.replace(' ', 'T')).getTime() < 48 * 3600 * 1000)
+  // Nyligen bokad: användaren måste välja. Äldre bokning: förvalt "hörde till gamla kitet".
+  const kitShipEffective: 'keep' | 'archive' | null = kitShip ? (kitShipChoice ?? (kitShipRecent ? null : 'archive')) : null
   const pnBy           = pnOverride !== undefined ? pnOverride.by : (order.postnordBy ?? null)
   // Gäller bara den rapport som raderades: rapporterar patienten på nytt (ny submittedAt) visas den nya.
   const samplingDeletedActive = !!samplingDeleted && samplingStatusOverride == null
@@ -1499,6 +1522,27 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
 
   const bRefund = (
     <>
+      {/* Paketbyte: genomförda byten och väntande betallänk */}
+      {((order.packageChanges?.length ?? 0) > 0 || pkgState?.pending) && (
+        <div style={{
+          display: 'flex', alignItems: 'flex-start', gap: 12, padding: '16px 20px', borderRadius: 14, marginBottom: 24,
+          background: 'var(--teal-50)', border: '1.5px solid var(--teal)', color: 'var(--ink)',
+        }}>
+          <Icon name="package" size={18} style={{ flexShrink: 0, marginTop: 1, color: 'var(--teal)' }} />
+          <div style={{ fontSize: 13.5, lineHeight: 1.55, flex: 1 }}>
+            <strong>Paketbyte på ordern</strong>
+            {(order.packageChanges ?? []).map((c, i) => (
+              <div key={i}>{fmtDateTime(c.at)} · {c.from} → {c.to} ({c.kind === 'upgrade' ? '+' : '−'}{kr(c.diff)}){c.by ? ` · ${c.by}` : ''}</div>
+            ))}
+            {pkgState?.pending && (
+              <div style={{ marginTop: 4 }}>
+                <strong>Väntar på betalning:</strong> {kr(pkgState.pending.amount)} för {pkgState.pending.toLabel}.{' '}
+                <button type="button" onClick={() => setPkgOpen(true)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--teal-700)', fontWeight: 600, cursor: 'pointer', font: 'inherit', textDecoration: 'underline' }}>Öppna</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {/* Återbetalning: ordern kan ha ändrats (t.ex. paketbyte) trots att orderraden står kvar som köpt */}
       {(order.totalRefunded || 0) > 0 && order.status !== 'avbruten' && (() => {
         const fullyRefunded = order.totalRefunded >= order.total - 0.005
@@ -2743,6 +2787,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         </>
       )}
 
+      {isNiptBrand && (
+        <PackageChangeModal open={pkgOpen} onClose={() => setPkgOpen(false)} orderId={order.id} orderNumber={orderNo(order)}
+          canSms={!!telPhone} flash={flash} onChanged={() => onStatusChange(order.id, order.status)} />
+      )}
+
       {/* Hälsodeklaration – visningsmodal */}
       <Modal
         open={kitNewOpen}
@@ -2752,7 +2801,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         footer={
           <>
             <Button variant="secondary" onClick={() => setKitNewOpen(false)} disabled={kitNewSaving}>Avbryt</Button>
-            <Button variant="primary" loading={kitNewSaving} disabled={!kitNewId.trim()} onClick={handleReplaceKit}>Registrera nytt kit</Button>
+            <Button variant="primary" loading={kitNewSaving} disabled={!kitNewId.trim() || (!!kitShip && !kitShipEffective)} onClick={handleReplaceKit}>Registrera nytt kit</Button>
           </>
         }
       >
@@ -2772,13 +2821,35 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           />
           <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', marginTop: 5 }}>En rad. Syns bara här på ordern. Skriv inte personnummer eller hälsouppgifter.</div>
         </form>
+        {kitShip && (
+          <div style={{
+            marginTop: 16, padding: '12px 14px', borderRadius: 11, fontSize: 13, lineHeight: 1.5,
+            background: kitShipRecent ? '#FBE4E1' : 'var(--surface-2)', color: kitShipRecent ? '#8A1F14' : 'var(--ink)',
+            border: kitShipEffective ? '1.5px solid transparent' : '1.5px solid #B3261E',
+          }}>
+            <strong>{kitShipRecent ? 'Det finns en nybokad fraktsedel. Vilket kit hör den till?' : 'Det finns en fraktsedel på ordern. Vilket kit hör den till?'}</strong>
+            <div style={{ marginTop: 4, fontFamily: 'var(--font-mono)', fontSize: 12 }}>
+              {kitShip.out ? `Utgående ${kitShip.out}` : ''}{kitShip.out && kitShip.ret ? ' · ' : ''}{kitShip.ret ? `Retur ${kitShip.ret}` : ''}
+            </div>
+            {kitShip.at && <div style={{ fontSize: 12, opacity: 0.85 }}>Bokad {fmtDateTime(kitShip.at)}</div>}
+            {([
+              ['keep', 'Det nya kitet. Behåll fraktsedeln', 'Inget händer med fraktsedeln.'],
+              ['archive', 'Det gamla kitet. Arkivera den', 'Flyttas till historiken (etiketterna sparas) så att en ny fraktsedel kan skapas.'],
+            ] as const).map(([val, label, hint]) => (
+              <label key={val} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 8, cursor: 'pointer' }}>
+                <input type="radio" name="kitShip" checked={kitShipEffective === val} onChange={() => setKitShipChoice(val)} style={{ marginTop: 3 }} />
+                <span><strong>{label}</strong><br /><span style={{ opacity: 0.85 }}>{hint}</span></span>
+              </label>
+            ))}
+          </div>
+        )}
         <div style={{
           marginTop: 16, padding: '12px 14px', borderRadius: 11, background: 'var(--amber-bg)', color: 'var(--amber-fg)',
           fontSize: 13, lineHeight: 1.5,
         }}>
           <strong>Det här nollställs på ordern:</strong>
           <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
-            <li>Fraktsedel skapad (PostNord)</li>
+            {!(kitShip && kitShipEffective === 'keep') && <li>Fraktsedel skapad (PostNord)</li>}
             <li>Remiss skickad i Giddir och LabPortalen, samt Överförd till Dr.Portal. Ordern hamnar i "Remisser att skicka" igen</li>
             {samplingStatus === 'submitted' && <li>Patientens rapporterade provtagning. Patienten är tillbaka på steget Provtagning</li>}
           </ul>
@@ -3563,7 +3634,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               <EditIconButton label="Ändra Provkit-ID" onClick={() => { setKitIdInput(kitId); setKitIdEditing(true) }} />
               {canNewKit && (
                 <Button variant="secondary" size="sm" icon="package" style={{ marginLeft: 8 }}
-                  onClick={() => { setKitNewId(''); setKitNewNote(''); setKitNewOpen(true) }}>Nytt kit</Button>
+                  onClick={() => { setKitNewId(''); setKitNewNote(''); setKitShipChoice(null); setKitNewOpen(true) }}>Nytt kit</Button>
               )}
             </div>
           ) : (
@@ -3677,6 +3748,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           <NvSection title="Återbetalning och verktyg" flat={false}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {!isProvitaliaBrand && toolBtn('refund', refundRemaining <= 0 ? 'Fullt återbetald' : 'Återbetala', openRefundModal, true)}
+              {isNiptBrand && (pkgState?.eligible || pkgState?.pending) && toolBtn('package', 'Byt paket', () => setPkgOpen(true))}
               {toolBtn('external', 'Öppna i WooCommerce', () => window.open(`${SITE_BASE}/wp-admin/post.php?post=${order.id}&action=edit`, '_blank'))}
               {toolBtn('copy', 'Kopiera ordernr', () => { navigator.clipboard.writeText(orderNo(order)); flash('Ordernummer kopierat') })}
               {toolBtn('flag', flagOn ? 'Ta bort flagga' : 'Flagga order', () => { if (flagOn) handleFlag(false); else { setFlagNote(''); setFlagOpen(true) } })}
@@ -4019,6 +4091,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                     </MenuItem>
                   ))}
                   <MenuDivider />
+                  {isNiptBrand && (pkgState?.eligible || pkgState?.pending) && (
+                    <MenuItem icon="package" onClick={() => setPkgOpen(true)}>Byt paket</MenuItem>
+                  )}
                   <MenuItem icon="refund" danger onClick={openRefundModal} disabled={refundRemaining <= 0}>
                     {refundRemaining <= 0 ? 'Fullt återbetald' : 'Återbetala'}
                   </MenuItem>
