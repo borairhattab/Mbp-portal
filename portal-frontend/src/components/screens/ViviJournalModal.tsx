@@ -17,6 +17,10 @@ export const viviReferralKey = (orderId: number) => `mbp_vivi_ref_${orderId}`
 /** Standardbedömning för ett normalt provsvar utan remiss (ägarens text). Kan ändras i fönstret före inskick. */
 export const VIVI_LOW_RISK_TEXT = 'Nipt visar låg risk för samtliga testade avvikelser.'
 
+/** Standardbedömning vid högrisk (ägarens text). "___" är en lucka som läkaren fyller i; det går inte att skicka förrän den är ersatt. */
+export const VIVI_HIGH_RISK_TEXT = 'Nipt visar hög risk för ___. Informationssamtal förs med patienten där de informeras om de olika alternativen och rekommendationen att gå vidare med invasiv fosterdiagnostik för att kartlägga närmare. Remiss utfärdas till specialistmödravården på patientens hemort.'
+const BLANK = '___'
+
 /**
  * Skicka till Vivi Care: personlig BankID-inloggning (QR), förhandsvisning av hälsodeklarationen,
  * remisstext och en kort bedömning från läkaren. Posten signeras inte här. Journalposter kan inte raderas.
@@ -31,6 +35,23 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
   const [idOk, setIdOk] = useState(false)
   const [referral, setReferral] = useState('')
   const [assessment, setAssessment] = useState(defaultAssessment)
+  const assessRef = useRef<HTMLTextAreaElement>(null)
+  const blankLeft = assessment.includes(BLANK)
+  // Förifylld högrisktext: markera luckan direkt så att man kan skriva över den
+  useEffect(() => {
+    if (!defaultAssessment.includes(BLANK)) return
+    const t = window.setTimeout(() => selectBlank(), 150)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pre !== null])
+  const selectBlank = () => {
+    const el = assessRef.current
+    if (!el) return
+    const i = el.value.indexOf(BLANK)
+    if (i < 0) return
+    el.focus(); el.setSelectionRange(i, i + BLANK.length)
+  }
+  const useHighRisk = () => { setAssessment(VIVI_HIGH_RISK_TEXT); window.setTimeout(selectBlank, 0) }
   const [showHd, setShowHd] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -114,7 +135,7 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
         footer={authed && pre ? (
           <>
             <Button variant="secondary" onClick={onClose} disabled={busy}>Avbryt</Button>
-            <Button variant="primary" icon="send" loading={busy} disabled={nothing || (includeHd && hdSent && !resend) || (!!pre?.identity.mismatch && !idOk)} onClick={() => setConfirm(true)}>Skicka till journal</Button>
+            <Button variant="primary" icon="send" loading={busy} disabled={nothing || blankLeft || (includeHd && hdSent && !resend) || (!!pre?.identity.mismatch && !idOk)} onClick={() => setConfirm(true)}>Skicka till journal</Button>
           </>
         ) : undefined}>
         {!pre && !error && <div style={{ color: 'var(--ink-faint)', fontSize: 14 }}>Hämtar underlag…</div>}
@@ -186,14 +207,27 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
             </label>
             <label style={{ display: 'block' }}>
               <span style={lab}>Bedömning / kommentar från läkare (valfritt)</span>
-              <textarea value={assessment} onChange={e => setAssessment(e.target.value)} rows={4} maxLength={4000} style={inp}
+              <textarea ref={assessRef} value={assessment} onChange={e => setAssessment(e.target.value)} rows={5} maxLength={4000} style={inp}
                 placeholder="Kort bedömning som hamnar under rubriken Bedömning i journalen." />
-              {assessment !== VIVI_LOW_RISK_TEXT && (
-                <button type="button" onClick={() => setAssessment(VIVI_LOW_RISK_TEXT)}
-                  style={{ border: 'none', background: 'none', padding: 0, marginTop: 6, color: 'var(--teal-700)', fontSize: 13, cursor: 'pointer' }}>
-                  Använd standardtext: låg risk
-                </button>
+              {blankLeft && (
+                <div style={{ marginTop: 6, fontSize: 13, color: 'var(--danger, #b42318)', fontWeight: 600 }}>
+                  Fyll i luckan (___) innan du skickar: vilken avvikelse NIPT visar hög risk för.
+                </div>
               )}
+              <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 6 }}>
+                {assessment !== VIVI_LOW_RISK_TEXT && (
+                  <button type="button" onClick={() => setAssessment(VIVI_LOW_RISK_TEXT)}
+                    style={{ border: 'none', background: 'none', padding: 0, color: 'var(--teal-700)', fontSize: 13, cursor: 'pointer' }}>
+                    Använd standardtext: låg risk
+                  </button>
+                )}
+                {assessment !== VIVI_HIGH_RISK_TEXT && (
+                  <button type="button" onClick={useHighRisk}
+                    style={{ border: 'none', background: 'none', padding: 0, color: 'var(--teal-700)', fontSize: 13, cursor: 'pointer' }}>
+                    Använd standardtext: hög risk
+                  </button>
+                )}
+              </div>
             </label>
             <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 12, lineHeight: 1.5 }}>
               Provsvar, meddelanden, SMS och samtalsloggar följer inte med. Hälsodeklarationen och remissen skickas som egna journalposter ("Hälsodeklaration" och "Remiss"). Bedömningen följer med i den första. Signera i Vivi Care.

@@ -444,6 +444,9 @@ function mbp_vivi_route_journal( WP_REST_Request $req ) {
     if ( ! $include_hd && $assessment === '' && $referral === '' ) {
         return new WP_Error( 'mbp_bad_request', 'Det finns inget att skicka. Välj hälsodeklaration eller skriv en remiss eller bedömning.', [ 'status' => 400 ] );
     }
+    if ( strpos( $assessment, '___' ) !== false || strpos( $referral, '___' ) !== false ) {
+        return new WP_Error( 'mbp_vivi_blank', 'Texten innehåller en ifyllnadslucka (___). Fyll i den innan du skickar.', [ 'status' => 400 ] );
+    }
     if ( $include_hd && (string) $order->get_meta( '_mbp_vivi_hd_sent_at' ) !== '' && ! $resend ) {
         return new WP_Error( 'mbp_vivi_hd_sent', 'Hälsodeklarationen är redan skickad till Vivi Care.', [ 'status' => 409 ] );
     }

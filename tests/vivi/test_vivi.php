@@ -231,6 +231,13 @@ $GLOBALS['journal_reply'] = [ 401, [ 'message' => 'Unauthorized' ] ];
 $exp = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'assessment' => 'Mer.' ] ) );
 t( 'utgången token: ber om ny BankID (inte portalens 401)', [ is_wp_error( $exp ), $exp->c ?? '', $exp->d['status'] ?? 0 ], [ true, 'mbp_vivi_auth', 409 ] );
 t( 'token rensad efter 401', mbp_vivi_token_get( 1 ), '' );
+mbp_vivi_token_store( 1, 'ACCESS-9', 'R' );
+$cnt = count( $GLOBALS['http'] );
+$blank = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'assessment' => 'Nipt visar hög risk för ___. Informationssamtal förs.' ] ) );
+t( 'kvarvarande lucka (___) i bedömningen spärras utan anrop till Vivi', [ $blank->c ?? '', $blank->d['status'] ?? 0, count( $GLOBALS['http'] ) ], [ 'mbp_vivi_blank', 400, $cnt ] );
+$blank2 = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'referral' => 'Remiss för ___' ] ) );
+t( 'kvarvarande lucka i remissen spärras', $blank2->c ?? '', 'mbp_vivi_blank' );
+mbp_vivi_token_clear( 1 );
 $none = mbp_vivi_route_journal( new WP_REST_Request( [ 'id' => 77, 'assessment' => 'Mer.' ] ) );
 t( 'utan token: ber om BankID utan att anropa Vivi Care', [ $none->c ?? '', count( $GLOBALS['http'] ) ], [ 'mbp_vivi_auth', count( $GLOBALS['http'] ) ] );
 
