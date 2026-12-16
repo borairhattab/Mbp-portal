@@ -40,6 +40,7 @@ const FILTERS: { key: string; label: string }[] = [
   { key: 'all',              label: 'Alla' },
   { key: 'flaggade',         label: 'Flaggade' }, // manuellt flaggade ordrar (alla varumärken, oavsett status)
   { key: 'remisser',         label: 'Remisser att skicka' }, // saknar bock i Giddir och/eller LabPortalen, och är inte klar med steget
+  { key: 'drportal',         label: 'Till Dr.Portal' }, // bara niptonline: provtagning rapporterad men inte markerad som överförd till Dr.Portal
   { key: 'nokit',            label: 'Saknar Provkit-ID' }, // bara niptonline: betald order utan registrerat Provkit-ID
   { key: 'unread',           label: 'Olästa meddelanden' }, // bara niptonline: osedda patientmeddelanden/SMS-svar eller manuellt markerad som oläst
   { key: 'behandlas',        label: 'Behandlas' },
@@ -137,8 +138,8 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
   const isPv = brand === 'provitalia'
   const activeFilter = isPv
     ? (PV_FILTERS.some(f => f.key === filter) ? filter : 'all')
-    : (filter.startsWith('pv_') || filter === 'journal' || ((filter === 'sampled' || filter === 'delivered' || filter === 'unread' || filter === 'nokit') && !showSampling) ? 'all' : filter)
-  const visibleFilters = isPv ? PV_FILTERS : FILTERS.filter(f => (f.key !== 'sampled' && f.key !== 'delivered' && f.key !== 'unread' && f.key !== 'nokit') || showSampling)
+    : (filter.startsWith('pv_') || filter === 'journal' || ((filter === 'sampled' || filter === 'delivered' || filter === 'unread' || filter === 'nokit' || filter === 'drportal') && !showSampling) ? 'all' : filter)
+  const visibleFilters = isPv ? PV_FILTERS : FILTERS.filter(f => (f.key !== 'sampled' && f.key !== 'delivered' && f.key !== 'unread' && f.key !== 'nokit' && f.key !== 'drportal') || showSampling)
   // Kolumnen "Provsvar levererat" (dagar sedan + enkätstatus) visas bara när det filtret är valt.
   const showDelivered = showSampling && activeFilter === 'delivered'
   // Beloppskolumnen visas bara under "Alla" (annars blir tabellen för bred).
@@ -168,6 +169,8 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
         list = list.filter(o => o.flaggad)
       } else if (activeFilter === 'remisser') {
         list = list.filter(needsRemiss)
+      } else if (activeFilter === 'drportal') {
+        list = list.filter(needsDrPortal)
       } else if (activeFilter === 'nokit') {
         list = list.filter(needsKitId)
       } else if (activeFilter === 'sampled') {
@@ -218,6 +221,7 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
     for (const f of FILTERS.slice(1)) {
       if (f.key === 'flaggade') c[f.key] = brandOrders.filter(o => o.flaggad).length
       else if (f.key === 'remisser') c[f.key] = brandOrders.filter(needsRemiss).length
+      else if (f.key === 'drportal') c[f.key] = brandOrders.filter(needsDrPortal).length
       else if (f.key === 'nokit') c[f.key] = brandOrders.filter(needsKitId).length
       else if (f.key === 'sampled') c[f.key] = brandOrders.filter(isAwaitingResult).length
       else if (f.key === 'delivered') c[f.key] = brandOrders.filter(o => !!o.niptResultDeliveredAt).length
@@ -385,16 +389,19 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
               padding: '7px 14px', borderRadius: 999,
-              border: '1.5px solid ' + ((f.key === 'nokit' || f.key === 'flaggade' || f.key === 'pv_rattelse') && (counts[f.key] ?? 0) > 0 ? 'var(--danger)' : activeFilter === f.key ? 'var(--teal)' : 'var(--line)'),
+              border: '1.5px solid ' + ((f.key === 'nokit' || f.key === 'flaggade' || f.key === 'pv_rattelse' || ACTION_FILTERS.includes(f.key)) && (counts[f.key] ?? 0) > 0 ? 'var(--danger)' : activeFilter === f.key ? 'var(--teal)' : 'var(--line)'),
               background: activeFilter === f.key ? 'var(--teal-50)' : 'var(--surface)',
-              color: (f.key === 'nokit' || f.key === 'flaggade' || f.key === 'pv_rattelse') && (counts[f.key] ?? 0) > 0 ? 'var(--danger)' : activeFilter === f.key ? 'var(--teal-700)' : 'var(--ink-soft)',
+              color: (f.key === 'nokit' || f.key === 'flaggade' || f.key === 'pv_rattelse' || ACTION_FILTERS.includes(f.key)) && (counts[f.key] ?? 0) > 0 ? 'var(--danger)' : activeFilter === f.key ? 'var(--teal-700)' : 'var(--ink-soft)',
               fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
               transition: 'all .12s',
             }}
           >
             {f.key === 'flaggade' && <Icon name="flag" size={13} />}
             {f.key === 'fardighbehandlad' && brand === 'niptonline' ? 'Provkit skickat' : f.label}
-            <span style={{
+            <span style={ACTION_FILTERS.includes(f.key) && (counts[f.key] ?? 0) > 0 ? {
+              fontSize: 12.5, fontWeight: 800, padding: '1px 8px', borderRadius: 999, minWidth: 22, textAlign: 'center',
+              background: 'var(--danger)', color: '#fff',
+            } : {
               fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 999,
               background: (f.key === 'nokit' || f.key === 'flaggade' || f.key === 'pv_rattelse') && (counts[f.key] ?? 0) > 0 ? 'var(--danger-bg)' : activeFilter === f.key ? 'var(--teal-100)' : 'var(--surface-2)',
               color: (f.key === 'nokit' || f.key === 'flaggade' || f.key === 'pv_rattelse') && (counts[f.key] ?? 0) > 0 ? 'var(--danger)' : activeFilter === f.key ? 'var(--teal-700)' : 'var(--ink-faint)',
@@ -748,6 +755,15 @@ function KitMissingChip() {
     </span>
   )
 }
+
+/** "Till Dr.Portal": patienten har rapporterat provtagning men ordern är inte markerad som överförd till Dr.Portal. Avbrutna/återbetalda ordrar räknas inte. */
+function needsDrPortal(o: Order): boolean {
+  if (o.status === 'avbruten' || o.status === 'aterbetald') return false
+  return o.samplingStatus === 'submitted' && !o.drPortalAt
+}
+
+/** Filter som kräver åtgärd: siffran visas som en tydlig röd bricka så länge den är över 0. */
+const ACTION_FILTERS = ['remisser', 'drportal']
 
 /** Lämnat prov men provsvaret är inte levererat än (det som "Lämnat prov"-filtret visar). */
 function isAwaitingResult(o: Order): boolean {
