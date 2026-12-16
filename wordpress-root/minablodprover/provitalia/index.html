@@ -37,6 +37,35 @@
   .map-card { background:var(--white); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-top:10px; }
   .map-hint { margin:0 0 12px; font-size:15.5px; color:var(--ink-soft); }
 
+  /* Hitta din närmsta provtagare (position eller postnummer) */
+  .near { background:var(--white); border:1px solid var(--line); border-radius:14px; padding:18px 20px 20px; margin-top:28px; }
+  .near h2 { margin-top:0; }
+  .near-lead { margin:0 0 14px; font-size:15.5px; color:var(--ink-soft); }
+  .near-form { display:flex; flex-wrap:wrap; gap:10px 12px; align-items:center; }
+  .near-form .or { font-size:14px; color:var(--ink-soft); }
+  .near-btn { appearance:none; border:0; border-radius:10px; background:var(--teal); color:#fff; font:inherit; font-weight:650; font-size:16px; padding:11px 18px; cursor:pointer; }
+  .near-btn:hover { background:var(--teal-dark); }
+  .near-btn:disabled { opacity:.6; cursor:default; }
+  .near-btn.sec { background:var(--white); color:var(--teal-dark); border:1.5px solid var(--teal); }
+  .near-btn.sec:hover { background:#eef7f8; }
+  .near-zip { display:flex; gap:8px; align-items:center; }
+  .near-zip input { font:inherit; font-size:16px; width:8.5em; padding:10px 12px; border:1.5px solid #c5d1da; border-radius:10px; color:var(--ink); background:#fff; }
+  .near-zip input:focus { outline:2px solid var(--teal); outline-offset:1px; border-color:var(--teal); }
+  .near-msg { margin:12px 0 0; font-size:15px; color:var(--ink-soft); }
+  .near-msg.err { color:#9a3412; }
+  .near-priv { margin:12px 0 0; font-size:13px; color:#5b6f84; }
+  .near-list { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:10px; }
+  .near-item { border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:grid; gap:4px; }
+  .near-top { display:flex; justify-content:space-between; gap:12px; align-items:baseline; flex-wrap:wrap; }
+  .near-name { font-weight:700; font-size:16.5px; }
+  .near-dist { font-weight:650; color:var(--teal-dark); font-size:15px; white-space:nowrap; }
+  .near-addr, .near-hours { font-size:15px; color:var(--ink-soft); }
+  .near-chips { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0; }
+  .near-chip { font-size:12.5px; font-weight:650; padding:2px 10px; border-radius:999px; background:#e4f3f5; color:var(--teal-dark); }
+  .near-chip.mob { background:#f1ecfa; color:#5b3f99; }
+  .near-links { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:15px; margin-top:2px; }
+  .near-links a { color:var(--teal-dark); font-weight:600; }
+  @media (max-width:700px) { .near-form .near-btn { width:100%; } .near-zip { width:100%; } .near-zip input { flex:1; width:auto; } .near-zip .near-btn { width:auto; } }
   .after { background:var(--white); border:1px solid var(--line); border-radius:14px; padding:6px 20px 18px; margin-top:28px; }
   .after h2 { margin-top:16px; }
   .after p { margin:0 0 10px; }
@@ -79,7 +108,23 @@
     <li><strong>Kom fastande</strong><span>Proverna ska tas fastande, helst på morgonen.</span></li>
   </ol>
 
-  <h2>Hitta provtagare</h2>
+  <section class="near" id="narmaste" aria-labelledby="near-h">
+    <h2 id="near-h">Hitta din närmsta provtagare</h2>
+    <p class="near-lead">Se vilka provtagare som ligger närmast dig, med avstånd, öppettider och om du behöver boka tid.</p>
+    <form class="near-form" id="near-form" novalidate>
+      <button type="button" class="near-btn" id="near-geo">Använd min position</button>
+      <span class="or">eller</span>
+      <span class="near-zip">
+        <input id="near-zip" name="postcode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder="Postnummer" aria-label="Ditt postnummer">
+        <button type="submit" class="near-btn sec" id="near-go">Sök</button>
+      </span>
+    </form>
+    <p class="near-msg" id="near-msg" role="status" aria-live="polite" hidden></p>
+    <ol class="near-list" id="near-list" hidden></ol>
+    <p class="near-priv">Din position eller ditt postnummer används bara för att räkna ut avståndet. Vi sparar det inte.</p>
+  </section>
+
+  <h2 id="hitta">Hitta provtagare</h2>
   <p class="map-hint">Kartan visar adresser, öppettider och om provtagaren tar emot utan tidsbokning eller kräver tidsbokning.</p>
   <div class="map-card">
 <style>
@@ -190,6 +235,79 @@
     <h2>Frågor?</h2>
     <p>Kontakta Provitalia via Mitt Provitalia. Har du frågor om din behandling eller ditt provsvar skriver du till din läkare där.</p>
   </section>
+<script>
+  (function(){
+    var API = 'https://niptonline.se/wp-json/niptco/v1/clinics-near';
+    var form = document.getElementById('near-form'), geo = document.getElementById('near-geo'), go = document.getElementById('near-go');
+    var zip = document.getElementById('near-zip'), msg = document.getElementById('near-msg'), list = document.getElementById('near-list');
+    if (!form || !geo || !zip || !msg || !list) { return; }
+    var busy = false;
+    function say(t, err){ msg.textContent = t; msg.className = 'near-msg' + (err ? ' err' : ''); msg.hidden = !t; }
+    function setBusy(b){ busy = b; geo.disabled = b; go.disabled = b; }
+    function el(tag, cls, text){ var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+    function km(d){ return String(d).replace('.', ',') + ' km'; }
+    function render(res){
+      list.textContent = '';
+      var rows = (res && res.clinics) || [];
+      if (!rows.length) { list.hidden = true; say('Vi hittade inga provtagare. Använd kartan nedan.', true); return; }
+      var head = res.mode === 'position' ? 'Närmast din position' : 'Närmast postnummer ' + (res.label || '');
+      say(head + (res.approx ? ' (ungefärligt, postnumret hittades inte exakt)' : '') + '. Avstånden är fågelvägen.', false);
+      rows.forEach(function(c){
+        var li = el('li', 'near-item');
+        var top = el('div', 'near-top');
+        top.appendChild(el('span', 'near-name', c.name));
+        top.appendChild(el('span', 'near-dist', km(c.distanceKm)));
+        li.appendChild(top);
+        var addr = [c.addr, [c.zip, c.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+        if (addr) { li.appendChild(el('div', 'near-addr', addr)); }
+        var chips = el('div', 'near-chips');
+        (c.booking || []).forEach(function(b){ chips.appendChild(el('span', 'near-chip', b)); });
+        if (c.mobile) { chips.appendChild(el('span', 'near-chip mob', 'Mobil enhet')); }
+        if (chips.childNodes.length) { li.appendChild(chips); }
+        li.appendChild(el('div', 'near-hours', c.hours ? 'Öppettider: ' + c.hours : 'Öppettider: kontakta mottagningen'));
+        var links = el('div', 'near-links');
+        if (c.tel) { var t = el('a', null, 'Ring ' + (c.phone || c.tel)); t.href = 'tel:' + String(c.tel).replace(/[^0-9+]/g, ''); links.appendChild(t); }
+        if (c.bookUrl && c.bookUrl.indexOf('https://') === 0) { var b = el('a', null, 'Boka tid'); b.href = c.bookUrl; b.target = '_blank'; b.rel = 'noopener noreferrer'; links.appendChild(b); }
+        if (links.childNodes.length) { li.appendChild(links); }
+        list.appendChild(li);
+      });
+      list.hidden = false;
+    }
+    function fail(reason){
+      list.hidden = true;
+      if (reason === 'bad_postcode') { say('Vi hittar inte det postnumret. Kontrollera att det är fem siffror.', true); }
+      else if (reason === 'rate') { say('För många sökningar just nu. Försök igen om en stund eller använd kartan nedan.', true); }
+      else { say('Det gick inte att hämta provtagare just nu. Använd kartan nedan.', true); }
+    }
+    function query(body){
+      setBusy(true); say('Söker…', false);
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function(){ if (ctl) { ctl.abort(); } }, 15000);
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+        .then(function(r){ return r.json().catch(function(){ return { ok: false }; }); })
+        .then(function(j){ if (j && j.ok) { render(j); } else { fail(j && j.reason); } })
+        .catch(function(){ fail('net'); })
+        .then(function(){ clearTimeout(timer); setBusy(false); });
+    }
+    form.addEventListener('submit', function(e){
+      e.preventDefault(); if (busy) { return; }
+      var z = zip.value.replace(/\D/g, '');
+      if (z.length !== 5) { list.hidden = true; say('Skriv ditt postnummer med fem siffror.', true); zip.focus(); return; }
+      query({ postcode: z });
+    });
+    geo.addEventListener('click', function(){
+      if (busy) { return; }
+      if (!navigator.geolocation) { say('Din webbläsare kan inte ge oss din position. Skriv ditt postnummer i stället.', true); return; }
+      setBusy(true); say('Hämtar din position…', false);
+      navigator.geolocation.getCurrentPosition(function(p){
+        setBusy(false); query({ lat: p.coords.latitude, lng: p.coords.longitude });
+      }, function(){
+        setBusy(false); list.hidden = true;
+        say('Vi fick inte din position. Tillåt platsåtkomst i webbläsaren eller skriv ditt postnummer.', true);
+      }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
+    });
+  })();
+</script>
 </main>
 
 <footer>
