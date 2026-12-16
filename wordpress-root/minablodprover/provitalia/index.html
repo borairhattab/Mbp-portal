@@ -66,10 +66,14 @@
   .near-dist { font-weight:650; color:var(--teal-dark); font-size:15px; white-space:nowrap; }
   .near-addr, .near-hours { font-size:15px; color:var(--ink-soft); }
   .near-chips { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0; }
-  .near-chip { font-size:12.5px; font-weight:650; padding:2px 10px; border-radius:999px; background:#e4f3f5; color:var(--teal-dark); }
-  .near-chip.mob { background:#f1ecfa; color:#5b3f99; }
+  .near-chip { font-size:12.5px; font-weight:650; padding:2px 10px; border-radius:999px; background:#e3f3e8; color:#1e6b3a; }
+  .near-chip.tid { background:#fbf0d9; color:#8a6416; }
+  .near-chip.mob { background:#eaeef6; color:#41507a; }
+  .near-hours span { color:#5b6f84; }
+  .near-more { margin-top:12px; }
+  .near-fine { margin:12px 0 0; font-size:13px; color:#5b6f84; line-height:1.5; }
   .near-links { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:15px; margin-top:2px; }
-  .near-links a { color:var(--teal-dark); font-weight:600; }
+  .near-links a { color:var(--teal-dark); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
   @media (max-width:700px) { .near-form .near-btn#near-geo { width:100%; } .near-zipbox, .near-zip { width:100%; } .near-zip input { flex:1; width:auto; min-width:0; } .near-zip .near-btn { width:auto; } }
   .after { background:var(--white); border:1px solid var(--line); border-radius:14px; padding:6px 20px 18px; margin-top:28px; }
   .after h2 { margin-top:16px; }
@@ -133,6 +137,8 @@
     </form>
     <p class="near-msg" id="near-msg" role="status" aria-live="polite" hidden></p>
     <ol class="near-list" id="near-list" hidden></ol>
+    <button type="button" class="near-btn sec near-more" id="near-more" hidden>Visa fler</button>
+    <p class="near-fine" id="near-fine" hidden>Avstånden är fågelvägen. Kontrollera öppettider och bokningskrav hos mottagningen innan du åker.</p>
     <p class="near-priv">Din position eller ditt postnummer används bara för att räkna ut avståndet. Vi sparar det inte.</p>
   </section>
 
@@ -258,13 +264,36 @@
     function setBusy(b){ busy = b; geo.disabled = b; go.disabled = b; }
     function el(tag, cls, text){ var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
     function km(d){ return String(d).replace('.', ',') + ' km'; }
-    function render(res){
+    var more = document.getElementById('near-more'), fine = document.getElementById('near-fine');
+    var last = null, showAll = false;
+    /* Visa på kartan: rulla till Provio-kartan nedan och välj kliniken i den (samma metod som niptonline.se/har-finns-vi). */
+    var mapReady = false, pendingId = null;
+    if (window.ProvioMap && typeof window.ProvioMap.on === 'function') {
+      window.ProvioMap.on('ready', function(){
+        mapReady = true;
+        if (pendingId) { try { window.ProvioMap.selectLocation(pendingId); } catch (e) {} pendingId = null; }
+      });
+    }
+    function showOnMap(id){
+      var h = document.getElementById('hitta');
+      if (h && h.scrollIntoView) { h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (!id) { return; }
+      setTimeout(function(){
+        var pm = window.ProvioMap;
+        if (pm && typeof pm.selectLocation === 'function') {
+          try { pm.selectLocation(id); } catch (e) {}
+          if (!mapReady && typeof pm.on === 'function') { pendingId = id; }  /* kartan inte klar än: välj igen när den signalerar 'ready' */
+        }
+      }, 450);
+    }
+    function render(res){ last = res; showAll = false; draw(); }
+    function draw(){
+      var res = last;
       list.textContent = '';
       var rows = (res && res.clinics) || [];
-      if (!rows.length) { list.hidden = true; say('Vi hittade inga provtagare. Använd kartan nedan.', true); return; }
-      var head = res.mode === 'position' ? 'Närmast din position' : 'Närmast postnummer ' + (res.label || '');
-      say(head + (res.approx ? ' (ungefärligt, postnumret hittades inte exakt)' : '') + '. Avstånden är fågelvägen.', false);
-      rows.forEach(function(c){
+      if (!rows.length) { list.hidden = true; more.hidden = true; fine.hidden = true; say('Vi hittade inga provtagare. Använd kartan nedan.', true); return; }
+      say((res.mode === 'position' ? 'Utgår från din position' : 'Utgår från ditt postnummer: ' + (res.label || '')) + (res.approx ? ' (ungefärligt, postnumret hittades inte exakt)' : '') + '.', false);
+      rows.slice(0, showAll ? 8 : 3).forEach(function(c){
         var li = el('li', 'near-item');
         var top = el('div', 'near-top');
         top.appendChild(el('span', 'near-name', c.name));
@@ -273,20 +302,29 @@
         var addr = [c.addr, [c.zip, c.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ');
         if (addr) { li.appendChild(el('div', 'near-addr', addr)); }
         var chips = el('div', 'near-chips');
-        (c.booking || []).forEach(function(b){ chips.appendChild(el('span', 'near-chip', b)); });
+        (c.booking || []).forEach(function(b){ chips.appendChild(el('span', 'near-chip' + (b === 'Tidsbokning' ? ' tid' : ''), b)); });
         if (c.mobile) { chips.appendChild(el('span', 'near-chip mob', 'Mobil enhet')); }
         if (chips.childNodes.length) { li.appendChild(chips); }
-        li.appendChild(el('div', 'near-hours', c.hours ? 'Öppettider: ' + c.hours : 'Öppettider: kontakta mottagningen'));
+        var hours = el('div', 'near-hours');
+        if (c.hours) { hours.appendChild(el('span', null, 'Öppet: ')); hours.appendChild(document.createTextNode(c.hours)); }
+        else { hours.appendChild(el('span', null, 'Kontakta mottagningen för öppettider')); }
+        li.appendChild(hours);
         var links = el('div', 'near-links');
-        if (c.tel) { var t = el('a', null, 'Ring ' + (c.phone || c.tel)); t.href = 'tel:' + String(c.tel).replace(/[^0-9+]/g, ''); links.appendChild(t); }
+        if (c.id) { var m = el('a', null, 'Visa på kartan'); m.href = '#hitta'; m.addEventListener('click', function(e){ e.preventDefault(); showOnMap(c.id); }); links.appendChild(m); }
         if (c.bookUrl && c.bookUrl.indexOf('https://') === 0) { var b = el('a', null, 'Boka tid'); b.href = c.bookUrl; b.target = '_blank'; b.rel = 'noopener noreferrer'; links.appendChild(b); }
+        if (c.phone || c.tel) { var t = el('a', null, c.phone || c.tel); t.href = 'tel:' + String(c.tel || c.phone).replace(/[^0-9+]/g, ''); links.appendChild(t); }
         if (links.childNodes.length) { li.appendChild(links); }
         list.appendChild(li);
       });
       list.hidden = false;
+      more.hidden = rows.length <= 3;
+      more.textContent = showAll ? 'Visa färre' : 'Visa fler';
+      fine.textContent = 'Avstånden är fågelvägen' + (res.mode === 'postcode' ? ' från mitten av ditt postnummerområde' : '') + '. Kontrollera öppettider och bokningskrav hos mottagningen innan du åker.';
+      fine.hidden = false;
     }
+    more.addEventListener('click', function(){ showAll = !showAll; draw(); });
     function fail(reason){
-      list.hidden = true;
+      list.hidden = true; more.hidden = true; fine.hidden = true;
       if (reason === 'bad_postcode') { say('Vi hittar inte det postnumret. Kontrollera att det är fem siffror.', true); }
       else if (reason === 'rate') { say('För många sökningar just nu. Försök igen om en stund eller använd kartan nedan.', true); }
       else { say('Det gick inte att hämta provtagare just nu. Använd kartan nedan.', true); }
@@ -304,7 +342,7 @@
     form.addEventListener('submit', function(e){
       e.preventDefault(); if (busy) { return; }
       var z = zip.value.replace(/\D/g, '');
-      if (z.length !== 5) { list.hidden = true; say('Skriv ditt postnummer med fem siffror.', true); zip.focus(); return; }
+      if (z.length !== 5) { list.hidden = true; more.hidden = true; fine.hidden = true; say('Skriv ditt postnummer med fem siffror.', true); zip.focus(); return; }
       query({ postcode: z });
     });
     geo.addEventListener('click', function(){
@@ -314,7 +352,7 @@
       navigator.geolocation.getCurrentPosition(function(p){
         setBusy(false); query({ lat: p.coords.latitude, lng: p.coords.longitude });
       }, function(){
-        setBusy(false); list.hidden = true;
+        setBusy(false); list.hidden = true; more.hidden = true; fine.hidden = true;
         say('Vi fick inte din position. Tillåt platsåtkomst i webbläsaren eller skriv ditt postnummer.', true);
       }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
     });
