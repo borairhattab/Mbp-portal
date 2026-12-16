@@ -25,7 +25,7 @@ const BLANK = '___'
  * Skicka till Vivi Care: personlig BankID-inloggning (QR), förhandsvisning av hälsodeklarationen,
  * remisstext och en kort bedömning från läkaren. Posten signeras inte här. Journalposter kan inte raderas.
  */
-export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = '' }: { orderId: number; onClose: () => void; flash: (m: string) => void; defaultAssessment?: string }) {
+export function ViviJournalModal({ orderId, onClose, onDone, flash, defaultAssessment = '' }: { orderId: number; onClose: () => void; onDone?: () => void; flash: (m: string) => void; defaultAssessment?: string }) {
   const qc = useQueryClient()
   const [pre, setPre] = useState<ViviPrefill | null>(null)
   const [error, setError] = useState('')
@@ -115,6 +115,7 @@ export function ViviJournalModal({ orderId, onClose, flash, defaultAssessment = 
         : r.unsigned?.length ? `Skickat till Vivi Care, men signeringen misslyckades för ${r.unsigned.join(', ')}. Signera i Vivi Care.`
         : 'Skickat och signerat i Vivi Care.')
       onClose()
+      onDone?.()
     } catch (e: any) {
       const data = e instanceof ApiError ? (e.data as { code?: string; data?: { need_auth?: boolean } }) : null
       if (data?.code === 'mbp_vivi_partial') {

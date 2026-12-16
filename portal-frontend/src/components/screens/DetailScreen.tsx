@@ -499,6 +499,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const [niptCloseOpen, setNiptCloseOpen]               = useState(false)
   const [viviOpen, setViviOpen]                         = useState(false)
   const [viviPreset, setViviPreset]                     = useState<'' | 'low' | 'high'>('')
+  const [viviThenClose, setViviThenClose]               = useState(false)
   const [niptCloseLoading, setNiptCloseLoading]         = useState(false)
   const [niptClosedAtOverride, setNiptClosedAtOverride] = useState<string | null>(null)
 
@@ -1399,6 +1400,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const isNiptOrder    = order.items.some(item => item.name.toLowerCase().includes('nipt'))
   // niptonline-ordrar skickar alla patientmejl från menyn "Mejla patient" i sidhuvudet
   const isNiptBrand    = order.brand === 'niptonline'
+  // Vivi Care påslaget, får journalföra och ordern ännu inte journalförd: "Avsluta ärende" journalför först och avslutar sedan.
+  const journalBeforeClose = isNiptBrand && !!viviStatus?.enabled && !!viviStatus.canJournal && !order.viviHdSentAt
+  const startClose = () => { if (journalBeforeClose) { setViviPreset(''); setViviThenClose(true); setViviOpen(true) } else setNiptCloseOpen(true) }
   // Provitalia-patienter kontaktas aldrig från portalen – all kommunikation går via Provitalia.
   const isProvitaliaBrand = order.brand === 'provitalia'
   const telPhone = (order.customer.shipTo?.phone || order.customer.phone || '').trim()
@@ -2493,14 +2497,14 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 13, color: 'var(--ink-faint)' }}>Aktivt</span>
                     <button
-                      onClick={() => setNiptCloseOpen(true)}
+                      onClick={startClose}
                       style={{
                         background: 'var(--danger-bg)', border: 'none', borderRadius: 8,
                         color: 'var(--danger)', fontSize: 12.5, fontWeight: 600,
                         cursor: 'pointer', padding: '5px 10px', display: 'flex', alignItems: 'center', gap: 5,
                       }}
                     >
-                      <Icon name="shield" size={13} /> Avsluta ärende
+                      <Icon name="shield" size={13} /> {journalBeforeClose ? 'Journalför och avsluta ärende' : 'Avsluta ärende'}
                     </button>
                   </div>
                 )}
@@ -3153,7 +3157,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         }
       />
 
-      {viviOpen && <ViviJournalModal orderId={order.id} onClose={() => { setViviOpen(false); setViviPreset('') }} flash={flash} defaultAssessment={viviPreset === 'low' ? VIVI_LOW_RISK_TEXT : viviPreset === 'high' ? VIVI_HIGH_RISK_TEXT : ''} />}
+      {viviOpen && <ViviJournalModal orderId={order.id} onClose={() => { setViviOpen(false); setViviPreset(''); setViviThenClose(false) }} onDone={viviThenClose ? () => setNiptCloseOpen(true) : undefined} flash={flash} defaultAssessment={viviPreset === 'low' ? VIVI_LOW_RISK_TEXT : viviPreset === 'high' ? VIVI_HIGH_RISK_TEXT : ''} />}
 
       {/* Avsluta ärende-modal */}
       <ConfirmModal
@@ -3575,7 +3579,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 </div>))
         }
         todoItems.push(choice('close', 'Avsluta ärendet när allt är klart. Patientens länk spärras och tråden stängs.',
-          <Button variant={surveyDone ? 'primary' : 'secondary'} icon="shield" onClick={() => setNiptCloseOpen(true)}>Avsluta ärende</Button>))
+          <Button variant={surveyDone ? 'primary' : 'secondary'} icon="shield" onClick={startClose}>{journalBeforeClose ? 'Journalför och avsluta ärende' : 'Avsluta ärende'}</Button>))
       }
     }
 
