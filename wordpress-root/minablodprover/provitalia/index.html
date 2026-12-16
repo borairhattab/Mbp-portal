@@ -20,8 +20,10 @@
   .brand { display:flex; align-items:center; gap:14px 18px; flex-wrap:wrap; }
   .brand img { display:block; height:46px; width:auto; }
   .with { font-size:14px; color:var(--ink-soft); letter-spacing:.02em; }
+  /* Provitalia × Mina Blodprover: kryss i stället för text mellan loggorna */
+  .brand .x { font-size:30px; line-height:1; font-weight:300; color:#9aaab8; padding-bottom:3px; user-select:none; }
   /* Provitalias ordmärke: filen från Provitalia, oförändrade proportioner (786 x 208), samma höjd som vår logotyp */
-  .brand img.pv-mark { height:46px; width:auto; }
+  .brand img.pv-mark { height:46px; width:auto; margin-left:-8px; } /* bildens egen vita marginal, så att loggan linjerar med rubriken */
 
   .hero { padding:36px 0 8px; }
   h1 { font-size:clamp(26px, 5vw, 38px); line-height:1.2; margin:0 0 14px; letter-spacing:-.01em; }
@@ -81,7 +83,11 @@
   @media (max-width: 720px) {
     body { font-size:16.5px; }
     ol.steps { grid-template-columns:1fr; }
-    .brand img, .brand img.pv-mark { height:40px; }
+    header.top .wrap { justify-content:center; }
+    .brand { flex-wrap:nowrap; justify-content:center; gap:12px; }
+    .brand img.pv-mark { height:30px; margin-left:0; }
+    .brand img { height:34px; }
+    .brand .x { font-size:24px; }
   }
 </style>
 </head>
@@ -91,7 +97,7 @@
   <div class="wrap">
     <div class="brand">
       <img class="pv-mark" src="/provitalia/provitalia-ordmarke.png" alt="Provitalia" width="174" height="46">
-      <span class="with">i samarbete med</span>
+      <span class="x" role="img" aria-label="i samarbete med" title="i samarbete med">×</span>
       <img src="/wp-content/uploads/2025/10/ChatGPT-Image-21-okt.-2025-13_41_57-e1761047018931-300x113.png" srcset="/wp-content/uploads/2025/10/ChatGPT-Image-21-okt.-2025-13_41_57-e1761047018931-300x113.png 1x, /wp-content/uploads/2025/10/ChatGPT-Image-21-okt.-2025-13_41_57-e1761047018931-600x225.png 2x" alt="Mina Blodprover" width="123" height="46">
     </div>
   </div>
