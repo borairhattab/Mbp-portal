@@ -4,6 +4,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Modal } from '../ui/Modal'
 import { Card } from '../ui/Card'
+import { NvSection } from './OrderWorkView'
 import { shipmentsApi, Shipment, ShipFlag } from '../../lib/api'
 import { openShipmentLabels } from '../../lib/postnordLabels'
 import { fmtDateTime, parseTs } from '../../lib/utils'
@@ -409,8 +410,7 @@ export function LinkedShipments({ orderId }: { orderId: number }) {
   const rows = (data?.rows ?? []).filter(r => r.source === 'manual')
   if (!rows.length) return null
   return (
-    <Card>
-      <h2 style={{ margin: '0 0 6px' }}>Manuella PostNord-fraktsedlar</h2>
+    <NvSection title="Manuella PostNord-fraktsedlar" tone="solid" flat={false}>
       {rows.map(r => (
         <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap', padding: '10px 0', borderTop: '1px solid var(--line)' }}>
           <div style={{ minWidth: 0 }}>
@@ -426,6 +426,6 @@ export function LinkedShipments({ orderId }: { orderId: number }) {
           </div>
         </div>
       ))}
-    </Card>
+    </NvSection>
   )
 }

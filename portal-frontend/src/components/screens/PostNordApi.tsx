@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Card } from '../ui/Card'
+import { NvSection } from './OrderWorkView'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Modal } from '../ui/Modal'
@@ -169,13 +169,14 @@ function ShipmentRow({ title, id, url, t, all }: { title: string; id: string | n
   const events = t?.events ?? []
   const shown = all ? events : events.slice(0, 1)
   return (
-    <div style={{ padding: '12px 0', borderTop: '1px solid var(--line)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ fontWeight: 650, fontSize: 14.5 }}>{title}</div>
+    <div style={{ marginTop: 12, border: '1px solid var(--line)', borderRadius: 10, overflow: 'hidden' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap', padding: '8px 12px', background: st.bg, color: st.fg }}>
+        <div style={{ fontWeight: 700, fontSize: 14 }}>{title}</div>
         {t?.found
-          ? <span style={{ fontSize: 12, fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: st.bg, color: st.fg }}>{t.header || t.status}</span>
-          : <span style={{ fontSize: 12, color: 'var(--ink-faint)' }}>{t ? 'Ingen status än' : 'Hämtar…'}</span>}
+          ? <span style={{ fontSize: 12, fontWeight: 700 }}>{t.header || t.status}</span>
+          : <span style={{ fontSize: 12, fontWeight: 600, opacity: .8 }}>{t ? 'Ingen status än' : 'Hämtar…'}</span>}
       </div>
+      <div style={{ padding: '10px 12px' }}>
       <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', margin: '2px 0 6px', fontVariantNumeric: 'tabular-nums' }}>
         {id}{t?.service ? ` · ${t.service}` : ''}
       </div>
@@ -191,6 +192,7 @@ function ShipmentRow({ title, id, url, t, all }: { title: string; id: string | n
           Öppna hos PostNord
         </a>
       )}
+      </div>
     </div>
   )
 }
@@ -212,14 +214,12 @@ export function PostNordCard({ orderId, state }: { orderId: number; state: PnSta
   const atText = at ? new Date(at * 1000).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : ''
 
   return (
-    <Card>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 4 }}>
-        <h2 style={{ margin: 0 }}>PostNord</h2>
-        <span style={{ fontSize: 12.5, color: 'var(--ink-faint)' }}>
-          {state.bookedAt ? `Fraktsedel skapad ${fmtDateTime(state.bookedAt)}${state.bookedBy ? ` · ${state.bookedBy}` : ''}` : ''}
-          {state.env === 'sandbox' ? ' · TEST' : ''}
-        </span>
-      </div>
+    <NvSection title="PostNord" tone="solid" flat={false} right={
+      <span style={{ fontSize: 12, fontWeight: 500 }}>
+        {state.bookedAt ? `Fraktsedel skapad ${fmtDateTime(state.bookedAt)}${state.bookedBy ? ` · ${state.bookedBy}` : ''}` : ''}
+        {state.env === 'sandbox' ? ' · TEST' : ''}
+      </span>
+    }>
       {state.partial && (
         <div style={{ margin: '8px 0', padding: '8px 12px', borderRadius: 10, background: 'var(--danger-bg, #fde8e8)', color: 'var(--danger)', fontSize: 13, fontWeight: 600 }}>
           {state.partial} Kontrollera i PostNords portal.
@@ -241,6 +241,6 @@ export function PostNordCard({ orderId, state }: { orderId: number; state: PnSta
           PostNord noterade vid bokningen: {state.warning} (påverkade inte bokningen).
         </div>
       )}
-    </Card>
+    </NvSection>
   )
 }
