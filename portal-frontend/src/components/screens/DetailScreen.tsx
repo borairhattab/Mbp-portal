@@ -1402,7 +1402,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const isNiptBrand    = order.brand === 'niptonline'
   // Vivi Care påslaget, får journalföra och ordern ännu inte journalförd: "Avsluta ärende" journalför först och avslutar sedan.
   const journalBeforeClose = isNiptBrand && !!viviStatus?.enabled && !!viviStatus.canJournal && !order.viviHdSentAt
-  const startClose = () => { if (journalBeforeClose) { setViviPreset(''); setViviThenClose(true); setViviOpen(true) } else setNiptCloseOpen(true) }
+  const startClose = () => { if (journalBeforeClose) { setViviPreset('low'); setViviThenClose(true); setViviOpen(true) } else setNiptCloseOpen(true) }
   // Provitalia-patienter kontaktas aldrig från portalen – all kommunikation går via Provitalia.
   const isProvitaliaBrand = order.brand === 'provitalia'
   const telPhone = (order.customer.shipTo?.phone || order.customer.phone || '').trim()
