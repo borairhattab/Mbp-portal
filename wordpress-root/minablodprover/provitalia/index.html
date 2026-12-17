@@ -356,6 +356,14 @@
         say('Vi fick inte din position. Tillåt platsåtkomst i webbläsaren eller skriv ditt postnummer.', true);
       }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
     });
+    /* Länk från Provitalia: /provitalia/#postnummer=41103 söker direkt. */
+    var fromLink = /^#postnummer=(\d{5})$/.exec(window.location.hash);
+    if (fromLink) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      zip.value = fromLink[1];
+      document.getElementById('narmaste').scrollIntoView({ block: 'start' });
+      query({ postcode: fromLink[1] });
+    }
   })();
 </script>
 </main>
