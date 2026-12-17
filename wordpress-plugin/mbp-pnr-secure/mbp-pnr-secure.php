@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MBP – Krypterat personnummer (WooCommerce)
  * Description: Krypterar och maskar personnummer i kassan. Robust validering, fältnamns-fallback och alltid synliga Woo-notiser.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Author: Minablodprover.se
  */
 
@@ -11,6 +11,8 @@ if (!defined('ABSPATH')) exit;
 class MBP_PNR_Secure_Fixed {
     const META_CIPHER = '_mbp_pnr_enc';
     const META_MASKED = '_mbp_pnr_masked';
+    /** Kassafälten. WooCommerce sparar alla billing_-fält automatiskt, i klartext. */
+    const PLAINTEXT_FIELDS = ['billing_personnummer', 'billing_personnummer_repeat'];
 
     public function __construct() {
         // Visa alltid Woo-notiser (om tema/Elementor gömmer dem)
@@ -21,6 +23,11 @@ class MBP_PNR_Secure_Fixed {
         // Validering & sparande
         add_action('woocommerce_checkout_process', [$this, 'validate']);
         add_action('woocommerce_checkout_create_order', [$this, 'save_encrypted'], 10, 2);
+
+        // Klartext får aldrig sparas, varken på ordern eller på kundprofilen.
+        // Båda krokarna körs efter att WooCommerce lagt in fälten men före save().
+        add_action('woocommerce_checkout_create_order', [$this, 'purge_order_plaintext'], 100);
+        add_action('woocommerce_checkout_update_customer', [$this, 'purge_customer_plaintext'], 100);
 
         // Admin & e-post
         add_action('woocommerce_admin_order_data_after_billing_address', [$this, 'show_masked_in_admin']);
@@ -184,6 +191,21 @@ class MBP_PNR_Secure_Fixed {
         $order->update_meta_data(self::META_CIPHER, $cipher);
         $order->update_meta_data(self::META_MASKED, $this->mask($pnr12));
         // Viktigt: inga klartext-PNR lämnas kvar i orderobjektet
+    }
+
+    /* ===================== Ingen klartext ===================== */
+
+    public function purge_order_plaintext($order) {
+        foreach (self::PLAINTEXT_FIELDS as $field) {
+            $order->delete_meta_data('_' . $field);
+        }
+    }
+
+    public function purge_customer_plaintext($customer) {
+        foreach (self::PLAINTEXT_FIELDS as $field) {
+            $customer->delete_meta_data($field);
+            $customer->delete_meta_data('_' . $field);
+        }
     }
 
     /* ===================== Admin & e-post ===================== */
