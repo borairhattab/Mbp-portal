@@ -30,5 +30,8 @@ Git täcker kod (plugins, tema, mu-plugins, portalens frontend, utvalda filer). 
 - **Server-backuper:** `mbp-backups/` (skapas av deploy-skripten), samt Simply.com:s dagliga backuper av webbplatserna och databasen (bekräftat av ägaren 2026-12-05).
 - **Cron/schemalagda jobb** i WordPress (t.ex. nattlig Provio-synk av kliniklistor, avisering, webhook-omförsök).
 
+## Engångsändringar i databasen
+- **2026-12-18, personnummer i klartext:** `mbp-pnr-secure` sparade aldrig `billing_personnummer_repeat` medvetet, men WooCommerce gjorde det automatiskt. Rättat i 1.2.0 (`deploy-pnr-klartext.sh`, live-taggen från 2026-12-18 kl. 00:37). Därefter raderades de okrypterade kopiorna med ägarens godkännande: 29 rader `_billing_personnummer_repeat` i `wc_orders_meta` och 2 rader `billing_personnummer_repeat` i `usermeta`. `_mbp_pnr_enc` (119) och `_mbp_pnr_masked` (138) oförändrade. **Går inte att backa** (äldre databasbackuper från Simply innehåller dem tills de gallras). Kontroll efter nästa riktiga order: båda nycklarna ska ha 0 rader.
+
 ## Så uppdaterar du
 Ändra du en brytare, ett pris eller något annat som bara finns i databasen: skriv det här (vad, när, varför, hur man backar) och committa i samma gren.
