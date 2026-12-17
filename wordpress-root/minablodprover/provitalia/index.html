@@ -255,7 +255,7 @@
   </section>
 <script>
   (function(){
-    var API = 'https://niptonline.se/wp-json/niptco/v1/clinics-near';
+    var API = '/wp-json/mbp/v1/clinics-near';
     var form = document.getElementById('near-form'), geo = document.getElementById('near-geo'), go = document.getElementById('near-go');
     var zip = document.getElementById('near-zip'), msg = document.getElementById('near-msg'), list = document.getElementById('near-list');
     if (!form || !geo || !zip || !msg || !list) { return; }
@@ -266,7 +266,7 @@
     function km(d){ return String(d).replace('.', ',') + ' km'; }
     var more = document.getElementById('near-more'), fine = document.getElementById('near-fine');
     var last = null, showAll = false;
-    /* Visa på kartan: rulla till Provio-kartan nedan och välj kliniken i den (samma metod som niptonline.se/har-finns-vi). */
+    /* Visa på kartan: rulla till Provio-kartan nedan och välj kliniken i den. */
     var mapReady = false, pendingId = null;
     if (window.ProvioMap && typeof window.ProvioMap.on === 'function') {
       window.ProvioMap.on('ready', function(){

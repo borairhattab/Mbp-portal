@@ -25,6 +25,7 @@ require_once MBP_PORTAL_DIR . 'includes/cors.php';
 require_once MBP_PORTAL_DIR . 'includes/emails.php';
 require_once MBP_PORTAL_DIR . 'includes/niptonline-emails.php';
 require_once MBP_PORTAL_DIR . 'includes/provitalia.php';
+require_once MBP_PORTAL_DIR . 'includes/provio-clinics.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-api.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-webhooks.php';
 require_once MBP_PORTAL_DIR . 'includes/partner-results.php';
