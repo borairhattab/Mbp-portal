@@ -29,8 +29,9 @@ bad() { echo "  FEL   $*"; }
 http() { curl -s -o /dev/null -m 20 -w "%{http_code}" "$1"; }
 md5s() { if command -v md5sum >/dev/null 2>&1; then md5sum | cut -c1-32; else md5 -q; fi; }
 pre_ok=1; fail_pre() { bad "$*"; pre_ok=0; }
-# wp-cli på servern kan sluta hastigt (exit 137): försök tre gånger. Utskriften filtreras på RES:-rader.
-wpe() { local code="$1" out i; for i in 1 2 3; do out="$(mk "cd public_html && wp eval '$code' 2>/dev/null" | grep '^RES:' | tail -1)"; [ -n "$out" ] && { echo "${out#RES:}"; return 0; }; sleep 3; done; return 1; }
+# wp-cli på servern kan sluta hastigt (exit 137): försök tre gånger. Utskriften filtreras på RES:-rader (radbrytning läggs till
+# efter koden, annars hamnar PHP-notiser från andra plugin på samma rad).
+wpe() { local code="$1" out i; for i in 1 2 3; do out="$(mk "cd public_html && wp eval '$code echo \"\\n\";' 2>/dev/null" | grep '^RES:' | tail -1)"; [ -n "$out" ] && { echo "${out#RES:}"; return 0; }; sleep 3; done; return 1; }
 
 echo "== Förkontroller"
 for f in includes/provio-clinics.php data/se-postcodes.json mbp-portal-api.php; do [ -f "$LP/$f" ] && ok "finns lokalt: $f" || fail_pre "saknas lokalt: $f"; done
