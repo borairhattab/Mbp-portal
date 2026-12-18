@@ -1,0 +1,21 @@
+Postnummer och plats, Sverige
+Fil: postnummer-platser-2026-12-17.csv (UTF-8, kommatecken, en rad per postnummer)
+
+Kolumner
+  postnummer  fem siffror utan mellanslag
+  lat, lng    WGS84, decimalgrader
+  kvalitet    e = exakt: mittpunkten av postnumrets adresspunkter
+              n = nära: mittpunkten av grannpostnummer med samma första siffror
+
+Filen har bara postnummer där vi kan ange en plats med rimlig säkerhet.
+Postnummer som saknas i filen (till stor del boxadresser) har vi ingen
+bättre plats för än ortens mitt. Behåll er egen plats för dem.
+
+Källor och licens
+  OpenStreetMap, utdrag för Sverige 2026-12-15.
+  (c) OpenStreetMap contributors, Open Database Licence 1.0:
+  https://www.openstreetmap.org/copyright
+  GeoNames (ett mindre antal postnummer), CC BY 4.0: https://www.geonames.org
+
+Tabellen är en bearbetning av OpenStreetMaps data och lämnas vidare
+under samma licens (ODbL 1.0). Den lämnas i befintligt skick.

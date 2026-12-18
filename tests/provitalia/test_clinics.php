@@ -8,7 +8,7 @@ $plugin_dir = rtrim( $argv[1] ?? __DIR__ . '/../../wordpress-plugin/mbp-portal-a
 define( 'MBP_PORTAL_DIR', $plugin_dir . '/' );
 $TMP = sys_get_temp_dir() . '/mbp_clinics_test_' . bin2hex( random_bytes( 4 ) );
 mkdir( $TMP );
-file_put_contents( $TMP . '/pc.json', json_encode( [ '41103' => [ 57.703, 11.967 ], '41104' => [ 57.704, 11.968 ], '11122' => [ 59.334, 18.063 ] ] ) );
+file_put_contents( $TMP . '/pc.json', json_encode( [ '41103' => [ 57.703, 11.967 ], '41104' => [ 57.704, 11.968 ], '41105' => [ 58.9, 12.9, 0 ], '11122' => [ 59.334, 18.063 ] ] ) );
 define( 'MBP_PROVIO_POSTCODES_FILE', $TMP . '/pc.json' );
 define( 'MBP_PROVIO_API_KEY', 'test-key' );
 
@@ -94,6 +94,9 @@ t( 'exakt postnummer', mbp_provio_postcode_point( '411 03' ) === [ 57.703, 11.96
 $p = mbp_provio_postcode_point( '41199' );
 t( 'saknat postnummer ger prefixsnitt (ungefärligt)', $p && $p[2] === false && abs( $p[0] - 57.7035 ) < 0.01 );
 t( 'fel längd ger null', mbp_provio_postcode_point( '411' ) === null && mbp_provio_postcode_point( 'abcde' ) === null );
+t( 'post med 0 som tredje värde är ungefärlig', mbp_provio_postcode_point( '41105' ) === [ 58.9, 12.9, false ] );
+t( 'exakt post utan tredje värde är exakt', mbp_provio_postcode_point( '41104' )[2] === true );
+t( 'prefixsnittet bortser från ungefärliga poster när exakta finns', abs( mbp_provio_postcode_point( '41199' )[0] - 57.7035 ) < 0.001 );
 t( 'okänt prefix ger null', mbp_provio_postcode_point( '99999' ) === null );
 
 echo "== REST\n";

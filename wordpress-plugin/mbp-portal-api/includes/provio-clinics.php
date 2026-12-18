@@ -12,7 +12,8 @@
  * Inget anrop görs mot Provio vid sidvisning. Inget om patienten sparas eller loggas; postnumret används bara i det anropet.
  *
  * Används av kartsidan minablodprover.se/provitalia/ och av Provitalia (server till server, högst 60 anrop / 15 min / IP).
- * Postnummer -> koordinat: data/se-postcodes.json (GeoNames, CC BY 4.0).
+ * Postnummer -> koordinat: data/se-postcodes.json, byggd av tools/build-se-postcodes.py ur OpenStreetMap-data (ODbL 1.0,
+ * © OpenStreetMap contributors) och GeoNames (CC BY 4.0) för postnummer som saknas i OSM-utdraget.
  *
  *  - Manuell synk:  wp eval 'print_r( mbp_provio_sync() );'
  *  - Göteborgskliniken är spärrad (konkurrent, ägarens beslut 2026-11-15, samma som kartans filter "Näsprov").
@@ -241,20 +242,27 @@ function mbp_provio_postcode_table(): array {
     return $t = ( is_array( $d ) ? $d : [] );
 }
 
-/** Postnummer (5 siffror) -> [ lat, lng, exact(bool) ] eller null. Saknas numret används snitt av närmaste prefix. */
+/**
+ * Postnummer (5 siffror) -> [ lat, lng, exact(bool) ] eller null.
+ * Tabellen (data/se-postcodes.json) har [lat, lng] för exakt plats och [lat, lng, 0] för ungefärlig (grannpostnummers mitt
+ * eller ortens mitt). Saknas numret helt används snittet av närmaste prefix, helst av tabellens exakta poster.
+ */
 function mbp_provio_postcode_point( string $zip ): ?array {
     $zip = preg_replace( '/\D/', '', $zip );
     if ( strlen( $zip ) !== 5 ) return null;
     $t = mbp_provio_postcode_table();
     if ( ! $t ) return null;
-    if ( isset( $t[ $zip ] ) ) return [ (float) $t[ $zip ][0], (float) $t[ $zip ][1], true ];
+    if ( isset( $t[ $zip ] ) ) return [ (float) $t[ $zip ][0], (float) $t[ $zip ][1], ! ( isset( $t[ $zip ][2] ) && (int) $t[ $zip ][2] === 0 ) ];
     foreach ( [ 4, 3 ] as $n ) {
         $pre = substr( $zip, 0, $n );
-        $sum_lat = 0.0; $sum_lng = 0.0; $cnt = 0;
+        $sum = [ 'x' => [ 0.0, 0.0, 0 ], 'a' => [ 0.0, 0.0, 0 ] ];   // x = exakta poster, a = alla
         foreach ( $t as $k => $p ) {
-            if ( strncmp( (string) $k, $pre, $n ) === 0 ) { $sum_lat += $p[0]; $sum_lng += $p[1]; $cnt++; }
+            if ( strncmp( (string) $k, $pre, $n ) !== 0 ) continue;
+            $sum['a'][0] += $p[0]; $sum['a'][1] += $p[1]; $sum['a'][2]++;
+            if ( ! ( isset( $p[2] ) && (int) $p[2] === 0 ) ) { $sum['x'][0] += $p[0]; $sum['x'][1] += $p[1]; $sum['x'][2]++; }
         }
-        if ( $cnt ) return [ $sum_lat / $cnt, $sum_lng / $cnt, false ];
+        $use = $sum['x'][2] ? $sum['x'] : $sum['a'];
+        if ( $use[2] ) return [ $use[0] / $use[2], $use[1] / $use[2], false ];
     }
     return null;
 }
