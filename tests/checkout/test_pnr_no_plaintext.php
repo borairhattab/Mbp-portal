@@ -18,7 +18,7 @@ run_hook( 'plugins_loaded' );
 $fail = 0;
 function ok( $cond, $what ) { global $fail; if ( $cond ) echo "  ok    $what\n"; else { $fail++; echo "  FEL   $what\n"; } }
 
-/* Påhittat testnummer med giltig kontrollsiffra, inte en riktig person. */
+/* Påhittat testnummer, inte en riktig person. (Kontrollsiffran prövas inte här.) */
 $pnr = '19800101-0008';
 $_POST = [ 'billing_personnummer' => $pnr, 'billing_personnummer_repeat' => $pnr ];
 

@@ -1,0 +1,174 @@
+/*
+ * Stilregler som låg i de gamla snuttarna "kassa" (416) och "Layout woo" (368) men som också gäller produkt-,
+ * butiks- och övriga sidor. Ordagrant flyttade så att inget ändrar utseende när kassan byts.
+ * Försvinner när de sidorna byggs om.
+ */
+
+/* ---------- ur 416 ---------- */
+button,
+.button,
+input[type="submit"],
+input[type="button"] {
+  border-radius: 9999px !important;
+}
+.woocommerce-privacy-policy-text { display: none !important; }
+
+:root { --mbp-header-offset: 120px; }
+@media (max-width: 768px) {
+  :root { --mbp-header-offset: 100px; }
+}
+
+/* Applicera offset på WooCommerce-sidor (EN gång) */
+.woocommerce-cart .site-main,
+.woocommerce-checkout .site-main,
+.post-type-archive-product .site-main,
+.tax-product_cat .site-main,
+.single-product .site-main {
+  padding-top: var(--mbp-header-offset) !important;
+}
+
+/* ---------- ur 368 ---------- */
+/* Produktbildens maxbredd och centrering */
+.single-product .woocommerce-product-gallery {
+  max-width: 300px;
+  margin: 0 auto;
+}
+
+/* Rundade hörn på produktbilder på produktsidan */
+.single-product .woocommerce-product-gallery img {
+  border-radius: 50px !important;
+  overflow: hidden;
+}
+
+/* Rundade hörn på produktbilder i produktkatalogen */
+.woocommerce ul.products li.product a img,
+.woocommerce ul.products li.product img {
+  border-radius: 50px !important;
+  overflow: hidden;
+}
+
+/* Produktens titel */
+.single-product .product_title {
+  font-size: 28px;
+  font-weight: bold;
+  color: #000; /* Svart text */
+}
+
+/* Priset */
+.single-product .price {
+  color: #000; /* Svart text */
+  font-size: 22px;
+}
+
+/* Stil för "Lägg i varukorgen"-knappen på produktsidan */
+.woocommerce-page.single-product .single_add_to_cart_button {
+  background-color: #C0E4D7 !important;
+  color: #000 !important;
+  border: none !important;
+  border-radius: 20px !important;
+  padding: 12px 30px !important;
+  font-size: 16px !important;
+  text-transform: none !important;
+  transition: background-color 0.3s ease !important;
+}
+
+/* Hover-effekt */
+.woocommerce-page.single-product .single_add_to_cart_button:hover {
+  background-color: #a8d2c4 !important;
+  color: #000 !important;
+}
+
+/* Rubrik för beskrivning/recensioner */
+.woocommerce-tabs h2,
+.woocommerce div.product .woocommerce-tabs ul.tabs li.active a {
+  color: #000;
+}
+
+/* Flikar */
+.woocommerce div.product .woocommerce-tabs ul.tabs li a {
+  background: transparent !important;
+  color: #000;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Aktiv flik */
+.woocommerce div.product .woocommerce-tabs ul.tabs li.active a {
+  background-color: #C0E4D7 !important;
+  color: #000 !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Dölj upprepningen av rubriken "Beskrivning" i innehållet */
+.woocommerce-Tabs-panel h2 {
+  display: none !important;
+}
+
+/* Beskrivningstext */
+.woocommerce-Tabs-panel {
+  color: #000;
+}
+
+/* Produkttitel och pris på butikssidan */
+.woocommerce ul.products li.product .woocommerce-loop-product__title,
+.woocommerce ul.products li.product .price {
+  color: #000 !important;
+}
+
+/* Produktknappar på butikssidan */
+.woocommerce ul.products li.product .button {
+  background-color: #C0E4D7 !important;
+  color: #000 !important;
+  border: none !important;
+  border-radius: 20px !important;
+  padding: 10px 24px !important;
+  font-size: 16px !important;
+  transition: background-color 0.3s ease;
+}
+
+/* Hover-effekt på knappar */
+.woocommerce ul.products li.product .button:hover {
+  background-color: #a8d2c4 !important;
+  color: #000 !important;
+}
+
+/* Dölj antal-fältet (quantity input) på produktsidan */
+.single-product .quantity {
+  display: none !important;
+}
+
+/* Dölj metadata: artikelnummer (SKU), kategorier, etiketter */
+.single-product .product_meta {
+  display: none !important;
+}
+
+/* Ta bort ramar och skuggor från alla flikar och deras pseudo-element */
+.woocommerce div.product .woocommerce-tabs ul.tabs li a,
+.woocommerce div.product .woocommerce-tabs ul.tabs li a::before,
+.woocommerce div.product .woocommerce-tabs ul.tabs li a::after {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background: transparent !important;
+}
+
+/* Styla "Tillbaka till butiken"-knappen */
+.woocommerce .return-to-shop a.button {
+  background-color: #C0E4D7 !important;
+  color: #000 !important;
+  border: none !important;
+  border-radius: 20px !important;
+  padding: 12px 30px !important;
+  font-size: 16px !important;
+  text-transform: none !important;
+  transition: background-color 0.3s ease;
+}
+
+/* Hover-effekt */
+.woocommerce .return-to-shop a.button:hover {
+  background-color: #a8d2c4 !important;
+  color: #000 !important;
+}

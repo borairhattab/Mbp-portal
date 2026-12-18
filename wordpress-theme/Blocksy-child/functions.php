@@ -27,25 +27,6 @@ add_action( 'wp_enqueue_scripts', function () {
 }, 20 );
 
 /**
- * Kritisk CSS för WooCommerce checkout – tar bort "flash" innan annan CSS laddas
- */
-add_action('wp_head', function () {
-	if (function_exists('is_checkout') && is_checkout() && !is_order_received_page()) {
-		echo '<style id="mbp-checkout-critical-css">
-		.woocommerce-checkout input[type="text"],
-		.woocommerce-checkout input[type="email"],
-		.woocommerce-checkout input[type="tel"],
-		.woocommerce-checkout input[type="number"],
-		.woocommerce-checkout input[type="password"],
-		.woocommerce-checkout select,
-		.woocommerce-checkout textarea {
-			background-color: #fff !important;
-		}
-		</style>';
-	}
-}, 1);
-
-/**
  * Anpassad footer i WooCommerce e-post
  */
 add_filter( 'woocommerce_email_footer_text', function( $text ) {

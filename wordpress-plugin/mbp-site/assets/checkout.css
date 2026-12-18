@@ -1,0 +1,365 @@
+/* Varukorg, kassa och tacksida. Tokens först, komponenter sedan. */
+
+@font-face {
+	font-family: 'Inter';
+	font-weight: 400 700;
+	font-display: swap;
+	src: url('fonts/inter-latin.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Manrope';
+	font-weight: 500 800;
+	font-display: swap;
+	src: url('fonts/manrope-latin.woff2') format('woff2');
+}
+
+:root {
+	--c-primary: #123B43;
+	--c-primary-hover: #0C2C32;
+	--c-accent: #277D78;
+	--c-accent-text: #1F6D68;
+	--c-mint: #EAF3F1;
+	--c-bg: #F7F9FA;
+	--c-white: #FFFFFF;
+	--c-text: #18282E;
+	--c-text-2: #4A6466;
+	--c-border: #D8E4E2;
+	--c-field-border: #8FA6A8;
+	--c-info-bg: #F1F7F6;
+	--c-error: #A8321C;
+	--c-error-bg: #FDF1EF;
+	--c-focus: #B4530A;
+
+	--f-head: 'Manrope', system-ui, sans-serif;
+	--f-body: 'Inter', system-ui, sans-serif;
+
+	--s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s8: 72px;
+	--r-s: 6px; --r-m: 10px; --r-l: 16px;
+}
+
+/* ---------- Grund ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body.mbp-page {
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+	font: 400 1.0625rem/1.6 var(--f-body);
+	color: var(--c-text);
+	background: var(--c-white);
+}
+.mbp-page h1, .mbp-page h2, .mbp-page h3 {
+	margin: 0 0 var(--s4);
+	font-family: var(--f-head);
+	line-height: 1.15;
+	letter-spacing: -.015em;
+	color: var(--c-primary);
+	text-wrap: balance;
+	overflow-wrap: break-word;
+}
+.mbp-page h1 { font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.25rem); font-weight: 800; }
+.mbp-page h2, .mbp-page h3 { font-size: 1.25rem; font-weight: 700; }
+.mbp-page p { margin: 0 0 var(--s4); }
+.mbp-page a { color: var(--c-accent-text); text-underline-offset: 3px; }
+.mbp-page img { max-width: 100%; height: auto; }
+.mbp-page :focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; border-radius: 2px; }
+.mbp-page [hidden] { display: none; }
+.mbp-wrap { width: min(100% - 2.5rem, 1140px); margin-inline: auto; }
+.mbp-page .screen-reader-text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.mbp-skip { position: absolute; left: -999px; top: 0; z-index: 100; padding: var(--s3); background: var(--c-white); }
+.mbp-skip:focus { left: var(--s3); }
+
+/* ---------- Sidhuvud och sidfot ---------- */
+.mbp-header { border-bottom: 1px solid var(--c-border); }
+.mbp-header .mbp-wrap { display: flex; justify-content: space-between; align-items: center; min-height: 72px; gap: var(--s4); }
+.mbp-header__logo { display: inline-flex; }
+.mbp-header__logo img { width: auto; height: 44px; }
+.mbp-page .mbp-header__back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+.mbp-page .mbp-header__back:hover { text-decoration: underline; }
+.mbp-main { flex: 1; padding-block: var(--s5) var(--s8); }
+.mbp-footer { background: var(--c-bg); border-top: 1px solid var(--c-border); padding-block: var(--s6); font-size: .875rem; color: var(--c-text-2); }
+.mbp-footer__links { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: 0; }
+.mbp-page .mbp-footer__links a { color: inherit; }
+
+/* ---------- Stegrad ---------- */
+.mbp-progress { display: flex; gap: var(--s2); list-style: none; margin: 0 0 var(--s5); padding: 0; font-size: .875rem; color: var(--c-text-2); }
+.mbp-progress li { flex: 1; display: flex; align-items: center; gap: var(--s2); padding-top: var(--s2); border-top: 3px solid var(--c-border); }
+.mbp-progress span {
+	display: inline-grid;
+	place-content: center;
+	width: 22px;
+	height: 22px;
+	margin-right: var(--s2);
+	border: 1.5px solid var(--c-border);
+	border-radius: 50%;
+	font-size: .75rem;
+	font-weight: 700;
+}
+.mbp-progress li.is-done { border-color: var(--c-accent); }
+.mbp-progress li[aria-current] { border-color: var(--c-primary); color: var(--c-primary); font-weight: 700; }
+.mbp-progress li[aria-current] span { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-white); }
+.mbp-page .mbp-progress a { display: flex; align-items: center; color: inherit; text-decoration: none; }
+
+/* ---------- Knappar ---------- */
+.mbp-page .button,
+.mbp-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 48px;
+	padding: var(--s2) var(--s5);
+	border: 1.5px solid var(--c-primary);
+	border-radius: var(--r-m);
+	background: transparent;
+	color: var(--c-primary);
+	font: 600 1rem/1.2 var(--f-body);
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+}
+.mbp-page .button:hover, .mbp-btn:hover { background: var(--c-info-bg); }
+.mbp-page .button:disabled { opacity: .5; cursor: default; }
+.mbp-page #place_order,
+.mbp-page .checkout-button,
+.mbp-page .mbp-btn--primary { width: 100%; min-height: 56px; background: var(--c-primary); color: var(--c-white); font-size: 1.0625rem; }
+.mbp-page #place_order:hover,
+.mbp-page .checkout-button:hover,
+.mbp-page .mbp-btn--primary:hover { background: var(--c-primary-hover); }
+
+/* ---------- Meddelanden ---------- */
+.mbp-page .woocommerce-error,
+.mbp-page .woocommerce-message,
+.mbp-page .woocommerce-info,
+.mbp-page .wc-block-components-notice-banner {
+	display: block;
+	list-style: none;
+	margin: 0 0 var(--s4);
+	padding: var(--s4) var(--s5);
+	border: 1px solid var(--c-border);
+	border-radius: var(--r-m);
+	background: var(--c-info-bg);
+}
+.mbp-page .wc-block-components-notice-banner > svg { display: none; }
+.mbp-page .wc-block-components-notice-banner ul { margin: 0; padding-left: 1.2em; }
+.mbp-page .woocommerce-error,
+.mbp-page .wc-block-components-notice-banner.is-error,
+.mbp-errors { border: 2px solid var(--c-error); background: var(--c-error-bg); }
+.mbp-page .woocommerce-error a,
+.mbp-errors a { color: #8E2A18; }
+.mbp-errors { margin-bottom: var(--s4); padding: var(--s4) var(--s5); border-radius: var(--r-m); }
+.mbp-errors ul { margin: var(--s2) 0 0; padding-left: 1.2em; }
+.mbp-page .woocommerce-message .button { float: right; margin-left: var(--s4); min-height: 40px; }
+
+/* ---------- Formulär ---------- */
+.mbp-page .form-row { margin: 0; min-width: 0; }
+.mbp-page .form-row label { display: block; margin-bottom: var(--s1); font-size: .9375rem; font-weight: 600; }
+.mbp-page .form-row .required { color: var(--c-error); text-decoration: none; }
+.mbp-page .form-row .optional { font-weight: 400; color: var(--c-text-2); }
+.mbp-page .woocommerce-input-wrapper { display: block; }
+.mbp-page input.input-text,
+.mbp-page input[type="number"],
+.mbp-page textarea,
+.mbp-page select,
+.mbp-page .select2-container .select2-selection--single {
+	width: 100%;
+	min-height: 48px;
+	padding: 10px 12px;
+	border: 1.5px solid var(--c-field-border);
+	border-radius: var(--r-s);
+	background: var(--c-white);
+	color: var(--c-text);
+	font: 400 1rem var(--f-body);
+}
+.mbp-page textarea { min-height: 96px; resize: vertical; }
+.mbp-page input:focus, .mbp-page textarea:focus, .mbp-page select:focus { border-color: var(--c-primary); }
+.mbp-page [aria-invalid="true"],
+.mbp-page .woocommerce-invalid input.input-text { border-color: var(--c-error); background: var(--c-error-bg); }
+.mbp-page .checkout-inline-error-message,
+.mbp-page .coupon-error-notice { margin: var(--s1) 0 0; font-size: .875rem; color: var(--c-error); }
+.mbp-page .select2-container { display: block; }
+.mbp-page .select2-container .select2-selection--single { display: flex; align-items: center; height: auto; }
+.mbp-page .select2-container--default .select2-selection--single .select2-selection__rendered { padding: 0; line-height: 1.5; color: inherit; }
+.mbp-page .select2-container--default .select2-selection--single .select2-selection__arrow { height: 100%; right: 8px; }
+.mbp-page input[type="checkbox"],
+.mbp-page input[type="radio"] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--c-primary); }
+
+.mbp-page .woocommerce-billing-fields__field-wrapper,
+.mbp-page .mbp-fields {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: var(--s4);
+}
+.mbp-page .mbp-fields { margin-top: var(--s4); }
+.mbp-page .woocommerce-billing-fields__field-wrapper > *,
+.mbp-page .mbp-fields > * { grid-column: 1 / -1; }
+@media (min-width: 621px) {
+	.mbp-page #billing_first_name_field,
+	.mbp-page #billing_last_name_field,
+	.mbp-page #billing_phone_field,
+	.mbp-page #billing_email_field,
+	.mbp-page #mbp_personnummer_field,
+	.mbp-page #mbp_personnummer_repeat_field { grid-column: span 3; }
+	.mbp-page #billing_postcode_field { grid-column: span 2; }
+	.mbp-page #billing_city_field { grid-column: span 4; }
+}
+
+/* ---------- Kassan ---------- */
+.mbp-panel { margin-bottom: var(--s4); padding: clamp(var(--s4), 3vw, var(--s6)); border: 1px solid var(--c-border); border-radius: var(--r-l); }
+.mbp-panel:empty, .mbp-panel:not(:has(input, select, textarea, ul)) { display: none; }
+.mbp-co { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--s6); align-items: start; }
+.mbp-co__summary { position: sticky; top: var(--s4); padding: var(--s5); border: 1px solid var(--c-border); border-radius: var(--r-l); background: var(--c-bg); }
+.mbp-page .mbp-co__toggle { display: none; }
+
+.mbp-page table.shop_table { width: 100%; border-collapse: collapse; }
+.mbp-page .woocommerce-checkout-review-order-table th,
+.mbp-page .woocommerce-checkout-review-order-table td { padding: var(--s2) 0; border-top: 1px solid var(--c-border); text-align: left; vertical-align: top; font-weight: 400; }
+.mbp-page .woocommerce-checkout-review-order-table thead th { border-top: 0; font-size: .8125rem; color: var(--c-text-2); }
+.mbp-page .woocommerce-checkout-review-order-table th + th,
+.mbp-page .woocommerce-checkout-review-order-table th + td,
+.mbp-page .woocommerce-checkout-review-order-table td + td { padding-left: var(--s3); text-align: right; white-space: nowrap; }
+.mbp-page .woocommerce-checkout-review-order-table .product-name dl { margin: var(--s1) 0 0; font-size: .875rem; color: var(--c-text-2); }
+.mbp-page .woocommerce-checkout-review-order-table .order-total th,
+.mbp-page .woocommerce-checkout-review-order-table .order-total td { font: 800 1.375rem var(--f-head); color: var(--c-primary); }
+
+.mbp-page .mbp-coupon-toggle { margin-top: var(--s3); }
+.mbp-page .mbp-coupon-toggle a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.mbp-page .mbp-coupon { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.mbp-page .mbp-coupon input.input-text { flex: 1 1 160px; width: auto; }
+.mbp-page .mbp-coupon .coupon-error-notice { flex-basis: 100%; }
+
+.mbp-page .wc_payment_methods { display: grid; gap: var(--s2); margin: 0 0 var(--s4); padding: 0; list-style: none; }
+.mbp-page .wc_payment_method { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s3); border: 1.5px solid var(--c-border); border-radius: var(--r-m); padding: 0 var(--s4); }
+.mbp-page .wc_payment_method:has(> input:checked) { border-color: var(--c-primary); background: var(--c-info-bg); }
+.mbp-page .wc_payment_method > label { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-height: 52px; font-weight: 600; cursor: pointer; }
+.mbp-page .wc_payment_method > label img { max-height: 24px; margin-left: auto; }
+.mbp-page .payment_box { flex-basis: 100%; margin-bottom: var(--s4); padding: var(--s4); border-radius: var(--r-s); background: var(--c-white); font-size: .9375rem; }
+.mbp-page .payment_box > :last-child { margin-bottom: 0; }
+.mbp-page .payment_box fieldset { margin: 0; padding: 0; border: 0; }
+
+.mbp-terms { margin-bottom: var(--s4); border: 1px solid var(--c-border); border-radius: var(--r-m); scroll-margin-top: var(--s4); }
+.mbp-terms > summary { min-height: 48px; padding: var(--s3) var(--s4); font-weight: 600; cursor: pointer; }
+.mbp-terms__text { max-height: 320px; overflow: auto; padding: 0 var(--s4) var(--s4); font-size: .875rem; }
+.mbp-page .mbp-terms__text h2,
+.mbp-page .mbp-terms__text h3,
+.mbp-page .mbp-terms__text h4 { margin: var(--s4) 0 var(--s2); font-size: 1rem; }
+.mbp-page .woocommerce-terms-and-conditions-wrapper .form-row { margin-bottom: var(--s4); }
+.mbp-page .form-row label.woocommerce-form__label-for-checkbox { position: relative; min-height: 44px; margin: 0; padding-left: 32px; font-weight: 500; cursor: pointer; }
+.mbp-page .woocommerce-form__label-for-checkbox input { position: absolute; left: 0; top: 2px; }
+.mbp-page .woocommerce-terms-and-conditions-wrapper .checkout-inline-error-message { margin: 0; }
+
+/* ---------- Varukorgen ---------- */
+/* Temat lägger en egen omslutning runt formulär och summa; utan temats omslutning gäller .woocommerce. */
+.mbp-page .ct-woocommerce-cart-form,
+.mbp-page .woocommerce:has(> .woocommerce-cart-form) { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 0 var(--s6); align-items: start; }
+.mbp-page .ct-woocommerce-cart-form > *,
+.mbp-page .woocommerce:has(> .woocommerce-cart-form) > * { grid-column: 1 / -1; min-width: 0; }
+.mbp-page .woocommerce-cart-form { padding: clamp(var(--s4), 3vw, var(--s6)); border: 1px solid var(--c-border); border-radius: var(--r-l); }
+.mbp-page div > .woocommerce-cart-form { grid-column: 1; }
+.mbp-page div > .cart_totals,
+.mbp-page div > .cart-collaterals { grid-column: 2; }
+.mbp-page .woocommerce-cart-form__contents thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mbp-page .woocommerce-cart-form__cart-item {
+	display: grid;
+	grid-template-columns: 88px minmax(0, 1fr) auto auto 44px;
+	grid-template-areas: "bild namn antal summa bort";
+	align-items: center;
+	gap: var(--s2) var(--s4);
+	padding-bottom: var(--s4);
+	margin-bottom: var(--s4);
+	border-bottom: 1px solid var(--c-border);
+}
+.mbp-page .woocommerce-cart-form__cart-item td { display: block; padding: 0; }
+.mbp-page .woocommerce-cart-form__cart-item .product-thumbnail { grid-area: bild; }
+.mbp-page .woocommerce-cart-form__cart-item .product-thumbnail img { display: block; width: 100%; border-radius: var(--r-m); }
+.mbp-page .woocommerce-cart-form__cart-item .product-name { grid-area: namn; font: 700 1rem/1.35 var(--f-head); }
+.mbp-page .woocommerce-cart-form__cart-item .product-name a { color: var(--c-primary); text-decoration: none; }
+.mbp-page .woocommerce-cart-form__cart-item .product-price { display: none; }
+/* Temat lägger pris och ta bort-knapp en gång till i namncellen. */
+.mbp-page .product-name > .price,
+.mbp-page .product-name > .product-mobile-actions { display: none; }
+.mbp-page td.product-quantity[data-title]::before { content: attr(data-title) ': '; font-size: .875rem; color: var(--c-text-2); }
+.mbp-page .woocommerce-cart-form__cart-item .product-quantity { grid-area: antal; }
+.mbp-page .woocommerce-cart-form__cart-item .product-quantity input { width: 80px; }
+.mbp-page .woocommerce-cart-form__cart-item .product-subtotal { grid-area: summa; font-weight: 600; white-space: nowrap; }
+.mbp-page .woocommerce-cart-form__cart-item .product-remove { grid-area: bort; }
+.mbp-page .product-remove svg { width: 18px; height: 18px; fill: currentColor; }
+.mbp-page .product-remove a { display: grid; place-content: center; width: 44px; height: 44px; font-size: 1.5rem; color: var(--c-text-2); text-decoration: none; }
+.mbp-page .woocommerce-cart-form__contents,
+.mbp-page .woocommerce-cart-form__contents tbody,
+.mbp-page .woocommerce-cart-form__contents tr:last-child,
+.mbp-page .woocommerce-cart-form__contents .actions { display: block; }
+.mbp-page .woocommerce-cart-form__contents .actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3); padding: 0; }
+.mbp-page .woocommerce-cart-form__contents .actions .coupon { display: flex; flex: 1; flex-wrap: wrap; gap: var(--s2); }
+.mbp-page .woocommerce-cart-form__contents .actions .coupon input { flex: 1 1 160px; width: auto; }
+
+.mbp-page .cart_totals { padding: var(--s5); border: 1px solid var(--c-border); border-radius: var(--r-l); background: var(--c-bg); }
+.mbp-page .cart_totals table th,
+.mbp-page .cart_totals table td { padding: var(--s2) 0; border-top: 1px solid var(--c-border); text-align: left; font-weight: 400; }
+.mbp-page .cart_totals table td { text-align: right; font-weight: 600; }
+.mbp-page .cart_totals .order-total th,
+.mbp-page .cart_totals .order-total td { font: 800 1.375rem var(--f-head); color: var(--c-primary); }
+.mbp-page .wc-proceed-to-checkout { margin-top: var(--s4); }
+.mbp-page .cart-empty { margin-bottom: var(--s4); }
+
+/* ---------- Tacksidan ---------- */
+.mbp-page--thanks .mbp-main { max-width: 640px; }
+.mbp-thanks__mark { display: inline-grid; place-content: center; width: 56px; height: 56px; margin-bottom: var(--s3); border-radius: 50%; background: var(--c-mint); }
+.mbp-thanks__mark svg { width: 30px; height: 30px; fill: none; stroke: var(--c-accent-text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.mbp-page .mbp-lead { font-size: 1.2rem; color: var(--c-text-2); }
+.mbp-activate { margin: var(--s4) 0 var(--s5); padding: clamp(var(--s4), 4vw, var(--s6)); border: 2px solid var(--c-primary); border-radius: var(--r-l); background: var(--c-mint); }
+.mbp-activate p:last-child { margin: 0; }
+.mbp-page .mbp-btn--block { margin: var(--s3) 0 var(--s4); }
+.mbp-small { font-size: .875rem; color: var(--c-text-2); }
+
+/* Misslyckad eller väntande betalning: WooCommerces egen sammanställning. */
+.mbp-page .woocommerce-order-overview { padding: 0; list-style: none; }
+.mbp-page .woocommerce-order-overview li { padding: var(--s2) 0; border-top: 1px solid var(--c-border); }
+.mbp-page .woocommerce-order-overview strong { display: block; }
+
+/* ---------- Mobil ---------- */
+@media (max-width: 960px) {
+	.mbp-co,
+	.mbp-page .ct-woocommerce-cart-form,
+	.mbp-page .woocommerce:has(> .woocommerce-cart-form) { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+	.mbp-page div > .woocommerce-cart-form,
+	.mbp-page div > .cart_totals,
+	.mbp-page div > .cart-collaterals { grid-column: 1; }
+
+	.mbp-co__summary { position: static; order: -1; padding: 0; }
+	.mbp-page .mbp-co__toggle {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--s3);
+		width: 100%;
+		min-height: 52px;
+		padding: var(--s3) var(--s4);
+		border: 0;
+		background: none;
+		color: var(--c-text);
+		font: 600 1rem var(--f-body);
+		cursor: pointer;
+	}
+	.mbp-co__toggle > span:first-child::after { content: ' ▾'; }
+	.mbp-co__toggle[aria-expanded="true"] > span:first-child::after { content: ' ▴'; }
+	.mbp-co__details { display: none; padding: 0 var(--s4) var(--s4); }
+	.mbp-co__toggle[aria-expanded="true"] + .mbp-co__details { display: block; }
+	.mbp-page #order_review_heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+@media (max-width: 620px) {
+	.mbp-page .woocommerce-cart-form__cart-item {
+		grid-template-columns: 72px minmax(0, 1fr) 44px;
+		grid-template-areas: "bild namn bort" ". antal summa";
+	}
+	.mbp-page .woocommerce-cart-form__cart-item .product-subtotal { justify-self: end; grid-column: 2 / -1; grid-row: 2; }
+	.mbp-page .woocommerce-cart-form__contents .actions > .button { width: 100%; }
+}
