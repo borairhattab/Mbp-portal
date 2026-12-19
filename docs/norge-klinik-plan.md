@@ -31,6 +31,16 @@ Kliniklistorna finns redan: nattlig synk från Provio och patientsidans "närmas
 
 **Viktigt för "Annan klinik":** kitet till patienten är olöst (se Steg 2). Tills det är löst har ordern ingen färdig väg. Förslag: ordern märks "Annan klinik: åtgärd krävs" och syns i ett eget filter i den norska fliken så att du hanterar kit/remiss manuellt per patient. Beslut före lansering: antingen är kitfrågan löst, eller så visas "Annan klinik" som "kommer snart"/intresseanmälan så att vi inte säljer något vi inte kan leverera.
 
+## Kit till patienter som väljer annan klinik (ägarens idé 2026-12-19)
+Alla utom Strömstad får provkitet **skickat hem till Norge**; tull och moms ska den norska kunden stå för. Beloppet är okänt idag. Kitet är ett tomt provrör i en kartong (lågt värde).
+
+Förslag och att utreda:
+- **Få ett riktigt belopp:** be PostNord (och gärna Bring/DHL) om offert för exempelpaketet Sverige till Norge (litet paket, tomt provrör, lågt deklarerat värde, privatperson som mottagare). Fråga om expeditions-/tullavgift för mottagaren, kostnad om avsändaren betalar (DDP), vilken varukod provröret ska ha, vilka tulldokument som krävs, och om VOEC (norska varor under 3 000 NOK) gäller oss.
+- **Fast kitfrakt på kassan** för icke-Strömstad ("Frakt av provkit till Norge: X kr", täcker frakt + tullhantering), så att patienten inte får okända avgifter vid dörren. Betalning vid leverans riskerar vägrade paket och förlorade kit. Ägaren avgör: ingå i priset eller separat avgift (rekommendation: separat).
+- **Genvägar:** kit på lager hos fler kliniker nära gränsen (som Strömstad), eller "hämta kit på klinik" i städer där vi har lager.
+- **Portalen:** order med annan klinik får steget "Skicka provkit till Norge" (registrera Provkit-ID, skapa fraktsedel med tulldokument). **Att verifiera:** klarar PostNord-integrationen utlandspaket och tullpapper? Ordern märks "Åtgärd krävs" tills kitet är skickat.
+- **Moms på själva NIPT-testet** (hälsotjänst från svenskt bolag till norska konsumenter, Norge utanför EU) ska en revisor/skatterådgivare avgöra före lansering. Gäller inte bara kitet.
+
 ## Flöde (Strömstad)
 1. Patienten köper på niptonline.no. Ordern skapas i portalen (varumärke för Norge), märkt 🇳🇴.
 2. Mejl och patientsida: "Boka tid hos Kliniken i Strömstad" (Bokadirekt-länk). Efter bokning anger patienten datum och tid.
