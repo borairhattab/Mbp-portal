@@ -2,12 +2,12 @@
 
   <section style="padding:40px 0 30px;">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow hero-anim-1" style="margin-bottom:18px;">Tvillinggraviditet</div>
+      <div class="eyebrow hero-anim-1" style="margin-bottom:18px;">Tvillingsvangerskap</div>
       <h1 class="display-h hero-anim-2" style="font-size:40px;line-height:1.16;letter-spacing:-0.01em;">
-        NIPT vid tvillinggraviditet
+        NIPT ved tvillingsvangerskap
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.65;">
-        Ja, NIPT går att göra även när du väntar tvillingar — från graviditetsvecka 10+0, precis som vid en enkelgraviditet. Men analysen fungerar delvis annorlunda, och det är viktigt att veta hur innan du väljer paket.
+        Ja, NIPT kan tas også når du venter tvillinger — fra svangerskapsuke 10+0, akkurat som ved ett foster. Men analysen fungerer delvis annerledes, og det er viktig å vite hvordan før du velger pakke.
       </p>
     </div>
   </section>
@@ -18,48 +18,48 @@
 
   <section style="padding:0 0 56px;">
     <div class="wrap" style="max-width:820px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Två paket för tvillingar</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:24px;">Twins Basic och Twins Pro</h2>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">To pakker for tvillinger</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:24px;">Twins Basic og Twins Pro</h2>
       <div class="reveal nipt-vs">
         <div class="nipt-vs-col">
-          <h2>Twins Basic — 4 290 kr</h2>
+          <h2>Twins Basic — 4 290 SEK</h2>
           <dl>
-            <dt>Trisomier</dt><dd>Trisomi 21, 18 och 13 (Downs, Edwards och Pataus syndrom)</dd>
-            <dt>Könsidentifiering</dt><dd>Y-kromosomdetektion på begäran</dd>
-            <dt>Mikrodeletioner</dt><dd>Ingår inte</dd>
+            <dt>Trisomier</dt><dd>Trisomi 21, 18 og 13 (Downs, Edwards og Pataus syndrom)</dd>
+            <dt>Kjønnsidentifisering</dt><dd>Påvisning av Y-kromosom på forespørsel</dd>
+            <dt>Mikrodelesjoner</dt><dd>Ikke inkludert</dd>
           </dl>
         </div>
         <div class="nipt-vs-col">
-          <h2>Twins Pro — 6 490 kr</h2>
+          <h2>Twins Pro — 6 490 SEK</h2>
           <dl>
-            <dt>Trisomier</dt><dd>Trisomi 21, 18 och 13, samt övriga autosomala avvikelser</dd>
-            <dt>Könsidentifiering</dt><dd>Y-kromosomdetektion på begäran</dd>
-            <dt>Mikrodeletioner</dt><dd>92 syndrom, inklusive 22q11.2-deletion (DiGeorges syndrom)</dd>
+            <dt>Trisomier</dt><dd>Trisomi 21, 18 og 13, samt øvrige autosomale avvik</dd>
+            <dt>Kjønnsidentifisering</dt><dd>Påvisning av Y-kromosom på forespørsel</dd>
+            <dt>Mikrodelesjoner</dt><dd>92 syndromer, inkludert 22q11.2-delesjon (DiGeorges syndrom)</dd>
           </dl>
         </div>
       </div>
       <p class="reveal" style="margin-top:22px;">
-        <a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" class="text-link">Se hela jämförelsen mot enkelgraviditet <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" class="text-link">Se hele sammenligningen med ett foster <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </p>
     </div>
   </section>
 
   <section style="padding:56px 0;background:var(--blush);">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Tre skillnader att känna till</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:24px;">Så skiljer sig analysen vid tvillingar</h2>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Tre forskjeller du bør kjenne til</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:24px;">Slik skiller analysen seg ved tvillinger</h2>
       <div style="display:flex;flex-direction:column;">
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">Könskromosomavvikelser ingår inte</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Turners syndrom, Klinefelters syndrom, Triple X och Jacobs syndrom kan inte bedömas vid tvillinggraviditet. Det gäller båda tvillingpaketen, och det går inte att lägga till. Vid enkelgraviditet ingår de från Standard och uppåt.</p>
+          <h3 class="h-benefit" style="font-size:16px;">Kjønnskromosomavvik er ikke med</h3>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Turners syndrom, Klinefelters syndrom, trippel X og Jacobs syndrom kan ikke vurderes ved tvillingsvangerskap. Det gjelder begge tvillingpakkene, og det kan ikke legges til. Ved ett foster er de med fra Standard og oppover.</p>
         </div>
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">Könet kan inte bestämmas per foster</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Analysen letar efter Y-kromosom i blodet, men kan inte avgöra vilken tvilling den kommer från. Svaret blir därför antingen <strong>"minst en pojke"</strong> eller <strong>"endast flickor"</strong> — aldrig könet på varje enskilt foster. Könsidentifiering erbjuds på begäran.</p>
+          <h3 class="h-benefit" style="font-size:16px;">Kjønnet kan ikke bestemmes for hvert foster</h3>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Analysen leter etter Y-kromosom i blodet, men kan ikke avgjøre hvilken tvilling det kommer fra. Svaret blir derfor enten <strong>«minst én gutt»</strong> eller <strong>«bare jenter»</strong> — aldri kjønnet på hvert enkelt foster. Kjønnsidentifisering tilbys på forespørsel.</p>
         </div>
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);border-bottom:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">Resultatet gäller graviditeten, inte ett enskilt foster</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Fetal fraktion mäts hos båda fostren, och svar lämnas först när mängden räcker även för den tvilling som har lägst andel. Ett lågriskbesked gäller därför båda. Ett avvikande resultat går däremot inte alltid att koppla till ett specifikt foster utan vidare utredning.</p>
+          <h3 class="h-benefit" style="font-size:16px;">Resultatet gjelder svangerskapet, ikke ett enkelt foster</h3>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Føtal fraksjon måles hos begge fostrene, og svar gis først når mengden er tilstrekkelig også for den tvillingen som har lavest andel. Et svar om lav sannsynlighet gjelder derfor begge. Et avvikende resultat kan derimot ikke alltid knyttes til et bestemt foster uten videre utredning.</p>
         </div>
       </div>
     </div>
@@ -67,11 +67,11 @@
 
   <section style="padding:56px 0;">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Om svaret dröjer</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:18px;">Omprov är något vanligare vid tvillingar</h2>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Hvis svaret lar vente på seg</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:18px;">Ny prøve er litt vanligere ved tvillinger</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Eftersom analysen kräver tillräckligt med foster-DNA från båda tvillingarna kan ett omtaget prov behövas i sällsynta fall, även när ett enkelprov hade räckt. Det förlänger tiden till svar.</p>
-        <p>Ett omprov kostar dig ingenting. Kan provet inte analyseras erbjuds du ett nytt utan extra kostnad, och skulle även det bli inkonklusivt har du rätt till återbetalning motsvarande 100 procent av inköpspriset.</p>
+        <p>Fordi analysen krever nok foster-DNA fra begge tvillingene, kan det i sjeldne tilfeller bli nødvendig med en ny prøve, selv når én prøve ville vært nok ved ett foster. Det forlenger tiden til svar.</p>
+        <p>En ny prøve koster deg ingenting. Kan prøven ikke analyseres, får du tilbud om en ny uten ekstra kostnad, og skulle også den bli inkonklusiv, har du rett til refusjon tilsvarende 100 prosent av kjøpesummen.</p>
       </div>
       <div class="reveal" style="margin-top:28px;"><?php niptonline_included_block(); ?></div>
     </div>
@@ -79,21 +79,21 @@
 
   <section style="padding:0 0 70px;">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Vanliga frågor</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;margin-bottom:8px;">NIPT och tvillingar</h2>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Vanlige spørsmål</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;margin-bottom:8px;">NIPT og tvillinger</h2>
       <div class="reveal"><div id="faq-list"></div></div>
     </div>
   </section>
 
 <?php
 $nipt_page_faq = [
-  'Kan man göra NIPT vid tvillinggraviditet?' => 'Ja, från graviditetsvecka 10+0 precis som vid en enkelgraviditet. Du väljer då Twins Basic eller Twins Pro, som är anpassade för tvillingar.',
-  'Vad skiljer Twins Basic från Twins Pro?' => 'Twins Basic omfattar trisomi 21, 18 och 13 samt könsidentifiering på begäran. Twins Pro lägger till övriga autosomala avvikelser och 92 mikrodeletionssyndrom, inklusive 22q11.2-deletion (DiGeorges syndrom).',
-  'Varför ingår inte könskromosomavvikelser?' => 'Vid tvillinggraviditet går det inte att avgöra vilket foster könskromosomerna kommer från, så Turners syndrom, Klinefelters syndrom, Triple X och Jacobs syndrom kan inte bedömas. Det gäller båda tvillingpaketen och går inte att lägga till.',
-  'Kan jag få veta könet på varje tvilling?' => 'Nej. Analysen letar efter Y-kromosom i blodet men kan inte avgöra vilket foster den kommer från. Svaret blir därför "minst en pojke" eller "endast flickor". Könsidentifiering erbjuds på begäran.',
-  'Gäller ett lågriskbesked båda tvillingarna?' => 'Ja. Svar lämnas först när mängden foster-DNA räcker även för den tvilling som har lägst andel, så ett lågriskbesked gäller båda. Ett avvikande resultat går däremot inte alltid att koppla till ett specifikt foster utan vidare utredning.',
-  'Är det vanligare att provet behöver tas om?' => 'Något vanligare, ja. Analysen kräver tillräckligt med foster-DNA från båda tvillingarna, vilket i sällsynta fall kräver ett omtaget prov. Det kostar dig ingenting, och blir även omprovet inkonklusivt har du rätt till full återbetalning.',
-  'Vad kostar NIPT vid tvillingar?' => 'Twins Basic kostar 4 290 kr och Twins Pro 6 490 kr — samma priser som motsvarande paket vid enkelgraviditet. Provtagning, frakt, analys och provsvar via läkare ingår.',
+  'Kan man ta NIPT ved tvillingsvangerskap?' => 'Ja, fra svangerskapsuke 10+0, akkurat som ved ett foster. Da velger du Twins Basic eller Twins Pro, som er tilpasset tvillinger.',
+  'Hva er forskjellen på Twins Basic og Twins Pro?' => 'Twins Basic omfatter trisomi 21, 18 og 13 samt kjønnsidentifisering på forespørsel. Twins Pro legger til øvrige autosomale avvik og 92 mikrodelesjonssyndromer, inkludert 22q11.2-delesjon (DiGeorges syndrom).',
+  'Hvorfor er ikke kjønnskromosomavvik med?' => 'Ved tvillingsvangerskap kan man ikke avgjøre hvilket foster kjønnskromosomene kommer fra, så Turners syndrom, Klinefelters syndrom, trippel X og Jacobs syndrom kan ikke vurderes. Det gjelder begge tvillingpakkene og kan ikke legges til.',
+  'Kan jeg få vite kjønnet på hver tvilling?' => 'Nei. Analysen leter etter Y-kromosom i blodet, men kan ikke avgjøre hvilket foster det kommer fra. Svaret blir derfor «minst én gutt» eller «bare jenter». Kjønnsidentifisering tilbys på forespørsel.',
+  'Gjelder et svar om lav sannsynlighet begge tvillingene?' => 'Ja. Svar gis først når mengden foster-DNA er tilstrekkelig også for den tvillingen som har lavest andel, så et svar om lav sannsynlighet gjelder begge. Et avvikende resultat kan derimot ikke alltid knyttes til et bestemt foster uten videre utredning.',
+  'Er det vanligere at prøven må tas på nytt?' => 'Litt vanligere, ja. Analysen krever nok foster-DNA fra begge tvillingene, noe som i sjeldne tilfeller krever en ny prøve. Det koster deg ingenting, og blir også den nye prøven inkonklusiv, har du rett til full refusjon.',
+  'Hva koster NIPT ved tvillinger?' => 'Twins Basic koster 4 290 SEK og Twins Pro 6 490 SEK — samme priser som tilsvarende pakker ved ett foster. Prøvetaking, frakt, analyse og prøvesvar via lege er inkludert.',
 ];
 ?>
 
@@ -121,10 +121,10 @@ $nipt_page_faq = [
 </script>
   <section style="background:var(--rose-deep);padding:84px 0;">
     <div class="wrap" style="text-align:center;max-width:600px;margin:0 auto;">
-      <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Redo?</div>
-      <h2 class="heading-lg" style="font-size:31px;line-height:1.2;color:var(--white);">Beställ NIPT för tvillingar</h2>
-      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Vi skickar provkitet inom 24 timmar. Svar i din patientportal inom 6–10 arbetsdagar.</p>
-      <a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn pill-white" style="margin-top:28px;">Se provpaket &amp; pris</a>
+      <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Klar?</div>
+      <h2 class="heading-lg" style="font-size:31px;line-height:1.2;color:var(--white);">Bestill NIPT for tvillinger</h2>
+      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Vi sender prøvesettet innen 24 timer. Svar i pasientportalen din innen 6–10 virkedager.</p>
+      <a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn pill-white" style="margin-top:28px;">Se prøvepakker &amp; priser</a>
     </div>
   </section>
 <?php get_footer(); ?>

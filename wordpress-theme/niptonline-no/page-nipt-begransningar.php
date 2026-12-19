@@ -2,12 +2,12 @@
 
   <section style="padding:40px 0 30px;">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow hero-anim-1" style="margin-bottom:18px;">Vad NIPT inte kan</div>
+      <div class="eyebrow hero-anim-1" style="margin-bottom:18px;">Hva NIPT ikke kan</div>
       <h1 class="display-h hero-anim-2" style="font-size:40px;line-height:1.16;letter-spacing:-0.01em;">
-        NIPT:s begränsningar
+        Begrensninger ved NIPT
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.65;">
-        NIPT är ett av de mest träffsäkra screeningtesten som finns för kromosomavvikelser. Men det har gränser, och de är värda att förstå innan du beställer — inte efteråt.
+        NIPT er en av de mest treffsikre screeningtestene som finnes for kromosomavvik. Men den har grenser, og de er verdt å forstå før du bestiller — ikke etterpå.
       </p>
     </div>
   </section>
@@ -15,49 +15,49 @@
   <section style="padding:0 0 56px;">
     <div class="wrap" style="max-width:760px;">
       <div class="reveal" style="background:var(--white);border:1px solid var(--mist);border-left:3px solid var(--rose);border-radius:var(--r-card-sm);padding:26px 28px;">
-        <h2 style="font-family:var(--font-serif);font-size:21px;line-height:1.3;color:var(--ink);margin:0 0 12px;">Det viktigaste först: NIPT är ett screeningtest</h2>
-        <p style="font-size:14.5px;line-height:1.65;margin:0 0 12px;">NIPT bedömer <strong>sannolikheten</strong> för vissa kromosomavvikelser. Det ger inte en diagnos. Ett avvikande resultat betyder inte att fostret har tillståndet — det behöver alltid bekräftas med ett diagnostiskt prov, moderkaksprov eller fostervattenprov, innan några slutsatser dras.</p>
-        <p style="font-size:14.5px;line-height:1.65;margin:0;">De allra flesta får ett lågriskbesked.</p>
+        <h2 style="font-family:var(--font-serif);font-size:21px;line-height:1.3;color:var(--ink);margin:0 0 12px;">Det viktigste først: NIPT er en screeningtest</h2>
+        <p style="font-size:14.5px;line-height:1.65;margin:0 0 12px;">NIPT vurderer <strong>sannsynligheten</strong> for visse kromosomavvik. Den gir ingen diagnose. Et avvikende resultat betyr ikke at fosteret har tilstanden — det må alltid bekreftes med en diagnostisk prøve, morkakeprøve eller fostervannsprøve, før man trekker noen konklusjoner.</p>
+        <p style="font-size:14.5px;line-height:1.65;margin:0;">De aller fleste får svar om lav sannsynlighet.</p>
       </div>
     </div>
   </section>
 
   <section style="padding:56px 0;background:var(--blush);">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Vad ett avvikande svar betyder</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Träffsäkerhet och sannolikhet är två olika saker</h2>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Hva et avvikende svar betyr</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Treffsikkerhet og sannsynlighet er to forskjellige ting</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>NIPT hittar omkring 99 procent av fallen av trisomi 21 och ger falskt positiva svar i storleksordningen 0,1 procent. Det är det som gör metoden träffsäker.</p>
-        <p>Men <strong>hur stor andel av ett avvikande svar som sedan visar sig stämma är inte en fast egenskap hos testet.</strong> Den beror också på hur vanligt tillståndet är i din situation — bland annat på din ålder. Samma testresultat betyder därför olika saker för olika personer. Det är genomgående en högre andel vid NIPT än vid KUB, men det är aldrig en garanti.</p>
-        <p>Därför bekräftas ett avvikande resultat alltid med ett diagnostiskt prov. Din ansvariga läkare går igenom vad just ditt svar innebär i ett digitalt möte, innan du behöver ta ställning till något.</p>
+        <p>NIPT finner omtrent 99 prosent av tilfellene av trisomi 21 og gir falskt positive svar i størrelsesorden 0,1 prosent. Det er det som gjør metoden treffsikker.</p>
+        <p>Men <strong>hvor stor andel av de avvikende svarene som senere viser seg å stemme, er ikke en fast egenskap ved testen.</strong> Det avhenger også av hvor vanlig tilstanden er i din situasjon — blant annet av alderen din. Samme testresultat betyr derfor forskjellige ting for forskjellige personer. Andelen er gjennomgående høyere ved NIPT enn ved KUB, men det er aldri en garanti.</p>
+        <p>Derfor bekreftes et avvikende resultat alltid med en diagnostisk prøve. Din ansvarlige lege går gjennom hva akkurat ditt svar innebærer i et digitalt møte, før du må ta stilling til noe.</p>
       </div>
     </div>
   </section>
 
   <section style="padding:56px 0;">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Fyra situationer</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:24px;">När analysen kan bli svårtolkad</h2>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Fire situasjoner</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:24px;">Når analysen kan bli vanskelig å tolke</h2>
       <div style="display:flex;flex-direction:column;">
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">För lite foster-DNA (låg fetal fraktion)</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Analysen kräver en viss mängd fritt fetalt DNA i blodet. Är andelen för låg går provet inte att analysera — vanligast tidigt i graviditeten eller vid högre BMI. Då erbjuds du ett nytt prov utan kostnad, och blir även det inkonklusivt har du rätt till full återbetalning.</p>
+          <h3 class="h-benefit" style="font-size:16px;">For lite foster-DNA (lav føtal fraksjon)</h3>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Analysen krever en viss mengde fritt føtalt DNA i blodet. Er andelen for lav, kan prøven ikke analyseres — vanligst tidlig i svangerskapet eller ved høyere BMI. Da får du tilbud om en ny prøve uten kostnad, og blir også den inkonklusiv, har du rett til full refusjon.</p>
         </div>
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">DNA:t kommer från moderkakan</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">NIPT analyserar arvsmassa från moderkakan, inte från fostret direkt. I sällsynta fall skiljer sig moderkakans kromosomer från fostrets — så kallad mosaicism — och analysen speglar då moderkakan snarare än barnet. Det är en av anledningarna till att ett avvikande svar alltid ska bekräftas.</p>
+          <h3 class="h-benefit" style="font-size:16px;">DNA-et kommer fra morkaken</h3>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">NIPT analyserer arvestoff fra morkaken, ikke direkte fra fosteret. I sjeldne tilfeller er morkakens kromosomer forskjellige fra fosterets — såkalt mosaikk — og analysen gjenspeiler da morkaken snarere enn barnet. Det er en av grunnene til at et avvikende svar alltid skal bekreftes.</p>
         </div>
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">En tvilling som inte utvecklats vidare</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Har graviditeten börjat som en tvillinggraviditet där ett anlag inte utvecklats vidare kan DNA från det finnas kvar i blodet en tid, och påverka analysen. Berätta i beställningen om du vet att det gäller dig, så har din läkare det underlaget.</p>
+          <h3 class="h-benefit" style="font-size:16px;">En tvilling som ikke utviklet seg videre</h3>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Har svangerskapet startet som et tvillingsvangerskap der det ene anlegget ikke utviklet seg videre, kan DNA fra det bli værende i blodet en tid og påvirke analysen. Oppgi det i bestillingen hvis du vet at dette gjelder deg, så har legen din den opplysningen.</p>
         </div>
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);border-bottom:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">Tvillinggraviditet</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Vid tvillingar kan könskromosomavvikelser inte bedömas alls, och könet kan inte bestämmas per foster. Ett avvikande resultat går inte alltid att koppla till ett specifikt foster. <a href="<?php echo esc_url( home_url( '/nipt-tvillingar/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">Läs mer om NIPT vid tvillingar</a>.</p>
+          <h3 class="h-benefit" style="font-size:16px;">Tvillingsvangerskap</h3>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Ved tvillinger kan kjønnskromosomavvik ikke vurderes i det hele tatt, og kjønnet kan ikke bestemmes for hvert foster. Et avvikende resultat kan ikke alltid knyttes til et bestemt foster. <a href="<?php echo esc_url( home_url( '/nipt-tvillingar/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">Les mer om NIPT ved tvillinger</a>.</p>
         </div>
 
       </div>
@@ -66,49 +66,49 @@
 
   <section style="padding:56px 0;background:var(--blush);">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Utanför testets räckvidd</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Det här upptäcker NIPT inte</h2>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Utenfor testens rekkevidde</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Dette oppdager NIPT ikke</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>NIPT screenar för kromosomavvikelser — avvikelser i antalet kromosomer, och i de högre paketen även vissa strukturella avvikelser som deletioner och duplikationer. Utanför det ligger bland annat:</p>
+        <p>NIPT screener for kromosomavvik — avvik i antall kromosomer, og i de større pakkene også visse strukturelle avvik som delesjoner og duplikasjoner. Utenfor dette ligger blant annet:</p>
         <ul style="margin:14px 0 0;padding-left:20px;">
-          <li style="margin-bottom:8px;">Strukturella missbildningar, till exempel hjärtfel eller ryggmärgsbråck. De upptäcks med ultraljud, inte med blodprov.</li>
-          <li style="margin-bottom:8px;">Enskilda gensjukdomar, som cystisk fibros eller muskeldystrofi.</li>
-          <li style="margin-bottom:8px;">Kromosomavvikelser som ligger utanför det paket du valt. Vilka som ingår framgår av <a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">jämförelsen</a>.</li>
-          <li style="margin-bottom:0;">Sådant som uppstår senare i graviditeten.</li>
+          <li style="margin-bottom:8px;">Strukturelle misdannelser, for eksempel hjertefeil eller ryggmargsbrokk. De oppdages med ultralyd, ikke med blodprøve.</li>
+          <li style="margin-bottom:8px;">Enkeltgensykdommer, som cystisk fibrose eller muskeldystrofi.</li>
+          <li style="margin-bottom:8px;">Kromosomavvik som ligger utenfor pakken du har valgt. Hvilke som er med, går frem av <a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">sammenligningen</a>.</li>
+          <li style="margin-bottom:0;">Forhold som oppstår senere i svangerskapet.</li>
         </ul>
-        <p style="margin-top:16px;"><strong>NIPT ersätter därför inte ultraljud</strong>, och inte heller den löpande mödravården. Du går på dina ordinarie besök hos barnmorskan som vanligt.</p>
+        <p style="margin-top:16px;"><strong>NIPT erstatter derfor ikke ultralyd</strong>, og heller ikke den ordinære svangerskapsomsorgen. Du går til dine vanlige kontroller hos jordmor eller fastlege som vanlig.</p>
       </div>
     </div>
   </section>
 
   <section style="padding:56px 0;">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Varför vi skriver det här</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:18px;">Ett test du förstår är ett bättre test</h2>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Hvorfor vi skriver dette</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:18px;">En test du forstår, er en bedre test</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Vår roll är att ge dig ett tillförlitligt underlag — inte att fatta beslut åt dig. Då behöver du veta både vad testet kan och var gränserna går, innan du beställer.</p>
-        <p>Visar ditt svar förhöjd sannolikhet blir du kontaktad av din ansvariga läkare via ett digitalt möte, som går igenom vad resultatet betyder och guidar dig vidare — vanligtvis till genetisk vägledning och kompletterande provtagning.</p>
+        <p>Vår rolle er å gi deg et pålitelig grunnlag — ikke å ta beslutninger for deg. Da må du vite både hva testen kan og hvor grensene går, før du bestiller.</p>
+        <p>Viser svaret ditt økt sannsynlighet, blir du kontaktet av din ansvarlige lege til et digitalt møte, der legen går gjennom hva resultatet betyr og veileder deg videre — vanligvis til genetisk veiledning og supplerende prøvetaking.</p>
       </div>
     </div>
   </section>
 
   <section style="padding:0 0 70px;">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Vanliga frågor</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;margin-bottom:8px;">Om begränsningarna</h2>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Vanlige spørsmål</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;margin-bottom:8px;">Om begrensningene</h2>
       <div class="reveal"><div id="faq-list"></div></div>
     </div>
   </section>
 
 <?php
 $nipt_page_faq = [
-  'Är NIPT ett diagnostiskt test?' => 'Nej. NIPT är ett screeningtest som bedömer sannolikhet. Ett avvikande resultat behöver alltid bekräftas med ett diagnostiskt prov — moderkaksprov eller fostervattenprov — innan några slutsatser dras.',
-  'Hur säkert är ett avvikande svar?' => 'NIPT hittar omkring 99 procent av fallen av trisomi 21 och ger falskt positiva svar i storleksordningen 0,1 procent. Men hur stor andel av ett avvikande svar som sedan visar sig stämma är inte en fast egenskap hos testet — den beror också på hur vanligt tillståndet är i din situation, bland annat på din ålder. Andelen är genomgående högre vid NIPT än vid KUB.',
-  'Vad händer om provet inte går att analysera?' => 'Det beror oftast på för låg fetal fraktion, alltså för lite foster-DNA i blodet. Du erbjuds då ett nytt prov utan extra kostnad, och blir även det inkonklusivt har du rätt till återbetalning motsvarande 100 procent av inköpspriset.',
-  'Varför kan moderkakan ge ett missvisande svar?' => 'NIPT analyserar arvsmassa från moderkakan, inte från fostret direkt. I sällsynta fall skiljer sig moderkakans kromosomer från fostrets — mosaicism — och analysen speglar då moderkakan. Det är en av anledningarna till att avvikande svar alltid bekräftas med ett diagnostiskt prov.',
-  'Kan NIPT upptäcka missbildningar?' => 'Nej. Strukturella missbildningar som hjärtfel eller ryggmärgsbråck upptäcks med ultraljud, inte med blodprov. NIPT ersätter inte ultraljudsundersökningar.',
-  'Kan NIPT upptäcka alla genetiska tillstånd?' => 'Nej. NIPT screenar för kromosomavvikelser, inte för enskilda gensjukdomar som cystisk fibros eller muskeldystrofi. Vilka kromosomavvikelser som ingår beror dessutom på vilket paket du väljer.',
-  'Vad händer om mitt svar visar förhöjd sannolikhet?' => niptonline_text_avvikande_svar(),
+  'Er NIPT en diagnostisk test?' => 'Nei. NIPT er en screeningtest som vurderer sannsynlighet. Et avvikende resultat må alltid bekreftes med en diagnostisk prøve — morkakeprøve eller fostervannsprøve — før man trekker noen konklusjoner.',
+  'Hvor sikkert er et avvikende svar?' => 'NIPT finner omtrent 99 prosent av tilfellene av trisomi 21 og gir falskt positive svar i størrelsesorden 0,1 prosent. Men hvor stor andel av de avvikende svarene som senere viser seg å stemme, er ikke en fast egenskap ved testen — det avhenger også av hvor vanlig tilstanden er i din situasjon, blant annet av alderen din. Andelen er gjennomgående høyere ved NIPT enn ved KUB.',
+  'Hva skjer hvis prøven ikke kan analyseres?' => 'Det skyldes oftest for lav føtal fraksjon, altså for lite foster-DNA i blodet. Du får da tilbud om en ny prøve uten ekstra kostnad, og blir også den inkonklusiv, har du rett til refusjon tilsvarende 100 prosent av kjøpesummen.',
+  'Hvorfor kan morkaken gi et misvisende svar?' => 'NIPT analyserer arvestoff fra morkaken, ikke direkte fra fosteret. I sjeldne tilfeller er morkakens kromosomer forskjellige fra fosterets — mosaikk — og analysen gjenspeiler da morkaken. Det er en av grunnene til at avvikende svar alltid bekreftes med en diagnostisk prøve.',
+  'Kan NIPT oppdage misdannelser?' => 'Nei. Strukturelle misdannelser som hjertefeil eller ryggmargsbrokk oppdages med ultralyd, ikke med blodprøve. NIPT erstatter ikke ultralydundersøkelser.',
+  'Kan NIPT oppdage alle genetiske tilstander?' => 'Nei. NIPT screener for kromosomavvik, ikke for enkeltgensykdommer som cystisk fibrose eller muskeldystrofi. Hvilke kromosomavvik som er med, avhenger dessuten av hvilken pakke du velger.',
+  'Hva skjer hvis svaret mitt viser økt sannsynlighet?' => niptonline_text_avvikande_svar(),
 ];
 ?>
 <?php niptonline_faq_schema( $nipt_page_faq ); ?>
@@ -135,10 +135,10 @@ $nipt_page_faq = [
 </script>
   <section style="background:var(--rose-deep);padding:84px 0;">
     <div class="wrap" style="text-align:center;max-width:600px;margin:0 auto;">
-      <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Redo?</div>
-      <h2 class="heading-lg" style="font-size:31px;line-height:1.2;color:var(--white);">Beställ NIPT idag</h2>
-      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Vi skickar provkitet inom 24 timmar. Svar i din patientportal inom 6–10 arbetsdagar.</p>
-      <a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn pill-white" style="margin-top:28px;">Se provpaket &amp; pris</a>
+      <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Klar?</div>
+      <h2 class="heading-lg" style="font-size:31px;line-height:1.2;color:var(--white);">Bestill NIPT i dag</h2>
+      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Vi sender prøvesettet innen 24 timer. Svar i pasientportalen din innen 6–10 virkedager.</p>
+      <a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn pill-white" style="margin-top:28px;">Se prøvepakker &amp; priser</a>
     </div>
   </section>
 <?php get_footer(); ?>

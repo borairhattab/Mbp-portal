@@ -204,38 +204,38 @@ function niptonline_packages( $lang = 'sv' ) {
     return [
         'basic' => [
             'name' => 'NIPT Basic', 'label' => 'Basic', 'price' => 4290, 'featured' => false, 'badge' => '',
-            'desc'  => 'Trisomi 21, 18 och 13 samt valfri könsbestämning.',
-            'compact' => 'Trisomi 21, 18, 13 + valfri könsbestämning',
-            'tagline' => 'De vanligaste trisomierna',
-            'items' => [ 'Downs syndrom (trisomi 21)', 'Edwards syndrom (trisomi 18)', 'Pataus syndrom (trisomi 13)', 'Könsbestämning – om du vill' ],
+            'desc'  => 'Trisomi 21, 18 og 13 samt valgfri kjønnsbestemmelse.',
+            'compact' => 'Trisomi 21, 18, 13 + valgfri kjønnsbestemmelse',
+            'tagline' => 'De vanligste trisomiene',
+            'items' => [ 'Downs syndrom (trisomi 21)', 'Edwards syndrom (trisomi 18)', 'Pataus syndrom (trisomi 13)', 'Kjønnsbestemmelse – om du vil' ],
         ],
         'standard' => [
-            'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 4790, 'featured' => false, 'badge' => 'Mest köpt',
-            'desc'  => 'Trisomi 21, 18 och 13, könskromosomavvikelser samt valfri könsbestämning.',
-            'compact' => 'Basic + könskromosomavvikelser (Turner, Klinefelter, Triple X, Jacobs)',
-            'tagline' => 'Med könskromosomavvikelser',
-            'items' => [ 'Allt som ingår i Basic samt:', 'Turners syndrom (monosomi X)', 'Klinefelters syndrom (XXY)', 'Triple X-syndrom (XXX)', 'Jacobs syndrom (XYY)', 'Könsbestämning – om du vill' ],
+            'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 4790, 'featured' => false, 'badge' => 'Mest kjøpt',
+            'desc'  => 'Trisomi 21, 18 og 13, kjønnskromosomavvik samt valgfri kjønnsbestemmelse.',
+            'compact' => 'Basic + kjønnskromosomavvik (Turner, Klinefelter, trippel X, Jacobs)',
+            'tagline' => 'Med kjønnskromosomavvik',
+            'items' => [ 'Alt i Basic samt:', 'Turners syndrom (monosomi X)', 'Klinefelters syndrom (XXY)', 'Trippel X-syndrom (XXX)', 'Jacobs syndrom (XYY)', 'Kjønnsbestemmelse – om du vil' ],
         ],
         'pro' => [
-            'name' => 'NIPT Pro', 'label' => 'Pro', 'price' => 6490, 'featured' => true, 'badge' => 'Mest omfattande',
-            'desc'  => 'Trisomi 21, 18 och 13, könskromosomavvikelser, trisomi 9, 16 och 22 samt 92 mikrodeletionssyndrom.',
+            'name' => 'NIPT Pro', 'label' => 'Pro', 'price' => 6490, 'featured' => true, 'badge' => 'Mest omfattende',
+            'desc'  => 'Trisomi 21, 18 og 13, kjønnskromosomavvik, trisomi 9, 16 og 22 samt 92 mikrodelesjonssyndromer.',
             'compact' => 'Standard + 92 syndrom, bl.a. DiGeorge',
-            'tagline' => 'Den mest omfattande analysen',
-            'items' => [ 'Allt som ingår i Basic och Standard samt:', 'Trisomi 9, 16 och 22', '92 andra syndrom, inkl. DiGeorge', 'Könsbestämning – om du vill', '<strong>Totalt 102 markörer</strong>' ],
+            'tagline' => 'Den mest omfattende analysen',
+            'items' => [ 'Alt i Basic og Standard samt:', 'Trisomi 9, 16 og 22', '92 andre syndromer, inkl. DiGeorge', 'Kjønnsbestemmelse – om du vil', '<strong>Totalt 102 markører</strong>' ],
         ],
         'twins-basic' => [
-            'name' => 'NIPT Twins Basic', 'label' => 'Twins Basic', 'price' => 4290, 'featured' => false, 'badge' => 'Tvillingar',
-            'desc'  => 'Trisomi 21, 18 och 13 vid tvillinggraviditet, med Y-kromosomdetektion på begäran.',
-            'compact' => 'Trisomi 21, 18, 13 + anpassad för tvillinggraviditet',
-            'tagline' => 'De vanligaste trisomierna',
-            'items' => [ 'Downs syndrom (trisomi 21)', 'Edwards syndrom (trisomi 18)', 'Pataus syndrom (trisomi 13)', 'Anpassad för tvillinggraviditet', 'Y-kromosomdetektion – om du vill' ],
+            'name' => 'NIPT Twins Basic', 'label' => 'Twins Basic', 'price' => 4290, 'featured' => false, 'badge' => 'Tvillinger',
+            'desc'  => 'Trisomi 21, 18 og 13 ved tvillingsvangerskap, med påvisning av Y-kromosom på forespørsel.',
+            'compact' => 'Trisomi 21, 18, 13 + tilpasset tvillingsvangerskap',
+            'tagline' => 'De vanligste trisomiene',
+            'items' => [ 'Downs syndrom (trisomi 21)', 'Edwards syndrom (trisomi 18)', 'Pataus syndrom (trisomi 13)', 'Tilpasset tvillingsvangerskap', 'Påvisning av Y-kromosom – om du vil' ],
         ],
         'twins-pro' => [
-            'name' => 'NIPT Twins Pro', 'label' => 'Twins Pro', 'price' => 6490, 'featured' => true, 'badge' => 'Tvillingar',
-            'desc'  => 'Trisomi 21, 18 och 13, trisomi 9, 16 och 22 samt 92 mikrodeletionssyndrom vid tvillinggraviditet.',
+            'name' => 'NIPT Twins Pro', 'label' => 'Twins Pro', 'price' => 6490, 'featured' => true, 'badge' => 'Tvillinger',
+            'desc'  => 'Trisomi 21, 18 og 13, trisomi 9, 16 og 22 samt 92 mikrodelesjonssyndromer ved tvillingsvangerskap.',
             'compact' => 'Trisomi 21, 18, 13 + 92 syndrom, bl.a. DiGeorge',
-            'tagline' => 'Den mest omfattande analysen',
-            'items' => [ 'Allt som ingår i Twins Basic samt:', 'Trisomi 9, 16 och 22', '92 syndrom, inkl. DiGeorge', 'Anpassad för tvillinggraviditet', 'Y-kromosomdetektion – om du vill' ],
+            'tagline' => 'Den mest omfattende analysen',
+            'items' => [ 'Alt i Twins Basic samt:', 'Trisomi 9, 16 og 22', '92 syndromer, inkl. DiGeorge', 'Tilpasset tvillingsvangerskap', 'Påvisning av Y-kromosom – om du vil' ],
         ],
     ];
 }
@@ -257,8 +257,8 @@ function niptonline_seo_meta() {
             'desc'  => 'NIPT kostar från 4 290 kr hos niptonline.se. Provtagning, frakt, analys och läkarsvar ingår — inga avgifter tillkommer. Jämför Basic, Standard och Pro.',
         ],
         'var-analyseras-ditt-prov' => [
-            'title' => 'Var analyseras ditt NIPT-prov? Swedac-ackrediterat labb',
-            'desc'  => 'Ditt prov analyseras i Göteborg på ett laboratorium ackrediterat av Swedac enligt ISO 15189. Så går analysen till, och så länge sparas provet.',
+            'title' => 'Hvor analyseres NIPT-prøven? Akkreditert laboratorium',
+            'desc'  => 'Prøven din analyseres i Gøteborg på et laboratorium akkreditert av Swedac etter ISO 15189. Slik foregår analysen, og så lenge oppbevares prøven.',
         ],
         'prismatchning' => [
             'title' => 'Prismatchning – vi matchar priset på likvärdigt NIPT',
@@ -397,12 +397,12 @@ function niptonline_seo_meta() {
             'desc'  => 'Tillgången till NIPT i offentlig vård varierar mellan regioner och beror ofta på ålder. Privat NIPT beställer du själv utan remiss. Svar inom 6–10 arbetsdagar.',
         ],
         'nipt-tvillingar' => [
-            'title' => 'NIPT vid tvillingar – Twins Basic och Twins Pro',
-            'desc'  => 'NIPT går att göra vid tvillinggraviditet från vecka 10+0. Twins Basic 4 290 kr, Twins Pro 6 490 kr. Så skiljer sig analysen: kön per foster och könskromosomavvikelser.',
+            'title' => 'NIPT ved tvillinger – Twins Basic og Twins Pro',
+            'desc'  => 'NIPT kan tas ved tvillingsvangerskap fra uke 10+0. Twins Basic 4 290 SEK, Twins Pro 6 490 SEK. Slik skiller analysen seg: kjønn per foster og kjønnskromosomavvik.',
         ],
         'nipt-begransningar' => [
-            'title' => 'NIPT:s begränsningar – vad testet inte kan upptäcka',
-            'desc'  => 'NIPT är ett screeningtest, inte en diagnos. Låg fetal fraktion, mosaicism, tvillingar och vad som ligger utanför testets räckvidd — förklarat innan du beställer.',
+            'title' => 'Begrensninger ved NIPT – hva testen ikke kan oppdage',
+            'desc'  => 'NIPT er en screeningtest, ikke en diagnose. Lav føtal fraksjon, mosaikk, tvillinger og hva som ligger utenfor testens rekkevidde — forklart før du bestiller.',
         ],
         'nipt-vecka-10' => [
             'title' => 'Fra hvilken uke kan man ta NIPT? Uke 10+0',
@@ -417,8 +417,8 @@ function niptonline_seo_meta() {
             'desc'  => 'NIPT kan avgöra barnets kön från vecka 10+0 genom att analysera Y-kromosom-material. Kostnadsfritt tillval i alla paket — så funkar det vid tvillingar.',
         ],
         'om-nipt' => [
-            'title' => 'Vad är NIPT? Blodprov för kromosomavvikelser och kön',
-            'desc'  => 'NIPT är ett blodprov från graviditetsvecka 10+0 som bedömer sannolikheten för kromosomavvikelser. Så fungerar det, vad det visar och hur det skiljer sig från KUB.',
+            'title' => 'Hva er NIPT? Blodprøve for kromosomavvik og kjønn',
+            'desc'  => 'NIPT er en blodprøve fra svangerskapsuke 10+0 som vurderer sannsynligheten for kromosomavvik. Slik fungerer den, hva den viser og hvordan den skiller seg fra KUB.',
         ],
         'sa-gar-det-till' => [
             'title' => 'Så går det till – från beställning till NIPT-svar',
@@ -429,8 +429,8 @@ function niptonline_seo_meta() {
             'desc'  => 'Hitta provtagning för NIPT på över ' . niptonline_n_total() . ' ställen i över ' . niptonline_n_orter() . ' orter. Finns ingen nära dig kan din vårdcentral hjälpa till — allt som behövs finns i provkitet.',
         ],
         'jamfor-provpaket' => [
-            'title' => 'Jämför NIPT-paket – Basic, Standard och Pro',
-            'desc'  => 'Se exakt vad som ingår i varje provpaket: trisomier, könskromosomavvikelser, 92 mikrodeletionssyndrom och tvillingalternativ. Priser från 4 290 kr.',
+            'title' => 'Sammenlign NIPT-pakker – Basic, Standard og Pro',
+            'desc'  => 'Se nøyaktig hva som er med i hver prøvepakke: trisomier, kjønnskromosomavvik, 92 mikrodelesjonssyndromer og tvillingalternativer. Priser fra 4 290 SEK.',
         ],
         'vanliga-fragor' => [
             'title' => 'Vanliga frågor om NIPT',
@@ -441,8 +441,8 @@ function niptonline_seo_meta() {
             'desc'  => 'Vi gör NIPT tillgängligt i hela Sverige genom en helt digital modell — utan väntelista och utan resa till en storstadsklinik.',
         ],
         'faktakollen' => [
-            'title' => 'Faktakollen – kromosomavvikelser som NIPT screenar för',
-            'desc'  => 'Saklig fakta i vanligt språk om syndromen och kromosomavvikelserna NIPT kan upptäcka — från Downs syndrom till sällsynta mikrodeletioner.',
+            'title' => 'Faktasjekken – syndromer og kromosomavvik forklart',
+            'desc'  => 'Saklige fakta på vanlig norsk om syndromene og kromosomavvikene NIPT kan oppdage — fra Downs syndrom til sjeldne mikrodelesjoner.',
         ],
         'patientportalen' => [
             'title' => 'Pasientportalen – følg NIPT-undersøkelsen din',
@@ -490,7 +490,7 @@ function niptonline_document_title( $title ) {
     if ( is_page() && get_post_parent( get_queried_object_id() ) ) {
         $parent = get_post_parent( get_queried_object_id() );
         if ( $parent && $parent->post_name === 'faktakollen' ) {
-            return get_the_title() . ': symtom, orsak och vad NIPT visar | NiptOnline';
+            return get_the_title() . ': symptomer, årsak og hva NIPT viser | NiptOnline';
         }
     }
     if ( is_page() ) return get_the_title() . ' | NiptOnline';
@@ -506,7 +506,7 @@ function niptonline_head_meta() {
     if ( ! $desc && is_page() && get_post_parent( get_queried_object_id() ) ) {
         $parent = get_post_parent( get_queried_object_id() );
         if ( $parent && $parent->post_name === 'faktakollen' ) {
-            $desc = get_the_title() . ' — vad tillståndet innebär, hur vanligt det är och vad ett NIPT-resultat betyder. Saklig fakta i vanligt språk.';
+            $desc = get_the_title() . ' — hva tilstanden innebærer, hvor vanlig den er og hva et NIPT-resultat betyr. Saklige fakta på vanlig norsk.';
         }
     }
 
@@ -726,11 +726,11 @@ function niptonline_trust_row() {
     $clock  = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
     ?>
     <div class="nipt-trust-row">
-      <span><?php echo $pin; ?>Över <?php echo (int) niptonline_n_total(); ?> provtagningsställen</span>
+      <span><?php echo $pin; ?>Over <?php echo (int) niptonline_n_total(); ?> prøvetakingssteder i Sverige</span>
       <i aria-hidden="true"></i>
-      <span><?php echo $shield; ?>Swedac-ackrediterad analys i Göteborg</span>
+      <span><?php echo $shield; ?>Swedac-akkreditert analyse i Gøteborg</span>
       <i aria-hidden="true"></i>
-      <span><?php echo $clock; ?>Svar 6–10 arbetsdagar</span>
+      <span><?php echo $clock; ?>Svar 6–10 virkedager</span>
     </div>
     <?php
 }
@@ -746,19 +746,19 @@ function niptonline_trust_row() {
  * $inline = true skriver bara rutan (för placering inuti en annan sektion).
  */
 function niptonline_no_slots_notice( $ort = '', $inline = false ) {
-    $subject = $ort !== '' ? 'Hjälp med provtagningstid – ' . $ort : 'Hjälp med provtagningstid';
+    $subject = $ort !== '' ? 'Hjelp med time til prøvetaking – ' . $ort : 'Hjelp med time til prøvetaking';
     $href    = 'mailto:info@niptonline.se?subject=' . rawurlencode( $subject );
     $lead    = $ort !== ''
-        ? 'Har din önskade provtagningsklinik inga tillgängliga tider hjälper vi dig.'
-        : 'Hittar du ingen klinik med tillgängliga tider hjälper vi dig.';
+        ? 'Har klinikken du ønsker ingen ledige timer, hjelper vi deg.'
+        : 'Finner du ingen klinikk med ledige timer, hjelper vi deg.';
     if ( ! $inline ) : ?>
   <section style="padding:0 0 46px;">
     <div class="wrap" style="max-width:760px;">
     <?php endif; ?>
       <div class="nipt-notice" id="inga-lediga-tider">
-        <h2>Inga lediga tider hos din klinik?</h2>
-        <p><?php echo esc_html( $lead ); ?> Mejla oss så ordnar vi det åt dig.</p>
-        <p class="nipt-notice-cta"><a href="<?php echo esc_attr( $href ); ?>" class="pill-btn nipt-btn nipt-btn--primary nipt-btn--sm"<?php echo niptonline_umami_attrs( 'mejla_oss', [ 'plats' => 'ruta' ] ); ?>>Mejla oss</a> <span class="nipt-notice-addr">info@niptonline.se</span></p>
+        <h2>Ingen ledige timer hos klinikken din?</h2>
+        <p><?php echo esc_html( $lead ); ?> Send oss en e-post, så ordner vi det for deg.</p>
+        <p class="nipt-notice-cta"><a href="<?php echo esc_attr( $href ); ?>" class="pill-btn nipt-btn nipt-btn--primary nipt-btn--sm"<?php echo niptonline_umami_attrs( 'mejla_oss', [ 'plats' => 'ruta' ] ); ?>>Send e-post</a> <span class="nipt-notice-addr">info@niptonline.se</span></p>
       </div>
     <?php if ( ! $inline ) : ?>
     </div>
@@ -823,25 +823,25 @@ function niptonline_included_block( $lang = 'sv' ) {
         return;
     }
     $items = [
-        'Provkitet skickas inom 24 timmar',
-        'Fri frakt hem',
-        'Provtagning på provtagningsklinik',
-        'Förbetald returfrakt',
-        'Analys på Swedac-ackrediterat laboratorium',
-        'Du tilldelas egen ansvarig läkare',
-        'Uppföljning vid förhöjd sannolikhet',
-        'Inga avgifter tillkommer',
+        'Prøvesettet sendes innen 24 timer',
+        'Fri frakt hjem',
+        'Prøvetaking på prøvetakingsklinikk',
+        'Forhåndsbetalt returfrakt',
+        'Analyse på Swedac-akkreditert laboratorium',
+        'Du får din egen ansvarlige lege',
+        'Oppfølging ved økt sannsynlighet',
+        'Ingen ekstra gebyrer',
     ];
     ?>
     <div class="nipt-incl">
-      <h3>Allt som behövs för ditt NIPT ingår</h3>
-      <p>Du betalar ingenting till provtagningsstället, och inga avgifter tillkommer senare i beställningen.</p>
+      <h3>Alt som trengs til din NIPT er inkludert</h3>
+      <p>Du betaler ingenting på prøvetakingsstedet, og det kommer ingen gebyrer senere i bestillingen.</p>
       <ul>
         <?php foreach ( $items as $i ) : ?>
           <li><?php echo niptonline_check_svg( 17 ); ?><span><?php echo esc_html( $i ); ?></span></li>
         <?php endforeach; ?>
       </ul>
-      <p class="nipt-incl-note"><strong>Ultraljud ingår inte</strong> — det är en separat undersökning som görs inom mödravården, hos din barnmorska. Ett tidigt ultraljud rekommenderas före NIPT för att fastställa graviditetsvecka och antal foster, men det är inte ett krav, och du behöver inte beställa någon privat undersökning. Valet är ditt.</p>
+      <p class="nipt-incl-note"><strong>Ultralyd er ikke inkludert</strong> — det er en egen undersøkelse som gjøres i svangerskapsomsorgen. En tidlig ultralyd anbefales før NIPT for å fastslå svangerskapsuke og antall fostre, men det er ikke et krav, og du trenger ikke bestille noen privat undersøkelse. Valget er ditt.</p>
     </div>
     <?php
 }
@@ -957,18 +957,18 @@ function niptonline_lab_block( $link = true ) {
     ?>
     <div class="nipt-lab">
       <div>
-        <div class="eyebrow" style="margin-bottom:14px;">Var analyseras ditt prov?</div>
-        <h2 class="heading-lg" style="font-size:30px;line-height:1.22;margin-bottom:16px;">Analysen sker i Sverige, på ett ackrediterat laboratorium</h2>
-        <p style="font-size:15px;line-height:1.7;margin-bottom:14px;">Ditt prov analyseras i Göteborg hos vår samarbetspartner Life Genomics — ett laboratorium ackrediterat av Swedac enligt ISO 15189. Ackrediteringen innebär att verksamheten granskas löpande av en oberoende myndighet, att varje analys är spårbar och att kvalitetskraven är definierade och kontrollerade.</p>
-        <p style="font-size:15px;line-height:1.7;margin-bottom:18px;">Det finns aktörer på den svenska marknaden som skickar prover utomlands för analys. Din NIPT-analys görs i Göteborg.</p>
-        <?php if ( $link ) : ?><a href="<?php echo esc_url( home_url( '/var-analyseras-ditt-prov/' ) ); ?>" class="text-link">Läs mer om analysen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><?php endif; ?>
+        <div class="eyebrow" style="margin-bottom:14px;">Hvor analyseres prøven din?</div>
+        <h2 class="heading-lg" style="font-size:30px;line-height:1.22;margin-bottom:16px;">Analysen skjer i Sverige, på et akkreditert laboratorium</h2>
+        <p style="font-size:15px;line-height:1.7;margin-bottom:14px;">Prøven din analyseres i Gøteborg hos vår samarbeidspartner Life Genomics — et laboratorium akkreditert av Swedac etter ISO 15189. Akkrediteringen betyr at virksomheten kontrolleres løpende av en uavhengig myndighet, at hver analyse kan spores og at kvalitetskravene er definert og kontrollert.</p>
+        <p style="font-size:15px;line-height:1.7;margin-bottom:18px;">Din NIPT-analyse gjøres i Gøteborg.</p>
+        <?php if ( $link ) : ?><a href="<?php echo esc_url( home_url( '/var-analyseras-ditt-prov/' ) ); ?>" class="text-link">Les mer om analysen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><?php endif; ?>
       </div>
       <div class="nipt-lab-facts">
         <dl>
-          <dt>Analysort</dt><dd>Göteborg, Sverige</dd>
-          <dt>Ackreditering</dt><dd>Swedac, enligt ISO 15189</dd>
-          <dt>Laboratorium</dt><dd>Life Genomics, verksamt sedan 2014</dd>
-          <dt>Svarstid</dt><dd>6–10 arbetsdagar</dd>
+          <dt>Analysested</dt><dd>Gøteborg, Sverige</dd>
+          <dt>Akkreditering</dt><dd>Swedac, etter ISO 15189</dd>
+          <dt>Laboratorium</dt><dd>Life Genomics, i drift siden 2014</dd>
+          <dt>Svartid</dt><dd>6–10 virkedager</dd>
         </dl>
       </div>
     </div>
@@ -990,11 +990,11 @@ function niptonline_lab_block( $link = true ) {
 function niptonline_tier_cards( $lang = 'sv', array $args = [] ) {
     $compact       = ! empty( $args['compact'] );
     $watermark = '<svg class="tier-watermark" viewBox="0 0 200 200" width="180" height="180" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M92 20c-24 9-40 33-40 60 0 18 7 33 19 43-12 3-21 14-21 26 0 16 13 27 28 27h15c18 0 34-15 34-33v-10c16-5 28-20 28-38 0-22-18-40-40-40-5 0-11 1-15 4" /><circle cx="97" cy="52" r="10" fill="#ffffff" stroke="none" /></svg>';
-    $cta_word      = 'sv' === $lang ? 'Beställ' : ( 'en' === $lang ? 'Order' : 'اطلب' );
-    $unit          = 'sv' === $lang ? 'kr' : ( 'en' === $lang ? 'SEK' : 'كرونة سويدية' );
+    $cta_word      = 'sv' === $lang ? 'Bestill' : ( 'en' === $lang ? 'Order' : 'اطلب' );
+    $unit          = 'sv' === $lang ? 'SEK' : ( 'en' === $lang ? 'SEK' : 'كرونة سويدية' ); // NO-SJEKK: NOK-priser saknas, därför visas SEK
     $thousands_sep = 'sv' === $lang ? ' ' : ',';
-    $eyebrow_txt   = 'sv' === $lang ? 'NIPT-paket' : ( 'en' === $lang ? 'NIPT package' : 'باقة NIPT' );
-    $inclusive_txt = 'sv' === $lang ? 'Allt ingår i priset' : ( 'en' === $lang ? 'Everything included in the price' : 'كل شيء مشمول في السعر' );
+    $eyebrow_txt   = 'sv' === $lang ? 'NIPT-pakke' : ( 'en' === $lang ? 'NIPT package' : 'باقة NIPT' );
+    $inclusive_txt = 'sv' === $lang ? 'Alt er inkludert i prisen' : ( 'en' === $lang ? 'Everything included in the price' : 'كل شيء مشمول في السعر' );
     foreach ( niptonline_packages( $lang ) as $slug => $p ) :
         $cls   = 'tier-card' . ( $p['featured'] ? ' featured' : '' );
         $group = ( 0 === strpos( $slug, 'twins-' ) ) ? 'twins' : 'single';
@@ -1017,7 +1017,7 @@ function niptonline_tier_cards( $lang = 'sv', array $args = [] ) {
             <div class="tier-inclusive"><?php echo esc_html( $inclusive_txt ); ?></div>
             <?php if ( $compact ) : ?>
             <div class="tier-oneliner"><?php echo esc_html( $p['compact'] ?? $p['desc'] ); ?></div>
-            <button type="button" class="tier-more" aria-expanded="false" aria-controls="tier-list-<?php echo esc_attr( $slug ); ?>">Visa mer</button>
+            <button type="button" class="tier-more" aria-expanded="false" aria-controls="tier-list-<?php echo esc_attr( $slug ); ?>">Vis mer</button>
             <?php endif; ?>
             <div class="tier-rule"></div>
             <ul class="tier-checklist"<?php echo $compact ? ' id="tier-list-' . esc_attr( $slug ) . '"' : ''; ?>>
@@ -1043,8 +1043,8 @@ function niptonline_tier_cards( $lang = 'sv', array $args = [] ) {
  * niptonline_packages()-datan.
  */
 function niptonline_tier_switch( $lang = 'sv' ) {
-    $single_txt = 'sv' === $lang ? 'Enkelgraviditet' : ( 'en' === $lang ? 'Single pregnancy' : 'حمل مفرد' );
-    $twins_txt  = 'sv' === $lang ? 'Tvillinggraviditet' : ( 'en' === $lang ? 'Twin pregnancy' : 'حمل توأم' );
+    $single_txt = 'sv' === $lang ? 'Ett foster' : ( 'en' === $lang ? 'Single pregnancy' : 'حمل مفرد' );
+    $twins_txt  = 'sv' === $lang ? 'Tvillinger' : ( 'en' === $lang ? 'Twin pregnancy' : 'حمل توأم' );
     ?>
     <div class="nipt-pt-switch" role="group">
       <button type="button" class="is-active" data-set="single" aria-pressed="true"><?php echo esc_html( $single_txt ); ?></button>
@@ -1065,7 +1065,7 @@ function niptonline_clinic_list( $key, $heading = '' ) {
     $items = niptonline_clinics( $key );
     if ( ! $items ) return;
     if ( $heading ) {
-        echo '<h3 class="nipt-cl-h">' . esc_html( $heading ) . ' <span>' . count( $items ) . ' st</span></h3>';
+        echo '<h3 class="nipt-cl-h">' . esc_html( $heading ) . ' <span>' . count( $items ) . ' stk.</span></h3>';
     }
     niptonline_clinic_data_note( $items );
     echo '<ul class="nipt-cl">';
@@ -1111,7 +1111,7 @@ function niptonline_places_schema( array $keys, $city ) {
        . wp_json_encode( [
            '@context'        => 'https://schema.org',
            '@type'           => 'ItemList',
-           'name'            => 'Provtagningsställen för NIPT i ' . $city,
+           'name'            => 'Prøvetakingssteder for NIPT i ' . $city,
            'numberOfItems'   => count( $list ),
            'itemListElement' => $list,
          ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE )
@@ -1135,7 +1135,7 @@ function niptonline_clinic_list_by_ort( $key ) {
     foreach ( $by as $ort => $list ) {
         $id = 'ort-' . sanitize_title( $ort );
         echo '<h4 class="nipt-cl-ort" id="' . esc_attr( $id ) . '">' . esc_html( $ort )
-           . ' <span>' . count( $list ) . ' st</span></h4>';
+           . ' <span>' . count( $list ) . ' stk.</span></h4>';
         echo '<ul class="nipt-cl">';
         foreach ( $list as $c ) {
             niptonline_clinic_li( $c );
@@ -1169,14 +1169,14 @@ function niptonline_clinic_link( $c ) {
         return [
             'url'      => esc_url( home_url( '/har-finns-vi/?klinik=' . rawurlencode( $c['id'] ) . '#provio-map' ) ),
             'external' => false,
-            'label'    => 'Visa på kartan — öppettider och bokning',
+            'label'    => 'Vis på kartet — åpningstider og bestilling',
         ];
     }
     $q = $c['name'] . ', ' . $c['addr'] . ', ' . $c['zip'] . ' ' . $c['ort'];
     return [
         'url'      => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $q ),
         'external' => true,
-        'label'    => 'Hitta hit — karta och öppettider',
+        'label'    => 'Finn veien — kart og åpningstider',
     ];
 }
 
@@ -1190,7 +1190,7 @@ function niptonline_clinic_data_note( array $items ) {
     foreach ( $items as $c ) {
         if ( ! empty( $c['booking'] ) || ! empty( $c['hours'] ) ) {
             $done = true;
-            echo '<p class="nipt-cl-note">Öppettider och bokningssätt laddas dagligen från vår karta och kan ändras. Kontrollera alltid i kartan innan du åker.</p>';
+            echo '<p class="nipt-cl-note">Åpningstider og bestillingsmåte hentes daglig fra kartet vårt og kan endres. Sjekk alltid i kartet før du drar.</p>';
             return;
         }
     }
@@ -1214,14 +1214,14 @@ function niptonline_clinic_li( $c ) {
     echo '<span class="nipt-cl-a">' . esc_html( $c['addr'] . ', ' . $c['zip'] . ' ' . $c['ort'] ) . '</span>';
     if ( ! empty( $c['booking'] ) ) {
         echo '<span class="nipt-cl-b">';
-        foreach ( (array) $c['booking'] as $b ) echo '<span class="nipt-cl-chip">' . esc_html( $b ) . '</span>';
+        foreach ( (array) $c['booking'] as $b ) echo '<span class="nipt-cl-chip">' . esc_html( 'Tidsbokning' === $b ? 'Timebestilling' : $b ) . '</span>';
         echo '</span>';
     }
     if ( ! $mobile && ! empty( $c['hours'] ) ) {
-        echo '<span class="nipt-cl-t">Öppet: ' . esc_html( $c['hours'] ) . '</span>';
+        echo '<span class="nipt-cl-t">Åpent: ' . esc_html( $c['hours'] ) . '</span>';
     }
     if ( $mobile ) {
-        echo '<span class="nipt-cl-m">Mobil vårdenhet — dagar och tider varierar, aktuella tider finns i kartan</span>';
+        echo '<span class="nipt-cl-m">Mobil helseenhet — dager og tider varierer, oppdaterte tider finner du i kartet</span>';
     }
     $contact = [];
     if ( ! empty( $c['tel'] ) && ! empty( $c['phone'] ) ) {
@@ -1229,7 +1229,7 @@ function niptonline_clinic_li( $c ) {
     }
     if ( ! empty( $c['book_url'] ) ) {
         // "Boka tid" bara där tidsbokning finns; för rena drop-in-kliniker är länken kliniken/nätverkets egen informationssida.
-        $book_label = in_array( 'Tidsbokning', (array) ( $c['booking'] ?? [] ), true ) ? 'Boka tid' : 'Mer information';
+        $book_label = in_array( 'Tidsbokning', (array) ( $c['booking'] ?? [] ), true ) ? 'Bestill time' : 'Mer informasjon';
         $contact[] = '<a href="' . esc_url( $c['book_url'] ) . '" target="_blank" rel="noopener" data-umami-event="clinic_boka"' . $um . '>' . esc_html( $book_label ) . '</a>';
     }
     if ( $contact ) {

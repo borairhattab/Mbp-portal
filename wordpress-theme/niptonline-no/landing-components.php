@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  * hårdkodad (ca 130 ställen) och kan på sikt byta till funktionen utan att texten ändras.
  */
 function niptonline_svarstid() {
-    return '6–10 arbetsdagar';
+    return '6–10 virkedager';
 }
 
 /** Sidor som har priskorten på sidan (#priser): kartsidan och stadssidorna. */
@@ -37,7 +37,7 @@ function niptonline_is_landing_page() {
  * överens (ägarkrav 2026-10-25). Texten är den som redan var publicerad på /vanliga-fragor/.
  */
 function niptonline_text_avvikande_svar() {
-    return 'Din ansvariga läkare kontaktar dig via patientportalen och bokar in ett digitalt videomöte för att gå igenom resultatet i lugn och ro. Läkaren guidar dig vidare till nästa steg — vanligtvis invasiv provtagning (moderkaksprov eller fostervattenprov) och genetisk vägledning — för att bekräfta eller avfärda fyndet. Du bestämmer själv om och när du vill gå vidare. För de flesta avvikande NIPT-resultat visar sig det bekräftande provet vara normalt, särskilt vid mikrodeletioner.';
+    return 'Din ansvarlige lege kontakter deg via pasientportalen og avtaler et digitalt videomøte for å gå gjennom resultatet i ro og mak. Legen veileder deg videre til neste steg — vanligvis invasiv prøvetaking (morkakeprøve eller fostervannsprøve) og genetisk veiledning — for å bekrefte eller avkrefte funnet. Du bestemmer selv om og når du vil gå videre. For de fleste avvikende NIPT-resultater viser den bekreftende prøven seg å være normal, særlig ved mikrodelesjoner.';
 }
 
 /** Sidnamn (slug) för spårning; 'startsida' för startsidan. */
@@ -88,7 +88,7 @@ function niptonline_landing_hero( array $a ) {
       <h1 class="display-h hero-anim-2" style="font-size:<?php echo esc_attr( $a['h1_size'] ); ?>;line-height:1.16;letter-spacing:-0.01em;"><?php echo $a['h1']; ?></h1>
       <p class="hero-anim-3" style="margin-top:18px;font-size:17px;line-height:1.6;"><?php echo $a['lead']; ?></p>
       <div class="nipt-hero-cta hero-anim-3<?php echo $center ? ' nipt-hero-cta--center' : ''; ?>">
-        <a href="#priser" class="pill-btn nipt-btn nipt-btn--primary"<?php echo niptonline_umami_attrs( 'se_paket_och_priser', [ 'plats' => 'hero' ] ); ?>>Se paket och priser</a>
+        <a href="#priser" class="pill-btn nipt-btn nipt-btn--primary"<?php echo niptonline_umami_attrs( 'se_paket_och_priser', [ 'plats' => 'hero' ] ); ?>>Se pakker og priser</a>
         <?php if ( $a['secondary_label'] ) : ?>
         <a href="<?php echo esc_attr( $a['secondary_href'] ); ?>" class="pill-btn nipt-btn nipt-btn--outline"<?php echo niptonline_umami_attrs( $a['secondary_event'] ); ?>><?php echo niptonline_pin_svg(); ?><?php echo esc_html( $a['secondary_label'] ); ?></a>
         <?php endif; ?>
@@ -107,7 +107,7 @@ function niptonline_landing_prices() {
   <!-- PRISKORT -->
   <section id="priser" aria-labelledby="priser-h" style="padding:6px 0 44px;">
     <div class="wrap" style="max-width:1100px;">
-      <h2 id="priser-h" class="nipt-sr-only">Provpaket och priser</h2>
+      <h2 id="priser-h" class="nipt-sr-only">Prøvepakker og priser</h2>
       <?php niptonline_price_block( [ 'compact' => true, 'matchline' => true ] ); ?>
       <div style="margin-top:30px;"><?php niptonline_trust_row(); ?></div>
     </div>
@@ -123,7 +123,7 @@ function niptonline_price_block( array $a = [] ) {
     $a = $a + [ 'compact' => false, 'matchline' => false ];
     niptonline_tier_switch();
     if ( $a['compact'] ) {
-        echo '<p class="tier-includes-note nipt-compact-only">Allt ingår i priset: provkit, frakt, analys och läkarsvar</p>';
+        echo '<p class="tier-includes-note nipt-compact-only">Alt er inkludert i prisen: prøvesett, frakt, analyse og legesvar</p>';
     }
     ?>
       <div class="tier-grid<?php echo $a['compact'] ? ' tier-grid--compact' : ''; ?>" data-active="single">
@@ -132,10 +132,10 @@ function niptonline_price_block( array $a = [] ) {
       <noscript><style>.tier-grid--compact .tier-checklist{display:flex !important}.tier-more{display:none !important}</style></noscript>
 
       <p class="reveal" style="max-width:720px;margin-top:24px;font-size:12px;line-height:1.5;color:var(--body-text);">
-        * Y-kromosomdetektion anger ”minst en pojke” eller ”endast flickor”. Vid tvillinggraviditet kan könet inte bestämmas för varje foster, och könskromosomavvikelser ingår inte.
+        * Påvisning av Y-kromosom angir «minst én gutt» eller «bare jenter». Ved tvillingsvangerskap kan kjønnet ikke bestemmes for hvert foster, og kjønnskromosomavvik er ikke med.
       </p>
     <?php if ( $a['matchline'] ) : ?>
-      <p class="tier-foot">Ultraljud ingår inte — det är en separat undersökning inom mödravården.</p>
+      <p class="tier-foot">Ultralyd er ikke inkludert — det er en egen undersøkelse i svangerskapsomsorgen.</p>
     <?php endif;
 }
 
@@ -144,17 +144,17 @@ function niptonline_steps_section( $id = 'hur-funkar', $pad = '90px' ) {
     $img  = NIPT_THEME_URL . '/assets/images/';
     $arrow = '<div class="step-arrow" style="padding-top:60px;flex-shrink:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="var(--mist)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
     $steps = [
-        [ 'ai-provkit.jpg',    'Provkit',                  'Beställ ditt provkit',                         'Skickas inom 24 timmar' ],
-        [ 'ai-provtagning.jpg', 'Provtagning på klinik',   'Gå till valfri klinik som vi samarbetar med',  'Över ' . niptonline_n_total() . ' ställen i landet' ],
-        [ 'ai-svar.jpg',       'Svar i patientportalen',   'Svaret skickas i din patientportal',           'Egen ansvarig läkare genom hela processen' ],
+        [ 'ai-provkit.jpg',    'Prøvesett',                  'Bestill prøvesettet',                         'Sendes innen 24 timer' ],
+        [ 'ai-provtagning.jpg', 'Prøvetaking på klinikk',   'Gå til en valgfri klinikk vi samarbeider med',  'Over ' . niptonline_n_total() . ' steder i Sverige' ],
+        [ 'ai-svar.jpg',       'Svar i pasientportalen',   'Svaret sendes til pasientportalen din',           'Egen ansvarlig lege gjennom hele prosessen' ],
     ];
     ?>
   <!-- SÅ FUNGERAR DET -->
   <section id="<?php echo esc_attr( $id ); ?>" style="background:var(--blush);padding:<?php echo esc_attr( $pad ); ?> 0;">
     <div class="wrap" style="text-align:center;">
-      <div class="eyebrow reveal" style="justify-content:center;display:flex;margin-bottom:18px;">Så fungerar det</div>
-      <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;margin-bottom:20px;">Enkelt från start till svar</h2>
-      <p class="reveal" style="max-width:520px;margin:0 auto 56px;font-size:15px;line-height:1.6;">Tre viktiga ögonblick i din resa, från beställning till svar.</p>
+      <div class="eyebrow reveal" style="justify-content:center;display:flex;margin-bottom:18px;">Slik fungerer det</div>
+      <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;margin-bottom:20px;">Enkelt fra start til svar</h2>
+      <p class="reveal" style="max-width:520px;margin:0 auto 56px;font-size:15px;line-height:1.6;">Tre viktige øyeblikk på veien fra bestilling til svar.</p>
 
       <div class="steps-photo-row reveal" style="display:flex;align-items:flex-start;justify-content:center;gap:20px;max-width:820px;margin:0 auto 64px;">
         <?php foreach ( $steps as $i => $s ) : ?>
@@ -171,8 +171,8 @@ function niptonline_steps_section( $id = 'hur-funkar', $pad = '90px' ) {
       </div>
 
       <div class="reveal" style="display:flex;align-items:center;justify-content:center;gap:26px;margin-top:12px;flex-wrap:wrap;">
-        <a href="#priser" class="pill-btn nipt-btn nipt-btn--primary"<?php echo niptonline_umami_attrs( 'se_paket_och_priser', [ 'plats' => 'steg' ] ); ?>>Beställ ditt test</a>
-        <a href="<?php echo esc_url( home_url( '/sa-gar-det-till/' ) ); ?>" class="text-link">Se hela tidslinjen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a href="#priser" class="pill-btn nipt-btn nipt-btn--primary"<?php echo niptonline_umami_attrs( 'se_paket_och_priser', [ 'plats' => 'steg' ] ); ?>>Bestill din test</a>
+        <a href="<?php echo esc_url( home_url( '/sa-gar-det-till/' ) ); ?>" class="text-link">Se hele tidslinjen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
     </div>
   </section>
@@ -183,15 +183,15 @@ function niptonline_steps_section( $id = 'hur-funkar', $pad = '90px' ) {
 function niptonline_guide_box() {
     ?>
       <div class="reveal nipt-guide">
-        <h3>Osäker på vilket paket du ska välja?</h3>
-        <p>Alla paket analyserar samma blodprov på samma laboratorium. Skillnaden är hur många kromosomavvikelser analysen omfattar.</p>
+        <h3>Usikker på hvilken pakke du skal velge?</h3>
+        <p>Alle pakker analyserer samme blodprøve på samme laboratorium. Forskjellen er hvor mange kromosomavvik analysen omfatter.</p>
         <ul>
-          <li><strong>Basic</strong> — du vill veta om de tre vanligaste trisomierna: Downs, Edwards och Pataus syndrom.</li>
-          <li><strong>Standard</strong> — du vill dessutom veta om könskromosomavvikelser, som Turners och Klinefelters syndrom.</li>
-          <li><strong>Pro</strong> — du vill ha den mest omfattande analysen, med trisomi 9, 16 och 22 samt 92 mikrodeletionssyndrom.</li>
-          <li><strong>Twins Basic eller Twins Pro</strong> — du väntar tvillingar. Analysen fungerar annorlunda då, och könskromosomavvikelser kan inte bedömas.</li>
+          <li><strong>Basic</strong> — du vil vite om de tre vanligste trisomiene: Downs, Edwards og Pataus syndrom.</li>
+          <li><strong>Standard</strong> — du vil i tillegg vite om kjønnskromosomavvik, som Turners og Klinefelters syndrom.</li>
+          <li><strong>Pro</strong> — du vil ha den mest omfattende analysen, med trisomi 9, 16 og 22 samt 92 mikrodelesjonssyndromer.</li>
+          <li><strong>Twins Basic eller Twins Pro</strong> — du venter tvillinger. Analysen fungerer annerledes da, og kjønnskromosomavvik kan ikke vurderes.</li>
         </ul>
-        <p class="nipt-guide-f">Du kan byta paket ända fram till betalningen i kassan.</p>
+        <p class="nipt-guide-f">Du kan bytte pakke helt fram til betalingen i kassen.</p>
       </div>
     <?php
 }
@@ -237,24 +237,24 @@ function niptonline_faq_items( array $local, $city = '' ) {
         }
         return null;
     };
-    $price = $take( 'Vad kostar NIPT' );
-    $speed = $take( 'Hur snabbt får jag svar' );
-    $remiss = $take( 'Behöver jag remiss' );
+    $price = $take( 'Hva koster NIPT' );
+    $speed = $take( 'Hvor raskt får jeg svar' );
+    $remiss = $take( 'Trenger jeg henvisning' );
 
-    $price  = $price  ?? 'Från 4 290 kr. I priset ingår provkitet hemskickat, frakten, provtagningen, analysen och provsvaret via läkare – inga avgifter tillkommer.';
-    $speed  = $speed  ?? 'Testresultatet levereras normalt inom ' . niptonline_svarstid() . ' via din krypterade patientportal.';
-    $remiss = $remiss ?? 'Nej. Privat NIPT beställer du direkt själv – ingen remiss behövs från läkare, barnmorska eller vårdcentral. Det är fortfarande bra att gå på dina ordinarie besök hos barnmorskan som vanligt; NIPT ersätter inte den löpande mödravården, utan är ett tillägg du väljer själv.';
+    $price  = $price  ?? 'Fra 4 290 SEK. Prisen inkluderer prøvesett tilsendt hjem, frakt, prøvetaking, analyse og prøvesvar via lege – ingen ekstra gebyrer.';
+    $speed  = $speed  ?? 'Testresultatet leveres normalt innen ' . niptonline_svarstid() . ' via din krypterte pasientportal.';
+    $remiss = $remiss ?? 'Nei. Privat NIPT bestiller du selv direkte – du trenger ingen henvisning fra lege eller jordmor. Det er likevel lurt å gå til de vanlige svangerskapskontrollene; NIPT erstatter ikke den løpende svangerskapsomsorgen, men er et tillegg du velger selv.';
 
-    $mail = 'mailto:info@niptonline.se?subject=' . rawurlencode( 'Hjälp med provtagningstid' . ( $city !== '' ? ' – ' . $city : '' ) );
-    $slots_html = 'Har din önskade provtagningsklinik inga tillgängliga tider hjälper vi dig. Mejla oss så ordnar vi det åt dig.'
-        . '</p><p><a href="' . esc_url( $mail ) . '" class="pill-btn nipt-btn nipt-btn--primary nipt-btn--sm"' . niptonline_umami_attrs( 'mejla_oss', [ 'plats' => 'faq' ] ) . '>Mejla oss</a>';
+    $mail = 'mailto:info@niptonline.se?subject=' . rawurlencode( 'Hjelp med time til prøvetaking' . ( $city !== '' ? ' – ' . $city : '' ) );
+    $slots_html = 'Har klinikken du ønsker ingen ledige timer, hjelper vi deg. Send oss en e-post, så ordner vi det for deg.'
+        . '</p><p><a href="' . esc_url( $mail ) . '" class="pill-btn nipt-btn nipt-btn--primary nipt-btn--sm"' . niptonline_umami_attrs( 'mejla_oss', [ 'plats' => 'faq' ] ) . '>Send e-post</a>';
 
     $items = [
-        [ 'q' => 'Vad kostar NIPT' . $in . '?',               'a' => $price ],
-        [ 'q' => 'Hur fort får jag svar?',                    'a' => $speed ],
-        [ 'q' => 'Behöver jag remiss?',                       'a' => $remiss ],
-        [ 'q' => 'Vad händer vid avvikande svar?',            'a' => niptonline_text_avvikande_svar() ],
-        [ 'q' => 'Vad gör jag om min klinik inte har lediga tider?', 'a' => $slots_html, 'html' => true ],
+        [ 'q' => 'Hva koster NIPT' . $in . '?',               'a' => $price ],
+        [ 'q' => 'Hvor raskt får jeg svar?',                    'a' => $speed ],
+        [ 'q' => 'Trenger jeg henvisning?',                       'a' => $remiss ],
+        [ 'q' => 'Hva skjer ved avvikende svar?',            'a' => niptonline_text_avvikande_svar() ],
+        [ 'q' => 'Hva gjør jeg hvis klinikken min ikke har ledige timer?', 'a' => $slots_html, 'html' => true ],
     ];
     foreach ( $local as $q => $a ) {
         $items[] = [ 'q' => $q, 'a' => $a ];
@@ -271,10 +271,10 @@ function niptonline_faq_section( array $local, array $a = [] ) {
     $city  = $a['city'];
     if ( $city === '' ) {
         foreach ( $local as $q => $ans ) {
-            if ( preg_match( '/^Vad kostar NIPT i (.+)\?$/u', $q, $m ) ) { $city = $m[1]; break; }
+            if ( preg_match( '/^Hva koster NIPT i (.+)\?$/u', $q, $m ) ) { $city = $m[1]; break; }
         }
     }
-    $heading = $a['heading'] !== '' ? $a['heading'] : ( $city !== '' ? 'NIPT i ' . $city : 'NIPT och provtagning' );
+    $heading = $a['heading'] !== '' ? $a['heading'] : ( $city !== '' ? 'NIPT i ' . $city : 'NIPT og prøvetaking' );
     $items   = niptonline_faq_items( $local, $city );
     $drafts  = niptonline_faq_show_drafts();
     $shown   = [];
@@ -291,7 +291,7 @@ function niptonline_faq_section( array $local, array $a = [] ) {
   <!-- FAQ -->
   <section id="vanliga-fragor" style="padding:0 0 70px;">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Vanliga frågor</div>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Vanlige spørsmål</div>
       <h2 class="heading-lg reveal" style="font-size:28px;margin-bottom:12px;"><?php echo esc_html( $heading ); ?></h2>
       <div class="nipt-faq reveal">
         <?php foreach ( $shown as $it ) : ?>
@@ -316,17 +316,17 @@ function niptonline_faq_section( array $local, array $a = [] ) {
 /** Avslutande köpknapp. */
 function niptonline_landing_cta( array $a = [] ) {
     $a = $a + [
-        'heading' => 'Beställ NIPT idag',
-        'lead'    => 'Vi skickar provkitet inom 24 timmar. Svar i din patientportal inom ' . niptonline_svarstid() . '.',
+        'heading' => 'Bestill NIPT i dag',
+        'lead'    => 'Vi sender prøvesettet innen 24 timer. Svar i pasientportalen din innen ' . niptonline_svarstid() . '.',
     ];
     ?>
   <!-- CTA -->
   <section style="background:var(--rose-deep);padding:84px 0;">
     <div class="wrap" style="text-align:center;max-width:600px;margin:0 auto;">
-      <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Redo?</div>
+      <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Klar?</div>
       <h2 class="heading-lg" style="font-size:31px;line-height:1.2;color:var(--white);"><?php echo esc_html( $a['heading'] ); ?></h2>
       <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.9);"><?php echo esc_html( $a['lead'] ); ?></p>
-      <a href="#priser" class="pill-btn pill-white nipt-btn" style="margin-top:28px;"<?php echo niptonline_umami_attrs( 'se_paket_och_priser', [ 'plats' => 'slut' ] ); ?>>Se paket och priser</a>
+      <a href="#priser" class="pill-btn pill-white nipt-btn" style="margin-top:28px;"<?php echo niptonline_umami_attrs( 'se_paket_och_priser', [ 'plats' => 'slut' ] ); ?>>Se pakker og priser</a>
     </div>
   </section>
     <?php

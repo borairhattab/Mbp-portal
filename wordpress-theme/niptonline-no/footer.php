@@ -9,7 +9,7 @@ function niptonline_page_href( $slug ) {
     <div class="wrap footer-grid" style="display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:40px;">
       <div>
         <img src="<?php echo NIPT_THEME_URL; ?>/assets/images/niptonline-logo.png" alt="NiptOnline" style="height:58px;width:auto;display:block;margin-bottom:16px;">
-        <p style="font-size:13px;line-height:1.6;color:rgba(255,255,255,0.55);max-width:280px;">Trygg og tilgjengelig NIPT-testing for gravide, analysert hos vår samarbeidspartner Life Genomics i Göteborg.</p>
+        <p style="font-size:13px;line-height:1.6;color:rgba(255,255,255,0.55);max-width:280px;">Trygg og tilgjengelig NIPT-testing for gravide, analysert hos vår samarbeidspartner Life Genomics i Gøteborg.</p>
       </div>
 
       <div>

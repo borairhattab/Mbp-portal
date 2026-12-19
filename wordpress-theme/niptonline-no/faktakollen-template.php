@@ -8,7 +8,7 @@ function niptonline_render_faktakollen_syndrom_page( $slug ) {
 	$all = niptonline_faktakollen_syndrom_data();
 	if ( ! isset( $all[ $slug ] ) ) {
 		get_header();
-		echo '<section class="wrap" style="padding:80px 0;"><p>Sidan hittades inte.</p></section>';
+		echo '<section class="wrap" style="padding:80px 0;"><p>Siden ble ikke funnet.</p></section>';
 		get_footer();
 		return;
 	}
@@ -23,7 +23,7 @@ function niptonline_render_faktakollen_syndrom_page( $slug ) {
 	<?php echo niptonline_faktakollen_glossary_sidebar_html(); ?>
 	<section style="padding:28px 0 6px;">
 		<div class="wrap" style="max-width:720px;">
-			<a href="<?php echo esc_url( home_url( '/faktakollen/' ) ); ?>" class="fkl-back reveal">&larr; Faktakollen</a>
+			<a href="<?php echo esc_url( home_url( '/faktakollen/' ) ); ?>" class="fkl-back reveal">&larr; Faktasjekken</a>
 			<div class="fkl-hero-wrap reveal">
 				<?php if ( ! empty( $d['image'] ) ) : ?>
 				<span class="fkl-hero-watermark" aria-hidden="true"><img src="<?php echo esc_url( NIPT_THEME_URL . '/assets/images/faktakollen/' . $d['image'] ); ?>" alt="" loading="eager"></span>
@@ -62,17 +62,17 @@ function niptonline_render_faktakollen_syndrom_page( $slug ) {
 			<?php echo niptonline_faktakollen_disclaimer_html(); ?>
 
 			<div class="reveal fkl-cta">
-				<p class="fkl-cta-h">Funderar du p&aring; att g&ouml;ra NIPT?</p>
-				<p class="fkl-cta-b">NIPT kan screena f&ouml;r det h&auml;r tillst&aring;ndet. Vilka avvikelser som ing&aring;r beror p&aring; vilket provpaket du v&auml;ljer. Vi skickar provkitet inom 24 timmar och provtagning finns p&aring; &ouml;ver 150 st&auml;llen i landet.</p>
+				<p class="fkl-cta-h">Vurderer du å ta NIPT?</p>
+				<p class="fkl-cta-b">NIPT kan screene for denne tilstanden. Hvilke avvik som er med, avhenger av hvilken prøvepakke du velger. Vi sender prøvesettet innen 24 timer, og det finnes over 150 prøvetakingssteder i Sverige.</p>
 				<div class="fkl-cta-links">
-					<a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn pill-rose pill-sm">Se provpaket &amp; pris</a>
-					<a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" class="text-link">J&auml;mf&ouml;r vad som ing&aring;r <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+					<a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn pill-rose pill-sm">Se prøvepakker &amp; priser</a>
+					<a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" class="text-link">Sammenlign hva som er med <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
 				</div>
 			</div>
 
 			<div class="reveal fkl-pagenav">
-				<a href="<?php echo esc_url( home_url( '/faktakollen/' ) ); ?>" class="text-link">&larr; Tillbaka till Faktakollen</a>
-				<a href="<?php echo esc_url( home_url( '/faktakollen/' . $fkl_next_slug . '/' ) ); ?>" class="text-link">Nästa: <?php echo esc_html( $fkl_next_title ); ?> &rarr;</a>
+				<a href="<?php echo esc_url( home_url( '/faktakollen/' ) ); ?>" class="text-link">&larr; Tilbake til Faktasjekken</a>
+				<a href="<?php echo esc_url( home_url( '/faktakollen/' . $fkl_next_slug . '/' ) ); ?>" class="text-link">Neste: <?php echo esc_html( $fkl_next_title ); ?> &rarr;</a>
 			</div>
 		</div>
 	</section>

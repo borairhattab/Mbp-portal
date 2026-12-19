@@ -1,4 +1,6 @@
 <?php
+// NO-SJEKK: svenska patientföreningar och 1177 är ersatta med generella formuleringar och Helsenorge.
+// Lägg in verifierade norska organisationer före publicering. Statistiken från Socialstyrelsen gäller Sverige.
 /**
  * Faktakollen – strukturerad innehållsdata för de 20 syndrom-sidorna.
  * Läses av niptonline_render_faktakollen_syndrom() i functions.php.
@@ -7,10 +9,10 @@
 
 function niptonline_faktakollen_disclaimer_html() {
 	return '<div class="fkl-disclaimer">
-		<p class="fkl-disclaimer-h">NIPT är ett screeningtest – inte en diagnos.</p>
-		<p>NIPT beräknar sannolikheten för ett tillstånd genom att analysera arvsmassa från moderkakan i den gravidas blod. De allra flesta får ett lågriskbesked.</p>
-		<p>Ett <strong>avvikande resultat betyder inte att fostret har tillståndet.</strong> Det behöver alltid bekräftas med ett diagnostiskt prov – moderkaksprov (CVS) eller fostervattenprov (amniocentes) – innan några slutsatser dras.</p>
-		<p>Vid ett avvikande resultat blir du kontaktad av din ansvariga läkare via ett digitalt videomöte, som guidar dig vidare till nästa steg – vanligtvis genetisk vägledning och kompletterande provtagning. Screening för mikrodeletioner är mindre väl beprövad än screening för trisomi 21, 18 och 13, med fler falska larm – bekräftande prov är därför särskilt viktigt där.</p>
+		<p class="fkl-disclaimer-h">NIPT er en screeningtest – ikke en diagnose.</p>
+		<p>NIPT beregner sannsynligheten for en tilstand ved å analysere arvestoff fra morkaken i den gravides blod. De aller fleste får svar om lav sannsynlighet.</p>
+		<p>Et <strong>avvikende resultat betyr ikke at fosteret har tilstanden.</strong> Det må alltid bekreftes med en diagnostisk prøve – morkakeprøve (CVS) eller fostervannsprøve (amniocentese) – før man trekker noen konklusjoner.</p>
+		<p>Ved et avvikende resultat blir du kontaktet av din ansvarlige lege til et digitalt videomøte, der legen veileder deg videre til neste steg – vanligvis genetisk veiledning og supplerende prøvetaking. Screening for mikrodelesjoner er mindre godt utprøvd enn screening for trisomi 21, 18 og 13, med flere falske alarmer – en bekreftende prøve er derfor særlig viktig der.</p>
 	</div>';
 }
 
@@ -18,196 +20,196 @@ function niptonline_faktakollen_syndrom_data() {
 	return array(
 
 		'downs-syndrom-trisomi-21' => array(
-			'group' => 'Vanliga trisomier',
+			'group' => 'Vanlige trisomier',
 			'title' => 'Trisomi 21 – Downs syndrom',
 			'image' => 'downs-syndrom-trisomi-21.jpg',
 			'sections' => array(
-				'Vad är det?' => 'Downs syndrom innebär att det finns en extra kopia av kromosom 21 i kroppens celler, alltså tre i stället för två. Det är den vanligaste kromosomavvikelsen bland nyfödda och den vanligaste genetiska orsaken till att barn behöver extra stöd med inlärning och utveckling.',
-				'Hur vanligt är det?' => 'Ungefär 1 av 500–1 000 nyfödda barn. Sannolikheten ökar med den gravidas ålder, men barn med Downs syndrom föds i alla åldersgrupper.',
-				'Vanliga kännetecken' => 'Nedsatt muskelspänning som nyfödd, vissa gemensamma ansiktsdrag och en lindrig till måttlig intellektuell funktionsnedsättning – det innebär svårigheter med bland annat inlärning och problemlösning. Ungefär hälften föds med ett hjärtfel som ofta går att operera. Det finns en ökad risk för bland annat hör- och synnedsättning, sköldkörtelrubbning och problem med mag-tarmkanalen. Hur mycket stöd en person behöver varierar mycket från individ till individ.',
-				'Att leva med Downs syndrom' => 'De flesta lär sig gå, prata, läsa och skriva, går i skolan med stöd och kan som vuxna arbeta, ha relationer och ett eget boende med anpassat stöd. Medellivslängden är i dag omkring 60 år. Tidiga insatser – habilitering, logopedi, sjukgymnastik – har stor betydelse.',
-				'Vad ett NIPT-resultat betyder' => 'NIPT hittar de allra flesta graviditeter med trisomi 21 (över 99 %). Ett avvikande besked ska ändå alltid bekräftas med moderkaksprov eller fostervattenprov. Se faktarutan.',
-				'Stöd och mer information' => 'Svenska Downföreningen, 1177, regionens fostermedicinska enhet och genetisk vägledning.',
+				'Hva er det?' => 'Downs syndrom innebærer at det finnes en ekstra kopi av kromosom 21 i kroppens celler, altså tre i stedet for to. Det er det vanligste kromosomavviket blant nyfødte og den vanligste genetiske årsaken til at barn trenger ekstra støtte til læring og utvikling.',
+				'Hvor vanlig er det?' => 'Omtrent 1 av 500–1 000 nyfødte barn. Sannsynligheten øker med den gravides alder, men barn med Downs syndrom fødes i alle aldersgrupper.',
+				'Vanlige kjennetegn' => 'Lav muskelspenning som nyfødt, enkelte felles ansiktstrekk og en lett til moderat utviklingshemming – det innebærer blant annet vansker med læring og problemløsning. Omtrent halvparten fødes med en hjertefeil som ofte kan opereres. Det er økt risiko for blant annet nedsatt hørsel og syn, forstyrrelser i skjoldkjertelen og problemer med mage-tarmkanalen. Hvor mye støtte en person trenger, varierer mye fra individ til individ.',
+				'Å leve med Downs syndrom' => 'De fleste lærer å gå, snakke, lese og skrive, går på skole med støtte og kan som voksne jobbe, ha relasjoner og egen bolig med tilpasset hjelp. Forventet levealder er i dag omkring 60 år. Tidlig innsats – habilitering, logopedi, fysioterapi – har stor betydning.',
+				'Hva et NIPT-resultat betyr' => 'NIPT finner de aller fleste svangerskap med trisomi 21 (over 99 %). Et avvikende svar skal likevel alltid bekreftes med morkakeprøve eller fostervannsprøve. Se faktaboksen.',
+				'Støtte og mer informasjon' => 'Pasientforeninger for Downs syndrom, Helsenorge, fostermedisinsk avdeling og genetisk veiledning.',
 			),
 		),
 
 		'edwards-syndrom-trisomi-18' => array(
-			'group' => 'Vanliga trisomier',
+			'group' => 'Vanlige trisomier',
 			'title' => 'Trisomi 18 – Edwards syndrom',
 			'image' => 'edwards-syndrom-trisomi-18.jpg',
 			'sections' => array(
-				'Vad är det?' => 'En extra kopia av kromosom 18. Det påverkar många av kroppens organ redan under fosterlivet och är ett allvarligt tillstånd.',
-				'Hur vanligt är det?' => '10–15 per 100 000 födda barn (ungefär 1 av 6 700–10 000), enligt Socialstyrelsens senaste siffror. Tillståndet är vanligare tidigt i graviditeten; många graviditeter avslutas spontant.',
-				'Vanliga kännetecken' => 'Låg födelsevikt och dålig tillväxt, missbildningar i hjärtat och ofta i njurar och andra organ, en karakteristisk knuten handställning och svår intellektuell funktionsnedsättning.',
-				'Att leva med Edwards syndrom' => 'Prognosen är allvarlig. En majoritet av barnen lever kortare tid än ett år, men enstaka barn lever längre. Vilken vård barnet får anpassas efter barnets behov och familjens önskemål – vården kan vara både symtomlindrande och aktiv, till exempel operationer eller annan medicinsk behandling. Beslut om vårdinsatser tas alltid tillsammans med föräldrarna, med stöd av vårdteamet.',
-				'Vad ett NIPT-resultat betyder' => 'NIPT har hög känslighet för trisomi 18. Ett avvikande besked bekräftas med diagnostiskt prov och kombineras med ultraljud. Se faktarutan.',
-				'Stöd och mer information' => 'Fostermedicinsk enhet, kurator och genetisk vägledning. Riksförbundet Sällsynta diagnoser.',
+				'Hva er det?' => 'En ekstra kopi av kromosom 18. Det påvirker mange av kroppens organer allerede i fosterlivet og er en alvorlig tilstand.',
+				'Hvor vanlig er det?' => '10–15 per 100 000 fødte barn (omtrent 1 av 6 700–10 000), ifølge de nyeste tallene fra den svenske Socialstyrelsen. Tilstanden er vanligere tidlig i svangerskapet; mange svangerskap avsluttes spontant.',
+				'Vanlige kjennetegn' => 'Lav fødselsvekt og dårlig vekst, misdannelser i hjertet og ofte i nyrer og andre organer, en karakteristisk knyttet håndstilling og alvorlig utviklingshemming.',
+				'Å leve med Edwards syndrom' => 'Prognosen er alvorlig. Et flertall av barna lever kortere enn ett år, men enkelte barn lever lenger. Behandlingen barnet får, tilpasses barnets behov og familiens ønsker – den kan være både symptomlindrende og aktiv, for eksempel operasjoner eller annen medisinsk behandling. Beslutninger om behandling tas alltid sammen med foreldrene, med støtte fra behandlingsteamet.',
+				'Hva et NIPT-resultat betyr' => 'NIPT har høy sensitivitet for trisomi 18. Et avvikende svar bekreftes med diagnostisk prøve og kombineres med ultralyd. Se faktaboksen.',
+				'Støtte og mer informasjon' => 'Fostermedisinsk avdeling, sosionom eller psykolog og genetisk veiledning. Interesseorganisasjoner for sjeldne diagnoser.',
 			),
 		),
 
 		'pataus-syndrom-trisomi-13' => array(
-			'group' => 'Vanliga trisomier',
+			'group' => 'Vanlige trisomier',
 			'title' => 'Trisomi 13 – Pataus syndrom',
 			'image' => 'pataus-syndrom-trisomi-13.jpg',
 			'sections' => array(
-				'Vad är det?' => 'En extra kopia av kromosom 13. Liksom Edwards syndrom påverkar det flera organsystem och är ett allvarligt tillstånd.',
-				'Hur vanligt är det?' => 'Ungefär 5 per 100 000 födda barn (ungefär 1 av 20 000), enligt Socialstyrelsens siffror för Sverige.',
-				'Vanliga kännetecken' => 'Missbildningar i hjärnans utveckling, hjärtfel, läpp- och gomspalt, extra fingrar eller tår och ögonmissbildningar. Svår intellektuell funktionsnedsättning.',
-				'Att leva med Pataus syndrom' => 'Prognosen är allvarlig; de flesta barn lever från några dagar upp till det första levnadsåret, enstaka längre. Vilken vård barnet får anpassas efter barnets behov och familjens önskemål – vården kan vara både symtomlindrande och aktiv, till exempel operationer eller annan medicinsk behandling.',
-				'Vad ett NIPT-resultat betyder' => 'NIPT upptäcker de flesta fall av trisomi 13. Bekräftas alltid med diagnostiskt prov och ultraljud. Se faktarutan.',
-				'Stöd och mer information' => 'Fostermedicinsk enhet, kurator, genetisk vägledning, Riksförbundet Sällsynta diagnoser.',
+				'Hva er det?' => 'En ekstra kopi av kromosom 13. I likhet med Edwards syndrom påvirker den flere organsystemer og er en alvorlig tilstand.',
+				'Hvor vanlig er det?' => 'Omtrent 5 per 100 000 fødte barn (omtrent 1 av 20 000), ifølge tall for Sverige fra den svenske Socialstyrelsen.',
+				'Vanlige kjennetegn' => 'Misdannelser i hjernens utvikling, hjertefeil, leppe- og ganespalte, ekstra fingre eller tær og øyemisdannelser. Alvorlig utviklingshemming.',
+				'Å leve med Pataus syndrom' => 'Prognosen er alvorlig; de fleste barn lever fra noen dager opp til det første leveåret, enkelte lenger. Behandlingen barnet får, tilpasses barnets behov og familiens ønsker – den kan være både symptomlindrende og aktiv, for eksempel operasjoner eller annen medisinsk behandling.',
+				'Hva et NIPT-resultat betyr' => 'NIPT oppdager de fleste tilfeller av trisomi 13. Bekreftes alltid med diagnostisk prøve og ultralyd. Se faktaboksen.',
+				'Støtte og mer informasjon' => 'Fostermedisinsk avdeling, sosionom eller psykolog, genetisk veiledning og interesseorganisasjoner for sjeldne diagnoser.',
 			),
 		),
 
 		'turners-syndrom' => array(
-			'group' => 'Könskromosomavvikelser',
-			'group_intro' => 'Könskromosomavvikelser innebär att antalet X- eller Y-kromosomer avviker från det vanliga (46,XX eller 46,XY). Många av tillstånden ger lindriga eller inga symtom, och en del personer får aldrig veta att de har avvikelsen. NIPT ger en sannolikhetsbedömning; könskromosomavvikelser har lägre träffsäkerhet än de vanliga trisomierna och behöver alltid bekräftas.',
+			'group' => 'Kjønnskromosomavvik',
+			'group_intro' => 'Kjønnskromosomavvik innebærer at antallet X- eller Y-kromosomer avviker fra det vanlige (46,XX eller 46,XY). Mange av tilstandene gir milde eller ingen symptomer, og noen får aldri vite at de har avviket. NIPT gir en sannsynlighetsvurdering; kjønnskromosomavvik har lavere treffsikkerhet enn de vanlige trisomiene og må alltid bekreftes.',
 			'title' => 'Turners syndrom (45,X)',
 			'image' => 'turners-syndrom.jpg',
 			'sections' => array(
-				'Vad är det?' => 'Flickor och kvinnor med Turners syndrom har bara en X-kromosom i stället för två (45,X), eller saknar delar av den andra X-kromosomen. Det är den enda monosomin som är förenlig med liv.',
-				'Hur vanligt är det?' => 'Ungefär 1 av 2 000–2 500 födda flickor. Många graviditeter med 45,X avslutas dock spontant tidigt.',
-				'Vanliga kännetecken' => 'Kortväxthet, ägglossning som uteblir (de flesta behöver hormonbehandling för att komma in i puberteten och är ofta ofruktsamma), samt en ökad risk för hjärt- och njurpåverkan. Begåvningen är i regel normal, men vissa har svårt med spatial förmåga och matematik.',
-				'Att leva med Turners syndrom' => 'Med tillväxthormon i barndomen och östrogen från tonåren mår de flesta bra. Med rätt behandling och regelbundna kontroller kan de flesta leva ett långt och aktivt liv – det är särskilt viktigt att följa hjärtat och blodtrycket, eftersom hjärt-kärlproblem är den vanligaste orsaken till en förkortad livslängd vid Turners syndrom. Graviditet kan i vissa fall bli möjlig med äggdonation.',
-				'Vad ett NIPT-resultat betyder' => 'NIPT kan ge falska larm för 45,X, bland annat för att den gravida själv kan ha celler med förlorad X-kromosom (vanligare med åldern). Bekräftas alltid. Se faktarutan.',
-				'Stöd och mer information' => 'Svenska Turnerföreningen, endokrinmottagning, 1177.',
+				'Hva er det?' => 'Jenter og kvinner med Turners syndrom har bare ett X-kromosom i stedet for to (45,X), eller mangler deler av det andre X-kromosomet. Det er den eneste monosomien som er forenlig med liv.',
+				'Hvor vanlig er det?' => 'Omtrent 1 av 2 000–2 500 fødte jenter. Mange svangerskap med 45,X avsluttes likevel spontant tidlig.',
+				'Vanlige kjennetegn' => 'Kortvoksthet, manglende eggløsning (de fleste trenger hormonbehandling for å komme i puberteten og er ofte infertile) og økt risiko for påvirkning på hjerte og nyrer. Evnenivået er som regel normalt, men noen har vansker med romforståelse og matematikk.',
+				'Å leve med Turners syndrom' => 'Med veksthormon i barndommen og østrogen fra tenårene har de fleste det bra. Med riktig behandling og regelmessige kontroller kan de fleste leve et langt og aktivt liv – det er særlig viktig å følge opp hjertet og blodtrykket, siden hjerte- og karproblemer er den vanligste årsaken til forkortet levetid ved Turners syndrom. Graviditet kan i noen tilfeller bli mulig med eggdonasjon.',
+				'Hva et NIPT-resultat betyr' => 'NIPT kan gi falske alarmer for 45,X, blant annet fordi den gravide selv kan ha celler som har mistet X-kromosomet (vanligere med alderen). Bekreftes alltid. Se faktaboksen.',
+				'Støtte og mer informasjon' => 'Pasientforeninger for Turners syndrom, endokrinologisk poliklinikk og Helsenorge.',
 			),
 		),
 
 		'klinefelters-syndrom' => array(
-			'group' => 'Könskromosomavvikelser',
+			'group' => 'Kjønnskromosomavvik',
 			'title' => 'Klinefelters syndrom (47,XXY)',
 			'image' => 'klinefelters-syndrom.jpg',
 			'sections' => array(
-				'Vad är det?' => 'Pojkar och män med Klinefelters syndrom har en extra X-kromosom (47,XXY).',
-				'Hur vanligt är det?' => 'Ungefär 1 av 500–1 000 pojkar. Många får diagnosen först i vuxen ålder, ofta i samband med utredning för ofrivillig barnlöshet, och en del får den aldrig.',
-				'Vanliga kännetecken' => 'Längre kroppslängd än förväntat, små testiklar och sänkt testosteronnivå (många behöver testosterontillskott från puberteten), oftast infertilitet samt i en del fall lindriga språk- och inlärningssvårigheter. Begåvningen är vanligtvis normal.',
-				'Att leva med Klinefelters syndrom' => 'Med testosteronbehandling vid behov är prognosen god. Många lever utan att märka av tillståndet i vardagen. Biologiskt föräldraskap kan ibland bli möjligt med spermieuttag och IVF.',
-				'Vad ett NIPT-resultat betyder' => 'NIPT ger en sannolikhetsbedömning som ska bekräftas. Se faktarutan.',
-				'Stöd och mer information' => 'Klinefelterföreningen i Sverige, endokrin- och androlog­mottagning.',
+				'Hva er det?' => 'Gutter og menn med Klinefelters syndrom har et ekstra X-kromosom (47,XXY).',
+				'Hvor vanlig er det?' => 'Omtrent 1 av 500–1 000 gutter. Mange får diagnosen først i voksen alder, ofte i forbindelse med utredning for ufrivillig barnløshet, og noen får den aldri.',
+				'Vanlige kjennetegn' => 'Høyere kroppshøyde enn forventet, små testikler og lavt testosteronnivå (mange trenger testosterontilskudd fra puberteten), oftest infertilitet og i noen tilfeller milde språk- og lærevansker. Evnenivået er vanligvis normalt.',
+				'Å leve med Klinefelters syndrom' => 'Med testosteronbehandling ved behov er prognosen god. Mange lever uten å merke tilstanden i hverdagen. Biologisk foreldreskap kan noen ganger bli mulig med uthenting av sædceller og IVF.',
+				'Hva et NIPT-resultat betyr' => 'NIPT gir en sannsynlighetsvurdering som skal bekreftes. Se faktaboksen.',
+				'Støtte og mer informasjon' => 'Pasientforeninger for Klinefelters syndrom og endokrinologisk eller andrologisk poliklinikk.',
 			),
 		),
 
 		'trippel-x-47-xxx' => array(
-			'group' => 'Könskromosomavvikelser',
+			'group' => 'Kjønnskromosomavvik',
 			'title' => 'Trippel X (47,XXX)',
 			'image' => 'trippel-x-47-xxx.jpg',
 			'sections' => array(
-				'Vad är det?' => 'Flickor och kvinnor med trippel X har en extra X-kromosom (47,XXX). Kallas även trisomi X.',
-				'Hur vanligt är det?' => 'Ungefär 1 av 1 000 födda flickor. De flesta får aldrig diagnosen eftersom symtomen ofta är få eller saknas.',
-				'Vanliga kännetecken' => 'Många har inga tydliga tecken alls. En del är längre än genomsnittet och kan ha lindriga tal- eller inlärningssvårigheter i skolåldern. Puberteten och fruktsamheten är oftast normala.',
-				'Att leva med trippel X' => 'Prognosen är god. Vid behov ges stöd i skolan och kontakt med logoped.',
-				'Vad ett NIPT-resultat betyder' => 'Sannolikhetsbedömning som ska bekräftas. Se faktarutan.',
-				'Stöd och mer information' => '1177, barn- och skolhälsovård, genetisk vägledning vid behov.',
+				'Hva er det?' => 'Jenter og kvinner med trippel X har et ekstra X-kromosom (47,XXX). Kalles også trisomi X.',
+				'Hvor vanlig er det?' => 'Omtrent 1 av 1 000 fødte jenter. De fleste får aldri diagnosen, fordi symptomene ofte er få eller fraværende.',
+				'Vanlige kjennetegn' => 'Mange har ingen tydelige tegn i det hele tatt. Noen er høyere enn gjennomsnittet og kan ha milde tale- eller lærevansker i skolealder. Puberteten og fruktbarheten er oftest normale.',
+				'Å leve med trippel X' => 'Prognosen er god. Ved behov gis støtte på skolen og kontakt med logoped.',
+				'Hva et NIPT-resultat betyr' => 'Sannsynlighetsvurdering som skal bekreftes. Se faktaboksen.',
+				'Støtte og mer informasjon' => 'Helsenorge, helsestasjon og skolehelsetjeneste, genetisk veiledning ved behov.',
 			),
 		),
 
 		'xyy-47-xyy' => array(
-			'group' => 'Könskromosomavvikelser',
+			'group' => 'Kjønnskromosomavvik',
 			'title' => 'XYY (47,XYY)',
 			'image' => 'xyy-47-xyy.jpg',
 			'sections' => array(
-				'Vad är det?' => 'Pojkar och män med XYY har en extra Y-kromosom (47,XYY). Kallas ibland Jacobs syndrom.',
-				'Hur vanligt är det?' => 'Ungefär 1 av 1 000 födda pojkar. De flesta får aldrig diagnosen.',
-				'Vanliga kännetecken' => 'Längre kroppslängd än förväntat är det vanligaste. En del har försenad tal- och språkutveckling, läs- och skrivsvårigheter eller ökad förekomst av adhd eller autismspektrumtillstånd. De flesta har en begåvning inom normalområdet och normal fruktsamhet, men en del kan behöva extra stöd med språk eller skolarbete.',
-				'Viktigt att veta' => 'Äldre beskrivningar kopplade XYY till aggressivitet och kriminalitet. Det stämmer inte – forskningen ger inte stöd för någon sådan koppling, och vi beskriver tillståndet neutralt.',
-				'Att leva med XYY' => 'Prognosen är god. Vid behov ges tidigt stöd med språk och i skolan.',
-				'Vad ett NIPT-resultat betyder' => 'Sannolikhetsbedömning som ska bekräftas. Se faktarutan.',
-				'Stöd och mer information' => '1177, barnhälsovård, logoped, genetisk vägledning vid behov.',
+				'Hva er det?' => 'Gutter og menn med XYY har et ekstra Y-kromosom (47,XYY). Kalles noen ganger Jacobs syndrom.',
+				'Hvor vanlig er det?' => 'Omtrent 1 av 1 000 fødte gutter. De fleste får aldri diagnosen.',
+				'Vanlige kjennetegn' => 'Høyere kroppshøyde enn forventet er det vanligste. Noen har forsinket tale- og språkutvikling, lese- og skrivevansker eller økt forekomst av ADHD eller autismespekterforstyrrelse. De fleste har evner innenfor normalområdet og normal fruktbarhet, men noen kan trenge ekstra støtte med språk eller skolearbeid.',
+				'Viktig å vite' => 'Eldre beskrivelser koblet XYY til aggressivitet og kriminalitet. Det stemmer ikke – forskningen gir ikke støtte for en slik sammenheng, og vi beskriver tilstanden nøytralt.',
+				'Å leve med XYY' => 'Prognosen er god. Ved behov gis tidlig støtte med språk og på skolen.',
+				'Hva et NIPT-resultat betyr' => 'Sannsynlighetsvurdering som skal bekreftes. Se faktaboksen.',
+				'Støtte og mer informasjon' => 'Helsenorge, helsestasjon, logoped, genetisk veiledning ved behov.',
 			),
 		),
 
 		'trisomi-16' => array(
-			'group' => 'Sällsynta trisomier och monosomier',
-			'group_intro' => 'NIPT Pro kan också ge utslag för mindre vanliga trisomier och monosomier på andra kromosomer. Ett sådant fynd beror ofta på att avvikelsen bara finns i moderkakan och inte hos fostret (så kallad begränsad placentamosaik). Det kräver noggrant ultraljud och oftast fostervattenprov, och kan vara förknippat med att moderkakan fungerar sämre – till exempel tillväxthämning. I många av dessa graviditeter är fostret friskt.',
+			'group' => 'Sjeldne trisomier og monosomier',
+			'group_intro' => 'NIPT Pro kan også gi utslag for mindre vanlige trisomier og monosomier på andre kromosomer. Et slikt funn skyldes ofte at avviket bare finnes i morkaken og ikke hos fosteret (såkalt begrenset placentamosaikk). Det krever nøye ultralyd og oftest fostervannsprøve, og kan henge sammen med at morkaken fungerer dårligere – for eksempel veksthemming. I mange av disse svangerskapene er fosteret friskt.',
 			'title' => 'Trisomi 16',
 			'image' => 'trisomi-16.jpg',
-			'body' => 'Trisomi 16 är en vanlig kromosomavvikelse vid tidiga missfall. En fullständig trisomi 16 leder nästan alltid till tidigt missfall. I graviditeter som fortsätter finns avvikelsen ofta bara i en del av moderkakan eller kroppens celler (begränsad placentamosaik eller mosaik trisomi 16), vilket kan ge tillväxthämning, för tidig födsel och havandeskapsförgiftning. NIPT fångar ofta upp trisomi 16 just för att den finns i moderkakan. Utreds med ultraljud och fostervattenprov.',
+			'body' => 'Trisomi 16 er et vanlig kromosomavvik ved tidlige spontanaborter. En fullstendig trisomi 16 fører nesten alltid til tidlig spontanabort. I svangerskap som fortsetter, finnes avviket ofte bare i en del av morkaken eller kroppens celler (begrenset placentamosaikk eller mosaikk trisomi 16), noe som kan gi veksthemming, for tidlig fødsel og svangerskapsforgiftning. NIPT fanger ofte opp trisomi 16 nettopp fordi den finnes i morkaken. Utredes med ultralyd og fostervannsprøve.',
 		),
 
 		'trisomi-22' => array(
-			'group' => 'Sällsynta trisomier och monosomier',
+			'group' => 'Sjeldne trisomier og monosomier',
 			'title' => 'Trisomi 22',
 			'image' => 'trisomi-22.jpg',
-			'body' => 'Fullständig trisomi 22 leder oftast till tidigt missfall. Mosaikformer och partiella former kan förekomma hos födda barn och ge hjärtfel, tillväxthämning och utvecklingsförsening i varierande grad. Ett NIPT-utslag beror ofta på moderkakan. Utreds med ultraljud och fostervattenprov.',
+			'body' => 'Fullstendig trisomi 22 fører oftest til tidlig spontanabort. Mosaikkformer og partielle former kan forekomme hos fødte barn og gi hjertefeil, veksthemming og forsinket utvikling i varierende grad. Et NIPT-utslag skyldes ofte morkaken. Utredes med ultralyd og fostervannsprøve.',
 		),
 
 		'trisomi-9' => array(
-			'group' => 'Sällsynta trisomier och monosomier',
+			'group' => 'Sjeldne trisomier og monosomier',
 			'title' => 'Trisomi 9',
 			'image' => 'trisomi-9.jpg',
-			'body' => 'Fullständig trisomi 9 är sällsynt hos födda barn och leder oftast till missfall. Mosaik trisomi 9 kan ge missbildningar i hjärta och skelett, karakteristiska ansiktsdrag och utvecklingsförsening, med stor variation. Utreds med ultraljud och fostervattenprov.',
+			'body' => 'Fullstendig trisomi 9 er sjelden hos fødte barn og fører oftest til spontanabort. Mosaikk trisomi 9 kan gi misdannelser i hjerte og skjelett, karakteristiske ansiktstrekk og forsinket utvikling, med stor variasjon. Utredes med ultralyd og fostervannsprøve.',
 		),
 
 		'ovriga-sallsynta-trisomier' => array(
-			'group' => 'Sällsynta trisomier och monosomier',
-			'title' => 'Övriga sällsynta trisomier och monosomier',
+			'group' => 'Sjeldne trisomier og monosomier',
+			'title' => 'Øvrige sjeldne trisomier og monosomier',
 			'image' => 'ovriga-sallsynta-trisomier.jpg',
-			'body' => 'NIPT Pro screenar även för ett antal andra, ovanliga trisomier och monosomier utöver de som beskrivs ovan. Vilka som ingår beror på vilket analysalternativ som valts, och testet fångar inte upp alla möjliga kromosomavvikelser. Ett sådant fynd tolkas alltid tillsammans med ultraljud och kräver bekräftande prov. En genetisk vägledare hjälper dig att förstå vad just ditt resultat betyder.',
+			'body' => 'NIPT Pro screener også for en rekke andre, uvanlige trisomier og monosomier utover dem som er beskrevet over. Hvilke som er med, avhenger av hvilket analysealternativ som er valgt, og testen fanger ikke opp alle mulige kromosomavvik. Et slikt funn tolkes alltid sammen med ultralyd og krever en bekreftende prøve. En genetisk veileder hjelper deg å forstå hva akkurat ditt resultat betyr.',
 		),
 
 		'22q11-deletionssyndrom-digeorge' => array(
-			'group' => 'Mikrodeletioner och mikroduplikationer',
-			'group_intro' => 'En mikrodeletion betyder att en liten bit av en kromosom saknas; en mikroduplikation att en liten bit finns i dubbel uppsättning. NIPT Pro kan screena för ett stort antal sådana förändringar – ett panel på cirka 92 syndrom. Testet kan upptäcka många större deletioner och duplikationer, men inte alla små genetiska förändringar (upplösningen är ungefär 3 Mbp, och för 22q11.2 ned till ungefär 1 Mbp). Screening för mikrodeletioner är mindre väl beprövad än screening för trisomi 21, 18 och 13, med fler falska larm – bekräftande prov är därför särskilt viktigt här.',
-			'title' => '22q11.2-deletionssyndrom (DiGeorges syndrom)',
+			'group' => 'Mikrodelesjoner og mikroduplikasjoner',
+			'group_intro' => 'En mikrodelesjon betyr at en liten bit av et kromosom mangler; en mikroduplikasjon at en liten bit finnes i dobbelt utgave. NIPT Pro kan screene for et stort antall slike forandringer – et panel på omtrent 92 syndromer. Testen kan oppdage mange større delesjoner og duplikasjoner, men ikke alle små genetiske forandringer (oppløsningen er omtrent 3 Mbp, og for 22q11.2 ned til omtrent 1 Mbp). Screening for mikrodelesjoner er mindre godt utprøvd enn screening for trisomi 21, 18 og 13, med flere falske alarmer – en bekreftende prøve er derfor særlig viktig her.',
+			'title' => '22q11.2-delesjonssyndrom (DiGeorges syndrom)',
 			'image' => '22q11-deletionssyndrom-digeorge.jpg',
 			'sections' => array(
-				'Vad är det?' => 'En liten del av den långa armen på kromosom 22 saknas. Tillståndet kallas även DiGeorges syndrom eller velokardiofacialt syndrom och är den vanligaste mikrodeletionen.',
-				'Hur vanligt är det?' => 'Ungefär 1 av 2 000–4 000 födda barn. I omkring 9 av 10 fall är avvikelsen nyuppkommen, alltså inte nedärvd. Sannolikheten är oberoende av den gravidas ålder.',
-				'Vanliga kännetecken' => 'Stor variation, även inom samma familj. Vanligt är medfött hjärtfel, gomavvikelser eller nasalt tal, nedsatt immunförsvar, låga kalkvärden hos nyfödda, inlärningssvårigheter och vissa gemensamma ansiktsdrag. I vuxen ålder finns en ökad risk för psykisk sjukdom, bland annat schizofreni.',
-				'Att leva med 22q11.2-deletion' => 'Många lever ett självständigt liv. Tidig upptäckt gör att hjärta, immunförsvar, kalk och tal kan följas och behandlas i tid, vilket har stor betydelse. Uppföljningen är tvärprofessionell.',
-				'Vad ett NIPT-resultat betyder' => 'Analysen har högre upplösning för 22q11.2 än för många andra tillstånd i panelen, men falska larm kan förekomma. Vid ett avvikande resultat erbjuds du vidare utredning – vilket prov som passar bäst beror på vilken avvikelse som hittats. Se faktarutan.',
-				'Stöd och mer information' => '22q11-föreningen i Sverige, Socialstyrelsens kunskapsdatabas om sällsynta hälsotillstånd, regionens kliniska genetik.',
+				'Hva er det?' => 'En liten del av den lange armen på kromosom 22 mangler. Tilstanden kalles også DiGeorges syndrom eller velokardiofacialt syndrom og er den vanligste mikrodelesjonen.',
+				'Hvor vanlig er det?' => 'Omtrent 1 av 2 000–4 000 fødte barn. I rundt 9 av 10 tilfeller er avviket nyoppstått, altså ikke arvet. Sannsynligheten er uavhengig av den gravides alder.',
+				'Vanlige kjennetegn' => 'Stor variasjon, også innen samme familie. Vanlig er medfødt hjertefeil, avvik i ganen eller nasal tale, nedsatt immunforsvar, lave kalsiumverdier hos nyfødte, lærevansker og enkelte felles ansiktstrekk. I voksen alder er det økt risiko for psykisk sykdom, blant annet schizofreni.',
+				'Å leve med 22q11.2-delesjon' => 'Mange lever et selvstendig liv. Tidlig oppdagelse gjør at hjerte, immunforsvar, kalsium og tale kan følges opp og behandles i tide, noe som har stor betydning. Oppfølgingen er tverrfaglig.',
+				'Hva et NIPT-resultat betyr' => 'Analysen har høyere oppløsning for 22q11.2 enn for mange andre tilstander i panelet, men falske alarmer kan forekomme. Ved et avvikende resultat får du tilbud om videre utredning – hvilken prøve som passer best, avhenger av hvilket avvik som er funnet. Se faktaboksen.',
+				'Støtte og mer informasjon' => 'Pasientforeninger for 22q11-delesjon, nasjonale kompetansetjenester for sjeldne diagnoser og medisinsk genetisk avdeling.',
 			),
 		),
 
 		'1p36-deletionssyndrom' => array(
-			'group' => 'Mikrodeletioner och mikroduplikationer',
-			'title' => '1p36-deletionssyndrom',
+			'group' => 'Mikrodelesjoner og mikroduplikasjoner',
+			'title' => '1p36-delesjonssyndrom',
 			'image' => '1p36-deletionssyndrom.jpg',
-			'body' => 'En bit längst ut på kromosom 1:s korta arm saknas. Förekommer hos ungefär 1 av 5 000–10 000 födda barn. Vanligt är nedsatt muskelspänning, intellektuell funktionsnedsättning, epilepsi, hjärtfel eller hjärtmuskelsjukdom, hörsel- och synnedsättning samt begränsat tal. Uppföljning sker via barnneurolog och habilitering. Ett avvikande NIPT-resultat utreds vidare med diagnostiskt prov och genetisk analys.',
+			'body' => 'En bit ytterst på den korte armen av kromosom 1 mangler. Forekommer hos omtrent 1 av 5 000–10 000 fødte barn. Vanlig er lav muskelspenning, utviklingshemming, epilepsi, hjertefeil eller hjertemuskelsykdom, nedsatt hørsel og syn og begrenset tale. Oppfølging skjer hos barnenevrolog og habiliteringstjenesten. Et avvikende NIPT-resultat utredes videre med diagnostisk prøve og genetisk analyse.',
 		),
 
 		'wolf-hirschhorns-syndrom' => array(
-			'group' => 'Mikrodeletioner och mikroduplikationer',
-			'title' => 'Wolf-Hirschhorns syndrom (4p-deletion)',
+			'group' => 'Mikrodelesjoner og mikroduplikasjoner',
+			'title' => 'Wolf-Hirschhorns syndrom (4p-delesjon)',
 			'image' => 'wolf-hirschhorns-syndrom.jpg',
-			'body' => 'En bit av kromosom 4:s korta arm (4p16.3) saknas. Sällsynt, ungefär 1 av 50 000 födda barn. Kännetecknas av en karakteristisk ansiktsprofil, dålig tillväxt, intellektuell funktionsnedsättning, epilepsi hos många samt missbildningar i hjärta, skelett och njurar. Matningssvårigheter är vanliga tidigt. Uppföljning via barnneurolog och habilitering.',
+			'body' => 'En bit av den korte armen på kromosom 4 (4p16.3) mangler. Sjeldent, omtrent 1 av 50 000 fødte barn. Kjennetegnes av en karakteristisk ansiktsprofil, dårlig vekst, utviklingshemming, epilepsi hos mange og misdannelser i hjerte, skjelett og nyrer. Spisevansker er vanlige tidlig. Oppfølging hos barnenevrolog og habiliteringstjenesten.',
 		),
 
 		'cri-du-chat-syndrom' => array(
-			'group' => 'Mikrodeletioner och mikroduplikationer',
-			'title' => 'Cri du chat-syndrom (5p-deletion)',
+			'group' => 'Mikrodelesjoner og mikroduplikasjoner',
+			'title' => 'Cri du chat-syndrom (5p-delesjon)',
 			'image' => 'cri-du-chat-syndrom.jpg',
-			'body' => 'En del av kromosom 5:s korta arm saknas. Namnet ("kattskrik") kommer av att spädbarn ofta har ett ljust, jamande skrik. Förekommer hos ungefär 1 av 15 000–50 000 födda barn. Vanligt är litet huvudomfång, nedsatt muskelspänning, intellektuell funktionsnedsättning och försenad tal- och motorisk utveckling. Med habilitering och stöd blir livslängden ofta nära normal.',
+			'body' => 'En del av den korte armen på kromosom 5 mangler. Navnet («katteskrik») kommer av at spedbarn ofte har et lyst, mjauende skrik. Forekommer hos omtrent 1 av 15 000–50 000 fødte barn. Vanlig er liten hodeomkrets, lav muskelspenning, utviklingshemming og forsinket tale- og motorisk utvikling. Med habilitering og støtte blir levetiden ofte nær normal.',
 		),
 
 		'prader-willis-syndrom' => array(
-			'group' => 'Mikrodeletioner och mikroduplikationer',
-			'title' => 'Prader-Willis syndrom (15q-deletion)',
+			'group' => 'Mikrodelesjoner og mikroduplikasjoner',
+			'title' => 'Prader-Willis syndrom (15q-delesjon)',
 			'image' => 'prader-willis-syndrom.jpg',
-			'body' => 'Prader-Willis syndrom kan orsakas på flera olika sätt. Vanligast (ungefär 7 av 10 fall) är att en bit av kromosom 15 saknas på den kopia som kommer från fadern – det är den formen NIPT Pro kan upptäcka. Syndromet kan också bero på andra genetiska mekanismer som inte syns med den här typen av test; <strong>ett normalt NIPT-resultat kan därför inte utesluta Prader-Willis syndrom.</strong> Oavsett bakomliggande orsak förekommer det hos ungefär 1 av 15 000–25 000 födda barn. Som nyfödd ses uttalad muskelslapphet och sug- och ätsvårigheter. Senare i barndomen vänds bilden till kraftigt ökad aptit med risk för fetma om kosten inte styrs. Även kortväxthet, hormonell påverkan, intellektuell funktionsnedsättning och beteendemässiga utmaningar förekommer. Behandlas bland annat med tillväxthormon och strukturerat koststöd.',
+			'body' => 'Prader-Willis syndrom kan ha flere forskjellige årsaker. Vanligst (omtrent 7 av 10 tilfeller) er at en bit av kromosom 15 mangler på den kopien som kommer fra far – det er den formen NIPT Pro kan oppdage. Syndromet kan også skyldes andre genetiske mekanismer som ikke synes med denne typen test; <strong>et normalt NIPT-resultat kan derfor ikke utelukke Prader-Willis syndrom.</strong> Uansett årsak forekommer det hos omtrent 1 av 15 000–25 000 fødte barn. Hos nyfødte ses uttalt muskelslapphet og suge- og spisevansker. Senere i barndommen snur bildet til kraftig økt appetitt med risiko for fedme hvis kostholdet ikke styres. Også kortvoksthet, hormonell påvirkning, utviklingshemming og atferdsutfordringer forekommer. Behandles blant annet med veksthormon og strukturert kostveiledning.',
 		),
 
 		'angelmans-syndrom' => array(
-			'group' => 'Mikrodeletioner och mikroduplikationer',
-			'title' => 'Angelmans syndrom (15q-deletion)',
+			'group' => 'Mikrodelesjoner og mikroduplikasjoner',
+			'title' => 'Angelmans syndrom (15q-delesjon)',
 			'image' => 'angelmans-syndrom.jpg',
-			'body' => 'Angelmans syndrom kan orsakas av flera olika genetiska förändringar. Vanligast (ungefär 7 av 10 fall) är att en bit av kromosom 15 saknas på den kopia som kommer från modern – det är den formen NIPT Pro kan upptäcka. Syndromet kan också bero på andra genetiska förändringar, bland annat en förändring i en enskild gen, som inte syns med den här typen av test; <strong>ett normalt NIPT-resultat utesluter därför inte syndromet.</strong> Oavsett bakomliggande orsak förekommer det hos ungefär 1 av 15 000–20 000 födda barn. Kännetecknas av svår intellektuell funktionsnedsättning, mycket litet eller inget talat språk, balans- och koordinationssvårigheter, epilepsi och ett glatt humör med mycket skratt. Sömnsvårigheter är vanliga. Uppföljning via barnneurolog och habilitering.',
+			'body' => 'Angelmans syndrom kan skyldes flere forskjellige genetiske forandringer. Vanligst (omtrent 7 av 10 tilfeller) er at en bit av kromosom 15 mangler på den kopien som kommer fra mor – det er den formen NIPT Pro kan oppdage. Syndromet kan også skyldes andre genetiske forandringer, blant annet en forandring i et enkelt gen, som ikke synes med denne typen test; <strong>et normalt NIPT-resultat utelukker derfor ikke syndromet.</strong> Uansett årsak forekommer det hos omtrent 1 av 15 000–20 000 fødte barn. Kjennetegnes av alvorlig utviklingshemming, svært lite eller ingen talespråk, vansker med balanse og koordinasjon, epilepsi og et blidt humør med mye latter. Søvnvansker er vanlige. Oppfølging hos barnenevrolog og habiliteringstjenesten.',
 		),
 
 		'jacobsens-syndrom' => array(
-			'group' => 'Mikrodeletioner och mikroduplikationer',
-			'title' => 'Jacobsens syndrom (11q-deletion)',
+			'group' => 'Mikrodelesjoner og mikroduplikasjoner',
+			'title' => 'Jacobsens syndrom (11q-delesjon)',
 			'image' => 'jacobsens-syndrom.jpg',
-			'body' => 'En bit längst ut på kromosom 11:s långa arm saknas. Mycket sällsynt, ungefär 1 av 100 000 födda barn. Vanligt är dålig tillväxt, utvecklingsförsening, karakteristiska ansiktsdrag, hjärtfel och en medfödd blödningsbenägenhet på grund av påverkade blodplättar. Kräver hematologisk uppföljning.',
+			'body' => 'En bit ytterst på den lange armen av kromosom 11 mangler. Svært sjeldent, omtrent 1 av 100 000 fødte barn. Vanlig er dårlig vekst, forsinket utvikling, karakteristiske ansiktstrekk, hjertefeil og en medfødt blødningstendens på grunn av påvirkede blodplater. Krever hematologisk oppfølging.',
 		),
 
 		'ovriga-mikrodeletioner' => array(
-			'group' => 'Mikrodeletioner och mikroduplikationer',
-			'title' => 'Övriga mikrodeletioner och mikroduplikationer',
+			'group' => 'Mikrodelesjoner og mikroduplikasjoner',
+			'title' => 'Øvrige mikrodelesjoner og mikroduplikasjoner',
 			'image' => 'ovriga-mikrodeletioner.jpg',
-			'body' => 'Panelen omfattar cirka 92 syndrom. Utöver de ovan nämnda ingår bland annat Langer-Giedions syndrom (8q-deletion). Vad en mikroduplikation innebär varierar mycket beroende på vilken del av kromosomen som är påverkad – en del ger få eller inga symtom, medan andra kan ge tydligare påverkan. Alla avvikande fynd tolkas tillsammans med ultraljud, och du erbjuds vidare utredning med det diagnostiska prov och den genetiska analys som passar bäst för just det fyndet, med stöd av genetisk vägledning.',
+			'body' => 'Panelet omfatter omtrent 92 syndromer. I tillegg til dem som er nevnt over, inngår blant annet Langer-Giedions syndrom (8q-delesjon). Hva en mikroduplikasjon innebærer, varierer mye etter hvilken del av kromosomet som er berørt – noen gir få eller ingen symptomer, mens andre kan gi tydeligere påvirkning. Alle avvikende funn tolkes sammen med ultralyd, og du får tilbud om videre utredning med den diagnostiske prøven og genetiske analysen som passer best for akkurat det funnet, med støtte av genetisk veiledning.',
 		),
 
 	);
@@ -215,22 +217,22 @@ function niptonline_faktakollen_syndrom_data() {
 
 function niptonline_faktakollen_glossary_terms() {
 	return array(
-		'Kromosom' => 'De strukturer i kroppens celler som bär arvsmassan (DNA). En människa har normalt 46 kromosomer i varje cell, ordnade i 23 par – ett par från vardera föräldern.',
-		'Autosom' => 'De 22 första kromosomparen (nummer 1–22), det vill säga alla kromosomer utom könskromosomerna. En avvikelse på en autosom, till exempel en extra kromosom 21, kallas en autosomal avvikelse.',
-		'Könskromosom' => 'Det 23:e kromosomparet, som avgör biologiskt kön: XX hos flickor/kvinnor, XY hos pojkar/män. En avvikelse i antalet könskromosomer kallas en könskromosomavvikelse.',
-		'Trisomi' => 'Att ha tre kopior av en kromosom i stället för det normala två. Till exempel innebär trisomi 21 (Downs syndrom) tre kopior av kromosom 21. "Tri-" betyder tre.',
-		'Monosomi' => 'Att bara ha en kopia av en kromosom i stället för två. "Mono-" betyder en. Turners syndrom (45,X) är den enda monosomin som är förenlig med liv.',
-		'Mosaik / mosaicism' => 'Att en avvikelse (till exempel en trisomi) bara finns i en del av kroppens celler, medan resten har det vanliga antalet kromosomer. Ju färre celler som är påverkade, desto mildare blir ofta effekten.',
-		'Begränsad placentamosaik' => 'Att en kromosomavvikelse bara finns i moderkakans celler, inte i fostrets egna celler. Eftersom NIPT analyserar DNA från moderkakan kan testet visa en avvikelse trots att fostret i praktiken är kromosomalt friskt – en av anledningarna till att ett avvikande NIPT-resultat alltid behöver bekräftas.',
-		'Deletion (och mikrodeletion)' => 'Att en bit av en kromosom saknas. En mikrodeletion är en mycket liten sådan bit – för liten för att synas i ett vanligt kromosomtest, men tillräckligt stor för att NIPT eller en mikroarray-analys ska kunna upptäcka den.',
-		'Duplikation (och mikroduplikation)' => 'Motsatsen till en deletion: en bit av en kromosom finns i dubbel uppsättning i stället för enkel.',
-		'Fritt fetalt DNA / fetal fraktion' => 'Små bitar av arvsmassa från moderkakan som cirkulerar fritt i den gravidas blod – det är det NIPT analyserar. Fetal fraktion är andelen av det totala DNA:t i blodprovet som kommer från moderkakan.',
-		'Screening' => 'En undersökning som beräknar sannolikhet, inte ett säkert svar. NIPT och KUB är båda screeningtester.',
-		'Diagnostiskt prov' => 'Ett prov som ger ett säkert svar, till skillnad från ett screeningtest. Moderkaksprov (CVS) och fostervattenprov (amniocentes) är diagnostiska prover.',
-		'Moderkaksprov (CVS)' => 'Ett diagnostiskt prov där man tar ett litet vävnadsprov från moderkakan, oftast från graviditetsvecka 11.',
-		'Fostervattenprov (amniocentes)' => 'Ett diagnostiskt prov där man tar ett prov av fostervattnet med en tunn nål genom bukväggen, från graviditetsvecka 15.',
-		'Mikroarray (kromosomal mikroarray)' => 'En laboratoriemetod som används vid diagnostiska prover för att leta efter mycket små deletioner och duplikationer.',
-		'Genetisk vägledning' => 'Samtalsstöd med en specialiserad rådgivare eller läkare som hjälper dig förstå vad ett provsvar betyder, både före och efter ett test.',
+		'Kromosom' => 'Strukturene i kroppens celler som bærer arvestoffet (DNA). Et menneske har normalt 46 kromosomer i hver celle, ordnet i 23 par – ett i hvert par fra hver forelder.',
+		'Autosom' => 'De 22 første kromosomparene (nummer 1–22), det vil si alle kromosomer unntatt kjønnskromosomene. Et avvik på et autosom, for eksempel et ekstra kromosom 21, kalles et autosomalt avvik.',
+		'Kjønnskromosom' => 'Det 23. kromosomparet, som avgjør biologisk kjønn: XX hos jenter/kvinner, XY hos gutter/menn. Et avvik i antall kjønnskromosomer kalles et kjønnskromosomavvik.',
+		'Trisomi' => 'Å ha tre kopier av et kromosom i stedet for de vanlige to. Trisomi 21 (Downs syndrom) innebærer for eksempel tre kopier av kromosom 21. «Tri-» betyr tre.',
+		'Monosomi' => 'Å ha bare én kopi av et kromosom i stedet for to. «Mono-» betyr én. Turners syndrom (45,X) er den eneste monosomien som er forenlig med liv.',
+		'Mosaikk / mosaisisme' => 'At et avvik (for eksempel en trisomi) bare finnes i en del av kroppens celler, mens resten har det vanlige antallet kromosomer. Jo færre celler som er berørt, desto mildere blir ofte virkningen.',
+		'Begrenset placentamosaikk' => 'At et kromosomavvik bare finnes i cellene i morkaken, ikke i fosterets egne celler. Siden NIPT analyserer DNA fra morkaken, kan testen vise et avvik selv om fosteret i praksis er kromosomalt friskt – en av grunnene til at et avvikende NIPT-resultat alltid må bekreftes.',
+		'Delesjon (og mikrodelesjon)' => 'At en bit av et kromosom mangler. En mikrodelesjon er en svært liten slik bit – for liten til å synes i en vanlig kromosomtest, men stor nok til at NIPT eller en mikromatriseanalyse kan oppdage den.',
+		'Duplikasjon (og mikroduplikasjon)' => 'Det motsatte av en delesjon: en bit av et kromosom finnes dobbelt i stedet for enkelt.',
+		'Fritt føtalt DNA / føtal fraksjon' => 'Små biter av arvestoff fra morkaken som sirkulerer fritt i den gravides blod – det er dette NIPT analyserer. Føtal fraksjon er andelen av alt DNA i blodprøven som kommer fra morkaken.',
+		'Screening' => 'En undersøkelse som beregner sannsynlighet, ikke et sikkert svar. NIPT og KUB er begge screeningtester.',
+		'Diagnostisk prøve' => 'En prøve som gir et sikkert svar, i motsetning til en screeningtest. Morkakeprøve (CVS) og fostervannsprøve (amniocentese) er diagnostiske prøver.',
+		'Morkakeprøve (CVS)' => 'En diagnostisk prøve der man tar en liten vevsprøve fra morkaken, oftest fra svangerskapsuke 11.',
+		'Fostervannsprøve (amniocentese)' => 'En diagnostisk prøve der man tar en prøve av fostervannet med en tynn nål gjennom bukveggen, fra svangerskapsuke 15.',
+		'Mikromatrise (kromosomal mikromatrise)' => 'En laboratoriemetode som brukes på diagnostiske prøver for å lete etter svært små delesjoner og duplikasjoner.',
+		'Genetisk veiledning' => 'Samtalestøtte med en spesialisert rådgiver eller lege som hjelper deg å forstå hva et prøvesvar betyr, både før og etter en test.',
 	);
 }
 
@@ -238,7 +240,7 @@ function niptonline_faktakollen_glossary_sidebar_html() {
 	$terms = niptonline_faktakollen_glossary_terms();
 	$html  = '<aside class="fkl-glossary" id="fkl-glossary">';
 	$html .= '<button type="button" class="fkl-glossary-toggle" id="fkl-glossary-toggle" aria-expanded="false" aria-controls="fkl-glossary-panel">';
-	$html .= '<span class="fkl-glossary-toggle-label">Ordlista</span>';
+	$html .= '<span class="fkl-glossary-toggle-label">Ordliste</span>';
 	$html .= '<svg class="fkl-glossary-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 	$html .= '</button>';
 	$html .= '<div class="fkl-glossary-panel" id="fkl-glossary-panel">';
