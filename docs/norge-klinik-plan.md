@@ -41,6 +41,16 @@ Förslag och att utreda:
 - **Portalen:** order med annan klinik får steget "Skicka provkit till Norge" (registrera Provkit-ID, skapa fraktsedel med tulldokument). **Att verifiera:** klarar PostNord-integrationen utlandspaket och tullpapper? Ordern märks "Åtgärd krävs" tills kitet är skickat.
 - **Moms på själva NIPT-testet:** ingen. Vården utförs i Sverige av svensk vårdgivare, så ingen moms tas ut för utländska patienter heller (ägarens bedömning 2026-12-19). Kvar att utreda är bara tull/moms **på kitet som vara** vid import till Norge.
 
+### Prisunderlag för kitfrakt (webbsökning 2026-12-19, ej offert)
+Hittat, med osäkerheter:
+- **Avsändarens frakt (PostNord Sverige):** ramavtalet för offentlig upphandling (Avropa, prisbilaga 2026, giltig från 1 jan 2026) anger **International Parcel till Norge: 208,16 kr upp till 3 kg, 231,30 kr 3-5 kg, exkl. moms**. Det är ett ramavtalspris och inte säkert vad vi får. Ordinarie företagspris och billigare produkter för små försändelser (brev/varubrev) hittades inte.
+- **Mottagarens avgifter i Norge:** importmoms och eventuell tull tas ut från första kronan (350-kronorsgränsen avskaffades 1 jan 2024). Posten Norges **expeditionsavgift** vid tullbehandling: **46 NOK** (varuvärde 0-500 NOK), **78 NOK** (500-3 000 NOK), **278 NOK** (över 3 000 NOK eller begränsade varor). Källa: posten.no, ej daterad tabell vid sidan av 2026 års prislista; 2027 års tabell ej kontrollerad. Gäller Posten Norge: **PostNord Norge kan ha andra avgifter** (inte funnet).
+- **VOEC:** säljer vi varor under 3 000 NOK och tar ut norsk moms i kassan (registrering hos Skatteetaten) tas ingen expeditionsavgift ut av Posten vid ankomst. **Oklart om VOEC gäller oss**, eftersom kitet ingår i en vårdtjänst och inte säljs som vara. Att utreda.
+- PostNord Sveriges egna tullavgifter (söktreff): 175 kr inkl. moms för vanlig tulldeklaration, 100 kr inkl. moms för förenklad. Oklart om de gäller Sverige-Norge.
+- **Inte hittat:** ordinarie PostNord-pris Sverige-Norge för litet paket/brev, pris för DDP (avsändaren betalar tull/avgifter), varukod och regler för tomma provrör. PostNords sidor gick inte att läsa automatiskt (403).
+- **Slutsats:** för ett kit av lågt värde ser mottagarens kostnad ut att ligga kring 46 NOK expeditionsavgift plus några kronor i moms, men det behöver bekräftas av PostNord. Hela kostnaden för oss är i första hand avsändarfrakten (ca 208 kr enligt ramavtalet).
+- **Frågor att ställa PostNord Sverige (företagssäljare):** pris Sverige-Norge för kartong med ett tomt provrör (under 500 g, 1 kg), deklarerat värde, privatmottagare; DDP-alternativ och pris; vem som tullbehandlar i Norge (PostNord Norge/Posten) och vad mottagaren då betalar; vilken varukod provröret ska ha; krav på tulldokument.
+
 ## Flöde (Strömstad)
 1. Patienten köper på niptonline.no. Ordern skapas i portalen (varumärke för Norge), märkt 🇳🇴.
 2. Mejl och patientsida: "Boka tid hos Kliniken i Strömstad" (Bokadirekt-länk). Efter bokning anger patienten datum och tid.
