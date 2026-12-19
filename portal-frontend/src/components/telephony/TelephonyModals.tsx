@@ -19,7 +19,6 @@ export interface TelTarget {
 const TEMPLATES: { label: string; text: string }[] = [
   { label: 'Vi försöker nå dig', text: 'Hej! Det är NIPTonline. Vi har försökt nå dig angående din beställning. Vi ringer igen, eller skriv till oss via din patientsida. /NIPTonline' },
   { label: 'Påminn om hälsodeklaration', text: 'Hej! Vi saknar fortfarande din hälsodeklaration. Länken finns i mejlet från NIPTonline. Hör av dig om du behöver hjälp. /NIPTonline' },
-  { label: 'Påminn om provtagning', text: 'Hej! Kom ihåg att boka och registrera tid för din provtagning via länken i mejlet från NIPTonline. Hör av dig om du har frågor. /NIPTonline' },
 ]
 
 const msgLimit = 640
@@ -137,7 +136,7 @@ export function SmsModal({ open, onClose, target, flash }: {
           <button onClick={() => fillDoctorTemplate('sampling')} disabled={tplBusy} style={{
             fontSize: 12, padding: '4px 10px', borderRadius: 999, border: '1px solid var(--line)',
             background: 'var(--surface)', color: 'var(--ink-soft)', cursor: tplBusy ? 'wait' : 'pointer', fontFamily: 'inherit',
-          }}>{tplBusy ? 'Hämtar…' : 'Rapportera provtagning'}</button>
+          }}>{tplBusy ? 'Hämtar…' : 'Påminn om provtagning'}</button>
         )}
       </div>
       <textarea value={text} onChange={e => setText(e.target.value.slice(0, msgLimit))} rows={4}

@@ -1,8 +1,8 @@
 #!/bin/bash
-# Driftsättning: provtagningsmejlet (niptonline) förklarar varför tiden måste rapporteras + SMS-mallen "Rapportera provtagning".
+# Driftsättning: provtagningsmejlet (niptonline) förklarar varför tiden måste rapporteras + SMS-mallen "Påminn om provtagning" (ersätter den gamla fasta mallen med samma namn).
 #   Backend:  includes/rest/sampling-time.php – ny mejltext för niptonline ("Annars kan Life Genomics inte påbörja analysen", länk i texten + knapp "Rapportera provtagningstid").
 #             includes/telephony.php – doctor-sms-template tar ?kind=sampling och returnerar kortversionen (förnamn + kortlänk). Skickar INGET: personalen trycker själv Skicka.
-#   Frontend: mall-knappen "Rapportera provtagning" i SmsModal (bara niptonline-ordrar).
+#   Frontend: mall-knappen "Påminn om provtagning" i SmsModal (den gamla fasta mallen med samma namn är borttagen) (bara niptonline-ordrar).
 # Ordning: backend först, sedan frontend (assets additivt, index.html sist).
 #
 # FÖRE deploy: cd portal-frontend && npm run build
@@ -35,7 +35,7 @@ JS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' portal-frontend/dist/index.html 
 CSS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.css' portal-frontend/dist/index.html | head -1)"
 [ -n "$JS" ] && [ -f "portal-frontend/dist/$JS" ] && ok "bundle $JS finns" || fail_pre "dist saknar bundle (kör npm run build)"
 [ -n "$CSS" ] && [ -f "portal-frontend/dist/$CSS" ] && ok "css $CSS finns" || fail_pre "dist saknar css"
-grep -q "Rapportera provtagning" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "kind=" "portal-frontend/dist/$JS" 2>/dev/null && ok "bundlen innehåller mall-knappen" || fail_pre "bundlen är byggd före ändringen"
+grep -q "Påminn om provtagning" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "kind=" "portal-frontend/dist/$JS" 2>/dev/null && ok "bundlen innehåller mall-knappen" || fail_pre "bundlen är byggd före ändringen"
 grep -q "https://minablodprover.se" "portal-frontend/dist/$JS" 2>/dev/null && ok "API-adressen är inbyggd" || fail_pre "API-adressen saknas i bundlen"
 
 snap() {

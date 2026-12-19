@@ -369,7 +369,7 @@ function mbp_tel_doctor_message_sms_text( string $first_name, string $link ): st
 }
 
 /**
- * SMS-mall "Rapportera provtagning" (niptonline): kortversion av mejlet "Har du tagit ditt prov?". Skickas bara manuellt, samma flöde som läkarmallen.
+ * SMS-mall "Påminn om provtagning" (niptonline): kortversion av mejlet "Har du tagit ditt prov?". Skickas bara manuellt, samma flöde som läkarmallen.
  */
 function mbp_tel_sampling_reminder_sms_text( string $first_name, string $link ): string {
     $name = mbp_tel_sms_first_name( $first_name );
