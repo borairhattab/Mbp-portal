@@ -1,0 +1,84 @@
+# niptonline.no + klinikportal (Strömstad): spec för godkännande
+
+Status: **plan, inget byggt.** Skriven 2026-12-19 efter diskussion med ägaren. Allt som står under "Att verifiera" är antaganden om dagens kod som måste kontrolleras innan bygge.
+
+## Mål
+Norska kunder köper NIPT på **niptonline.no** (NOK). Ordrarna hamnar i samma portal, i en egen flik med 🇳🇴. Provtagningen sker hos **Kliniken i Strömstad**, som har provkit på lager och en egen inloggning där sjuksköterskan registrerar patienten och väljer provkit-ID ur de kit vi tilldelat kliniken. Provio-kliniker för norrmän och svenska patienter via Strömstad kommer senare.
+
+## Beslut hittills (ägaren)
+- Egen hemsida niptonline.no för norska kunder, med köp av NIPT. Kopplas till vår portal: ordrarna i samma portal, egen flik.
+- Strömstad har kiten på lager hos kliniken. Vi skannar och tilldelar kit till kliniken; sjuksköterskan kan bara välja bland dem.
+- Tidbokning sker separat, direkt hos klinikens egen Bokadirekt. Patienten anger själv bokad tid i sin patientportal.
+- Norska patienter anges med personnummer/fødselsnummer. Beställningssidan på niptonline.no är **inte låst till svenskt personnummerformat**. I Giddir/LabPortalen kan numret anges som **reservnummer**.
+- Provio-kliniker ska också kunna erbjudas norrmän, men **kitet till patienten är olöst** (frakt till Norge, tull, retur). Skjuts upp. Strömstad störst, fler kliniker önskas på sikt.
+- Steg 1 = norska delen. Steg 2 = svenska patienter via vanliga niptonline.se som väljer Strömstad (meddelar oss, bokar i Bokadirekt, ingen Giddir/LabPortalen-remiss).
+
+## Förslag (att godkänna)
+1. **Klinik är en egen post** (namn, land, typ egen/Provio, bokningslänk, aktiv). Strömstad är första egna klinik. Ordern får ett klinikfält. Vid lansering erbjuds bara Strömstad; Provio-klinik läggs till när kitfrågan är löst.
+2. **Automatisk tilldelning:** en betald norsk order får Strömstad som klinik automatiskt. I portalen går det att byta eller ta bort kliniken. (Alternativ: manuell tilldelning per patient. Ägaren avgör.)
+3. **Provtagningstid:** sjuksköterskan registrerar den **faktiska** provtagningstiden när hon väljer kit (standard "nu", går att ändra). Det är den tid labbet behöver. Patienten behöver alltså inte rapportera provtagning själv.
+4. **Bokad tid** (från Bokadirekt) anger patienten i patientportalen, frivilligt. Används bara för att kliniken ska se vem som kommer och sortera listan. Om Bokadirekt har kalenderexport/API kan tiderna hämtas automatiskt (okänt, fråga kliniken).
+5. **Kliniken ser bara det den behöver:** namn, fødselsnummer, kontaktuppgifter, paket, bokad tid. Inte betalning, chatt, läkarmeddelanden eller andra ordrar. Sjuksköterskan bekräftar legitimationskontroll och kan rätta personnumret vid registreringen (loggas).
+
+## Flöde (Strömstad)
+1. Patienten köper på niptonline.no. Ordern skapas i portalen (varumärke för Norge), märkt 🇳🇴.
+2. Mejl och patientsida: "Boka tid hos Kliniken i Strömstad" (Bokadirekt-länk). Efter bokning anger patienten datum och tid.
+3. Ordern syns i klinikens lista (efter betalning).
+4. Patienten kommer. Sjuksköterskan loggar in, öppnar patienten, kontrollerar legitimation, väljer provkit ur sin lista (eller skannar med kameran), bekräftar "Prov taget".
+5. Kitet blir *använt* och kopplas till ordern; Provkit-ID och provtagningstid sätts på ordern. Härifrån följer ordern portalens vanliga flöde.
+6. Provet skickas till labbet. **Vem skickar, och behövs ett steg "Skickat till labbet" för kliniken? (öppet)**
+
+## Datamodell
+- **Klinik:** id, namn, land, typ, bokningslänk, aktiv.
+- **Klinikanvändare:** användarnamn, lösenordshash, klinik-id (exakt en klinik). Skilda från personalens användare. Spärr efter felförsök. Tvåstegsverifiering önskas.
+- **Provkit-lager:** Provkit-ID (unikt), klinik-id, status (*tilldelat kliniken / använt / återtaget*), tilldelat datum, använt av, använt datum, order-id.
+- **Order:** klinik-id, land, personnummer-typ (svenskt / fødselsnummer / annat), Provkit-ID, bokad tid, provtagningstid.
+
+## Delar att bygga
+**A. Portalen (personal)**
+- Ny flik i orderlistan (norska ordrar) med 🇳🇴, filter på klinik, klinik-kolumn.
+- Sida "Klinikers provkit": välj klinik, skanna kit (befintlig streckkodsskanning för Provkit-ID), stoppa dubbletter och kit som redan används, återta oanvänt kit.
+- Klinikfält i orderdetaljen (byt/ta bort).
+- Hantera klinikanvändare (skapa, spärra, återställ lösenord).
+
+**B. Klinikportalen** (egen yta, t.ex. `niptonline.se/klinik/`, egna REST-rutter `/clinic/*`)
+- Server tvingar alltid klinik-id från inloggningen. Ingen delad åtkomst med personalens API.
+- Listor: patienter (bokad tid, status), provkit (lediga/använda).
+- Registrera patient/provtagning: välj kit, legitimationskontroll, "Prov taget".
+- Mobilanpassad (surfplatta/telefon), kamerascanning av kit.
+- Revisionslogg av allt kliniken gör.
+
+**C. niptonline.no**
+- Egen webbplats (kopia av niptonline.se med norska texter) och kassa i NOK, kopplad till samma portal-API som niptonline.se. Betalning via Stripe; Vipps önskas (att utreda). Moms och valuta att utreda.
+- Fødselsnummer-fält utan svensk spärr (se nedan). Landet på ordern styr flaggan.
+- Patientsida, hälsodeklaration och mejl på norska (att avgöra).
+- Eget geoblock-/trafikregler (dagens geoblock gäller niptonline.se).
+
+**D. Fødselsnummer**
+- Svensk validering (12 siffror + Luhn) finns idag i kassan (`checkout.js`, `niptonline-shop.php`), hälsodeklarationen (`hd-schema.php`) och lagring/maskning (`rest/pnr.php`, `mbp-pnr-secure`). Alla får stöd för typ: svenskt eller norskt/annat. Norskt: 11 siffror med mod 11-kontroll som **varning, inte spärr** (sjuksköterskan kontrollerar mot legitimation och kan rätta).
+- Krypteras som idag. Visas i portalen som reservnummer med typmarkering.
+
+## Steg 2 (senare)
+- **Svenska patienter via Strömstad:** val i kassan eller på patientsidan: Giddir/LabPortalen-remiss ersätts av "Boka tid hos Kliniken i Strömstad". Patienten dyker upp i klinikens lista; resten som steg 1.
+- **Provio-kliniker för norrmän:** först när kitfrågan är löst (frakt/tull eller hämtning på kliniken) och Provio bekräftat att fødselsnummer går som reservnummer i Giddir/LabPortalen.
+
+## Att verifiera i koden innan bygge
+- Att niptonline.se skapar ordrar via portalens API (`niptonline-shop.php`) så att niptonline.no kan göra detsamma med ett nytt varumärke.
+- Vivi Care-journalen: tar den emot ett reservnummer?
+- LabPortalen-skriptet (Tampermonkey): kan det skriva in fødselsnummer som reservnummer? Vilket format vill Giddir/LabPortalen ha?
+- Orderlistans flikar (`BRANDS` i OrdersScreen) och allt som antar tre varumärken (ekonomi-dashboard, SMS, kortlänk, mejlavsändare).
+- Utskick: avsändare/domän för mejl från niptonline.no.
+
+## Öppna frågor till ägaren
+1. Vem skickar provet från Strömstad till labbet (kliniken eller du)? Ska kliniken markera "Skickat"?
+2. Betalning: Stripe i NOK, Vipps, moms och eventuell fakturering mot kliniken.
+3. Språk: norska texter på sajt, patientsida, hälsodeklaration, mejl och provsvar. Ansvarig läkare för norska patienter.
+4. Automatisk eller manuell tilldelning till kliniken.
+5. Avtal och regler: biträdesavtal med kliniken (personnummer), och att norsk lagstiftning tillåter upplägget. Avgörs av ägaren/jurist/DPO.
+6. Antal klinikanvändare och om tvåstegsverifiering ska krävas.
+
+## Föreslagen byggordning
+1. Portalsidan: varumärke Norge + flik, klinikpost och klinikfält, provkit-lager med skanning, klinikportal. Testas med ordrar skapade för hand.
+2. niptonline.no med kassa (efter att 1 fungerar).
+3. Steg 2: svenska patienter via Strömstad.
+4. Provio-kliniker för norrmän (när kitfrågan är löst).

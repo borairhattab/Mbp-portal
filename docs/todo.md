@@ -6,6 +6,7 @@ Enda platsen för vad som är öppet. Klart = ta bort raden (historiken finns i 
 - **Ekonomi-dashboard:** fas 4 och 5 återstår (fas 1–3 är deployade). Plan: `docs/dashboard-plan.md`.
 - **Tillval i niptonline-kassan:** analystillval, blodprovssvar-PDF och betald Digital gender reveal. Kartlagt, ej byggt. Väntar på Provio, priser och start-OK.
 - **Ta bort Google Ads-CSV-exporten** (`mbp-ads-conversions`, kortet i Inställningar). Beslutat 2026-12-13: vi rapporterar inget till Google. Väntar på ägarens OK till deploy.
+- **niptonline.no + klinikportal (Strömstad):** spec för godkännande i `docs/norge-klinik-plan.md` (norska ordrar i egen flik, klinikinloggning, provkit tilldelade kliniken, fødselsnummer som reservnummer). Inget byggt. Väntar på ägarens svar på de öppna frågorna längst ner i specen.
 - **Redesign av minablodprover.se:** plan i `docs/redesign-plan.md`, ej påbörjad (re-skin på Blocksy/Elementor, inkl. snippet-/CSS-granskning).
 - **Telefonkön:** röstklippet för "maxtid" saknas (övriga klipp är live).
 
