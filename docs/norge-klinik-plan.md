@@ -5,6 +5,9 @@ Status: **plan, inget byggt.** Skriven 2026-12-19 efter diskussion med ägaren. 
 ## Mål
 Norska kunder köper NIPT på **niptonline.no** (NOK). Ordrarna hamnar i samma portal, i en egen flik med 🇳🇴. Provtagningen sker hos **Kliniken i Strömstad**, som har provkit på lager och en egen inloggning där sjuksköterskan registrerar patienten och väljer provkit-ID ur de kit vi tilldelat kliniken. Provio-kliniker för norrmän och svenska patienter via Strömstad kommer senare.
 
+## Flera marknader (tillägg 2026-12-19)
+Ägaren har också köpt **niptonline.dk** och ska expandera till Danmark (inom EU, samma modell som Sverige: kit hem, sedan provtagare; provtagaren är under förhandling). Därför ska lösningen byggas för **marknader (SE/NO/DK)**, inte som en särlösning för Norge: ett fält `marknad` på ordern (flagga, valuta, egen flik) och klinikportalen generell (klinik tillhör en marknad). Frontend för .no och .dk byggs under första året (domänerna och ett webbhotell per domän är köpta på 29 kr första året) som kopior av niptonline.se. Långsiktig hosting avgörs inom året. Kartläggning av alla sidor, vad som är svenskspecifikt och vad som översätts, samt teknisk inventering av niptonline.se: **`docs/niptonline-marknader-no-dk.md`**.
+
 ## Beslut hittills (ägaren)
 - Egen hemsida niptonline.no för norska kunder, med köp av NIPT. Kopplas till vår portal: ordrarna i samma portal, egen flik.
 - Strömstad har kiten på lager hos kliniken. Vi skannar och tilldelar kit till kliniken; sjuksköterskan kan bara välja bland dem.
