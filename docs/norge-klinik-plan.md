@@ -37,9 +37,9 @@ Alla utom Strömstad får provkitet **skickat hem till Norge**; tull och moms sk
 Förslag och att utreda:
 - **Få ett riktigt belopp:** be PostNord (och gärna Bring/DHL) om offert för exempelpaketet Sverige till Norge (litet paket, tomt provrör, lågt deklarerat värde, privatperson som mottagare). Fråga om expeditions-/tullavgift för mottagaren, kostnad om avsändaren betalar (DDP), vilken varukod provröret ska ha, vilka tulldokument som krävs, och om VOEC (norska varor under 3 000 NOK) gäller oss.
 - **Fast kitfrakt på kassan** för icke-Strömstad ("Frakt av provkit till Norge: X kr", täcker frakt + tullhantering), så att patienten inte får okända avgifter vid dörren. Betalning vid leverans riskerar vägrade paket och förlorade kit. Ägaren avgör: ingå i priset eller separat avgift (rekommendation: separat).
-- **Genvägar:** kit på lager hos fler kliniker nära gränsen (som Strömstad), eller "hämta kit på klinik" i städer där vi har lager.
+- **Kit på lager hos fler kliniker är inte ett alternativ** (ägaren 2026-12-19). Kit skickas alltså hem till patienten för alla utom Strömstad.
 - **Portalen:** order med annan klinik får steget "Skicka provkit till Norge" (registrera Provkit-ID, skapa fraktsedel med tulldokument). **Att verifiera:** klarar PostNord-integrationen utlandspaket och tullpapper? Ordern märks "Åtgärd krävs" tills kitet är skickat.
-- **Moms på själva NIPT-testet** (hälsotjänst från svenskt bolag till norska konsumenter, Norge utanför EU) ska en revisor/skatterådgivare avgöra före lansering. Gäller inte bara kitet.
+- **Moms på själva NIPT-testet:** ingen. Vården utförs i Sverige av svensk vårdgivare, så ingen moms tas ut för utländska patienter heller (ägarens bedömning 2026-12-19). Kvar att utreda är bara tull/moms **på kitet som vara** vid import till Norge.
 
 ## Flöde (Strömstad)
 1. Patienten köper på niptonline.no. Ordern skapas i portalen (varumärke för Norge), märkt 🇳🇴.
@@ -71,7 +71,7 @@ Förslag och att utreda:
 - Revisionslogg av allt kliniken gör.
 
 **C. niptonline.no**
-- Egen webbplats (kopia av niptonline.se med norska texter) och kassa i NOK, kopplad till samma portal-API som niptonline.se. Betalning via Stripe; Vipps önskas (att utreda). Moms och valuta att utreda.
+- Egen webbplats (kopia av niptonline.se med norska texter) och kassa i NOK, kopplad till samma portal-API som niptonline.se. Betalning via Stripe; Vipps önskas (att utreda). Valuta (NOK) att utreda; ingen moms på själva testet (vård i Sverige).
 - Klinikval i kassan (Strömstad / annan klinik → stad → klinik), återanvänder kliniklistorna.
 - Fødselsnummer-fält utan svensk spärr (se nedan). Landet på ordern styr flaggan.
 - Patientsida, hälsodeklaration och mejl på norska (att avgöra).
@@ -94,7 +94,7 @@ Förslag och att utreda:
 
 ## Öppna frågor till ägaren
 1. Vem skickar provet från Strömstad till labbet (kliniken eller du)? Ska kliniken markera "Skickat"?
-2. Betalning: Stripe i NOK, Vipps, moms och eventuell fakturering mot kliniken.
+2. Betalning: Stripe i NOK, Vipps och eventuell fakturering mot kliniken. (Ingen moms på själva testet: vård utförd i Sverige.)
 3. Språk: norska texter på sajt, patientsida, hälsodeklaration, mejl och provsvar. Ansvarig läkare för norska patienter.
 4. Automatisk eller manuell tilldelning till kliniken.
 5. Avtal och regler: biträdesavtal med kliniken (personnummer), och att norsk lagstiftning tillåter upplägget. Avgörs av ägaren/jurist/DPO.
