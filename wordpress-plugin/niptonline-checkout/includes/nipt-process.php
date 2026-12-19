@@ -2318,14 +2318,14 @@ function mbp_nipt_render_assets(): void {
 
             root.appendChild( renderHelp() );
 
-            // Källhänvisning (CC BY 4.0) för postnummerdatan bakom kortet med provtagningsställen.
+            // Källhänvisning för postnummerdatan bakom kortet med provtagningsställen (OpenStreetMap, ODbL 1.0; GeoNames, CC BY 4.0).
             if ( data.paid && data.sampling.status !== 'submitted' && /^\d{5}$/.test( data.postcode || '' ) ) {
                 const foot = el( 'p', { class: 'mbp-nipt-footnote' } );
-                foot.appendChild( document.createTextNode( 'Postnummerdata: ' ) );
+                foot.appendChild( document.createTextNode( 'Postnummerdata: © ' ) );
+                foot.appendChild( el( 'a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener', text: 'OpenStreetMap-bidragsgivare' } ) );
+                foot.appendChild( document.createTextNode( ' (ODbL) och ' ) );
                 foot.appendChild( el( 'a', { href: 'https://www.geonames.org/', target: '_blank', rel: 'noopener', text: 'GeoNames' } ) );
-                foot.appendChild( document.createTextNode( ', licens ' ) );
-                foot.appendChild( el( 'a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener', text: 'CC BY 4.0' } ) );
-                foot.appendChild( document.createTextNode( '.' ) );
+                foot.appendChild( document.createTextNode( ' (CC BY 4.0).' ) );
                 root.appendChild( foot );
             }
         }
