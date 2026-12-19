@@ -164,20 +164,34 @@ cmd_check() {
   [ -f "$S/$m/pages.txt" ] || die "ingen sidlista för '$m'"
   local ok=0 bad=0 slug code
   : > "$S/$m/check-failures.txt"
+  : > "$S/$m/links.txt"
   while IFS= read -r slug; do
     code="$(curl -s -o "$S/run/body.html" -w '%{http_code}' --max-time 30 "http://localhost:$PORT/${slug:+$slug/}")"
     # nipt-process och avslojande svarar 200 men är fristående sidor; kassa/tack likaså.
     if [ "$code" = "200" ]; then ok=$((ok+1)); else bad=$((bad+1)); echo "  $code  /${slug}" | tee -a "$S/$m/check-failures.txt"; fi
+    # Interna länkar på sidan (utan filer, API och WordPress egna adresser), för kontroll av döda länkar.
+    grep -oE "href=\"http://localhost:$PORT/[^\"#?]*" "$S/run/body.html" | sed "s|^href=\"http://localhost:$PORT||" \
+      | grep -vE '^/(wp-|xmlrpc|feed|comments)|\.[a-z0-9]{2,5}$' | sed "s|\$| /$slug|" >> "$S/$m/links.txt"
   done < "$S/$m/pages.txt"
   rm -f "$S/run/body.html"
   echo "Sidor: $ok ok, $bad med fel av $((ok+bad))"
+  local dead=0 link from
+  while read -r link; do
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "http://localhost:$PORT$link")"
+    case "$code" in
+      200|301|302) ;;
+      *) dead=$((dead+1)); from="$(awk -v l="$link" '$1==l{n++} END{print n+0}' "$S/$m/links.txt")"
+         echo "  död länk $code  $link  (på $from sidor)" | tee -a "$S/$m/check-failures.txt" ;;
+    esac
+  done < <(cut -d' ' -f1 "$S/$m/links.txt" | sort -u)
+  echo "Döda interna länkar: $dead"
   local perr=0
   [ -f "$S/$m/php-error.log" ] && perr="$(grep -ciE 'fatal|warning|notice|deprecated|parse error' "$S/$m/php-error.log")"
   [ -f "$S/$m/php-debug.log" ] && perr=$((perr + $(grep -ciE 'fatal|warning|notice|deprecated|parse error' "$S/$m/php-debug.log")))
   echo "PHP-varningar/fel i loggarna: $perr  ($S/$m/php-error.log, php-debug.log)"
   echo "Anrop mot låtsas-backenden (antal per sökväg):"
   sort "$S/mock.log" 2>/dev/null | awk '{print $2" "$3}' | sort | uniq -c | sort -rn | sed 's/^/  /'
-  [ "$bad" -eq 0 ]
+  [ "$bad" -eq 0 ] && [ "$dead" -eq 0 ]
 }
 
 cmd_reset() {
