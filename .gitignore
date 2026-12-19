@@ -19,3 +19,6 @@ consent-*.pdf
 # Byggda bundles ligger kvar på servern och byggs om från källan (byte-lika, verifierat 2026-12-05).
 # dist/index.html och statiska filer (logotyper, ikoner, typsnitt) är fortfarande spårade.
 portal-frontend/dist/assets/
+
+# Lokal stagingmiljö (tools/stage-local.sh): WordPress-kopior, databaser, loggar, inloggning. Aldrig i repot.
+.stage/
