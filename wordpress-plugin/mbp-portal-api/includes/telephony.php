@@ -375,8 +375,9 @@ function mbp_tel_sampling_reminder_sms_text( string $first_name, string $link ):
     $name = mbp_tel_sms_first_name( $first_name );
     $hej  = $name !== '' ? 'Hej ' . $name . '!' : 'Hej!';
     return $hej . "\n"
-        . "När du har tagit blodprovet och skickat paketet: rapportera din provtagningstid i patientportalen. Annars kan Life Genomics inte påbörja analysen av ditt prov.\n"
+        . "När du har tagit blodprovet och skickat paketet: rapportera din provtagningstid i patientportalen. Annars kan Life Genomics inte påbörja analysen av ditt prov. Följ länken:\n"
         . $link . "\n"
+        . "Vänliga hälsningar\n"
         . 'Nipt Online';
 }
 
