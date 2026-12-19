@@ -44,7 +44,13 @@ foreach ( ['"$list"'] as $path ) {
 }
 echo "GUARD:" . implode( ",", $res ) . ":GUARD";'
   b64="$(printf '%s' "$php" | base64 | tr -d '\n')"
-  out="$(mk "f=/tmp/mbp_guard_\$\$.php; echo $b64 | base64 -d > \$f && cd public_html && wp eval-file \$f 2>/dev/null | grep -o 'GUARD:[^:]*:GUARD'; rm -f \$f" 2>/dev/null | head -1)"
+  # Servern svarar ibland tomt när flera SSH-anslutningar kommer tätt (2026-12-19): försök upp till 3 gånger innan det räknas som fel.
+  local try
+  for try in 1 2 3; do
+    out="$(mk "f=/tmp/mbp_guard_\$\$.php; echo $b64 | base64 -d > \$f && cd public_html && wp eval-file \$f 2>/dev/null | grep -o 'GUARD:[^:]*:GUARD'; rm -f \$f" 2>/dev/null | head -1)"
+    [ -n "$out" ] && break
+    sleep 3
+  done
   out="${out#GUARD:}"; out="${out%:GUARD}"
   if [ -z "$out" ]; then echo "FEL(inget svar från servern)"; return 1; fi
   if echo "$out" | grep -q '=saknas\|=ANNAN-AUTH'; then echo "FEL($out)"; return 1; fi

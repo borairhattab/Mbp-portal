@@ -368,6 +368,18 @@ function mbp_tel_doctor_message_sms_text( string $first_name, string $link ): st
         . 'Nipt Online';
 }
 
+/**
+ * SMS-mall "Rapportera provtagning" (niptonline): kortversion av mejlet "Har du tagit ditt prov?". Skickas bara manuellt, samma flöde som läkarmallen.
+ */
+function mbp_tel_sampling_reminder_sms_text( string $first_name, string $link ): string {
+    $name = mbp_tel_sms_first_name( $first_name );
+    $hej  = $name !== '' ? 'Hej ' . $name . '!' : 'Hej!';
+    return $hej . "\n"
+        . "När du har tagit blodprovet och skickat paketet: rapportera din provtagningstid i patientportalen. Annars kan Life Genomics inte påbörja analysen av ditt prov.\n"
+        . $link . "\n"
+        . 'Nipt Online';
+}
+
 function mbp_tel_route_doctor_sms_template( WP_REST_Request $req ) {
     $order = wc_get_order( (int) $req->get_param( 'order_id' ) );
     if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) return new WP_Error( 'mbp_tel_no_order', 'Ordern hittades inte.', [ 'status' => 404 ] );
@@ -375,6 +387,9 @@ function mbp_tel_route_doctor_sms_template( WP_REST_Request $req ) {
     if ( $order->get_meta( '_mbp_pv_data_deleted_at' ) ) return new WP_Error( 'mbp_tel_deleted', 'Patientuppgifterna är raderade.', [ 'status' => 400 ] );
     $link = function_exists( 'mbp_nipt_short_link_for_order' ) ? mbp_nipt_short_link_for_order( $order ) : null;
     if ( ! $link ) return new WP_Error( 'mbp_tel_no_link', 'Ordern har ingen aktiv portallänk (länken har gått ut eller ordern är avslutad). Skicka en ny länk först.', [ 'status' => 409 ] );
+    if ( (string) $req->get_param( 'kind' ) === 'sampling' ) {
+        return rest_ensure_response( [ 'text' => mbp_tel_sampling_reminder_sms_text( (string) $order->get_billing_first_name(), $link ) ] );
+    }
     return rest_ensure_response( [ 'text' => mbp_tel_doctor_message_sms_text( (string) $order->get_billing_first_name(), $link ) ] );
 }
 

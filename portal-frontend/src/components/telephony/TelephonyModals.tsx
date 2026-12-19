@@ -78,11 +78,11 @@ export function SmsModal({ open, onClose, target, flash }: {
   }
 
   // Hämtas först vid klick: texten innehåller patientens kortlänk (skapas första gången). Fyller bara i rutan, personalen skickar själv.
-  const fillDoctorTemplate = async () => {
+  const fillDoctorTemplate = async (kind?: 'sampling') => {
     if (tplBusy) return
     setTplBusy(true)
     try {
-      const r = await telephonyApi.doctorSmsTemplate(target.orderId)
+      const r = await telephonyApi.doctorSmsTemplate(target.orderId, kind)
       setText(r.text)
     } catch (e: any) { flash(e.message ?? 'Kunde inte hämta mallen') }
     setTplBusy(false)
@@ -128,10 +128,16 @@ export function SmsModal({ open, onClose, target, flash }: {
           }}>{t.label}</button>
         ))}
         {target.niptonline && (
-          <button onClick={fillDoctorTemplate} disabled={tplBusy} style={{
+          <button onClick={() => fillDoctorTemplate()} disabled={tplBusy} style={{
             fontSize: 12, padding: '4px 10px', borderRadius: 999, border: '1px solid var(--line)',
             background: 'var(--surface)', color: 'var(--ink-soft)', cursor: tplBusy ? 'wait' : 'pointer', fontFamily: 'inherit',
           }}>{tplBusy ? 'Hämtar…' : 'Nytt meddelande från läkare'}</button>
+        )}
+        {target.niptonline && (
+          <button onClick={() => fillDoctorTemplate('sampling')} disabled={tplBusy} style={{
+            fontSize: 12, padding: '4px 10px', borderRadius: 999, border: '1px solid var(--line)',
+            background: 'var(--surface)', color: 'var(--ink-soft)', cursor: tplBusy ? 'wait' : 'pointer', fontFamily: 'inherit',
+          }}>{tplBusy ? 'Hämtar…' : 'Rapportera provtagning'}</button>
         )}
       </div>
       <textarea value={text} onChange={e => setText(e.target.value.slice(0, msgLimit))} rows={4}

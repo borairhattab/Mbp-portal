@@ -127,8 +127,10 @@ function mbp_portal_sampling_send( WP_REST_Request $req ): WP_REST_Response|WP_E
         // niptonline.se: knappen går till hela processidan (/nipt-process/),
         // inte ett fristående formulär – texten säger det rakt ut.
         $intro = '<p>Hej ' . esc_html( $first_name ) . ',</p>'
-               . '<p>När du har tagit ditt blodprov rapporterar du datum och klockslag på din personliga NIPT-sida.</p>';
-        $btn   = 'Till min NIPT-sida';
+               . '<p>När du har tagit blodprovet och skickat paketet till Life Genomics behöver du rapportera din provtagningstid i '
+               . '<a href="' . esc_url( $link ) . '" style="color:#b5677a;text-decoration:underline;">patientportalen</a>. '
+               . 'Annars kan Life Genomics inte påbörja analysen av ditt prov.</p>';
+        $btn   = 'Rapportera provtagningstid';
         $outro = '<p>Har du inte fyllt i hälsodeklarationen än gör du det på samma sida först. Du använder samma länk genom hela undersökningen.</p>';
     } else {
         $intro = '<p>Hej ' . esc_html( $first_name ) . ',</p>'
