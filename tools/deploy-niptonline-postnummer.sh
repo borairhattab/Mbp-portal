@@ -42,10 +42,12 @@ cmp -s "$LN/data/se-postcodes.json" wordpress-plugin/mbp-portal-api/data/se-post
 grep -q "OpenStreetMap" "$LN/includes/nipt-process.php" && ok "patientsidans källhänvisning nämner OpenStreetMap" || fail_pre "källhänvisning saknas i nipt-process.php"
 tools/run-php-tests.sh >/dev/null 2>&1 && ok "PHP-testerna är gröna" || fail_pre "PHP-testerna är inte gröna (kör tools/run-php-tests.sh)"
 [ "$(nk "ls $NPLUG/data/se-postcodes.json 2>/dev/null | wc -l" | tr -d ' ')" = "1" ] && ok "den gamla tabellen finns på niptonline" || fail_pre "gamla tabellen saknas på niptonline"
+# Servern dödar ibland wp-kommandot strax efter PHP-testerna (exit 137): vänta och försök igen i stället för att tro att något är fel.
+partner() { local i g; for i in 1 2 3 4; do g="$(mbp_partner_guard)"; [ "$g" = "ok" ] && break; sleep 20; done; echo "$g"; }
 snap() {
   echo "home=$(http $SITE/)"; echo "portal=$(http $SITE/portal/)"; echo "auth_me=$(http $API/auth/me)"
   echo "packages_code=$(http $API/niptonline/packages)"; echo "packages=$(curl -s -m 20 $API/niptonline/packages | md5s)"
-  echo "partner_guard=$(mbp_partner_guard)"; echo "nipt_home=$(http $NIPT/)"
+  echo "partner_guard=$(partner)"; echo "nipt_home=$(http $NIPT/)"
   echo "nipt_chain=$(curl -s -m 20 -w ' %{http_code}' "$NIPT/wp-json/niptco/v1/nipt/nipt-process/status?token=ogiltig" | grep -o 'mbp_nipt_invalid_link\| [0-9]*$' | tr -d '\n')"
 }
 echo "== Utgångsläge"; BEFORE="$(snap)"; echo "$BEFORE" | sed 's/^/  /'
