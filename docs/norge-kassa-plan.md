@@ -51,9 +51,10 @@ Kliniklistan med städer hämtas från niptonline.se, enligt beslutet att synken
 
 **Klinikportalen (ägaren 2026-12-20, flödet diskuteras fortfarande):**
 
-- Hälsodeklarationen är **obligatorisk före provtagning**. Vissa behöver planerad provtagning, till exempel vid heparinbehandling.
+- Hälsodeklarationen är **obligatorisk före provtagning**, och en **läkare behöver titta på flera delar av den** innan provet tas (inte bara frågan om heparin).
+- Norska patienter får **SMS om hälsodeklarationen direkt vid orderbekräftelsen** (svenska får det när kitet skickas).
 - Ägaren vill se när patienten ska ta provet, helst synkat från Bokadirekt till klinikportalen och personalportalen. Bokadirekt säljer webhooks för nya, ändrade och avbokade tider (199 kr/mån, eller 399 kr/mån med API, på kontot som äger kalendern). Vilka fält de skickar är inte bekräftat.
-- Inloggning med användarnamn, lösenord och andra faktor (authenticator eller SMS-kod).
+- **Inloggning (beslutat):** sidan med användarnamn och lösenord har ett val mellan **SMS-kod** och **authenticator**, som måste göras innan "Logga in" går att trycka. Nästa steg är ett fält för den 6-siffriga koden.
 
 ## 5. Hittat i koden: det som stoppar norska patienter idag
 
