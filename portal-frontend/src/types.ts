@@ -232,6 +232,9 @@ export interface Order {
   samplingTime: string | null
   samplingComment: string | null
   samplingSubmittedAt: string | null
+  /** Klinikportalen: vald klinik (id) och när kliniken registrerade provtagningen. */
+  clinicId?: number | null
+  clinicSampledAt?: string | null
   /** Provkit-ID (numret på kitet som skickats hem till patienten) – identifierar patienten hos labbet. */
   kitId?: string | null
   /** Tidigare (ersatta) provkit, nyast först. Kommentaren visas bara i orderns egen vy. */

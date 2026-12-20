@@ -663,3 +663,19 @@ export const packageChangeApi = {
   downgrade: (id: number, to: string, resetRemiss: boolean) =>
     post<import('../types').Order>(`/orders/${id}/package-change/downgrade`, { to, lab_confirmed: true, reset_remiss: resetRemiss }),
 }
+
+/* ---------- Klinikportalen (personalens sida: kliniker, provkit, användare) ---------- */
+export interface ClinicKit { kitId: string; status: 'assigned' | 'used'; usedAt: string | null; orderId: number | null }
+export interface ClinicUser { id: number; username: string; name: string; mobile: string; status: 'active' | 'inactive'; mustChange: boolean; totp: boolean; lastLoginAt: string | null; locked: boolean }
+export interface ClinicInfo { id: number; name: string; country: string; active: boolean; kits: ClinicKit[]; users: ClinicUser[] }
+export interface ClinicAuditEvent { id: number; actor: string; action: string; order_id: string | null; detail: string; ip: string; created_at: string }
+export const clinicsApi = {
+  list:       () => get<{ clinics: ClinicInfo[] }>('/clinics'),
+  addKits:    (id: number, ids: string[]) => post<{ added: string[]; rejected: { id: string; reason: string }[] }>(`/clinics/${id}/kits`, { ids }),
+  recallKit:  (id: number, kitId: string) => post<{ ok: true }>(`/clinics/${id}/kits/recall`, { kitId }),
+  audit:      (id: number) => get<{ events: ClinicAuditEvent[] }>(`/clinics/${id}/audit`),
+  createUser: (id: number, p: { username: string; name: string; mobile: string }) => post<{ id: number; username: string; password: string }>(`/clinics/${id}/users`, p),
+  resetPw:    (userId: number) => post<{ username: string; password: string }>(`/clinic-users/${userId}/reset-password`, {}),
+  setStatus:  (userId: number, status: 'active' | 'inactive') => post<{ ok: true }>(`/clinic-users/${userId}/status`, { status }),
+  setOrderClinic: (orderId: number, clinicId: number | null) => post<{ clinicId: number | null }>(`/orders/${orderId}/clinic`, { clinicId }),
+}

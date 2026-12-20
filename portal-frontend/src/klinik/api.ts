@@ -1,0 +1,66 @@
+/** API-klient för klinikportalen. Egen cookie (mbp_clinic_session), skild från personalportalens inloggning. */
+const BASE = (import.meta.env.VITE_API_BASE as string) || ''
+const API = `${BASE}/wp-json/mbp/v1/clinic`
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number, public code?: string) { super(message) }
+}
+
+let unauthorizedHandler: (() => void) | null = null
+export const setUnauthorizedHandler = (fn: (() => void) | null) => { unauthorizedHandler = fn }
+
+async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    credentials: 'include',
+    headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  })
+  const data = await res.json().catch(() => ({})) as { message?: string; code?: string }
+  if (res.status === 401 && !path.startsWith('/login') && !path.startsWith('/verify')) unauthorizedHandler?.()
+  if (!res.ok) throw new ApiError(data.message ?? `Något gick fel (${res.status})`, res.status, data.code)
+  return data as T
+}
+
+export interface Me {
+  name: string; username: string
+  clinic: { id: number; name: string }
+  mustChange: boolean; totpEnrolled: boolean; hasMobile: boolean
+}
+export type HdStatus = 'none' | 'sent' | 'submitted'
+export interface PatientRow {
+  id: number; orderNumber: string; name: string; pnrMasked: string; week: string | null
+  hd: HdStatus; kit: string | null; sampledAt: string | null; hdSentAt: string | null
+}
+export interface Patient extends PatientRow { pnr: string; phone: string; canUndo: boolean }
+export interface KitRow { kitId: string; status: 'assigned' | 'used'; usedAt: string | null; patient: string | null }
+export type Method = 'sms' | 'app'
+
+export const clinicApi = {
+  login:  (username: string, password: string, method: Method) =>
+    req<{ stepToken: string; method: Method; mobileMasked: string | null }>('POST', '/login', { username, password, method }),
+  verify: (stepToken: string, code: string) => req<Me>('POST', '/verify', { stepToken, code }),
+  logout: () => req<{ ok: true }>('POST', '/logout'),
+  me:     () => req<Me>('GET', '/me'),
+  changePassword: (current: string, next: string) => req<{ ok: true }>('POST', '/change-password', { current, new: next }),
+  totpSetup:   () => req<{ secret: string; uri: string }>('GET', '/totp-setup'),
+  totpConfirm: (code: string) => req<{ ok: true }>('POST', '/totp-setup/confirm', { code }),
+  patients: (seg: 'wait' | 'done', q: string) =>
+    req<{ patients: PatientRow[]; counts: { wait: number; done: number } }>('GET', `/patients?seg=${seg}&q=${encodeURIComponent(q)}`),
+  patient: (id: number) => req<Patient>('GET', `/patients/${id}`),
+  hdSend:  (id: number) => req<{ ok: true; sentAt: string; sms: boolean; mail: boolean }>('POST', `/patients/${id}/hd-send`),
+  sample:  (id: number, kitId: string, idChecked: boolean) => req<Patient>('POST', `/patients/${id}/sample`, { kitId, idChecked }),
+  undo:    (id: number) => req<Patient>('POST', `/patients/${id}/undo`),
+  kits:    () => req<{ kits: KitRow[]; inStock: number }>('GET', '/kits'),
+}
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
+/** "2026-12-21 10:15:00" → "21 dec kl. 10.15" */
+export function fmtWhen(mysql: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(mysql ?? '')
+  return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} kl. ${m[4]}.${m[5]}` : ''
+}
+export function fmtClock(mysql: string | null | undefined): string {
+  const m = /(\d{2}):(\d{2})/.exec(mysql ?? '')
+  return m ? `${m[1]}.${m[2]}` : ''
+}

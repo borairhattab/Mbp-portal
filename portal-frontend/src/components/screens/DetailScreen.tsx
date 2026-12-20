@@ -13,7 +13,7 @@ import { Modal, ConfirmModal } from '../ui/Modal'
 import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { userTitle } from '../../lib/userLabel'
 import { SmsModal, CallModal } from '../telephony/TelephonyModals'
-import { statusLabel, provStageKey, orderNo } from '../../lib/brands'
+import { statusLabel, provStageKey, orderNo, isNoOrder } from '../../lib/brands'
 import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ProvitaliaInfo, PartnerEvent, ResultSmsPreview, KitHistoryEntry, CancelReason, AutoDoctorMsg } from '../../types'
 import { telephonyApi, packageChangeApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, viviApi, SITE_BASE, financeApi } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy, daysAgoLabel } from '../../lib/utils'
@@ -21,6 +21,7 @@ import { splitAddress } from '../../lib/address'
 import giddirLogo from '../../assets/giddir-logo.svg'
 import geneplanetIcon from '../../assets/geneplanet-icon.svg'
 import { NearestClinicsCard } from './NearestClinicsCard'
+import { OrderClinicCard } from './KlinikerTab'
 import { PostNordApiButton, PostNordCard } from './PostNordApi'
 import { PackageChangeModal } from './PackageChangeModal'
 import { LinkedShipments } from './ShipmentsScreen'
@@ -2029,6 +2030,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const lClinics = (
     <>
           {isNiptBrand && <NearestClinicsCard key={order.id} orderId={order.id} />}
+          {isNiptBrand && isNoOrder(order) && <OrderClinicCard key={`clinic-${order.id}`} order={order} />}
     </>
   )
 
