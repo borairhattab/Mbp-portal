@@ -7,7 +7,7 @@ Status: **plan för godkännande, inget byggt.** Skriven 2026-12-20. Bygger på 
 | # | Fråga | Mitt förslag |
 |---|---|---|
 | 1 | Ska vi öppna med bara Strömstad tills kitfrakten till Norge är löst? | **Beslutat 2026-12-20:** nej, båda valen öppnas från start. Kit kan skickas till Norge; det är en kostnadsfråga, inget hinder. |
-| 2 | Klinikportalen för Strömstad före eller efter lansering? Specen satte den först. | Efter. I början får vi provkit-ID från sjuksköterskan och personalen registrerar det i portalen. Få ordrar väntas, och kassan blir klar tidigare. |
+| 2 | Klinikportalen för Strömstad före eller efter lansering? Specen satte den först. | **Beslutat 2026-12-20:** före. Allt byggs klart innan lansering, det är ingen brådska. Klinikportalen byggs med inloggning från början. |
 | 3 | Behövs remiss i Giddir/LabPortalen för Strömstadpatienter? | Vet inte. Kolla samtidigt med reservnumren. |
 | 4 | Vilket språk skriver läkaren på, och vem granskar de norska texterna? | En norskspråkig granskar allt före lansering. |
 | 5 | Vilken avsändare ska mejlen ha? | info@niptonline.no, med egen brevlåda. |
@@ -42,7 +42,7 @@ Kliniklistan med städer hämtas från niptonline.se, enligt beslutet att synken
 | Kit | Finns på kliniken. Inget "kitet är skickat"-mejl. | Personalen skapar fraktsedel för hand hos PostNord, sedan "kitet är på väg". |
 | Patienten | Hälsodeklaration, bokar tid | Hälsodeklaration, tar med kitet till kliniken |
 | Provet | Tas på kliniken, patienten postar det i Sverige | Samma |
-| Provkit-ID | Sjuksköterskan meddelar, personalen registrerar (senare klinikportalen) | Personalen registrerar före utskick |
+| Provkit-ID | Sjuksköterskan väljer i klinikportalen | Personalen registrerar före utskick |
 | Svaret | Patientportalen. Vid förhöjd sannolikhet läkarmöte och stöd i kontakten med vården hemma. | Samma |
 
 Återbetalning görs i NOK via Stripe som idag. **Byt paket** stängs av för norska ordrar tills vidare, eftersom den bara räknar i svenska kronor.
@@ -65,10 +65,10 @@ Läst i koden, inte provkört.
 ## 6. Byggordning
 
 1. **Grunden på minablodprover.se** (syns inte för någon): marknadsfält, fødselsnummer i hela kedjan, valuta och SEK-belopp, länkar per marknad, ordernamn. Testas med handskapade ordrar.
-2. **Kassan** för niptonline.no, provad lokalt i staging.
-3. **Efter köpet:** mejl, SMS, patientsida och hälsodeklaration på norska, stegen för Strömstad.
-4. **niptonline.no sätts upp:** webbhotell, Stripes skarpa nyckel, mejlbrevlåda, deploy-skript och drift-kontroll även för den sajten. Första ordern gör du själv och återbetalar.
-5. **Klinikportalen.**
+2. **Klinikportalen** för Strömstad enligt `norge-klinik-plan.md`, med inloggning från början.
+3. **Kassan** för niptonline.no, provad lokalt i staging.
+4. **Efter köpet:** mejl, SMS, patientsida och hälsodeklaration på norska, stegen för Strömstad.
+5. **niptonline.no sätts upp:** webbhotell, Stripes skarpa nyckel, mejlbrevlåda, deploy-skript och drift-kontroll även för den sajten. Första ordern gör du själv och återbetalar.
 
 Varje etapp godkänns och deployas för sig.
 
