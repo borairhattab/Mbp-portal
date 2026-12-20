@@ -152,7 +152,7 @@ get_header(); ?>
   <!-- USP ROW -->
   <section style="padding:50px 0 90px;">
     <div class="wrap" style="text-align:center;">
-      <div class="eyebrow reveal" style="justify-content:center;display:flex;margin-bottom:18px;">Derfor velger kvinner NIPT</div>
+      <div class="eyebrow reveal" style="justify-content:center;display:flex;margin-bottom:18px;">Derfor velger kvinner utvidet NIPT</div>
       <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;">Mer enn en test — det er trygghet</h2>
       <p class="reveal" style="max-width:600px;margin:18px auto 0;font-size:16px;line-height:1.6;">Vår NIPT analyserer fritt føtalt DNA i blodet ditt og gir deg pålitelig informasjon om vanlige kromosomavvik.</p>
 
