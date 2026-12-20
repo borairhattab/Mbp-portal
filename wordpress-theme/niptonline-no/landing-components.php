@@ -37,7 +37,7 @@ function niptonline_is_landing_page() {
  * överens (ägarkrav 2026-10-25). Texten är den som redan var publicerad på /vanliga-fragor/.
  */
 function niptonline_text_avvikande_svar() {
-    return 'Din ansvarlige lege kontakter deg via pasientportalen og avtaler et digitalt videomøte for å gå gjennom resultatet i ro og mak. Legen gir deg støtte til neste steg i kontakten med helsetjenesten der du bor — vanligvis invasiv prøvetaking (morkakeprøve eller fostervannsprøve) og genetisk veiledning — for å bekrefte eller avkrefte funnet. Du bestemmer selv om og når du vil gå videre. For de fleste avvikende NIPT-resultater viser den bekreftende prøven seg å være normal, særlig ved mikrodelesjoner.';
+    return 'Din ansvarlige lege kontakter deg via pasientportalen og avtaler et digitalt videomøte for å gå gjennom resultatet i ro og mak. Legen gir deg støtte til neste steg i kontakten med helsetjenesten der du bor — vanligvis invasiv prøvetaking (morkakeprøve eller fostervannsprøve) og genetisk veiledning — for å bekrefte eller avkrefte funnet. Du bestemmer selv om og når du vil gå videre. Ved sjeldne avvik, som mikrodelesjoner, viser den bekreftende prøven seg ofte å være normal.';
 }
 
 /** Sidnamn (slug) för spårning; 'startsida' för startsidan. */
