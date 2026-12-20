@@ -1,6 +1,6 @@
 # niptonline.no: vad som måste justeras på de nio kvarvarande sidorna
 
-Genomgång 2026-12-20 av de svenska texterna, mot `norge-klinik-plan.md`. Inget är översatt eller ändrat i dessa sidor än.
+Genomgång 2026-12-20 av de svenska texterna, mot `norge-klinik-plan.md`. **Gjort sedan dess:** Så går det till är omskriven för Strömstad.
 
 ## Beslut som styr texterna (ägaren)
 

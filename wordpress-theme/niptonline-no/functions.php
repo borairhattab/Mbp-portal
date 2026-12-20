@@ -421,8 +421,8 @@ function niptonline_seo_meta() {
             'desc'  => 'NIPT er en blodprøve fra svangerskapsuke 10+0 som vurderer sannsynligheten for kromosomavvik. Slik fungerer den, hva den viser og hvordan den skiller seg fra KUB.',
         ],
         'sa-gar-det-till' => [
-            'title' => 'Så går det till – från beställning till NIPT-svar',
-            'desc'  => 'Fyra steg: beställ så skickas provkitet inom 24 timmar, lämna blodprov på en klinik nära dig, lämna in kitet hos ett PostNord-ombud och få svar i patientportalen inom 6–10 arbetsdagar.',
+            'title' => 'Slik går det til – fra bestilling til NIPT-svar',
+            'desc'  => 'Fire steg: bestill og betal, bestill time hos samarbeidsklinikken vår i Strömstad, ta blodprøven og få svaret i pasientportalen innen 6–10 virkedager.',
         ],
         'har-finns-vi' => [
             'title' => 'NIPT-provtagning nära dig – över ' . niptonline_n_total() . ' ställen i Sverige',
