@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Portal → LabPortalen (förbered remisser)
 // @namespace    https://minablodprover.se/
-// @version      0.5.0
+// @version      0.5.1
 // @description  Förbereder remisser i LabPortalen (Synlab och Unilabs) från portalen: söker patienten, skapar remiss, väljer labb, skriver remisskommentaren och lägger till NIPT (eller, för Provitalia-ordrar, gruppen Provitalia-vikt). Skickar eller sparar ALDRIG remissen: du kontrollerar och trycker själv.
 // @match        https://minablodprover.se/portal/*
 // @match        https://www.minablodprover.se/portal/*
@@ -33,17 +33,19 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.5.0';
+  var VERSION = '0.5.1';
   var DEBUG = true;                                  // true = lite extra spår i webbläsarens konsol
   var KEY = 'mbp_lp_state';
   var TTL_MS = 45 * 60 * 1000;                       // personnumret gäller i 45 minuter (två remisser tar tid)
   // Vilken sorts remiss portalen vill ha (payload.kind). Äldre portal utan kind = nipt.
   //   group     = namnet på noden i trädet "Grupper" som dubbelklickas (egna grupper i LabPortalen)
   //   labs      = vilka labb som får en remiss, i ordning (båda labben, som NIPT)
-  //   expect    = hur många analyser gruppen förväntas ge i "Valda analyser" (bara en kontroll, ingen spärr)
+  //   expect    = hur många analyser gruppen förväntas ge i "Valda analyser" (bara en kontroll, ingen spärr); expectBy = per labb
+  //   bodyLabs  = labb som kräver längd/vikt (Unilabs: eGFR absolut). Synlabs grupp saknar eGFR och har inga sådana krav.
   var KINDS = {
     nipt:       { label: 'NIPT',            comment: 'Provio/Galenius/Niptonline',      group: 'nipt',            labs: ['synlab', 'unilabs'], eget: true,  body: false, expect: 0 },
-    provitalia: { label: 'Provitalia-vikt', comment: 'Provio/Galenius/Minablodprover',  group: 'provitalia-vikt', labs: ['synlab', 'unilabs'], eget: false, body: true,  expect: 11 }
+    provitalia: { label: 'Provitalia-vikt', comment: 'Provio/Galenius/Minablodprover',  group: 'provitalia-vikt', labs: ['synlab', 'unilabs'], eget: false, body: true,  expect: 11,
+                  expectBy: { synlab: 10, unilabs: 11 }, bodyLabs: ['unilabs'] }
   };
   function kindOf(st) { return KINDS[st && st.kind] || KINDS.nipt; }
   // Ordningen remisserna görs i. value = alternativet i rullistan "Mottagare" (select#lbxLaboratory).
@@ -672,7 +674,7 @@
       // 4b. Provitalia: eGFR kräver längd (cm) och vikt (kg). Fylls i om portalen skickade dem, annars lämnas rutorna tomma
       //     (de är obligatoriska: du skriver själv). Befintligt innehåll skrivs aldrig över.
       var bodyNote = '';
-      if (kind.body) {
+      if (kind.body && (!kind.bodyLabs || kind.bodyLabs.indexOf(lab.key) >= 0)) {
         var hb = findAnswerBox('kroppslängd'), wb = findAnswerBox('kroppsvikt');
         if (!hb || !wb) {
           if (!qWaitStart) qWaitStart = Date.now();
@@ -692,10 +694,11 @@
       st.filledAt = Date.now(); save(st);
       var commentOk = ta && ta.value.trim() === kind.comment;
       var n = lbx.options.length;
-      var cnt = kind.expect && n !== kind.expect ? ' (' + n + ' analyser, väntade ' + kind.expect + ': kontrollera gruppen)' : (n ? ' (' + n + ' analyser)' : '');
+      var exp = (kind.expectBy && kind.expectBy[lab.key]) || kind.expect;
+      var cnt = exp && n !== exp ? ' (' + n + ' analyser, väntade ' + exp + ': kontrollera gruppen)' : (n ? ' (' + n + ' analyser)' : '');
       box.set(['Remiss till ' + lab.name + ' är ifylld ✓',
                'Kommentar: ' + (commentOk ? 'ifylld' : 'kontrollera (har ett annat innehåll)') + ' · ' + kind.label + ': tillagd' + cnt +
-                 (kind.eget ? ' · Eget provmaterial: ' + qNote : '') + (kind.body ? ' · ' + bodyNote : ''),
+                 (kind.eget ? ' · Eget provmaterial: ' + qNote : '') + (bodyNote ? ' · ' + bodyNote : ''),
                'Kontrollera och tryck Spara/Skicka själv.']);
     }
 
