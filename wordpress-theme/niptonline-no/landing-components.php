@@ -144,8 +144,8 @@ function niptonline_steps_section( $id = 'hur-funkar', $pad = '90px' ) {
     $img  = NIPT_THEME_URL . '/assets/images/';
     $arrow = '<div class="step-arrow" style="padding-top:60px;flex-shrink:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="var(--mist)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
     $steps = [
-        [ 'ai-provkit.jpg',    'Prøvesett',                  'Bestill prøvesettet',                         'Sendes innen 24 timer' ],
-        [ 'ai-provtagning.jpg', 'Prøvetaking på klinikk',   'Gå til en valgfri klinikk vi samarbeider med',  'Over ' . niptonline_n_total() . ' steder i Sverige' ],
+        [ 'timeline-step1.jpg', 'Bestilling',              'Bestill og betal',                            'Med kort eller Klarna' ],
+        [ 'timeline-step3.jpg', 'Prøvetaking på klinikk',  'Velg klinikk og ta blodprøven',               'I Strömstad eller et annet sted i Sverige' ],
         [ 'ai-svar.jpg',       'Svar i pasientportalen',   'Svaret sendes til pasientportalen din',           'Egen ansvarlig lege gjennom hele prosessen' ],
     ];
     ?>
