@@ -60,7 +60,7 @@ Hittat, med osäkerheter:
 3. Ordern syns i klinikens lista (efter betalning).
 4. Patienten kommer. Sjuksköterskan loggar in, öppnar patienten, kontrollerar legitimation, väljer provkit ur sin lista (eller skannar med kameran), bekräftar "Prov taget".
 5. Kitet blir *använt* och kopplas till ordern; Provkit-ID och provtagningstid sätts på ordern. Härifrån följer ordern portalens vanliga flöde.
-6. Provet skickas till labbet. **Vem skickar, och behövs ett steg "Skickat till labbet" för kliniken? (öppet)**
+6. Patienten lämnar själv in provet hos ett PostNord-ombud i Sverige efter provtagningen (ägaren 2026-12-20: går snabbare än att kliniken postar). Kliniken behöver inget steg för att skicka.
 
 ## Datamodell
 - **Klinik:** id, namn, land, typ, bokningslänk, aktiv.
@@ -106,7 +106,7 @@ Hittat, med osäkerheter:
 - Utskick: avsändare/domän för mejl från niptonline.no.
 
 ## Öppna frågor till ägaren
-1. Vem skickar provet från Strömstad till labbet (kliniken eller du)? Ska kliniken markera "Skickat"?
+1. ~~Vem skickar provet från Strömstad till labbet?~~ Besvarad 2026-12-20: patienten postar själv hos PostNord i Sverige.
 2. Betalning: Stripe i NOK, Vipps och eventuell fakturering mot kliniken. (Ingen moms på själva testet: vård utförd i Sverige.)
 3. Språk: norska texter på sajt, patientsida, hälsodeklaration, mejl och provsvar. Ansvarig läkare för norska patienter.
 4. Automatisk eller manuell tilldelning till kliniken.
