@@ -124,7 +124,7 @@
       </div>
       <div>
         <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);">Over <?php echo (int) niptonline_n_total(); ?> prøvetakingssteder</h3>
-        <p style="margin-top:8px;font-size:13px;line-height:1.5;">På over <?php echo (int) niptonline_n_orter(); ?> steder i hele Sverige — prøvetaking og frakt er inkludert i prisen.</p>
+        <p style="margin-top:8px;font-size:13px;line-height:1.5;">På over <?php echo (int) niptonline_n_orter(); ?> steder i hele Sverige — prøvetaking er inkludert i prisen.</p>
       </div>
     </div>
   </section>

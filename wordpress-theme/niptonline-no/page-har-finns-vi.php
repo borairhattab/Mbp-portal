@@ -35,7 +35,7 @@ niptonline_guide_section();
 
       <div style="max-width:700px;margin:0 auto 28px;text-align:center;">
         <h3 style="font-size:21px;line-height:1.3;margin-bottom:12px;">Andre klinikker</h3>
-        <p style="font-size:17px;line-height:1.6;">Velger du en klinikk i kartet, sender vi prøvesettet hjem til deg, og du tar det med dit.</p>
+        <p style="font-size:17px;line-height:1.6;">Velger du en klinikk i kartet, sender vi prøvesettet hjem til deg (frakt 200 NOK), og du tar det med dit.</p>
         <p style="margin-top:14px;font-size:15px;line-height:1.6;color:#6e1f3b;font-weight:600;">Mange klinikker har drop-in, men noen krever timebestilling — sjekk dette nøye før du reiser.</p>
       </div>
       <style>

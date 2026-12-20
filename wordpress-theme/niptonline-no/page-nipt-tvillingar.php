@@ -93,7 +93,7 @@ $nipt_page_faq = [
   'Kan jeg få vite kjønnet på hver tvilling?' => 'Nei. Analysen leter etter Y-kromosom i blodet, men kan ikke avgjøre hvilket foster det kommer fra. Svaret blir derfor «minst én gutt» eller «bare jenter». Kjønnsidentifisering tilbys på forespørsel.',
   'Gjelder et svar om lav sannsynlighet begge tvillingene?' => 'Ja. Svar gis først når mengden foster-DNA er tilstrekkelig også for den tvillingen som har lavest andel, så et svar om lav sannsynlighet gjelder begge. Et avvikende resultat kan derimot ikke alltid knyttes til et bestemt foster uten videre utredning.',
   'Er det vanligere at prøven må tas på nytt?' => 'Litt vanligere, ja. Analysen krever nok foster-DNA fra begge tvillingene, noe som i sjeldne tilfeller krever en ny prøve. Det koster deg ingenting, og blir også den nye prøven inkonklusiv, har du rett til full refusjon.',
-  'Hva koster NIPT ved tvillinger?' => 'Twins Basic koster 5 290 NOK og Twins Pro 7 490 NOK — samme priser som tilsvarende pakker ved ett foster. Prøvetaking, frakt, analyse og prøvesvar via lege er inkludert.',
+  'Hva koster NIPT ved tvillinger?' => 'Twins Basic koster 5 290 NOK og Twins Pro 7 490 NOK — samme priser som tilsvarende pakker ved ett foster. Prøvetaking, analyse og prøvesvar via lege er inkludert. Skal prøvesettet sendes til Norge, koster frakten 200 NOK.',
 ];
 ?>
 

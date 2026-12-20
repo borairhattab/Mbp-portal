@@ -8,7 +8,7 @@
         Hva koster NIPT?
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.6;">
-        NIPT koster fra 5 290 NOK hos oss. Blodprøvetaking i Sverige, analyse og prøvesvar fra lege er inkludert i prisen.
+        NIPT koster fra 5 290 NOK hos oss. Blodprøvetaking i Sverige, analyse og prøvesvar fra lege er inkludert i prisen. Skal prøvesettet sendes til Norge, koster frakten 200 NOK.
       </p>
     </div>
   </section>
@@ -76,10 +76,10 @@
   </section>
 
 <?php
-// NO-SJEKK: om frakt av prøvesett til Norge er inkludert i prisen, er ikke bestemt.
+// Ägaren 2026-12-20: 200 NOK fraktavgift i kassan för alla som inte väljer Strömstad.
 $nipt_pris_faq = [
   'Hva koster NIPT?' => 'NIPT koster fra 5 290 NOK hos niptonline.no. Basic koster 5 290 NOK, Standard 6 290 NOK og Pro 7 490 NOK. Tvillingpakkene koster 5 290 NOK (Twins Basic) og 7 490 NOK (Twins Pro).',
-  'Kommer det avgifter i tillegg til prisen?' => 'Blodprøvetakingen, analysen og prøvesvaret fra lege er inkludert i prisen. Du betaler ingenting til klinikken. Reisen til Sverige dekker du selv.',
+  'Kommer det avgifter i tillegg til prisen?' => 'Velger du en annen klinikk enn Strömstad, sender vi prøvesettet hjem til deg i Norge. Da legges frakt på 200 NOK til i kassen. Blodprøvetakingen, analysen og prøvesvaret fra lege er inkludert i prisen, og du betaler ingenting til klinikken. Reisen til Sverige dekker du selv.',
   'Er ultralyd inkludert?' => 'Nei. Ultralyd er en egen undersøkelse og inngår ikke i prisen. I Norge tilbys alle gravide gratis tidlig ultralyd i svangerskapsuke 11–14. Et tidlig ultralyd anbefales for å fastslå svangerskapsuke og antall fostre, men det er ikke et krav for å ta NIPT. Oppgi i bestillingen det du vet om svangerskapsuke og eventuelle tvillinger, så har legen din det grunnlaget. NIPT erstatter ikke de vanlige ultralydundersøkelsene i svangerskapsomsorgen.',
   'Når bør jeg bestille?' => 'Testen kan tas fra svangerskapsuke 10+0. Velger du en annen klinikk enn Strömstad, sender vi prøvesettet hjem til deg, og posttiden kommer i tillegg. Bestill derfor i god tid. I Strömstad tar vi prøver kun på mandager.',
   'Kan man få NIPT gratis?' => 'Det offentlige tilbyr gratis NIPT for trisomi 13, 18 og 21 til dem som er 35 år eller eldre ved termin, eller som har en annen indikasjon. Utvidet NIPT med kjønnskromosomavvik og mikrodelesjoner inngår ikke i det offentlige tilbudet.',

@@ -250,7 +250,7 @@ function niptonline_seo_meta() {
     return [
         '_front' => [
             'title' => 'NiptOnline – NIPT for gravide i Norge | Akkreditert analyse i Sverige',
-            'desc'  => 'Prøvesettet sendes innen 24 timer. Prøvetaking på over ' . niptonline_n_total() . ' steder i Sverige, analyse i Gøteborg. Svar 6–10 virkedager. Fra 5 290 NOK — prøvetaking og frakt er inkludert.',
+            'desc'  => 'Prøvesettet sendes innen 24 timer. Prøvetaking på over ' . niptonline_n_total() . ' steder i Sverige, analyse i Gøteborg. Svar 6–10 virkedager. Fra 5 290 NOK — prøvetaking er inkludert.',
         ],
         'nipt-pris' => [
             'title' => 'Hva koster NIPT? Priser fra 5 290 NOK',
@@ -824,7 +824,7 @@ function niptonline_included_block( $lang = 'sv' ) {
     }
     $items = [
         'Prøvesettet sendes innen 24 timer',
-        'Fri frakt hjem',
+        'Frakt til Norge: 200 NOK (ikke i Strömstad)',
         'Prøvetaking på prøvetakingsklinikk',
         'Forhåndsbetalt returfrakt',
         'Analyse på Swedac-akkreditert laboratorium',
@@ -994,7 +994,7 @@ function niptonline_tier_cards( $lang = 'sv', array $args = [] ) {
     $unit          = 'sv' === $lang ? 'NOK' : ( 'en' === $lang ? 'SEK' : 'كرونة سويدية' ); // NO-SJEKK: NOK-priser saknas, därför visas SEK
     $thousands_sep = 'sv' === $lang ? ' ' : ',';
     $eyebrow_txt   = 'sv' === $lang ? 'NIPT-pakke' : ( 'en' === $lang ? 'NIPT package' : 'باقة NIPT' );
-    $inclusive_txt = 'sv' === $lang ? 'Alt er inkludert i prisen' : ( 'en' === $lang ? 'Everything included in the price' : 'كل شيء مشمول في السعر' );
+    $inclusive_txt = 'sv' === $lang ? 'Prøvetaking, analyse og legesvar er inkludert' : ( 'en' === $lang ? 'Everything included in the price' : 'كل شيء مشمول في السعر' );
     foreach ( niptonline_packages( $lang ) as $slug => $p ) :
         $cls   = 'tier-card' . ( $p['featured'] ? ' featured' : '' );
         $group = ( 0 === strpos( $slug, 'twins-' ) ) ? 'twins' : 'single';
