@@ -467,7 +467,7 @@ function mbp_portal_hd_submit( WP_REST_Request $req ): WP_REST_Response|WP_Error
         return new WP_Error( 'mbp_bad_request', 'Svarsdata saknas.', [ 'status' => 400 ] );
     }
 
-    $clean = mbp_hd_validate_answers( $answers_raw );
+    $clean = mbp_hd_validate_answers( $answers_raw, mbp_portal_order_market( $order ) );
     if ( is_wp_error( $clean ) ) {
         return $clean;
     }

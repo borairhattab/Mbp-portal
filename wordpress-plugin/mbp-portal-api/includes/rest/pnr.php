@@ -61,6 +61,7 @@ function mbp_portal_decrypt_pnr( string $payload ): ?string {
 }
 
 function mbp_portal_mask_pnr( string $pnr12 ): string {
+    if ( strlen( $pnr12 ) === 11 ) return substr( $pnr12, 0, 6 ) . '-*****'; // norskt: födelsedatumet syns, resten döljs
     return substr( $pnr12, 0, 8 ) . '-****';
 }
 

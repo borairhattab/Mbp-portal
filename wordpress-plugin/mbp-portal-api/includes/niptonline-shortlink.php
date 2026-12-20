@@ -75,7 +75,7 @@ function mbp_nipt_short_link_for_order( WC_Order $order ): ?string {
         $order->update_meta_data( '_mbp_nipt_short_enc', $encNew );
         $order->save();
     }
-    return rtrim( MBP_NIPTONLINE_ORIGIN, '/' ) . '/p/' . $code;
+    return rtrim( mbp_portal_get_patient_portal_base_url( $order ), '/' ) . '/p/' . $code;
 }
 
 /* ---------- Uppslag (anropas server-till-server från niptonline.se) ---------- */

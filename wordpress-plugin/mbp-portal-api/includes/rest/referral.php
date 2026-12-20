@@ -186,6 +186,7 @@ function mbp_ref_health_warning( array $a ): string {
 function mbp_ref_format_pnr( string $raw ): string {
     $d = preg_replace( '/\D/', '', $raw );
     if ( strlen( $d ) === 12 ) return substr( $d, 0, 8 ) . '-' . substr( $d, 8 );
+    if ( strlen( $d ) === 11 ) return substr( $d, 0, 6 ) . '-' . substr( $d, 6 );
     if ( strlen( $d ) === 10 ) return substr( $d, 0, 6 ) . '-' . substr( $d, 6 );
     return trim( $raw );
 }

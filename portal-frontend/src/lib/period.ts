@@ -94,9 +94,12 @@ export const countsAsSale = (o: Order): boolean => o.status !== 'aterbetald' && 
 export function netCents(o: Order): number {
   const total = cents(o.total), tax = cents(o.totalTax), refunded = cents(o.totalRefunded)
   const exTax = total - tax
-  if (refunded <= 0 || total <= 0) return exTax
-  return exTax - Math.round((refunded * exTax) / total)
+  const net = refunded <= 0 || total <= 0 ? exTax : exTax - Math.round((refunded * exTax) / total)
+  return Math.round(net * sekFactor(o))
 }
+
+/** Summorna är i SEK. Norska ordrar räknas om med Stripes kurs; tills den är hämtad räknas de inte med. */
+export const sekFactor = (o: Order): number => (!o.currency || o.currency === 'SEK' ? 1 : (o.sekRatio ?? 0))
 
 /**
  * Försäljning för ett dagintervall. Räknar ordrar efter skapad-datum (svensk dag). Återbetalda och avbrutna
@@ -115,7 +118,7 @@ export function salesSummary(orders: Order[], range: DayRange): SalesSummary {
     revenue += netCents(o)
     for (const it of o.items ?? []) {
       const q = Number(it.quantity) || 0
-      const c = cents(it.subtotal)
+      const c = Math.round(cents(it.subtotal) * sekFactor(o))
       units += q; lineSum += c
       const cur = by.get(it.name) ?? { name: it.name, quantity: 0, cents: 0 }
       cur.quantity += q; cur.cents += c

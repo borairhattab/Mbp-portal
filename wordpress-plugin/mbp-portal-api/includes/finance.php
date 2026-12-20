@@ -105,18 +105,20 @@ function mbp_fin_collect_orders( string $from_day, string $to_day ): array {
         if ( ! ( $o instanceof WC_Order ) ) continue;
         $day = mbp_fin_stockholm_day( $o->get_date_created() );
         if ( $day === '' || $day < $from_day || $day > $to_day ) continue;
+        $ratio = mbp_market_sek_ratio( $o ); // 1.0 för svenska ordrar, annars Stripes faktiska kurs
+        $sek   = $ratio ?? 0.0;
         $items = [];
         foreach ( $o->get_items() as $it ) {
             $items[] = [
                 'key'  => mbp_fin_item_key( (int) $it->get_variation_id(), (int) $it->get_product_id() ),
                 'name' => (string) $it->get_name(), 'qty' => (int) $it->get_quantity(),
-                'line' => (int) round( (float) $it->get_subtotal() * 100 ),
+                'line' => (int) round( (float) $it->get_subtotal() * 100 * $sek ),
             ];
         }
         $out[] = [
             'id' => $o->get_id(), 'day' => $day, 'brand' => mbp_portal_order_brand( $o ),
-            'net' => mbp_fin_net_cents( (float) $o->get_total(), (float) $o->get_total_tax(), (float) $o->get_total_refunded() ),
-            'excluded' => (bool) $o->get_meta( '_mbp_finance_exclude' ),
+            'net' => mbp_fin_net_cents( (float) $o->get_total() * $sek, (float) $o->get_total_tax() * $sek, (float) $o->get_total_refunded() * $sek ),
+            'excluded' => $ratio === null || (bool) $o->get_meta( '_mbp_finance_exclude' ),
             'gclid' => (string) $o->get_meta( '_mbp_gclid' ) !== '',   // kom via Google-annons
             'items' => $items,
         ];

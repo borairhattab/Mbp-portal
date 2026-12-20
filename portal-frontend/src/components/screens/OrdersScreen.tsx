@@ -10,7 +10,7 @@ import { ConfirmModal } from '../ui/Modal'
 import { LastSeenModal } from './LastSeenModal'
 import { Order, OrderStatus, OrderEventType, PortalUser, STATUSES, EVENT_TYPE_LABELS, Brand } from '../../types'
 import { kr, fmtDate, daysAgoLabel, surveyState } from '../../lib/utils'
-import { BRANDS, brandOf, isNewOrder, hasOpenCorrection, provStageKey, orderNo } from '../../lib/brands'
+import { BRANDS, brandOf, isNewOrder, hasOpenCorrection, provStageKey, orderNo, isNoOrder } from '../../lib/brands'
 import { provitaliaApi } from '../../lib/api'
 import geneplanetIcon from '../../assets/geneplanet-icon.svg'
 import { SortKey, SortState, DEFAULT_SORT, FIRST_DIR, compareOrders } from '../../lib/orderSort'
@@ -114,24 +114,32 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
   const [sortState, setSort] = useState<SortState>(r0?.sort ?? DEFAULT_SORT)
   const [lastSeenOpen, setLastSeenOpen] = useState(false)
   const [brand, setBrandState] = useState<Brand>(loadBrand)
+  const [marketState, setMarketState] = useState<'SE' | 'NO'>(() => { try { return localStorage.getItem('mbp_orders_market') === 'NO' ? 'NO' : 'SE' } catch { return 'SE' } })
 
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [confirm, setConfirm] = useState<'patient' | 'pdf' | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  const setBrand = (b: Brand) => {
+  const setBrand = (b: Brand, m: 'SE' | 'NO' = 'SE') => {
     setSelected(new Set())
     setBrandState(b)
-    try { localStorage.setItem('mbp_orders_brand', b) } catch { /* ignore */ }
+    setMarketState(m)
+    try { localStorage.setItem('mbp_orders_brand', b); localStorage.setItem('mbp_orders_market', m) } catch { /* ignore */ }
   }
+  // Fliken för Norge finns först när det finns en norsk order.
+  const noCount = useMemo(() => orders.filter(isNoOrder).length, [orders])
+  const market: 'SE' | 'NO' = brand === 'niptonline' && noCount > 0 ? marketState : 'SE'
 
   const brandCounts = useMemo(() => ({
     minablodprover: orders.filter(o => brandOf(o) === 'minablodprover').length,
-    niptonline:     orders.filter(o => brandOf(o) === 'niptonline').length,
+    niptonline:     orders.filter(o => brandOf(o) === 'niptonline' && !isNoOrder(o)).length,
     provitalia:     orders.filter(o => brandOf(o) === 'provitalia').length,
   }), [orders])
 
-  const brandOrders = useMemo(() => orders.filter(o => brandOf(o) === brand), [orders, brand])
+  const brandOrders = useMemo(
+    () => orders.filter(o => brandOf(o) === brand && (brand !== 'niptonline' || isNoOrder(o) === (market === 'NO'))),
+    [orders, brand, market],
+  )
   // Kolumnen "Provtagning" (har patienten rapporterat sin provtagning?) finns bara på niptonline-fliken.
   const showSampling = brand === 'niptonline'
   // "Lämnat prov"-filtret finns bara på niptonline-fliken; byter du flik faller listan tillbaka till "Alla".
@@ -269,12 +277,17 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
         background: 'var(--surface-2)', borderRadius: 'var(--r-btn)', width: 'fit-content', maxWidth: '100%',
         flexWrap: 'wrap',
       }}>
-        {BRANDS.map(b => {
-          const on = b.key === brand
+        {BRANDS.flatMap(b => {
+          const se = { ...b, tab: b.key as string, market: 'SE' as 'SE' | 'NO', count: brandCounts[b.key] }
+          return b.key === 'niptonline' && noCount > 0
+            ? [se, { ...se, tab: 'niptonline_no', market: 'NO' as const, label: '🇳🇴 niptonline.no', count: noCount }]
+            : [se]
+        }).map(b => {
+          const on = b.key === brand && b.market === market
           return (
             <button
-              key={b.key}
-              onClick={() => setBrand(b.key)}
+              key={b.tab}
+              onClick={() => setBrand(b.key, b.market)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 9,
                 padding: '9px 16px', borderRadius: 'calc(var(--r-btn) - 3px)', border: 'none',
@@ -291,7 +304,7 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
                 background: on ? b.soft : 'var(--surface)',
                 color: on ? b.softText : 'var(--ink-faint)',
               }}>
-                {brandCounts[b.key]}
+                {b.count}
               </span>
             </button>
           )
@@ -569,7 +582,7 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
                       </td>
                       {showTotal && (
                         <td style={{ padding: rowPad, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
-                          {kr(o.total)}
+                          {kr(o.total, o.currency)}
                         </td>
                       )}
                       {showSampling && (
@@ -653,7 +666,7 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
                       </div>
                       {kitIdUrgent(o) && <div style={{ marginTop: 4 }}><KitMissingChip /></div>}
                     </div>
-                    <div style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>{kr(o.total)}</div>
+                    <div style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>{kr(o.total, o.currency)}</div>
                   </div>
                   <div style={showDelivered
                     ? { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', paddingLeft: 50, gap: 6 }

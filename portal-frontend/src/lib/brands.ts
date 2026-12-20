@@ -20,9 +20,15 @@ export const BRANDS: { key: Brand; label: string; accent: string; soft: string; 
  * (sortering, sökning mot servern, fraktkoppling, Provitalias API och kundmejl).
  */
 export const ORDER_PREFIX: Record<Brand, string> = { minablodprover: 'MBP', niptonline: 'NO', provitalia: 'PV' }
-export const orderLabel = (number: string | number, brand?: string | null): string =>
-  `${ORDER_PREFIX[brand === 'niptonline' || brand === 'provitalia' ? brand : 'minablodprover']}${number}`
-export const orderNo = (o: { number: string; brand?: string | null }): string => orderLabel(o.number, o.brand)
+export const orderLabel = (number: string | number, brand?: string | null, market?: string | null): string => {
+  // Norska niptonline-ordrar heter NOR i stället för NO.
+  if (brand === 'niptonline' && market === 'NO') return `NOR${number}`
+  return `${ORDER_PREFIX[brand === 'niptonline' || brand === 'provitalia' ? brand : 'minablodprover']}${number}`
+}
+export const orderNo = (o: { number: string; brand?: string | null; market?: string | null }): string => orderLabel(o.number, o.brand, o.market)
+
+/** Norska niptonline-ordrar har en egen flik i orderlistan. */
+export const isNoOrder = (o: Order): boolean => o.brand === 'niptonline' && o.market === 'NO'
 
 /** Omärkta ordrar (lagda innan _mbp_brand fanns) räknas som minablodprover. */
 export const brandOf = (o: Order): Brand => (o.brand === 'niptonline' || o.brand === 'provitalia' ? o.brand : 'minablodprover')

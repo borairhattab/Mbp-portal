@@ -571,7 +571,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       await ordersApi.refund(order.id, amount, refundReason)
       onStatusChange(order.id, 'aterbetald')
       setRefundOpen(false)
-      flash(`${kr(amount)} återbetalades`)
+      flash(`${kr(amount, order?.currency)} återbetalades`)
     } catch (e: any) {
       flash(e.message || 'Återbetalningen misslyckades')
     } finally {
@@ -1562,8 +1562,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             <div style={{ fontSize: 13.5, lineHeight: 1.55, flex: 1 }}>
               <strong>
                 {fullyRefunded
-                  ? `Hela ordern är återbetald (${kr(order.totalRefunded)}).`
-                  : `Delvis återbetald: ${kr(order.totalRefunded)} av ${kr(order.total)}. Patienten har betalat ${kr(order.total - order.totalRefunded)}.`}
+                  ? `Hela ordern är återbetald (${kr(order.totalRefunded, order.currency)}).`
+                  : `Delvis återbetald: ${kr(order.totalRefunded, order.currency)} av ${kr(order.total, order.currency)}. Patienten har betalat ${kr(order.total - order.totalRefunded, order.currency)}.`}
               </strong>
               {!fullyRefunded && (
                 <div>Orderraden och remissens analyser visar fortfarande vad som först beställdes. Kontrollera anledningen nedan, den kan betyda att paketet ändrats.</div>
@@ -1574,7 +1574,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 const by = m ? m[2] : ''
                 return (
                   <div key={r.id} style={{ marginTop: 6, color: 'var(--ink)' }}>
-                    <strong>−{kr(r.amount)}</strong>
+                    <strong>−{kr(r.amount, order?.currency)}</strong>
                     {r.t ? ` · ${fmtDateTime(r.t)}` : ''}{by ? ` · ${by}` : ''}
                     {' – '}{why || <em style={{ color: 'var(--ink-faint)' }}>ingen anledning angiven</em>}
                   </div>
@@ -1788,7 +1788,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   )}
                 </div>
                 <div style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>
-                  {kr(item.subtotal)}
+                  {kr(item.subtotal, order?.currency)}
                 </div>
               </div>
             ))}
@@ -1796,9 +1796,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             {/* Summering */}
             <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
               {[
-                { label: 'Delsumma', value: kr(order.subtotal) },
-                { label: 'Frakt',    value: kr(order.shipping) },
-                { label: order.totalTax > 0 ? 'Varav moms' : 'Moms', value: kr(order.totalTax ?? 0) },
+                { label: 'Delsumma', value: kr(order.subtotal, order.currency) },
+                { label: 'Frakt',    value: kr(order.shipping, order.currency) },
+                { label: order.totalTax > 0 ? 'Varav moms' : 'Moms', value: kr(order.totalTax ?? 0, order.currency) },
               ].map(r => (
                 <div key={r.label} style={{ display: 'flex', gap: 32, fontSize: 13.5, color: 'var(--ink-soft)' }}>
                   <span>{r.label}</span><span>{r.value}</span>
@@ -1808,15 +1808,15 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 display: 'flex', gap: 32, fontSize: 16, fontWeight: 700, color: 'var(--ink)',
                 paddingTop: 10, borderTop: '2px solid var(--line)', marginTop: 4,
               }}>
-                <span>Totalt</span><span>{kr(order.total)}</span>
+                <span>Totalt</span><span>{kr(order.total, order.currency)}</span>
               </div>
               {(order.totalRefunded || 0) > 0 && (
                 <>
                   <div style={{ display: 'flex', gap: 32, fontSize: 13.5, color: 'var(--amber-fg)' }}>
-                    <span>Återbetalat</span><span>−{kr(order.totalRefunded)}</span>
+                    <span>Återbetalat</span><span>−{kr(order.totalRefunded, order.currency)}</span>
                   </div>
                   <div style={{ display: 'flex', gap: 32, fontSize: 14.5, fontWeight: 700, color: 'var(--ink)' }}>
-                    <span>Netto</span><span>{kr(order.total - order.totalRefunded)}</span>
+                    <span>Netto</span><span>{kr(order.total - order.totalRefunded, order.currency)}</span>
                   </div>
                 </>
               )}
@@ -2658,11 +2658,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   {order.payment.status === 'betald' ? 'Betald' : 'Väntar'}
                 </span>
               </div>
-              <InfoRow icon="card" label="Belopp" value={kr(order.total)} />
+              <InfoRow icon="card" label="Belopp" value={kr(order.total, order.currency)} />
               {(order.totalRefunded || 0) > 0 && (
                 <>
-                  <InfoRow icon="card" label="Återbetalat" value={'−' + kr(order.totalRefunded)} />
-                  <InfoRow icon="card" label="Netto" value={kr(order.total - order.totalRefunded)} />
+                  <InfoRow icon="card" label="Återbetalat" value={'−' + kr(order.totalRefunded, order.currency)} />
+                  <InfoRow icon="card" label="Netto" value={kr(order.total - order.totalRefunded, order.currency)} />
                 </>
               )}
             </div>
@@ -3335,14 +3335,14 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           <>
             <Button variant="secondary" onClick={() => setRefundOpen(false)}>Avbryt</Button>
             <Button variant="primary" icon="refund" onClick={handleRefund} loading={refundLoading}>
-              Återbetala {refundAmount ? kr(parseFloat(refundAmount.replace(',', '.')) || 0) : ''}
+              Återbetala {refundAmount ? kr(parseFloat(refundAmount.replace(',', '.')) || 0, order?.currency) : ''}
             </Button>
           </>
         }
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', margin: 0 }}>
-            Återstår att återbetala: <strong>{kr(refundRemaining)}</strong> av {kr(order?.total ?? 0)}.
+            Återstår att återbetala: <strong>{kr(refundRemaining, order?.currency)}</strong> av {kr(order?.total ?? 0, order?.currency)}.
             Beloppet återbetalas direkt till kundens kort via Stripe.
           </p>
 

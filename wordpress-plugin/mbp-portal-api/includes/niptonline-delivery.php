@@ -147,8 +147,9 @@ function mbp_dl_pnr_matches( WC_Order $order, string $input ): bool {
     if ( $enc === '' ) return false;
     $plain = mbp_portal_decrypt_pnr( $enc );
     $plain = is_string( $plain ) ? preg_replace( '/\D/', '', $plain ) : '';
-    if ( strlen( $plain ) !== 12 ) return false;
     $in = preg_replace( '/\D/', '', $input );
+    if ( strlen( $plain ) === 11 ) return strlen( $in ) === 11 && hash_equals( $plain, $in ); // norskt fødselsnummer
+    if ( strlen( $plain ) !== 12 ) return false;
     if ( strlen( $in ) === 10 )      $expected = substr( $plain, 2 );
     elseif ( strlen( $in ) === 12 )  $expected = $plain;
     else return false;

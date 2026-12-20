@@ -156,6 +156,9 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'id'              => $order->get_id(),
         'number'          => $order->get_order_number(),
         'brand'           => mbp_portal_order_brand( $order ),
+        'market'          => mbp_portal_order_market( $order ),
+        'currency'        => (string) $order->get_currency(),
+        'sekRatio'        => mbp_market_sek_ratio_saved( $order ),
         'status'          => $status,
         'giddir'          => $giddir,
         'redacted'        => $giddir || (bool) $order->get_meta( '_mbp_pv_data_deleted_at' ), // journal (Giddir) eller Provitalia-radering

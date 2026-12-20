@@ -43,6 +43,7 @@ function wc_get_product( $id ) {
 function mbp_portal_niptonline_package_map(): array { return [ 'basic' => 2716, 'standard' => 2717, 'pro' => 2718, 'twins-basic' => 3706, 'twins-pro' => 3707 ]; }
 function mbp_portal_write_extended_log( $a, $id, $op ) { $GLOBALS['logs'][] = $a; }
 function mbp_portal_send_patient_mail( ...$a ) { $GLOBALS['mails']++; return true; }
+require $plugin_dir . '/includes/market.php';
 require $plugin_dir . '/includes/package-change.php';
 $pass = 0; $fail = 0;
 function t( $n, $c ) { global $pass, $fail; if ( $c ) { $pass++; echo "  ok   $n\n"; } else { $fail++; echo "  FAIL $n\n"; } }
@@ -64,6 +65,7 @@ t( 'Twins Basic kan bara bli Twins Pro (aldrig enkelpaket)', count( $opts ) === 
 
 echo "\nSpärrar\n";
 $o = mk(); t( 'betald niptonline-order är OK', mbp_pkg_eligibility( $o )[0] === true );
+$o = mk(); $o->m['_mbp_market'] = 'NO'; t( 'norsk order kan inte byta paket', mbp_pkg_eligibility( $o )[0] === false );
 foreach ( [ 'pending', 'refunded', 'cancelled', 'failed' ] as $s ) { $o = mk(); $o->status = $s; t( "status $s spärras", mbp_pkg_eligibility( $o )[0] === false ); }
 $o = mk(); $o->m['_mbp_nipt_closed_at'] = 'x'; t( 'avslutat ärende spärras', mbp_pkg_eligibility( $o )[0] === false );
 $o = mk(); $o->m['_mbp_nipt_result_delivered_at'] = 'x'; t( 'levererat provsvar spärras', mbp_pkg_eligibility( $o )[0] === false );

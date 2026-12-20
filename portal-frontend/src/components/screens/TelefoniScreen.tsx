@@ -229,7 +229,7 @@ export function TelefoniScreen({ currentUser, flash, onOpenOrder }: Props) {
               <div style={{ fontSize: 13.5, color: 'var(--ink)', fontWeight: it.direction === 'in' && !it.read ? 700 : 500 }}>
                 {it.kind === 'sms' ? (it.direction === 'in' ? 'SMS-svar från' : 'SMS till') : 'Samtal till'}{' '}
                 {it.customerName || it.peer}
-                {it.orderNumber && <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--teal-700)', marginLeft: 8 }}>{orderLabel(it.orderNumber, 'niptonline')}</span>}
+                {it.orderNumber && <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--teal-700)', marginLeft: 8 }}>{orderLabel(it.orderNumber, 'niptonline', it.market)}</span>}
               </div>
               {it.text && <div style={{ fontSize: 12.5, color: 'var(--ink-soft)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{it.text}</div>}
               <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', marginTop: 2 }}>

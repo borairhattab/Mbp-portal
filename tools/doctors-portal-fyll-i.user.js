@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Portal → Doctors Portal (fyll i patient)
 // @namespace    https://minablodprover.se/
-// @version      1.6.1
+// @version      1.6.2
 // @description  Fyller i patientens uppgifter från hälsodeklarationen i Doctors Portal (Geneplanet). Fyller även i provkit-streckkoden och ja/nej-frågorna. Bekräftar ingenting och sparar aldrig: du kontrollerar och trycker själv Lägg till patient.
 // @match        https://minablodprover.se/portal/*
 // @match        https://www.minablodprover.se/portal/*
@@ -203,6 +203,12 @@
   function birthFromPnr(pnr) {
     var d = (pnr || '').replace(/\D/g, '');
     var y, m, day;
+    // Norskt fødselsnummer (11 siffror): DDMMÅÅ först, D-nummer har dag + 40. Numret självt skrivs in oförändrat.
+    if (d.length === 11) {
+      var nd = parseInt(d.slice(0, 2), 10), ny = parseInt(d.slice(4, 6), 10);
+      if (nd > 40) nd -= 40;
+      return String((ny > new Date().getFullYear() % 100 ? 1900 : 2000) + ny) + '-' + d.slice(2, 4) + '-' + ('0' + nd).slice(-2);
+    }
     if (d.length === 12) { y = d.slice(0, 4); m = d.slice(4, 6); day = d.slice(6, 8); }
     else if (d.length === 10) {
       var yy = parseInt(d.slice(0, 2), 10);

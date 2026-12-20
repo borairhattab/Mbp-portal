@@ -14,6 +14,7 @@ export interface AutoDoctorMsg { state: 'pending' | 'blocked' | 'sent' | 'off'; 
 export type MessageSender = 'patient' | 'staff'
 
 export interface OrderEvent {
+  market?: 'SE' | 'NO'
   id: number
   orderId: number
   orderNumber: string
@@ -173,6 +174,11 @@ export interface AnalysisEntry {
 }
 
 export interface Order {
+  /** 'NO' för norska niptonline-ordrar. */
+  market?: 'SE' | 'NO'
+  currency?: string
+  /** SEK per krona i orderns valuta (1 för svenska). null = inte hämtad än. */
+  sekRatio?: number | null
   id: number
   number: string
   brand: Brand
@@ -570,6 +576,7 @@ export interface TelephonyItem {
   kind: 'sms' | 'call'
   direction: 'in' | 'out'
   orderId: number | null
+  market?: 'SE' | 'NO'
   orderNumber?: string
   customerName?: string
   peer: string

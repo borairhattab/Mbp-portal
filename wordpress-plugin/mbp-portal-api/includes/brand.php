@@ -13,6 +13,8 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+require_once __DIR__ . '/market.php'; // ordernamn och länkar beror på marknaden
+
 if ( ! defined( 'MBP_NIPTONLINE_ORIGIN' ) ) {
     define( 'MBP_NIPTONLINE_ORIGIN', 'https://niptonline.se' );
 }
@@ -67,19 +69,20 @@ function mbp_portal_order_brand( WC_Order $order ): string {
 /**
  * Ordernummer i portalen: prefix per verksamhet så att de går att skilja åt. Bara VISNING. Det riktiga ordernumret i
  * WooCommerce (och i mejl till kunder, Stripe och Provitalias API) är oförändrat.
- *   niptonline -> NO3790, Provitalia -> PV3882, minablodprover (och omärkta) -> MBP3825
+ *   niptonline -> NO3790 (norska niptonline-ordrar NOR3791), Provitalia -> PV3882, minablodprover (och omärkta) -> MBP3825
  */
 function mbp_portal_order_prefix( string $brand ): string {
     return $brand === 'niptonline' ? 'NO' : ( $brand === 'provitalia' ? 'PV' : 'MBP' );
 }
 
 function mbp_portal_order_label( WC_Order $order ): string {
-    return mbp_portal_order_prefix( mbp_portal_order_brand( $order ) ) . $order->get_order_number();
+    $prefix = mbp_portal_order_market( $order ) === 'NO' ? 'NOR' : mbp_portal_order_prefix( mbp_portal_order_brand( $order ) );
+    return $prefix . $order->get_order_number();
 }
 
 /** 'PV3882', 'pv 3882', 'MBP#3825' -> '3882' / '3825'. Annars null (sökningen gäller då texten som den står). */
 function mbp_portal_order_label_number( string $q ): ?string {
-    return preg_match( '/^\s*(?:NO|PV|MBP)\s*#?\s*(\d+)\s*$/i', $q, $m ) ? $m[1] : null;
+    return preg_match( '/^\s*(?:NOR|NO|PV|MBP)\s*#?\s*(\d+)\s*$/i', $q, $m ) ? $m[1] : null;
 }
 
 /** True om texten är ordernumret ('3882') eller dess etikett ('PV3882', 'pv 3882', '#PV3882'). Används vid bekräftelse av radering. */
@@ -125,6 +128,7 @@ function mbp_portal_tag_order_brand_on_checkout( WC_Order $order ): void {
  */
 function mbp_portal_get_patient_portal_base_url( WC_Order $order ): string {
     if ( $order->get_meta( '_mbp_brand' ) === 'niptonline' ) {
+        if ( mbp_portal_order_market( $order ) === 'NO' ) return MBP_NIPTONLINE_NO_ORIGIN;
         return MBP_NIPTONLINE_ORIGIN;
     }
     return home_url();

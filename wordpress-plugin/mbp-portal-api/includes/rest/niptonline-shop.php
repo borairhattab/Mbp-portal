@@ -913,9 +913,16 @@ function mbp_portal_niptonline_attach_pnr( WP_REST_Request $req ) {
         return $deny( 'mbp_locked', 'Ordern är för gammal för att koppla personnummer.', 409 );
     }
 
-    $pnr12 = mbp_portal_niptonline_pnr_normalize12( $pnr );
-    if ( ! preg_match( '/^\d{12}$/', $pnr12 ) || ! mbp_portal_niptonline_pnr_luhn_ok( substr( $pnr12, 2 ) ) ) {
-        return new WP_Error( 'mbp_bad_pnr', 'Ogiltigt personnummer. Formatet är ÅÅÅÅMMDD-XXXX.', [ 'status' => 422 ] );
+    if ( mbp_portal_order_market( $order ) === 'NO' ) {
+        $pnr12 = (string) mbp_fnr_normalize( $pnr ); // 11 siffror
+        if ( $pnr12 === '' ) {
+            return new WP_Error( 'mbp_bad_pnr', 'Ogiltigt fødselsnummer (11 siffror).', [ 'status' => 422 ] );
+        }
+    } else {
+        $pnr12 = mbp_portal_niptonline_pnr_normalize12( $pnr );
+        if ( ! preg_match( '/^\d{12}$/', $pnr12 ) || ! mbp_portal_niptonline_pnr_luhn_ok( substr( $pnr12, 2 ) ) ) {
+            return new WP_Error( 'mbp_bad_pnr', 'Ogiltigt personnummer. Formatet är ÅÅÅÅMMDD-XXXX.', [ 'status' => 422 ] );
+        }
     }
 
     $cipher = mbp_portal_niptonline_pnr_encrypt( $pnr12 );
@@ -924,7 +931,7 @@ function mbp_portal_niptonline_attach_pnr( WP_REST_Request $req ) {
     }
 
     $order->update_meta_data( '_mbp_pnr_enc', $cipher );
-    $order->update_meta_data( '_mbp_pnr_masked', substr( $pnr12, 0, 8 ) . '-****' );
+    $order->update_meta_data( '_mbp_pnr_masked', mbp_portal_mask_pnr( $pnr12 ) );
     $order->save();
 
     return rest_ensure_response( [ 'ok' => true ] );

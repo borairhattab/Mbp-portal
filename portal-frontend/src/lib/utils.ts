@@ -1,5 +1,5 @@
-export function kr(amount: number): string {
-  return new Intl.NumberFormat('sv-SE', { style: 'currency', currency: 'SEK', maximumFractionDigits: 0 }).format(amount)
+export function kr(amount: number, currency = 'SEK'): string {
+  return new Intl.NumberFormat('sv-SE', { style: 'currency', currency: currency || 'SEK', maximumFractionDigits: 0 }).format(amount)
 }
 
 /** Portalen visar alltid svensk tid, oavsett var webbläsaren står. */
