@@ -51,9 +51,9 @@ Kliniklistan med städer hämtas från niptonline.se, enligt beslutet att synken
 
 **Klinikportalen (ägaren 2026-12-20, flödet diskuteras fortfarande):**
 
-- Hälsodeklarationen är **obligatorisk före provtagning**, och en **läkare behöver titta på flera delar av den** innan provet tas (inte bara frågan om heparin).
+- Hälsodeklarationen är **obligatorisk före provtagning**, och en **läkare behöver titta på flera delar av den** innan provet tas (inte bara frågan om heparin). Läkarna granskar alltid direkt när den kommer in, så det behövs **ingen godkänn-knapp**. Klinikportalen visar bara om den är ifylld.
 - Norska patienter får **SMS om hälsodeklarationen direkt vid orderbekräftelsen** (svenska får det när kitet skickas).
-- Ägaren vill se när patienten ska ta provet, helst synkat från Bokadirekt till klinikportalen och personalportalen. Bokadirekt säljer webhooks för nya, ändrade och avbokade tider (199 kr/mån, eller 399 kr/mån med API, på kontot som äger kalendern). Vilka fält de skickar är inte bekräftat.
+- Ägaren vill se när patienten ska ta provet, men **vill inte betala för Bokadirekts webhooks** (199 kr/mån). Förslag, ej beslutat: patienten bokar tiden i patientportalen i stället (bara måndagar), så syns den direkt i klinikportalen och personalportalen. Ancis behöver då reservera måndagstider för NIPT. Norska sajten länkar idag till Bokadirekt och får då ändras.
 - **Inloggning (beslutat):** sidan med användarnamn och lösenord har ett val mellan **SMS-kod** och **authenticator**, som måste göras innan "Logga in" går att trycka. Nästa steg är ett fält för den 6-siffriga koden.
 
 ## 5. Hittat i koden: det som stoppar norska patienter idag
@@ -85,7 +85,7 @@ Varje etapp godkänns och deployas för sig.
 - [ ] Life Genomics: på vilket språk kommer svars-PDF:en? (Fødselsnummer och lösenord är klart, ägaren 2026-12-20: lösenordet läggs in för hand i Doctors Portalen utan formatkrav. Norska texter ska ange 11 siffror.)
 - [ ] Ancis: bokning för NIPT i Strömstad och gatunummer.
 - [ ] PostNord: pris och tullhandlingar för kit till Norge (för att stämma av fraktavgiften på 200 NOK).
-- [ ] Bokadirekt och Ancis: vill Ancis slå på webhooks, vad skickas, och kan det begränsas till NIPT-bokningar?
+- [ ] Ancis: kan de reservera måndagstider för NIPT, och vilka tider?
 - [ ] Norska köpvillkor, integritetspolicy och cookiepolicy, biträdesavtal med kliniken.
 - [ ] Språkgranskning.
 - [ ] Vad som gäller för "skickas inom 24 timmar".
