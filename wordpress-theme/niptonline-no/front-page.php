@@ -99,6 +99,41 @@ get_header(); ?>
 
   <?php niptonline_steps_section(); ?>
 
+  <!-- HVORFOR NIPT I SVERIGE -->
+  <section id="hvorfor-sverige" style="padding:70px 0 20px;">
+    <div class="wrap" style="max-width:980px;">
+      <div class="reveal" style="max-width:680px;">
+        <div class="eyebrow" style="margin-bottom:14px;">For gravide i Norge</div>
+        <h2 class="heading-lg" style="font-size:36px;line-height:1.2;">Hvorfor NIPT i Sverige?</h2>
+        <p style="margin-top:18px;font-size:16px;line-height:1.65;color:var(--body-text);">I Norge er NIPT til gravide flest godkjent for trisomi 13, 18 og 21. Utvidet NIPT med analyse av kjønnskromosomer, kjønnsbestemmelse og mikrodelesjonene som inngår i prøvepakkene våre, er ikke tillatt som tilbud til gravide flest i Norge.</p>
+        <p style="margin-top:14px;font-size:16px;line-height:1.65;color:var(--body-text);">Du kan likevel ta testen hos en svensk helsetjenesteyter, etter svensk lovgivning. <a href="https://eur-lex.europa.eu/legal-content/SV/TXT/?uri=CELEX:32011L0024" target="_blank" rel="noopener">EUs pasientrettighetsdirektiv</a>, som også gjelder i Norge, gir deg rett til å søke helsehjelp i et annet EØS-land. Da er det reglene i behandlingslandet, altså Sverige, som gjelder. Når helsetjenesteyteren er registrert i Sverige og blodprøven tas i Sverige, er det helt lovlig.</p>
+      </div>
+      <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:30px;">
+          <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
+            <h3 style="font-size:16px;line-height:1.35;">Registrert i Sverige</h3>
+            <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">NiptOnline er en del av Galenius Health AB, registrert som helsetjenesteyter hos IVO.</p>
+          </div>
+          <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
+            <h3 style="font-size:16px;line-height:1.35;">Prøven tas i Sverige</h3>
+            <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">Du velger klinikk, i Strömstad (mandager) eller et annet sted i Sverige.</p>
+          </div>
+          <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
+            <h3 style="font-size:16px;line-height:1.35;">Analysen gjøres i Sverige</h3>
+            <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">Blodprøven analyseres hos Life Genomics i Göteborg.</p>
+          </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SAMMENLIGNING NORGE / SVERIGE -->
+  <section id="sammenligning" style="padding:30px 0 10px;">
+    <div class="wrap" style="max-width:760px;">
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Sammenligning</div>
+      <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;margin-bottom:24px;">Dette er forskjellen</h2>
+      <?php niptonline_jamforelse_tabell(); ?>
+    </div>
+  </section>
+
   <!-- PROVPAKET & PRIS -->
   <section id="priser" style="padding:90px 0;">
     <div class="wrap">
@@ -217,41 +252,6 @@ get_header(); ?>
         <h3 class="usp-p-t">Opplysningene dine er trygge</h3>
         <p class="usp-p-b">Vi følger GDPR og behandler dataene dine med høyeste grad av fortrolighet.</p>
       </div>
-    </div>
-  </section>
-
-  <!-- HVORFOR NIPT I SVERIGE -->
-  <section id="hvorfor-sverige" style="padding:70px 0;background:var(--blush);">
-    <div class="wrap" style="max-width:980px;">
-      <div class="reveal" style="max-width:680px;">
-        <div class="eyebrow" style="margin-bottom:14px;">For gravide i Norge</div>
-        <h2 class="heading-lg" style="font-size:36px;line-height:1.2;">Hvorfor NIPT i Sverige?</h2>
-        <p style="margin-top:18px;font-size:16px;line-height:1.65;color:var(--body-text);">I Norge er NIPT til gravide flest godkjent for trisomi 13, 18 og 21. Utvidet NIPT med analyse av kjønnskromosomer, kjønnsbestemmelse og mikrodelesjonene som inngår i prøvepakkene våre, er ikke tillatt som tilbud til gravide flest i Norge.</p>
-        <p style="margin-top:14px;font-size:16px;line-height:1.65;color:var(--body-text);">Du kan likevel ta testen hos en svensk helsetjenesteyter, etter svensk lovgivning. <a href="https://eur-lex.europa.eu/legal-content/SV/TXT/?uri=CELEX:32011L0024" target="_blank" rel="noopener">EUs pasientrettighetsdirektiv</a>, som også gjelder i Norge, gir deg rett til å søke helsehjelp i et annet EØS-land. Da er det reglene i behandlingslandet, altså Sverige, som gjelder. Når helsetjenesteyteren er registrert i Sverige og blodprøven tas i Sverige, er det helt lovlig.</p>
-      </div>
-      <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:30px;">
-          <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
-            <h3 style="font-size:16px;line-height:1.35;">Registrert i Sverige</h3>
-            <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">NiptOnline er en del av Galenius Health AB, registrert som helsetjenesteyter hos IVO.</p>
-          </div>
-          <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
-            <h3 style="font-size:16px;line-height:1.35;">Prøven tas i Sverige</h3>
-            <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">Du velger klinikk, i Strömstad (mandager) eller et annet sted i Sverige.</p>
-          </div>
-          <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
-            <h3 style="font-size:16px;line-height:1.35;">Analysen gjøres i Sverige</h3>
-            <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">Blodprøven analyseres hos Life Genomics i Göteborg.</p>
-          </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SAMMENLIGNING NORGE / SVERIGE -->
-  <section id="sammenligning" style="padding:70px 0;">
-    <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Sammenligning</div>
-      <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;margin-bottom:24px;">Dette er forskjellen</h2>
-      <?php niptonline_jamforelse_tabell(); ?>
     </div>
   </section>
 
