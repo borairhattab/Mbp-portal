@@ -3,7 +3,7 @@
 Enda platsen för vad som är öppet. Klart = ta bort raden (historiken finns i git och i `docs/live-state.md`). Senast rensad 2026-12-16.
 
 ## Högst prioritet
-- **VIKTIGT: utforska hur reservnummer fungerar i Giddir och LabPortalen (ägaren 2026-12-20).** Gäller norska patienter. Ta reda på hur ett reservnummer skapas och anges och om remiss går att skicka på det i båda systemen. Provsvaret är **inte** beroende av remissen: i Doctors Portalen anges bara provkit-ID och personnummer, men personnumret kan ha ett annat format än det svenska. Kontrollera även: Doctors-skriptet (`tools/doctors-portal-fyll-i.user.js`) för in ett nummer som inte har 10/12 siffror oförändrat och lämnar födelsedatum tomt, och Life Genomics svarsmejl har personnumret som lösenord medan våra texter säger "10 siffror utan bindestreck".
+- **VIKTIGT: utforska hur reservnummer fungerar i Giddir och LabPortalen (ägaren 2026-12-20).** Gäller norska patienter. Ta reda på hur ett reservnummer skapas och anges och om remiss går att skicka på det i båda systemen. Provsvaret är **inte** beroende av remissen: i Doctors Portalen anges bara provkit-ID och personnummer, men personnumret kan ha ett annat format än det svenska. Doctors Portalen är klar (ägaren 2026-12-20): lösenordet till svarsmejlet läggs in för hand utan formatkrav, så både svenskt och norskt nummer fungerar. Vid bygget: norska texter ska ange 11 siffror (svenska säger "10 siffror utan bindestreck"), och Doctors-skriptet (`tools/doctors-portal-fyll-i.user.js`) lämnar födelsedatum tomt för ett 11-siffrigt nummer.
 
 ## Att bygga / utreda
 - **Ekonomi-dashboard:** fas 4 och 5 återstår (fas 1–3 är deployade). Plan: `docs/dashboard-plan.md`.

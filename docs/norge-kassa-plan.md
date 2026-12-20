@@ -75,7 +75,7 @@ Varje etapp godkänns och deployas för sig.
 ## 7. Måste vara klart före lansering, utanför bygget
 
 - [ ] Reservnummer i Giddir och LabPortalen, och vilket format de vill ha.
-- [ ] Life Genomics: tar de emot fødselsnummer, vilket lösenord får svars-PDF:en, på vilket språk?
+- [ ] Life Genomics: på vilket språk kommer svars-PDF:en? (Fødselsnummer och lösenord är klart, ägaren 2026-12-20: lösenordet läggs in för hand i Doctors Portalen utan formatkrav. Norska texter ska ange 11 siffror.)
 - [ ] Ancis: bokning för NIPT i Strömstad och gatunummer.
 - [ ] PostNord: returen (avsnitt 4). För "annan klinik" även pris och tull för kit till Norge.
 - [ ] Norska köpvillkor, integritetspolicy och cookiepolicy, biträdesavtal med kliniken.
