@@ -425,8 +425,8 @@ function niptonline_seo_meta() {
             'desc'  => 'Fire steg: bestill og betal, velg klinikk i Sverige, ta blodprøven og få svaret i pasientportalen innen 6–10 virkedager.',
         ],
         'har-finns-vi' => [
-            'title' => 'NIPT-provtagning nära dig – över ' . niptonline_n_total() . ' ställen i Sverige',
-            'desc'  => 'Hitta provtagning för NIPT på över ' . niptonline_n_total() . ' ställen i över ' . niptonline_n_orter() . ' orter. Finns ingen nära dig kan din vårdcentral hjälpa till — allt som behövs finns i provkitet.',
+            'title' => 'NIPT-prøvetaking i Sverige – Strömstad og over ' . niptonline_n_total() . ' andre steder',
+            'desc'  => 'Velg klinikk for NIPT i Sverige. I Strömstad trenger du ikke prøvesett hjem; velger du en annen klinikk, sender vi det til deg.',
         ],
         'jamfor-provpaket' => [
             'title' => 'Sammenlign NIPT-pakker – Basic, Standard og Pro',

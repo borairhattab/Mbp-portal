@@ -14,6 +14,7 @@ Prova lokalt: `tools/stage-local.sh start no`, sedan `check no` (sidor, döda l�
 - Header, meny, footer
 - Startsidan (hero, FAQ, paketjämförelse, kort; vårdcentral-rådet är ersatt med "hjelper vi deg")
 - `nipt-vecka-10`, `nipt-tillforlitlighet`, `patientportalen`, `om-nipt`, `nipt-begransningar`, `nipt-tvillingar`, `jamfor-provpaket`, `var-analyseras-ditt-prov` (med titel, beskrivning och FAQ-schema)
+- `har-finns-vi`, omskriven för Norge (2026-12-20): kort för Strömstad ovanför kartan, övriga kliniker i kartan med kit hemskickat. **Saknas:** klinikens namn, adress och bokningslänk. Själva Provio-kartan är på svenska (extern widget).
 - `sa-gar-det-till`, omskriven för Norge (2026-12-20): bestill og betal (kort eller Klarna), velg klinikk, blodprøve, svar. Patienten väljer klinik; Strömstad kräver inget kit hem, övriga får kit hemskickat och lämnar provet hos PostNord i Sverige (ägaren). Klinikvalet för norska kunder är inte byggt, frakt/tull för kit till Norge är olöst. Alla patienter, även i Strömstad, lämnar själva in provet hos PostNord i Sverige (ägaren).
 - Faktakollen ("Faktasjekken"): index, ordlistan och de 19 syndromsidorna
 - Delade block: förtroenderad, paketkort och paketbyte, "allt ingår", labbrutan, kliniklistornas rubriker, landningssidornas hero, steg, guide, FAQ och avslutande knapp
@@ -21,7 +22,7 @@ Prova lokalt: `tools/stage-local.sh start no`, sedan `check no` (sidor, döda l�
 Därmed är hela grupp A i `niptonline-marknader-no-dk.md` (rak översättning) klar.
 
 ## Inte översatt än (fortfarande svenska)
-Grupp B, som kräver omskrivna stycken för Norge: `nipt-pris`, `nipt-barnets-kon`, `nipt-eller-kub`, `privat-nipt`, `om-oss`, `kontakt`, `vanliga-fragor`, `har-finns-vi`. Grupp C (jurist/DPO): `kopvillkor`, `integritetspolicy`, cookiepolicy.
+Grupp B, som kräver omskrivna stycken för Norge: `nipt-pris`, `nipt-barnets-kon`, `nipt-eller-kub`, `privat-nipt`, `om-oss`, `kontakt`, `vanliga-fragor`. Grupp C (jurist/DPO): `kopvillkor`, `integritetspolicy`, cookiepolicy.
 
 När `har-finns-vi` översätts: dess lokala FAQ-frågor måste börja likadant som prefixen i `niptonline_faq_items()` ("Hva koster NIPT", "Hvor raskt får jeg svar", "Trenger jeg henvisning"), annars visas frågor dubbelt.
 

@@ -2,12 +2,12 @@
 
 <?php
 niptonline_landing_hero( [
-  'eyebrow'         => 'Provtagning',
-  'h1'              => 'Här finns vi',
-  'lead'            => 'Vi finns från Ystad till Kiruna. Hitta en av våra anslutna kliniker nära dig.',
+  'eyebrow'         => 'Prøvetaking',
+  'h1'              => 'Her finner du oss',
+  'lead'            => 'Prøven tas i Sverige. Velg samarbeidsklinikken vår i Strömstad, eller ett av over ' . niptonline_n_total() . ' andre steder.',
   'center'          => true,
   'h1_size'         => '44px',
-  'secondary_label' => 'Till provtagningsställen',
+  'secondary_label' => 'Til klinikkene',
   'secondary_href'  => '#karta',
   'secondary_event' => 'till_provtagningsstallen',
 ] );
@@ -20,9 +20,20 @@ niptonline_guide_section();
   <section id="karta" style="padding:44px 0 84px;scroll-margin-top:90px;">
     <div class="wrap" style="max-width:1220px;margin:0 auto;">
       <div style="max-width:700px;margin:0 auto 28px;text-align:center;">
-        <h2 class="heading-lg" style="font-size:30px;line-height:1.22;margin-bottom:16px;">Hitta din närmsta klinik</h2>
-        <p style="font-size:17px;line-height:1.6;">När ditt provkit har kommit hem tar du med det till valfri klinik. Hittar du ingen klinik nära dig går det också bra att be din lokala vårdcentral om hjälp med provtagningen — allt som behövs finns redan i provkitet.</p>
-        <p style="margin-top:14px;font-size:15px;line-height:1.6;color:#6e1f3b;font-weight:600;">Många kliniker tar emot drop-in, men vissa kräver tidsbokning — kontrollera detta noga innan du åker.</p>
+        <h2 class="heading-lg" style="font-size:30px;line-height:1.22;">Velg klinikk i Sverige</h2>
+      </div>
+
+      <?php /* NO-SJEKK: klinikkens navn, adresse og lenke til timebestilling mangler. */ ?>
+      <div style="max-width:700px;margin:0 auto 36px;background:var(--white);border:1px solid var(--rose);border-radius:var(--r-card);padding:26px 28px;">
+        <div class="eyebrow" style="margin-bottom:10px;">Nær grensen</div>
+        <h3 style="font-size:21px;line-height:1.3;">Samarbeidsklinikken vår i Strömstad</h3>
+        <p style="margin-top:10px;font-size:15px;line-height:1.65;color:var(--body-text);">Velger du Strömstad, trenger du ikke å få prøvesett sendt hjem. Bestill time før du reiser. Etter prøvetakingen leverer du selv prøven hos et PostNord-ombud i Sverige.</p>
+      </div>
+
+      <div style="max-width:700px;margin:0 auto 28px;text-align:center;">
+        <h3 style="font-size:21px;line-height:1.3;margin-bottom:12px;">Andre klinikker</h3>
+        <p style="font-size:17px;line-height:1.6;">Velger du en klinikk i kartet, sender vi prøvesettet hjem til deg, og du tar det med dit.</p>
+        <p style="margin-top:14px;font-size:15px;line-height:1.6;color:#6e1f3b;font-weight:600;">Mange klinikker har drop-in, men noen krever timebestilling — sjekk dette nøye før du reiser.</p>
       </div>
       <style>
         /* 2026-10-13: skalningen (transform:scale + z-index) är borttagen. Den
@@ -107,12 +118,12 @@ niptonline_guide_section();
       <div class="nipt-map-card">
         <div class="nipt-map-loading" id="nipt-map-loading">
           <div class="nipt-map-spinner"></div>
-          <div class="nipt-map-loading-text">Laddar karta&hellip;</div>
+          <div class="nipt-map-loading-text">Laster kartet&hellip;</div>
         </div>
         <div class="nipt-map-fallback" id="nipt-map-fallback" hidden>
-          <p class="nipt-map-fallback-h">Kartan kunde inte visas</p>
-          <p class="nipt-map-fallback-b">Kartan innehåller Google Maps och visas därför bara om du godkänt cookies för marknadsföring. Du hittar alla orter i listan längre ned på sidan.</p>
-          <button type="button" class="pill-btn pill-rose pill-sm cmplz-manage-consent" id="nipt-map-consent">Ändra cookieinställningar</button>
+          <p class="nipt-map-fallback-h">Kartet kunne ikke vises</p>
+          <p class="nipt-map-fallback-b">Kartet inneholder Google Maps og vises derfor bare hvis du har godtatt informasjonskapsler for markedsføring.</p>
+          <button type="button" class="pill-btn pill-rose pill-sm cmplz-manage-consent" id="nipt-map-consent">Endre innstillinger for informasjonskapsler</button>
         </div>
         <div class="nipt-map-scale-wrap" id="nipt-map-scale-wrap">
           <?php
@@ -152,8 +163,8 @@ niptonline_guide_section();
             /* Har besökaren redan godkänt är cookies inte orsaken — visa då en
                annan text och ingen cookieknapp. */
             var ok = hasConsent();
-            if(fbH){ fbH.textContent = ok ? 'Kartan kunde inte laddas' : 'Kartan kunde inte visas'; }
-            if(fbB){ fbB.textContent = ok ? 'Ladda om sidan och försök igen. Du hittar alla orter i listan längre ned på sidan.' : fbBText; }
+            if(fbH){ fbH.textContent = ok ? 'Kartet kunne ikke lastes' : 'Kartet kunne ikke vises'; }
+            if(fbB){ fbB.textContent = ok ? 'Last inn siden på nytt og prøv igjen.' : fbBText; }
             if(fbBtn){ fbBtn.hidden = ok; fbBtn.style.display = ok ? 'none' : ''; }
             fb.style.display = '';
             fb.hidden = false;
@@ -267,14 +278,11 @@ niptonline_guide_section();
     </div>
   </section>
 
-  <?php /* NO-SJEKK: svensk ortslista borttagen. Här ska Strömstad och valet av annan klinik beskrivas. */ ?>
-
-
 <?php
-niptonline_faq_section( [], [ 'heading' => 'Vanliga frågor om NIPT och provtagning' ] );
+niptonline_faq_section( [], [ 'heading' => 'Vanlige spørsmål om NIPT og prøvetaking' ] );
 niptonline_landing_cta( [
-  'heading' => 'Beställ ditt NIPT-test idag',
-  'lead'    => 'Provkitet skickas hem till dig — sedan väljer du den klinik som passar dig bäst.',
+  'heading' => 'Bestill NIPT-testen din i dag',
+  'lead'    => 'Velg prøvepakke, og deretter klinikken i Sverige som passer deg best.',
 ] );
 ?>
 
