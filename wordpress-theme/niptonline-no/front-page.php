@@ -176,7 +176,7 @@ get_header(); ?>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="5" y="10.5" width="14" height="10" rx="2" stroke="var(--rose)" stroke-width="1.7"/><path d="M8 10.5V7.5C8 5.6 9.6 4 12 4C14.4 4 16 5.6 16 7.5V10.5" stroke="var(--rose)" stroke-width="1.7"/></svg>
           </div>
           <h3 class="h-benefit" style="font-size:17px;">Diskret og enkelt</h3>
-          <p style="margin-top:10px;font-size:14px;line-height:1.55;">Bestill et prøvesett og avtal time hos en av våre samarbeidende klinikker i Sverige.</p>
+          <p style="margin-top:10px;font-size:14px;line-height:1.55;">Bestill testen og velg klinikk i Sverige.</p>
         </div>
         <div>
           <div class="icon-chip" style="margin:0 auto 20px;">
