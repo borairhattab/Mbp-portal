@@ -43,7 +43,6 @@
           <p style="margin-top:6px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Den strukturelle ultralydundersøkelsen — en egen undersøkelse som NIPT verken erstatter eller foregriper.</p>
         </div>
       </div>
-      <p style="margin-top:20px;font-size:14.5px;line-height:1.6;"><a href="<?php echo esc_url( home_url( '/nipt-eller-kub/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">Les mer om forskjellen mellom NIPT og KUB</a>.</p>
     </div>
   </section>
 

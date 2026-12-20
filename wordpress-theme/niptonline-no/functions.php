@@ -388,10 +388,6 @@ function niptonline_seo_meta() {
             'title' => 'Kontakt – e-post, pasientportal og opplysninger om virksomheten',
             'desc'  => 'Kontakt oss på info@niptonline.se — vi svarer innen 24 timer, alle dager. Har du bestilt NIPT, skriver du direkte til din ansvarlige lege i pasientportalen.',
         ],
-        'nipt-eller-kub' => [
-            'title' => 'NIPT eller KUB? Skillnaden i träffsäkerhet och tidpunkt',
-            'desc'  => 'NIPT hittar cirka 99 % av trisomi 21 mot KUB:s 85–86 %, och ger cirka 70 gånger färre falska larm. Jämför metod, tidpunkt, ultraljud och hur du får testet.',
-        ],
         'privat-nipt' => [
             'title' => 'NIPT i Norge eller i Sverige? Slik er forskjellen',
             'desc'  => 'NIPT i Norge undersøker trisomi 13, 18 og 21. I Sverige kan du få utvidet analyse med kjønnskromosomer, kjønn og mikrodelesjoner. Fra 5 290 NOK.',

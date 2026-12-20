@@ -26,7 +26,9 @@ Prova lokalt: `tools/stage-local.sh start no`, sedan `check no` (sidor, döda l�
 Därmed är hela grupp A i `niptonline-marknader-no-dk.md` (rak översättning) klar.
 
 ## Inte översatt än (fortfarande svenska)
-Grupp B, som kräver omskrivna stycken för Norge: `nipt-eller-kub`, `om-oss`, `vanliga-fragor`. Grupp C (jurist/DPO): `kopvillkor`, `integritetspolicy`, cookiepolicy.
+Sidan `nipt-eller-kub` är borttagen i NO (ägaren 2026-12-20): KUB är ersatt av NIPT i det offentliga utbudet ([Bioteknologirådet](https://bioteknologiradet.no/temaer/fosterdiagnostikk/)). Skapa inte WordPress-sidan på den norska sajten.
+
+Grupp B, som kräver omskrivna stycken för Norge: `om-oss`, `vanliga-fragor`. Grupp C (jurist/DPO): `kopvillkor`, `integritetspolicy`, cookiepolicy.
 
 När `har-finns-vi` översätts: dess lokala FAQ-frågor måste börja likadant som prefixen i `niptonline_faq_items()` ("Hva koster NIPT", "Hvor raskt får jeg svar", "Trenger jeg henvisning"), annars visas frågor dubbelt.
 
