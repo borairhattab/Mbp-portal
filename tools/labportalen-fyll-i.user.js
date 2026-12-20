@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Portal → LabPortalen (förbered remisser)
 // @namespace    https://minablodprover.se/
-// @version      0.4.2
-// @description  Förbereder remisser i LabPortalen (Synlab och Unilabs) från portalen: söker patienten, skapar remiss, väljer labb, skriver remisskommentaren och lägger till NIPT. Skickar eller sparar ALDRIG remissen: du kontrollerar och trycker själv.
+// @version      0.5.0
+// @description  Förbereder remisser i LabPortalen (Synlab och Unilabs) från portalen: söker patienten, skapar remiss, väljer labb, skriver remisskommentaren och lägger till NIPT (eller, för Provitalia-ordrar, gruppen Provitalia-vikt). Skickar eller sparar ALDRIG remissen: du kontrollerar och trycker själv.
 // @match        https://minablodprover.se/portal/*
 // @match        https://www.minablodprover.se/portal/*
 // @match        https://login.labportalen.se/*
@@ -24,7 +24,7 @@
  *    Skriptet söker patienten, trycker Skapa remiss → (snabbvalet för dig själv) → OK.
  *    Finns patienten inte stannar det och ber dig trycka "Mot folkbokföringen" + "Spara" själv, sedan "Fortsätt".
  * 3. Remissformuläret (eremiss3.infosolutions.se, en iframe): väljer labb, skriver remisskommentaren och
- *    dubbelklickar NIPT. Sedan STOPPAR det. Du kontrollerar och trycker Spara/Skicka själv.
+ *    dubbelklickar NIPT (Provitalia-ordrar: gruppen Provitalia-vikt, och längd/vikt fylls i om portalen skickat dem). Sedan STOPPAR det. Du kontrollerar och trycker Spara/Skicka själv.
  * 4. Tillbaka på patientsidan frågar rutan "Skickade du remissen?" och erbjuder nästa labb.
  *
  * Skriptet trycker aldrig på någon knapp i formuläret (inte Spara, inte Skicka). Inget skickas till någon server.
@@ -33,11 +33,19 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.4.0';
+  var VERSION = '0.5.0';
   var DEBUG = true;                                  // true = lite extra spår i webbläsarens konsol
   var KEY = 'mbp_lp_state';
   var TTL_MS = 45 * 60 * 1000;                       // personnumret gäller i 45 minuter (två remisser tar tid)
-  var COMMENT = 'Provio/Galenius/Niptonline';        // fast remisskommentar
+  // Vilken sorts remiss portalen vill ha (payload.kind). Äldre portal utan kind = nipt.
+  //   group     = namnet på noden i trädet "Grupper" som dubbelklickas (egna grupper i LabPortalen)
+  //   labs      = vilka labb som får en remiss, i ordning (Provitalia: bara Unilabs tills gruppen finns även hos Synlab)
+  //   expect    = hur många analyser gruppen förväntas ge i "Valda analyser" (bara en kontroll, ingen spärr)
+  var KINDS = {
+    nipt:       { label: 'NIPT',            comment: 'Provio/Galenius/Niptonline',      group: 'nipt',            labs: ['synlab', 'unilabs'], eget: true,  body: false, expect: 0 },
+    provitalia: { label: 'Provitalia-vikt', comment: 'Provio/Galenius/Minablodprover',  group: 'provitalia-vikt', labs: ['unilabs'],           eget: false, body: true,  expect: 11 }
+  };
+  function kindOf(st) { return KINDS[st && st.kind] || KINDS.nipt; }
   // Ordningen remisserna görs i. value = alternativet i rullistan "Mottagare" (select#lbxLaboratory).
   var LABS = [
     { key: 'synlab',  name: 'Synlab',  value: '1' },
@@ -193,16 +201,23 @@
       if (!d || d.source !== 'mbp-portal' || d.type !== 'labportalen-fill') return;
       if (Date.now() - lastAt < 300) return;
       lastAt = Date.now();
-      var why = null, pnr = '';
+      var why = null, pnr = '', kind = 'nipt', heightCm = '', weightKg = '';
       if (ev.source !== window && ev.source !== page) why = 'avsändaren är inte portalsidan själv';
       else if (ev.origin !== location.origin) why = 'fel ursprung (' + ev.origin + ')';
-      else { pnr = toPnr12(d.payload && d.payload.personnummer); if (!pnr) why = 'personnumret saknas eller är ogiltigt'; }
+      else {
+        pnr = toPnr12(d.payload && d.payload.personnummer); if (!pnr) why = 'personnumret saknas eller är ogiltigt';
+        if (d.payload && d.payload.kind === 'provitalia') kind = 'provitalia';
+        // Längd (cm) och vikt (kg) för eGFR (Provitalia). Bara rimliga tal sparas; annars fyller du i dem själv.
+        var h = parseFloat(String(d.payload && d.payload.heightCm || '').replace(',', '.')), w = parseFloat(String(d.payload && d.payload.weightKg || '').replace(',', '.'));
+        if (h >= 50 && h <= 250) heightCm = String(Math.round(h));
+        if (w >= 10 && w <= 400) weightKg = String(Math.round(w * 10) / 10).replace('.', ',');
+      }
       var b = makeBox('left');
       if (why) {
         log('meddelandet avvisades: ' + why);
         b.set(['LabPortalen-skriptet avvisade uppgifterna: ' + why]);
       } else {
-        save({ pnr: pnr, done: [], active: null, stage: null });
+        save({ pnr: pnr, kind: kind, heightCm: heightCm, weightKg: weightKg, done: [], active: null, stage: null });
         b.set([GM_getValue(KEY, '') ? 'LabPortalen-skriptet tog emot personnumret ✓' : 'LabPortalen-skriptet kunde INTE spara personnumret']);
       }
       setTimeout(b.hide, 4000);
@@ -229,7 +244,8 @@
     var paused = '';                                  // text när skriptet väntar på dig
 
     function labByKey(k) { return LABS.filter(function (l) { return l.key === k; })[0] || null; }
-    function nextLab(st) { return LABS.filter(function (l) { return st.done.indexOf(l.key) < 0; })[0] || null; }
+    function labsFor(st) { var ks = kindOf(st).labs; return LABS.filter(function (l) { return ks.indexOf(l.key) >= 0; }); }
+    function nextLab(st) { return labsFor(st).filter(function (l) { return st.done.indexOf(l.key) < 0; })[0] || null; }
 
     // Personnumret i patientens rubrik ("19 860408-5319 Namn"), som 12 siffror. Tom sträng om ingen patient visas.
     function headerPnr() {
@@ -442,13 +458,13 @@
 
       var next = nextLab(st);
       if (!next) {
-        box.set(['Båda remisserna är klara ✓', 'Bocka av dem i portalen när du vill.'], [
+        box.set([labsFor(st).length > 1 ? 'Båda remisserna är klara ✓' : 'Remissen är klar ✓', 'Bocka av ' + (labsFor(st).length > 1 ? 'dem' : 'den') + ' i portalen när du vill.'], [
           { label: 'Stäng', fn: cancel }
         ], 'alldone');
         return;
       }
       var doneTxt = st.done.length ? ' (klart: ' + st.done.map(function (k) { return labByKey(k).name; }).join(', ') + ')' : '';
-      box.set(['LabPortalen: redo' + doneTxt], [
+      box.set(['LabPortalen: redo' + (st.kind === 'provitalia' ? ' (' + kindOf(st).label + ')' : '') + doneTxt], [
         { label: 'Skapa remiss till ' + next.name, fn: function () { runLab(next); } }, cancelBtn
       ], 'ready:' + next.key + ':' + st.done.length);
     }
@@ -473,12 +489,21 @@
     var attempts = 0, lastDbl = 0;
     var finished = false;
 
-    function findNipt() {
+    // Noden med gruppens namn i trädet "Grupper" (NIPT, Provitalia-vikt …). Hela namnet måste stämma (ingen delmatchning).
+    function findGroup(name) {
       var root = document.getElementById('blankett1_rtvorggroups') || document.getElementById('divorggroups');
       if (!root) return null;
       var spans = root.querySelectorAll('.rtTemplate > span');
-      for (var i = 0; i < spans.length; i++) if (norm(spans[i].textContent) === 'nipt') return spans[i];
+      for (var i = 0; i < spans.length; i++) if (norm(spans[i].textContent) === norm(name)) return spans[i];
       return null;
+    }
+    // Nodens plats bland trädets översta noder (för Telerik-API:et). -1 om den inte ligger överst.
+    function topIndex(node) {
+      var li = node.closest ? node.closest('li') : null, ul = li && li.parentNode, root = document.getElementById('blankett1_rtvorggroups');
+      if (!li || !ul || !root || ul.parentNode !== root) return -1;
+      var n = 0, c = ul.children;
+      for (var i = 0; i < c.length; i++) { if (c[i] === li) return n; if (c[i].tagName === 'LI') n++; }
+      return -1;
     }
     var page = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
     var diag = [];
@@ -493,8 +518,9 @@
       fire('mousedown', 2); fire('mouseup', 2); fire('click', 2); fire('dblclick', 2);
     }
     // Samma förlopp men utfört av sidans egen JavaScript-värld (om Tampermonkeys sandlåda är problemet).
-    function mouseSeqInPage() {
-      var code = '(function(){var n=document.querySelector("#blankett1_rtvorggroups .rtTemplate > span");if(!n)return;' +
+    function mouseSeqInPage(target) {
+      target.setAttribute('data-mbp-lp-target', '1');
+      var code = '(function(){var n=document.querySelector("[data-mbp-lp-target]");if(!n)return;n.removeAttribute("data-mbp-lp-target");' +
         'var r=n.getBoundingClientRect();var x=Math.round(r.left+r.width/2),y=Math.round(r.top+r.height/2);' +
         'function f(t,d){n.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,button:0,detail:d,clientX:x,clientY:y}));}' +
         'f("mouseover",0);f("mousedown",1);f("mouseup",1);f("click",1);f("mousedown",2);f("mouseup",2);f("click",2);f("dblclick",2);})();';
@@ -504,25 +530,39 @@
       sc.parentNode.removeChild(sc);
     }
     // Telerik-trädets eget API: markera noden och anropa sidans dubbelklickshanterare.
-    function telerikDouble() {
+    function telerikDouble(idx) {
       try {
         var tree = page.$find && page.$find('blankett1_rtvorggroups');
         if (!tree) return 'API: inget trädobjekt';
-        var node = tree.get_nodes().getNode(0);
+        if (idx < 0) return 'API: noden ligger inte överst i trädet';
+        var node = tree.get_nodes().getNode(idx);
         node.select();
         var ev = tree.get_events(), list = ev._list || {}, names = Object.keys(list).filter(function (k) { return /dbl|double/i.test(k); });
         names.forEach(function (n) { var h = ev.getHandler(n); if (h) h(tree, new page.Telerik.Web.UI.RadTreeNodeEventArgs(node, null)); });
         return names.length ? 'API: ' + names.join(',') : 'API: ingen dubbelklickshanterare (' + Object.keys(list).join(',') + ')';
       } catch (e) { return 'API-fel: ' + (e && e.message); }
     }
-    function addNipt(node, attempt) {
+    function addGroup(node, attempt, label) {
       var how;
       if (attempt === 1) { mouseSeq(node); how = 'musförlopp på texten'; }
       else if (attempt === 2) { mouseSeq(node.parentNode); how = 'musförlopp på noden'; }
-      else if (attempt === 3) { mouseSeqInPage(); how = 'musförlopp i sidans värld'; }
-      else { how = telerikDouble(); }
+      else if (attempt === 3) { mouseSeqInPage(node); how = 'musförlopp i sidans värld'; }
+      else { how = telerikDouble(topIndex(node)); }
       diag.push(attempt + ': ' + how);
-      log('NIPT, försök ' + attempt + ' (' + how + ')');
+      log(label + ', försök ' + attempt + ' (' + how + ')');
+    }
+
+    // Frågor under analyserna som kräver svar (Provitalia: Pt-Kroppslängd (cm) och Pt-Kroppsvikt (kg) för eGFR).
+    // Raden hittas på frågetexten; svaret är en textruta (input eller textarea) i samma rad.
+    function findAnswerBox(labelPart) {
+      var rows = document.querySelectorAll('tr');
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].querySelector('tr')) continue;    // bara den innersta raden
+        if (norm(rows[i].textContent).indexOf(labelPart) < 0) continue;
+        var b = rows[i].querySelector('textarea, input[type=text], input:not([type])');
+        if (b) return b;
+      }
+      return null;
     }
 
     // "Har patienten med sig eget provmaterial?" (visas när NIPT är tillagd). Returnerar select-elementet.
@@ -590,47 +630,72 @@
       if (changing) return;
 
       // 2. Remisskommentaren (skrivs bara om fältet är tomt: eget innehåll skrivs aldrig över).
+      var kind = kindOf(st);
       var ta = document.getElementById('txtComment');
-      if (ta && !ta.value.trim()) setValue(ta, COMMENT);
+      if (ta && !ta.value.trim()) setValue(ta, kind.comment);
 
-      // 3. NIPT: dubbelklick på noden i Grupper tills den är tillagd (finns i Valda analyser / frågorna visas).
+      // 3. Gruppen (NIPT eller Provitalia-vikt): dubbelklick på noden i Grupper tills den är tillagd
+      //    (analyser finns i Valda analyser / frågorna visas).
       var lbx = document.getElementById('blankett1_lbxSelected');
       if (!lbx) return;
-      var q = findProvmaterial(), kit = findEgetKit();
+      var q = kind.eget ? findProvmaterial() : null, kit = kind.eget ? findEgetKit() : null;
       if (lbx.options.length === 0 && !q && !kit) {
         if (Date.now() - lastDbl < 2500) return;
         if (attempts >= 4) {
           finished = true;
-          box.set(['Kunde inte lägga till NIPT automatiskt.', 'Dubbelklicka NIPT själv (kommentaren är ifylld).',
+          box.set(['Kunde inte lägga till ' + kind.label + ' automatiskt.', 'Dubbelklicka "' + kind.label + '" i Grupper själv (kommentaren är ifylld).',
                    'Felsökning: ' + (diag.join(' | ') || 'ingen')]);
           return;
         }
-        var node = findNipt();
+        var node = findGroup(kind.group);
         if (!node) return;                            // trädet har inte laddats än
         attempts++; lastDbl = Date.now();
-        addNipt(node, attempts);
+        addGroup(node, attempts, kind.label);
         return;
       }
 
-      // 4. Eget provmaterial ska alltid vara Ja. Synlab: rullista (Ja väljs). Unilabs: textruta (Ja skrivs, bara om den är tom).
-      var qNote;
-      if (!q && !kit) {
-        if (!qWaitStart) qWaitStart = Date.now();
-        if (Date.now() - qWaitStart < 10000) return; // vänta på att frågorna visas
-        qNote = 'kontrollera själv (frågan hittades inte)';
-      } else if (q) {
-        qNote = pickJa(q) ? 'Ja' : 'kontrollera själv (svaret "Ja" saknas)';
-      } else {
-        if (!kit.value.trim()) setValue(kit, 'Ja');
-        qNote = norm(kit.value) === 'ja' ? 'Ja' : 'kontrollera själv (rutan har annat innehåll)';
+      // 4a. NIPT: eget provmaterial ska alltid vara Ja. Synlab: rullista (Ja väljs). Unilabs: textruta (Ja skrivs, bara om den är tom).
+      var qNote = '';
+      if (kind.eget) {
+        if (!q && !kit) {
+          if (!qWaitStart) qWaitStart = Date.now();
+          if (Date.now() - qWaitStart < 10000) return; // vänta på att frågorna visas
+          qNote = 'kontrollera själv (frågan hittades inte)';
+        } else if (q) {
+          qNote = pickJa(q) ? 'Ja' : 'kontrollera själv (svaret "Ja" saknas)';
+        } else {
+          if (!kit.value.trim()) setValue(kit, 'Ja');
+          qNote = norm(kit.value) === 'ja' ? 'Ja' : 'kontrollera själv (rutan har annat innehåll)';
+        }
+      }
+
+      // 4b. Provitalia: eGFR kräver längd (cm) och vikt (kg). Fylls i om portalen skickade dem, annars lämnas rutorna tomma
+      //     (de är obligatoriska: du skriver själv). Befintligt innehåll skrivs aldrig över.
+      var bodyNote = '';
+      if (kind.body) {
+        var hb = findAnswerBox('kroppslängd'), wb = findAnswerBox('kroppsvikt');
+        if (!hb || !wb) {
+          if (!qWaitStart) qWaitStart = Date.now();
+          if (Date.now() - qWaitStart < 10000) return; // vänta på att frågorna visas
+          bodyNote = 'frågorna om längd och vikt hittades inte: fyll i dem själv';
+        } else {
+          if (!hb.value.trim() && st.heightCm) setValue(hb, st.heightCm);
+          if (!wb.value.trim() && st.weightKg) setValue(wb, st.weightKg);
+          bodyNote = (hb.value.trim() && wb.value.trim())
+            ? 'längd ' + hb.value.trim() + ' cm och vikt ' + wb.value.trim() + ' kg ifyllda'
+            : 'FYLL I längd och vikt själv (obligatoriska för eGFR)';
+        }
       }
 
       // 5. Klart: stanna här.
       finished = true;
       st.filledAt = Date.now(); save(st);
-      var commentOk = ta && ta.value.trim() === COMMENT;
+      var commentOk = ta && ta.value.trim() === kind.comment;
+      var n = lbx.options.length;
+      var cnt = kind.expect && n !== kind.expect ? ' (' + n + ' analyser, väntade ' + kind.expect + ': kontrollera gruppen)' : (n ? ' (' + n + ' analyser)' : '');
       box.set(['Remiss till ' + lab.name + ' är ifylld ✓',
-               'Kommentar: ' + (commentOk ? 'ifylld' : 'kontrollera (har ett annat innehåll)') + ' · NIPT: tillagd · Eget provmaterial: ' + qNote,
+               'Kommentar: ' + (commentOk ? 'ifylld' : 'kontrollera (har ett annat innehåll)') + ' · ' + kind.label + ': tillagd' + cnt +
+                 (kind.eget ? ' · Eget provmaterial: ' + qNote : '') + (kind.body ? ' · ' + bodyNote : ''),
                'Kontrollera och tryck Spara/Skicka själv.']);
     }
 

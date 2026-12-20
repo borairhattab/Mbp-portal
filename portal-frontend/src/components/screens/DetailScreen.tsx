@@ -740,7 +740,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       const personnummer = pnr ?? (await pnrApi.reveal(order.id)).pnr
       window.postMessage({
         source: 'mbp-portal', type: 'labportalen-fill',
-        payload: { personnummer },
+        // Provitalia-ordrar får gruppen Provitalia-vikt (annars NIPT). Längd/vikt skickas först när Provitalia levererar dem.
+        payload: { personnummer, kind: order.brand === 'provitalia' ? 'provitalia' : 'nipt' },
       }, window.location.origin)
       flash(alreadyOpen ? 'LabPortalen är redan öppen: gå till den fliken, remissen förbereds där (rutan nere till höger)' : 'LabPortalen öppnas och remissen förbereds')
     } catch (e: any) {
