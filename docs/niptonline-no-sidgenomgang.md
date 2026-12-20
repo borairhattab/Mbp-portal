@@ -5,7 +5,7 @@ Genomgång 2026-12-20 av de svenska texterna, mot `norge-klinik-plan.md`. **Gjor
 ## Beslut som styr texterna (ägaren)
 
 1. **Vid lansering: bara Strömstad, eller även övriga svenska kliniker?** Med bara Strömstad hämtar patienten inget kit hem (kitet finns på kliniken): inget 24-timmarslöfte, ingen egen inlämning hos PostNord, ingen karta. Med övriga kliniker krävs två flöden och kit skickat till Norge (frakt och tull olöst). Rekommendation: bara Strömstad.
-2. **Betalning:** Swish finns inte i Norge. Vipps är inte byggt. Klarna för norska kunder i SEK är inte kontrollerat. Rekommendation: skriv bara "kort" tills det är bestämt.
+2. **Betalning (BESLUTAT 2026-12-20):** kort eller Klarna, samma Stripe-konto som den svenska verksamheten. Klarna kräver att norska kunder debiteras i **NOK** ([Stripes Klarna-villkor](https://docs.stripe.com/payments/klarna), gränsöverskridande betalningar i kundens valuta), så priserna måste sättas i NOK. Klarna ska också slås på i Stripe. Vipps är inte byggt.
 3. **Förhöjd sannolikhet:** var tar en norsk patient det diagnostiska provet, och vem remitterar? Flera sidor lovar "remiss till diagnostisk testning".
 4. **Sidan NIPT eller KUB:** det norska offentliga erbjudandet är tidig ultraljud och NIPT, inte KUB (min uppfattning om KUB, inte kontrollerad). Rekommendation: gör om till "offentligt tilbud eller privat NIPT".
 

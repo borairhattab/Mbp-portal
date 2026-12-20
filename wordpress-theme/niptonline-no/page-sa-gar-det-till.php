@@ -1,5 +1,5 @@
 <?php
-// NO-SJEKK: forutsetter bare Strömstad ved lansering. Lenken til timebestilling (e-post/pasientportal) er ikke bygget ennå, og betaling er kun omtalt som kort.
+// NO-SJEKK: forutsetter bare Strömstad ved lansering. Lenken til timebestilling (e-post/pasientportal) er ikke bygget ennå, og betaling er omtalt som kort eller Klarna (Klarna for norske kunder er ikke satt opp ennå).
 get_header(); ?>
 
 <style>
@@ -53,7 +53,7 @@ get_header(); ?>
             <img src="<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step1.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">
           </div>
           <h3 class="h-benefit" style="font-size:17px;line-height:1.3;">Bestill og betal</h3>
-          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">Velg prøvepakke og betal med kort. Du får en bekreftelse på e-post og tilgang til din egen pasientportal.</p>
+          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">Velg prøvepakke og betal med kort eller Klarna. Du får en bekreftelse på e-post og tilgang til din egen pasientportal.</p>
         </div>
         <div class="mobile-step-card" style="scroll-snap-align:center;flex:0 0 78%;max-width:300px;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:18px;box-sizing:border-box;">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
@@ -127,7 +127,7 @@ get_header(); ?>
           <div class="panel-fade" id="panel-text-wrap">
             <div class="eyebrow" id="panel-eyebrow">Steg 1 av 4</div>
             <h2 style="font-size:24px;line-height:1.25;margin-top:8px;" id="panel-title">Bestill og betal</h2>
-            <p style="margin-top:10px;font-size:14px;line-height:1.6;color:var(--body-text);" id="panel-desc">Velg prøvepakke og betal med kort. Du får en bekreftelse på e-post og tilgang til din egen pasientportal.</p>
+            <p style="margin-top:10px;font-size:14px;line-height:1.6;color:var(--body-text);" id="panel-desc">Velg prøvepakke og betal med kort eller Klarna. Du får en bekreftelse på e-post og tilgang til din egen pasientportal.</p>
           </div>
         </div>
 
@@ -145,7 +145,7 @@ get_header(); ?>
     </div>
   </section>
 <script>
-var steps = [{"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step1.jpg", "title": "Bestill og betal", "desc": "Velg pr\u00f8vepakke og betal med kort. Du f\u00e5r en bekreftelse p\u00e5 e-post og tilgang til din egen pasientportal.", "label": "Bestill", "pos": ""}, {"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step3.jpg", "title": "Bestill time i Str\u00f6mstad", "desc": "Velg et tidspunkt som passer deg hos samarbeidsklinikken v\u00e5r i Str\u00f6mstad. Lenken til timebestillingen f\u00e5r du n\u00e5r du har bestilt. Blodpr\u00f8ven kan tas fra svangerskapsuke 10+0.", "label": "Bestill time", "pos": ""}, {"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step5.jpg", "title": "Ta blodpr\u00f8ven i Str\u00f6mstad", "desc": "En vanlig blodpr\u00f8ve fra armen, tatt av helsepersonell p\u00e5 klinikken. Pr\u00f8ven sendes deretter til laboratoriet i G\u00f6teborg, s\u00e5 du trenger ikke gj\u00f8re noe mer selv.", "label": "Blodpr\u00f8ve", "pos": ""}, {"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/ai-svar.jpg", "title": "Pr\u00f8ven analyseres og du f\u00e5r svaret", "desc": "Blodpr\u00f8ven din analyseres hos samarbeidspartneren v\u00e5r Life Genomics med den nyeste NIPT-teknologien. Svaret leveres i din krypterte pasientportal innen 6\u201310 virkedager. Ved forh\u00f8yet sannsynlighet avtaler vi en digital legetime for \u00e5 g\u00e5 gjennom resultatet og planlegge neste steg.", "label": "Analyse og svar", "pos": ""}];
+var steps = [{"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step1.jpg", "title": "Bestill og betal", "desc": "Velg pr\u00f8vepakke og betal med kort eller Klarna. Du f\u00e5r en bekreftelse p\u00e5 e-post og tilgang til din egen pasientportal.", "label": "Bestill", "pos": ""}, {"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step3.jpg", "title": "Bestill time i Str\u00f6mstad", "desc": "Velg et tidspunkt som passer deg hos samarbeidsklinikken v\u00e5r i Str\u00f6mstad. Lenken til timebestillingen f\u00e5r du n\u00e5r du har bestilt. Blodpr\u00f8ven kan tas fra svangerskapsuke 10+0.", "label": "Bestill time", "pos": ""}, {"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step5.jpg", "title": "Ta blodpr\u00f8ven i Str\u00f6mstad", "desc": "En vanlig blodpr\u00f8ve fra armen, tatt av helsepersonell p\u00e5 klinikken. Pr\u00f8ven sendes deretter til laboratoriet i G\u00f6teborg, s\u00e5 du trenger ikke gj\u00f8re noe mer selv.", "label": "Blodpr\u00f8ve", "pos": ""}, {"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/ai-svar.jpg", "title": "Pr\u00f8ven analyseres og du f\u00e5r svaret", "desc": "Blodpr\u00f8ven din analyseres hos samarbeidspartneren v\u00e5r Life Genomics med den nyeste NIPT-teknologien. Svaret leveres i din krypterte pasientportal innen 6\u201310 virkedager. Ved forh\u00f8yet sannsynlighet avtaler vi en digital legetime for \u00e5 g\u00e5 gjennom resultatet og planlegge neste steg.", "label": "Analyse og svar", "pos": ""}];
   var wrapper = document.getElementById('timeline-scroll-wrapper');
   var fill = document.getElementById('timeline-fill');
   var stepEls = Array.prototype.slice.call(document.querySelectorAll('.timeline-step'));
