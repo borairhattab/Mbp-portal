@@ -24,7 +24,7 @@ get_header(); ?>
       <div class="hero-heading">
         <div class="eyebrow hero-anim-1" style="margin-bottom:20px;">Fra svangerskapsuke 10+0</div>
         <h1 class="display-h hero-h1-duo hero-anim-2">
-          NIPT gir trygghet.<br class="hero-br">Trygghet skal være lett tilgjengelig.
+          Nå kan vi endelig tilby utvidet NIPT også til gravide kvinner i Norge
         </h1>
       </div>
 
