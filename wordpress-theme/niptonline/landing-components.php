@@ -37,7 +37,7 @@ function niptonline_is_landing_page() {
  * överens (ägarkrav 2026-10-25). Texten är den som redan var publicerad på /vanliga-fragor/.
  */
 function niptonline_text_avvikande_svar() {
-    return 'Din ansvariga läkare kontaktar dig via patientportalen och bokar in ett digitalt videomöte för att gå igenom resultatet i lugn och ro. Läkaren guidar dig vidare till nästa steg — vanligtvis invasiv provtagning (moderkaksprov eller fostervattenprov) och genetisk vägledning — för att bekräfta eller avfärda fyndet. Du bestämmer själv om och när du vill gå vidare. För de flesta avvikande NIPT-resultat visar sig det bekräftande provet vara normalt, särskilt vid mikrodeletioner.';
+    return 'Din ansvariga läkare kontaktar dig via patientportalen och bokar in ett digitalt videomöte för att gå igenom resultatet i lugn och ro. Läkaren guidar dig vidare till nästa steg — vanligtvis invasiv provtagning (moderkaksprov eller fostervattenprov) och genetisk vägledning — för att bekräfta eller avfärda fyndet. Du bestämmer själv om och när du vill gå vidare. Vid sällsynta avvikelser, som mikrodeletioner, visar sig det bekräftande provet ofta vara normalt.';
 }
 
 /** Sidnamn (slug) för spårning; 'startsida' för startsidan. */
