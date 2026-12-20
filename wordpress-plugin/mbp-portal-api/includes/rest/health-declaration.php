@@ -398,7 +398,7 @@ function mbp_portal_hd_get_form( WP_REST_Request $req ): WP_REST_Response|WP_Err
         'valid'     => true,
         'firstName' => $order->get_billing_first_name(),
         'email'     => $order->get_billing_email(),
-        'schema'    => mbp_hd_schema(),
+        'schema'    => mbp_hd_schema( (string) $order->get_meta( '_mbp_brand' ) ),
     ];
     // Öppnad för rättelse: tidigare svar följer med så att formuläret kan fyllas i på förhand (samma token som formuläret).
     if ( mbp_hd_can_correct( $order ) ) {

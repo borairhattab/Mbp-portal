@@ -27,7 +27,9 @@ function mbp_hd_ga_from_edd( string $edd, ?string $today = null ): array {
     return [ 'days' => $ga, 'weeks' => intdiv( $ga, 7 ), 'd' => $ga % 7 ];
 }
 
-function mbp_hd_schema(): array {
+function mbp_hd_schema( string $brand = '' ): array {
+    // Namnet Nipt Online visas bara för niptonline-patienter (varumärkena hålls isär).
+    $doctor     = 'din läkare' . ( $brand === 'niptonline' ? ' på Nipt Online' : '' );
     // Gränser som både formuläret (min/max-attribut) och servern (validering) använder.
     $today      = wp_date( 'Y-m-d' );
     // Beräknat förlossningsdatum måste motsvara graviditetsvecka 4+0 till 42+6 idag (se mbp_hd_ga_from_edd()).
@@ -67,7 +69,7 @@ function mbp_hd_schema(): array {
                     'yes_followup' => [ 'key' => 'ivf_egg_source', 'label' => 'Äggkälla', 'options' => [ 'Eget ägg', 'Donatorägg' ] ],
                 ],
                 [ 'key' => 'heparin',               'label' => 'Genomgår du behandling med heparin eller heparinanalog (t.ex. heparin, enoxaparin,..)?', 'type' => 'yesno', 'required' => true,
-                    'yes_warning' => 'Det är mycket viktigt att inte ta sprutan 24 timmar innan provtagningen.',
+                    'yes_warning' => 'Det är viktigt att inte ta sprutan 24 timmar innan provtagningen. Därför måste en individuell plan läggas upp tillsammans med ' . $doctor . '.',
                 ],
                 [ 'key' => 'last_ultrasound_date',  'label' => 'Datum för senaste ultraljudsundersökning', 'type' => 'date', 'required' => false, 'min' => $us_min, 'max' => $today ],
                 [ 'key' => 'previous_screening',    'label' => 'Tidigare screeningtest', 'type' => 'select', 'options' => [ 'Inget test utfört', 'KUB', 'Viabilitetsultraljud' ], 'required' => true ],
