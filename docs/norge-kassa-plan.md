@@ -53,7 +53,7 @@ Kliniklistan med städer hämtas från niptonline.se, enligt beslutet att synken
 
 - Hälsodeklarationen är **obligatorisk före provtagning**, och en **läkare behöver titta på flera delar av den** innan provet tas (inte bara frågan om heparin). Läkarna granskar alltid direkt när den kommer in, så det behövs **ingen godkänn-knapp**. Klinikportalen visar bara om den är ifylld.
 - Norska patienter får **SMS om hälsodeklarationen direkt vid orderbekräftelsen** (svenska får det när kitet skickas).
-- Ägaren vill se när patienten ska ta provet, men **vill inte betala för Bokadirekts webhooks** (199 kr/mån). **Bokningen ligger kvar i Bokadirekt** (ägaren 2026-12-20): Ancis bokar även egna kunder där och kan inte spärra tider för oss, så en egen bokning i vår portal ger dubbelbokningar. Att utreda: kan Ancis vidarebefordra Bokadirekts bokningsmejl till oss automatiskt? Reserv: patienten anger själv sin bokade tid i patientportalen.
+- **Ingen synk av bokade tider** (ägaren 2026-12-20): tiden är inte så viktig så länge hälsodeklarationen är ifylld. Bokningen ligger kvar i Bokadirekt, där Ancis ser sina tider. Inga webhooks, ingen vidarebefordran av mejl och inget extra steg för patienten. Provtagningstiden registreras när kitet skannas.
 - **Inloggning (beslutat):** sidan med användarnamn och lösenord har ett val mellan **SMS-kod** och **authenticator**, som måste göras innan "Logga in" går att trycka. Nästa steg är ett fält för den 6-siffriga koden.
 
 ## 5. Hittat i koden: det som stoppar norska patienter idag
@@ -85,7 +85,6 @@ Varje etapp godkänns och deployas för sig.
 - [ ] Life Genomics: på vilket språk kommer svars-PDF:en? (Fødselsnummer och lösenord är klart, ägaren 2026-12-20: lösenordet läggs in för hand i Doctors Portalen utan formatkrav. Norska texter ska ange 11 siffror.)
 - [ ] Ancis: bokning för NIPT i Strömstad och gatunummer.
 - [ ] PostNord: pris och tullhandlingar för kit till Norge (för att stämma av fraktavgiften på 200 NOK).
-- [ ] Ancis: får de ett mejl vid varje ny, ändrad och avbokad tid, och kan NIPT-mejlen vidarebefordras automatiskt? Skicka ett exempel utan andra kunders uppgifter.
 - [ ] Norska köpvillkor, integritetspolicy och cookiepolicy, biträdesavtal med kliniken.
 - [ ] Språkgranskning.
 - [ ] Vad som gäller för "skickas inom 24 timmar".
