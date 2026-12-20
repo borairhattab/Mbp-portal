@@ -278,7 +278,7 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
         flexWrap: 'wrap',
       }}>
         {BRANDS.flatMap(b => {
-          const se = { ...b, tab: b.key as string, market: 'SE' as 'SE' | 'NO', count: brandCounts[b.key] }
+          const se = { ...b, tab: b.key as string, market: 'SE' as 'SE' | 'NO', count: brandCounts[b.key], label: b.key === 'niptonline' ? '🇸🇪 niptonline.se' : b.label }
           return b.key === 'niptonline' && noCount > 0
             ? [se, { ...se, tab: 'niptonline_no', market: 'NO' as const, label: '🇳🇴 niptonline.no', count: noCount }]
             : [se]
