@@ -433,8 +433,8 @@ function niptonline_seo_meta() {
             'desc'  => 'Svar på de vanligaste frågorna om NIPT: träffsäkerhet, fetal fraktion, tvillingar, pris och vad som händer vid förhöjd sannolikhet.',
         ],
         'om-oss' => [
-            'title' => 'Om NiptOnline – digital fosterdiagnostik',
-            'desc'  => 'Vi gör NIPT tillgängligt i hela Sverige genom en helt digital modell — utan väntelista och utan resa till en storstadsklinik.',
+            'title' => 'Om NiptOnline – digital fosterdiagnostikk',
+            'desc'  => 'NIPT for gravide i Norge: digital bestilling og svar, blodprøve i Sverige og analyse på akkreditert laboratorium i Gøteborg.',
         ],
         'faktakollen' => [
             'title' => 'Faktasjekken – syndromer og kromosomavvik forklart',

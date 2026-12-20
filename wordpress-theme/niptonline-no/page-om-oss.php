@@ -3,14 +3,14 @@
 <!-- HERO -->
   <section class="omoss-hero">
     <div class="wrap omoss-hero-inner">
-      <img class="omoss-hero-img" src="<?php echo NIPT_THEME_URL; ?>/assets/images/om-oss-hero.jpg" alt="Gravid kvinna i ljusa kläder som håller om magen mot vit bakgrund" width="1800" height="771">
+      <img class="omoss-hero-img" src="<?php echo NIPT_THEME_URL; ?>/assets/images/om-oss-hero.jpg" alt="Gravid kvinne i lyse klær som holder rundt magen mot hvit bakgrunn" width="1800" height="771">
       <div class="omoss-hero-copy">
         <div class="eyebrow hero-anim-1" style="margin-bottom:18px;">Om oss</div>
         <h1 class="display-h hero-anim-2" style="font-size:40px;line-height:1.15;letter-spacing:-0.01em;">
-          Tillgänglig fosterdiagnostik, oavsett var du bor
+          Tilgjengelig fosterdiagnostikk for gravide i Norge
         </h1>
         <p class="hero-anim-3" style="margin-top:18px;font-size:16px;line-height:1.6;">
-          Vi är helt digitala — så att kvinnor i hela Sverige, även på mindre orter, ska ha tillgång till samma avancerade undersökningsmetoder.
+          Vi er en digital tjeneste — slik at gravide i Norge, også på mindre steder, får tilgang til avanserte undersøkelsesmetoder.
         </p>
       </div>
     </div>
@@ -21,8 +21,8 @@
     <div class="wrap">
       <div class="omoss-mission-card reveal">
         <span class="omoss-mission-rule" aria-hidden="true"></span>
-        <p class="eyebrow omoss-mission-kicker">Från söder till norr</p>
-        <p class="omoss-mission-text">Niptonline.se finns för att NIPT inte ska vara en fråga om var du bor. Genom att vara en helt digital tjänst kan vi göra ett av de mest tillförlitliga fosterdiagnostiska screeningtesten tillgängligt för gravida i hela landet — inte bara i storstäderna.</p>
+        <p class="eyebrow omoss-mission-kicker">Over grensen</p>
+        <p class="omoss-mission-text">Niptonline.no finnes for at utvidet NIPT også skal være tilgjengelig for gravide i Norge. Du bestiller og får svaret digitalt, og tar blodprøven i Sverige.</p>
       </div>
     </div>
   </section>
@@ -37,38 +37,38 @@
             <circle cx="50" cy="50" r="43.2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".7"/>
             <circle cx="50" cy="50" r="26" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".7"/>
             <path id="omoss-seal-ring" d="M17.7,50 a32.3,32.3 0 1,1 64.6,0 a32.3,32.3 0 1,1 -64.6,0" fill="none"/>
-            <text font-size="7.4" font-weight="600" fill="#fff"><textPath href="#omoss-seal-ring" textLength="199" lengthAdjust="spacing">UNDER TILLSYN ✦ ACKREDITERAT ✦ GRANSKAT ✦ </textPath></text>
+            <text font-size="7.4" font-weight="600" fill="#fff"><textPath href="#omoss-seal-ring" textLength="199" lengthAdjust="spacing">UNDER TILSYN ✦ AKKREDITERT ✦ KONTROLLERT ✦ </textPath></text>
             <path d="M50 38.5l9.5 3.8v6.6c0 6-4 10.6-9.5 13.2-5.5-2.6-9.5-7.2-9.5-13.2v-6.6L50 38.5z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
             <path d="M45.6 49.4l3.2 3.2 5.8-6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           <div>
             <p class="eyebrow omoss-trust-kicker">Trygghet</p>
-            <h2 class="omoss-trust-title">Registrerad vårdgivare och ackrediterat labb</h2>
+            <h2 class="omoss-trust-title">Registrert helsetjenesteyter og akkreditert laboratorium</h2>
           </div>
         </div>
         <div class="omoss-trust-cols">
           <div>
-            <span class="omoss-trust-k">Vårdgivare</span>
-            <h3>Under tillsyn av Inspektionen för vård och omsorg</h3>
-            <p>IVO är den statliga myndighet som granskar att svensk vård är säker och håller god kvalitet. Det gäller även oss.</p>
+            <span class="omoss-trust-k">Helsetjenesteyter</span>
+            <h3>Under tilsyn av Inspektionen för vård och omsorg</h3>
+            <p>IVO er den statlige myndigheten i Sverige som fører tilsyn med at svenske helsetjenester er trygge og holder god kvalitet. Det gjelder også oss.</p>
             <span class="omoss-trust-logo"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/ivo-logo.svg" alt="Inspektionen för vård och omsorg (IVO)" width="117" height="34" loading="lazy" decoding="async"></span>
           </div>
           <div>
             <span class="omoss-trust-k">Laboratorium</span>
-            <h3>Swedac-ackrediterat enligt ISO 15189</h3>
-            <p>Swedac, Sveriges ackrediteringsmyndighet, granskar löpande laboratoriets kompetens och metoder. Life Genomics är Sveriges enda privatägda ackrediterade NIPT-laboratorium.</p>
+            <h3>Swedac-akkreditert etter ISO 15189</h3>
+            <p>Swedac, Sveriges akkrediteringsorgan, kontrollerer laboratoriets kompetanse og metoder løpende. Life Genomics er Sveriges eneste privateide akkrediterte NIPT-laboratorium.</p>
           </div>
         </div>
         <div class="omoss-trust-doc">
           <span class="omoss-trust-k">Laboratoriet</span>
-          <h3>Life Genomics i Göteborg</h3>
-          <p>Det största privata NIPT-laboratoriet i Norden. Verksamt sedan 2014 och har utfört tiotusentals NIPT-tester genom åren.</p>
+          <h3>Life Genomics i Gøteborg</h3>
+          <p>Det største privateide NIPT-laboratoriet i Norden. Har vært i drift siden 2014 og utført titusenvis av NIPT-tester.</p>
           <span class="omoss-trust-logo"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/life-genomics-logo.svg" alt="Life Genomics" width="129" height="34" loading="lazy" decoding="async"></span>
         </div>
         <div class="omoss-trust-doc">
-          <span class="omoss-trust-k">Läkare</span>
-          <h3>Egen läkare hela vägen</h3>
-          <p>Varje patient tilldelas en egen läkare som ansvarar för hela processen fram till provsvar och vid behov remiss för vidare undersökning.</p>
+          <span class="omoss-trust-k">Lege</span>
+          <h3>Egen lege hele veien</h3>
+          <p>Hver pasient får en egen lege som har ansvaret for hele prosessen frem til prøvesvaret, og som ved behov støtter deg i neste steg i kontakten med helsetjenesten der du bor.</p>
         </div>
       </div>
     </div>
@@ -77,11 +77,11 @@
   <!-- HOW IT WORKS, DIGITALLY -->
   <section style="background:var(--blush);padding:80px 0;">
     <div class="wrap" style="max-width:760px;margin:0 auto;">
-      <div class="eyebrow reveal" style="margin-bottom:16px;">Så fungerar vår digitala modell</div>
-      <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.25;margin-bottom:32px;max-width:520px;">Ingen väntelista, ingen resa till en storstadsklinik</h2>
+      <div class="eyebrow reveal" style="margin-bottom:16px;">Slik fungerer den digitale modellen vår</div>
+      <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.25;margin-bottom:32px;max-width:520px;">Bestill hjemmefra, ta prøven i Sverige</h2>
       <div class="reveal" style="display:flex;flex-direction:column;gap:20px;">
-        <p style="font-size:15px;line-height:1.7;">Du beställer ditt provkit hos oss och det skickas hem till dig, var du än bor. Sedan väljer du valfritt provtagningsställe ur vår lista med samarbetande kliniker.</p>
-        <p style="font-size:15px;line-height:1.7;">Hittar du inget provtagningsställe nära dig går det också bra att be din lokala vårdcentral hjälpa till — allt du behöver för provtagningen finns redan i paketet.</p>
+        <p style="font-size:15px;line-height:1.7;">Du bestiller testen på nett og velger klinikk i Sverige. I Strömstad (kun mandager) ligger prøvesettet klart for deg (0 NOK). Til andre klinikker får du det sendt hjem til Norge (200 NOK) — husk å ta det med til prøvetakingen.</p>
+        <p style="font-size:15px;line-height:1.7;">Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser. Finner du ingen klinikk som passer, hjelper vi deg.</p>
       </div>
     </div>
   </section>
@@ -89,28 +89,28 @@
   <!-- WHY US -->
   <section style="padding:80px 0;">
     <div class="wrap">
-      <div class="eyebrow reveal" style="justify-content:center;display:flex;margin-bottom:18px;">Varför niptonline.se</div>
-      <h2 class="heading-lg reveal" style="font-size:32px;line-height:1.2;text-align:center;margin-bottom:52px;">Byggda för att vara tillgängliga</h2>
+      <div class="eyebrow reveal" style="justify-content:center;display:flex;margin-bottom:18px;">Hvorfor niptonline.no</div>
+      <h2 class="heading-lg reveal" style="font-size:32px;line-height:1.2;text-align:center;margin-bottom:52px;">Laget for å være tilgjengelig</h2>
       <div class="usp-grid usp-premium reveal">
         <div class="usp-p-item">
           <span class="usp-p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M9 21h6M12 17v4"/><path d="M8.5 10.5l2.2 2.2 4.3-4.4"/></svg></span>
-          <h3 class="usp-p-t">Digitalt från beställning till svar</h3>
-          <p class="usp-p-b">Beställning, uppföljning och provsvar sköts digitalt. Blodprovet lämnar du på ett provtagningsställe nära dig.</p>
+          <h3 class="usp-p-t">Digitalt fra bestilling til svar</h3>
+          <p class="usp-p-b">Bestilling, oppfølging og prøvesvar skjer digitalt. Blodprøven tar du på en klinikk i Sverige.</p>
         </div>
         <div class="usp-p-item">
           <span class="usp-p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5s7-6 7-11.5a7 7 0 1 0-14 0c0 5.5 7 11.5 7 11.5Z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
-          <h3 class="usp-p-t">Tillgängligt i hela Sverige</h3>
-          <p class="usp-p-b">Oavsett var du bor kan du beställa ditt provkit och hitta en plats att provta dig på.</p>
+          <h3 class="usp-p-t">Klinikker i hele Sverige</h3>
+          <p class="usp-p-b">Ta prøven i Strömstad på mandager, eller velg et annet sted i Sverige som passer deg.</p>
         </div>
         <div class="usp-p-item">
           <span class="usp-p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3.2v5.1c0 4.7-3.2 8.4-7.5 10.4-4.3-2-7.5-5.7-7.5-10.4V6.2L12 3Z"/><path d="M8.6 12.2l2.4 2.4 4.6-4.8"/></svg></span>
-          <h3 class="usp-p-t">Ackrediterat laboratorium</h3>
-          <p class="usp-p-b">Analyserna görs av vår samarbetspartner Life Genomics i Göteborg — ett ackrediterat laboratorium som utfört tiotusentals NIPT sedan 2014.</p>
+          <h3 class="usp-p-t">Akkreditert laboratorium</h3>
+          <p class="usp-p-b">Analysene gjøres av samarbeidspartneren vår Life Genomics i Gøteborg — et akkreditert laboratorium som har utført titusenvis av NIPT siden 2014.</p>
         </div>
         <div class="usp-p-item">
           <span class="usp-p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11.5H9.5L5 20.5V5Z"/><path d="M12 8v5M9.5 10.5h5"/></svg></span>
-          <h3 class="usp-p-t">Personlig support</h3>
-          <p class="usp-p-b">Våra rådgivare finns här för dig genom hela processen. När du beställt ditt NIPT blir du tilldelad en egen läkare som du kan ha direktkontakt med via patientportalen.</p>
+          <h3 class="usp-p-t">Personlig støtte</h3>
+          <p class="usp-p-b">Rådgiverne våre er her for deg gjennom hele prosessen. Når du har bestilt NIPT, får du en egen lege som du kan ha direkte kontakt med via pasientportalen.</p>
         </div>
       </div>
     </div>
@@ -120,11 +120,12 @@
   <section style="background:var(--rose-deep);padding:90px 0;">
     <div class="wrap" style="text-align:center;max-width:560px;margin:0 auto;">
       <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Kontakt</div>
-      <h2 class="heading-lg" style="font-size:32px;line-height:1.2;color:var(--white);">Vi finns här för dig</h2>
-      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Har du frågor om testet, din beställning eller något annat? Hör av dig till oss på e-post — vi svarar inom 24 timmar, alla dagar året runt.</p>
+      <h2 class="heading-lg" style="font-size:32px;line-height:1.2;color:var(--white);">Vi er her for deg</h2>
+      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Har du spørsmål om testen, bestillingen eller noe annet? Send oss en e-post — vi svarer innen 24 timer, alle dager hele året.</p>
       <a href="mailto:info@niptonline.se" class="pill-btn pill-white" style="margin-top:30px;">info@niptonline.se</a>
-      <p style="margin:18px 0 0;"><a href="<?php echo esc_url( home_url( '/patientportalen/' ) ); ?>" style="font-size:14px;font-weight:600;color:var(--white);text-decoration:underline;">Till patientportalen &rarr;</a></p>
-      <p style="margin:30px auto 0;max-width:460px;font-size:14px;line-height:1.65;color:rgba(255,255,255,0.72);font-style:italic;">Obs! Har du beställt NIPT och behöver komma i kontakt med oss gör du det smidigast via patientportalen. Där kan du skriva meddelande direkt till din ansvariga läkare. Länken till patientportalen finns i mejlet du fick när ditt NIPT-provkit skickades.</p>
+      <p style="margin:18px 0 0;"><a href="<?php echo esc_url( home_url( '/patientportalen/' ) ); ?>" style="font-size:14px;font-weight:600;color:var(--white);text-decoration:underline;">Til pasientportalen &rarr;</a></p>
+      <?php /* NO-SJEKK: vilket mejl innehåller portallänken för norska kunder (Strömstad får inget kit skickat)? */ ?>
+      <p style="margin:30px auto 0;max-width:460px;font-size:14px;line-height:1.65;color:rgba(255,255,255,0.72);font-style:italic;">Obs! Har du bestilt NIPT og trenger å kontakte oss, er det enklest via pasientportalen. Der kan du skrive melding direkte til den ansvarlige legen din. Lenken til pasientportalen finner du i e-posten vi har sendt deg om bestillingen.</p>
     </div>
   </section>
 <?php get_footer(); ?>
