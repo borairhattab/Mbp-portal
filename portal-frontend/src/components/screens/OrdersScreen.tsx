@@ -128,7 +128,7 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
   }
   // Fliken för Norge finns först när det finns en norsk order.
   const noCount = useMemo(() => orders.filter(isNoOrder).length, [orders])
-  const market: 'SE' | 'NO' = brand === 'niptonline' && noCount > 0 ? marketState : 'SE'
+  const market: 'SE' | 'NO' = brand === 'niptonline' ? marketState : 'SE'
 
   const brandCounts = useMemo(() => ({
     minablodprover: orders.filter(o => brandOf(o) === 'minablodprover').length,
@@ -279,7 +279,7 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
       }}>
         {BRANDS.flatMap(b => {
           const se = { ...b, tab: b.key as string, market: 'SE' as 'SE' | 'NO', count: brandCounts[b.key], label: b.key === 'niptonline' ? '🇸🇪 niptonline.se' : b.label }
-          return b.key === 'niptonline' && noCount > 0
+          return b.key === 'niptonline'
             ? [se, { ...se, tab: 'niptonline_no', market: 'NO' as const, label: '🇳🇴 niptonline.no', count: noCount }]
             : [se]
         }).map(b => {
