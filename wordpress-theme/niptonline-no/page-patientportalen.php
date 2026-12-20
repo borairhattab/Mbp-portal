@@ -8,7 +8,7 @@
         Finn tilbake til NIPT-undersøkelsen din
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:16px;line-height:1.65;">
-        <?php /* NO-SJEKK: Strömstad-flödet lämnar kitet på kliniken, inte med post. Stämmer meningen då? */ ?>Den personlige lenken din til pasientportalen ble sendt i e-posten da testsettet ditt ble sendt. Har du mistet den e-posten, kan vi sende lenken på nytt.
+        Den personlige lenken din til pasientportalen ligger i ordrebekreftelsen du fikk på e-post da du bestilte. Har du mistet den e-posten, kan vi sende lenken på nytt.
       </p>
     </div>
   </section>

@@ -27,6 +27,37 @@
     </div>
   </section>
 
+  <!-- UTVIDET NIPT -->
+  <section id="mer-informasjon" style="padding:70px 0;">
+    <div class="wrap" style="max-width:980px;">
+      <div class="reveal" style="max-width:680px;">
+        <div class="eyebrow" style="margin-bottom:14px;">Dette får du hos oss, men ikke i Norge</div>
+        <h2 class="heading-lg" style="font-size:32px;line-height:1.22;">En kort reise til Sverige — mye mer informasjon om barnet ditt</h2>
+        <p style="margin-top:18px;font-size:16px;line-height:1.65;color:var(--body-text);">I Norge gjelder NIPT til gravide flest bare trisomi 13, 18 og 21. Med utvidet NIPT hos oss kan du i tillegg få vite om:</p>
+      </div>
+      <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;margin-top:28px;">
+        <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
+          <h3 style="font-size:16px;line-height:1.35;">Kjønnskromosomavvik</h3>
+          <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">I Standard og Pro. Blant annet Turners og Klinefelters syndrom, trippel X og Jacobs syndrom.</p>
+        </div>
+        <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
+          <h3 style="font-size:16px;line-height:1.35;">Barnets kjønn</h3>
+          <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">Et gratis tilvalg i alle pakkene. Du velger selv om du vil vite det.</p>
+        </div>
+        <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
+          <h3 style="font-size:16px;line-height:1.35;">Trisomi 9, 16 og 22</h3>
+          <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">I Pro. Tre trisomier utover de vanligste.</p>
+        </div>
+        <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
+          <h3 style="font-size:16px;line-height:1.35;">Mikrodelesjoner</h3>
+          <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">I Pro. 92 syndromer, blant annet DiGeorge.</p>
+        </div>
+      </div>
+      <p class="reveal" style="margin-top:14px;font-size:12.5px;line-height:1.6;color:var(--body-text);">Ved tvillingsvangerskap inngår ikke kjønnskromosomavvik, og kjønnet oppgis ikke for hvert foster. NIPT er en screeningtest — et avvikende svar må alltid bekreftes med en diagnostisk prøve.</p>
+      <div class="reveal" style="margin-top:28px;"><a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn nipt-btn nipt-btn--primary">Se prøvepakker og priser</a></div>
+    </div>
+  </section>
+
   <!-- TRUST -->
   <section class="omoss-trust">
     <div class="wrap">
@@ -124,8 +155,7 @@
       <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Har du spørsmål om testen, bestillingen eller noe annet? Send oss en e-post — vi svarer innen 24 timer, alle dager hele året.</p>
       <a href="mailto:info@niptonline.se" class="pill-btn pill-white" style="margin-top:30px;">info@niptonline.se</a>
       <p style="margin:18px 0 0;"><a href="<?php echo esc_url( home_url( '/patientportalen/' ) ); ?>" style="font-size:14px;font-weight:600;color:var(--white);text-decoration:underline;">Til pasientportalen &rarr;</a></p>
-      <?php /* NO-SJEKK: vilket mejl innehåller portallänken för norska kunder (Strömstad får inget kit skickat)? */ ?>
-      <p style="margin:30px auto 0;max-width:460px;font-size:14px;line-height:1.65;color:rgba(255,255,255,0.72);font-style:italic;">Obs! Har du bestilt NIPT og trenger å kontakte oss, er det enklest via pasientportalen. Der kan du skrive melding direkte til den ansvarlige legen din. Lenken til pasientportalen finner du i e-posten vi har sendt deg om bestillingen.</p>
+      <p style="margin:30px auto 0;max-width:460px;font-size:14px;line-height:1.65;color:rgba(255,255,255,0.72);font-style:italic;">Obs! Har du bestilt NIPT og trenger å kontakte oss, er det enklest via pasientportalen. Der kan du skrive melding direkte til den ansvarlige legen din. Lenken til pasientportalen finner du i ordrebekreftelsen du fikk på e-post.</p>
     </div>
   </section>
 <?php get_footer(); ?>

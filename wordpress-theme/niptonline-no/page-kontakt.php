@@ -20,7 +20,7 @@
           <div class="eyebrow" style="margin-bottom:10px;">Har du allerede bestilt?</div>
           <h2>Skriv til legen din i pasientportalen</h2>
           <p>Når du har bestilt NIPT, får du din egen ansvarlige lege. Spørsmål om undersøkelsen, prøvesvaret eller bestillingen stiller du direkte til legen med en melding i pasientportalen — det er raskest og sikrest, siden legen ser hele saken din.</p>
-          <p>Lenken til portalen får du på e-post etter bestillingen. Har du mistet den, kan vi sende den på nytt.</p>
+          <p>Lenken til portalen får du i ordrebekreftelsen på e-post. Har du mistet den, kan vi sende den på nytt.</p>
           <p style="margin-top:16px;"><a href="<?php echo esc_url( home_url( '/patientportalen/' ) ); ?>" class="pill-btn pill-rose pill-sm">Til pasientportalen</a></p>
         </div>
 
