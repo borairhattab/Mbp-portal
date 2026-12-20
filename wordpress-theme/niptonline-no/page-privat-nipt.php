@@ -4,10 +4,10 @@
     <div class="wrap" style="max-width:760px;">
       <div class="eyebrow hero-anim-1" style="margin-bottom:18px;">Privat NIPT</div>
       <h1 class="display-h hero-anim-2" style="font-size:40px;line-height:1.16;letter-spacing:-0.01em;">
-        Privat NIPT — uten henvisning og uten venteliste
+        Privat NIPT i Norge eller i Sverige?
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.65;">
-        Det offentlige tilbudet om NIPT avhenger blant annet av alder, og omfatter trisomi 13, 18 og 21. Privat NIPT hos oss bestiller du selv, uansett alder. Prøven tas i Sverige.
+        Privat NIPT hos en godkjent klinikk i Norge undersøker trisomi 13, 18 og 21. Hos oss tas prøven i Sverige, og du kan få en utvidet analyse.
       </p>
     </div>
   </section>
@@ -18,29 +18,32 @@
 
   <section style="padding:0 0 56px;">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Hvorfor mange velger privat</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Tre vanlige grunner</h2>
-      <div style="display:flex;flex-direction:column;">
-        <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">Man ønsker en utvidet analyse</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Det offentlige tilbudet omfatter trisomi 13, 18 og 21. Hos oss kan du også få analysert kjønnskromosomer, kjønn og mikrodelesjoner, avhengig av hvilken prøvepakke du velger.</p>
-        </div>
-        <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">Man får ikke tilbudet i det offentlige</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Gratis NIPT tilbys dem som er 35 år eller eldre ved termin, eller har en annen indikasjon. Kromosomavvik forekommer i alle aldre, og sannsynligheten er ikke null fordi man er ung — derfor velger mange å ta testen likevel.</p>
-        </div>
-        <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);border-bottom:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">Man vil ha svar tidlig</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">NIPT kan tas fra svangerskapsuke 10+0, mens det offentlige tilbudet om tidlig ultralyd er i uke 11–14. Privat slipper du dessuten å vente på en time i det offentlige.</p>
-        </div>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Sammenligning</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Dette er forskjellen</h2>
+      <div class="reveal" style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;">
+          <thead><tr><th style="padding:10px 12px;"></th><th scope="col" style="padding:10px 12px;text-align:left;">Privat NIPT i Norge</th><th scope="col" style="padding:10px 12px;text-align:left;background:var(--blush);">NiptOnline, i Sverige</th></tr></thead>
+          <tbody>
+          <tr><th scope="row" style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;text-align:left;font-weight:600;color:var(--ink);">Trisomi 13, 18 og 21</th><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;color:var(--body-text);">Ja</td><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;background:var(--blush);color:var(--ink);">Ja</td></tr>
+          <tr><th scope="row" style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;text-align:left;font-weight:600;color:var(--ink);">Kjønnskromosomavvik</th><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;color:var(--body-text);">Nei</td><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;background:var(--blush);color:var(--ink);">Ja, i Standard og Pro</td></tr>
+          <tr><th scope="row" style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;text-align:left;font-weight:600;color:var(--ink);">Fosterets kjønn</th><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;color:var(--body-text);">Nei</td><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;background:var(--blush);color:var(--ink);">Ja, om du vil</td></tr>
+          <tr><th scope="row" style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;text-align:left;font-weight:600;color:var(--ink);">Trisomi 9, 16 og 22</th><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;color:var(--body-text);">Nei</td><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;background:var(--blush);color:var(--ink);">Ja, i Pro</td></tr>
+          <tr><th scope="row" style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;text-align:left;font-weight:600;color:var(--ink);">Mikrodelesjoner</th><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;color:var(--body-text);">Nei</td><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;background:var(--blush);color:var(--ink);">Ja, i Pro</td></tr>
+          <tr><th scope="row" style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;text-align:left;font-weight:600;color:var(--ink);">Henvisning</th><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;color:var(--body-text);">Ikke nødvendig</td><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;background:var(--blush);color:var(--ink);">Ikke nødvendig</td></tr>
+          <tr><th scope="row" style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;text-align:left;font-weight:600;color:var(--ink);">Tidligst</th><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;color:var(--body-text);">Uke 10+0</td><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;background:var(--blush);color:var(--ink);">Uke 10+0</td></tr>
+          <tr><th scope="row" style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;text-align:left;font-weight:600;color:var(--ink);">Ultralyd før blodprøven</th><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;color:var(--body-text);">Påkrevd</td><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;background:var(--blush);color:var(--ink);">Anbefales, ikke et krav</td></tr>
+          <tr><th scope="row" style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;text-align:left;font-weight:600;color:var(--ink);">Hvor tas prøven</th><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;color:var(--body-text);">Godkjent klinikk i Norge</td><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;background:var(--blush);color:var(--ink);">Klinikk i Sverige</td></tr>
+          </tbody>
+        </table>
       </div>
+      <p class="reveal" style="margin-top:14px;font-size:12.5px;line-height:1.6;color:var(--body-text);">Ved tvillingsvangerskap inngår ikke kjønnskromosomavvik. Opplysningene om reglene i Norge er hentet fra <a href="https://www.helsenorge.no/undersokelse-og-behandling/fosterdiagnostikk/" style="color:var(--rose-deep);font-weight:600;" target="_blank" rel="noopener">Helsenorge</a> og <a href="https://www.helsedirektoratet.no/lov-og-forskrift/bioteknologi/fosterdiagnostikk/fosterdiagnostikk-informasjon-om-regelverk-virksomhetsgodkjenning-og-oversikt-over-godkjente-virksomheter" style="color:var(--rose-deep);font-weight:600;" target="_blank" rel="noopener">Helsedirektoratet</a> (desember 2026).</p>
     </div>
   </section>
 
   <section style="padding:56px 0;background:var(--blush);">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Slik går det til</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Ingen henvisning nødvendig</h2>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Ingen henvisning nødvendig</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Slik går det til hos oss</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
         <p>Du bestiller direkte her på nettsiden — du trenger ingen henvisning fra lege eller jordmor. Så velger du klinikk i Sverige og tar blodprøven der. Prøvesettet ligger klart på klinikken i Strömstad (0 NOK), eller sendes hjem til deg i Norge (200 NOK) — da tar du det med til klinikken. Svaret kommer i din krypterte pasientportal innen 6–10 virkedager.</p>
         <p>Privat NIPT erstatter ikke svangerskapsomsorgen. Du går til de vanlige kontrollene hos jordmor eller fastlege — NIPT er et tillegg du velger selv.</p>
@@ -59,12 +62,13 @@
 
 <?php
 $nipt_priv_faq = [
+  'Hvilke regler gjelder for privat NIPT i Norge?' => 'Privat NIPT kan bare tilbys av virksomheter som er godkjent av Helsedirektoratet. Analysen skal kun undersøke trisomi 13, 18 og 21, og den skal ikke brukes til å få opplysninger om fosterets kjønn. Prøven kan tas fra svangerskapsuke 10+0, etter en ultralydundersøkelse. Du trenger ingen henvisning.',
+  'Hvorfor kan dere analysere mer?' => 'Hos oss tas blodprøven i Sverige, av en svensk helsetjenesteyter og etter svensk regelverk. Da kan analysen også omfatte kjønnskromosomavvik, fosterets kjønn og mikrodelesjoner, avhengig av hvilken prøvepakke du velger.',
   'Trenger jeg henvisning for å bestille privat NIPT?' => 'Nei. Privat NIPT bestiller du selv direkte — du trenger ingen henvisning fra lege eller jordmor.',
   'Hva koster privat NIPT?' => 'Fra 5 290 NOK hos niptonline.no. Blodprøvetaking, analyse og prøvesvar via lege er inkludert. Prøvesettet ligger klart for deg i Strömstad (0 NOK) eller sendes hjem til deg i Norge (200 NOK). Reisen til Sverige dekker du selv.',
-  'Kan man få NIPT gratis?' => 'Det offentlige tilbyr gratis NIPT for trisomi 13, 18 og 21 til dem som er 35 år eller eldre ved termin, eller som har en annen indikasjon. Spør jordmor eller fastlege om hva som gjelder for deg.',
+  'Kan man få NIPT gratis?' => 'Det offentlige i Norge tilbyr gratis NIPT for trisomi 13, 18 og 21 til dem som er 35 år eller eldre ved termin, eller som har en annen indikasjon. Spør jordmor eller fastlege om hva som gjelder for deg.',
   'Må jeg fortelle jordmoren at jeg har tatt NIPT?' => 'Du bestemmer selv, men det er en god idé. Jordmor eller fastlege har nytte av informasjonen videre i svangerskapet, særlig hvis resultatet viser økt sannsynlighet.',
   'Hva skjer hvis resultatet viser økt sannsynlighet?' => niptonline_text_avvikande_svar(),
-  'Er privat NIPT samme test som i det offentlige?' => 'Metoden er den samme — analyse av fritt føtalt DNA. Forskjellen er først og fremst hva testen undersøker: hos oss kan du få analysert mer enn de tre vanligste trisomiene. Analysen gjøres i Gøteborg på et laboratorium akkreditert av Swedac etter ISO 15189.',
 ];
 ?>
 
