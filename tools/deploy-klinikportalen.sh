@@ -127,7 +127,7 @@ A=""; for i in 1 2 3; do A="$(data_sum)"; [ "$A" = "$DATA_BEFORE" ] && break; sl
 [ "$A" = "$DATA_BEFORE" ] && ok "befintliga ordrar och ekonomiunderlag är identiska" || die "orderdata skiljer sig: före $DATA_BEFORE, efter '$A'"
 RS="$(routes_state)"; echo "$RS" | sed 's/^/  /'
 [ "$RS" = "$(printf 'clinic_me=401\nclinic_patients=401\nstaff_clinics=401')" ] && ok "klinikrutterna finns och kräver inloggning" || die "klinikrutterna svarar inte som väntat (401 överallt)"
-DB="$(db_state)"; echo "  databas: $DB"
+DB=""; for i in 1 2 3; do DB="$(db_state)"; [ -n "$DB" ] && break; sleep 5; done; echo "  databas: $DB"
 echo "$DB" | grep -q '^CL:1:0:0:Kliniken i Strömstad:CL$' && ok "tabellerna finns: en klinik (Kliniken i Strömstad), inga användare, inga kit" || die "tabellerna/klinikposten stämmer inte: '$DB'"
 
 echo "== Frontend (assets additivt, sidorna sist)"
