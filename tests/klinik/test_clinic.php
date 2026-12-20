@@ -1,0 +1,300 @@
+<?php
+/* PHP-tester för klinikportalen (docs/norge-klinik-plan.md), utan WordPress/databas:
+ *   php tests/klinik/test_clinic.php <sökväg till wordpress-plugin/mbp-portal-api>
+ * Körs på servern (datorn saknar PHP), se tools/run-php-tests.sh. Allt är påhittat: inga riktiga nummer eller patienter. */
+ob_start();
+define( 'ABSPATH', '/fake/wp/' );
+define( 'DAY_IN_SECONDS', 86400 ); define( 'HOUR_IN_SECONDS', 3600 ); define( 'MINUTE_IN_SECONDS', 60 );
+define( 'MBP_NIPTONLINE_ORIGIN', 'https://niptonline.se' );
+define( 'ARRAY_A', 'ARRAY_A' );
+define( 'MBP_HD_TOKEN_TTL', 7 * DAY_IN_SECONDS );
+define( 'MBP_PNR_KEY_B64', base64_encode( str_repeat( 'k', 32 ) ) ); // testnyckel
+$plugin_dir = rtrim( $argv[1] ?? __DIR__ . '/../../wordpress-plugin/mbp-portal-api', '/' );
+
+$GLOBALS['actions'] = [];
+function add_action( ...$a ) {} function add_filter( ...$a ) {} function register_rest_route( ...$a ) { $GLOBALS['routes'][] = $a; }
+function home_url( $p = '' ) { return 'https://mbp.example' . $p; }
+function untrailingslashit( $s ) { return rtrim( $s, '/' ); }
+function wp_date( $f, $ts = null ) { return gmdate( $f, $ts ?? $GLOBALS['now'] ); }
+function current_time( $t ) { return $t === 'timestamp' ? $GLOBALS['now'] : gmdate( 'Y-m-d H:i:s', $GLOBALS['now'] ); }
+function get_option( $k, $d = false ) { return $k === 'admin_email' ? 'admin@mbp.example' : $d; }
+function update_option( ...$a ) {}
+function get_transient( $k ) { return $GLOBALS['transients'][ $k ] ?? false; }
+function set_transient( $k, $v, $ttl = 0 ) { $GLOBALS['transients'][ $k ] = $v; return true; }
+function delete_transient( $k ) { unset( $GLOBALS['transients'][ $k ] ); return true; }
+function wp_salt( $s = 'auth' ) { return 'salt-' . $s; }
+function sanitize_text_field( $s ) { return trim( (string) $s ); }
+function esc_html( $s ) { return htmlspecialchars( (string) $s ); }
+function is_wp_error( $v ) { return $v instanceof WP_Error; }
+function rest_ensure_response( $v ) { return $v; }
+function is_ssl() { return true; }
+function parse_url_stub() {}
+function wc_get_order( $id ) { return $GLOBALS['orders'][ $id ] ?? false; }
+function wc_get_orders( $args ) { return $GLOBALS['dupes'] ?? []; }
+function mbp_portal_insert_order_event( $id, $type ) { $GLOBALS['events'][] = [ $id, $type ]; }
+function mbp_portal_send_patient_mail( ...$a ) { $GLOBALS['mails'][] = $a; return true; }
+function mbp_portal_decrypt_hd( $enc ) { return str_starts_with( $enc, 'enc:' ) ? substr( $enc, 4 ) : null; }
+function mbp_portal_encrypt_message( $s ) { return 'enc:' . $s; }
+function mbp_tel_log_insert( $row ) { $GLOBALS['smslog'][] = $row; return 1; }
+function mbp_tel_elks( $m, $p, $body = [] ) { $GLOBALS['sms'][] = $body; return [ 'id' => 'x1' ]; }
+function mbp_tel_sms_sender() { return 'NiptOnline'; }
+function mbp_tel_sms_first_name( $s ) { return trim( $s ); }
+function mbp_tel_order_phone( $o, $f = false ) { return '+4700000001'; }
+
+class WP_Error {
+    public array $data;
+    function __construct( public string $code = '', public string $message = '', $data = [] ) { $this->data = (array) $data; }
+    function get_error_message() { return $this->message; }
+}
+class WP_REST_Response {}
+class WP_REST_Request implements ArrayAccess {
+    function __construct( public array $p = [] ) {}
+    function get_param( $k ) { return $this->p[ $k ] ?? null; }
+    function offsetExists( $o ): bool { return isset( $this->p[ $o ] ); } function offsetGet( $o ): mixed { return $this->p[ $o ] ?? null; }
+    function offsetSet( $o, $v ): void { $this->p[ $o ] = $v; } function offsetUnset( $o ): void { unset( $this->p[ $o ] ); }
+}
+abstract class WC_Order_Refund {}
+class WC_Order {
+    public array $m = []; public array $notes = []; public string $status = 'processing'; public int $saves = 0;
+    function __construct( public int $id = 1 ) {}
+    function get_id() { return $this->id; } function get_status() { return $this->status; }
+    function get_meta( $k ) { return $this->m[ $k ] ?? ''; } function update_meta_data( $k, $v ) { $this->m[ $k ] = $v; } function delete_meta_data( $k ) { unset( $this->m[ $k ] ); }
+    function add_order_note( $n, $c = false ) { $this->notes[] = $n; } function save() { $this->saves++; }
+    function get_order_number() { return (string) ( 2800 + $this->id ); }
+    function get_billing_first_name() { return 'Kari'; } function get_billing_last_name() { return 'Eksempel'; }
+    function get_billing_email() { return 'kari@example.invalid'; } function get_billing_phone() { return '+4700000001'; }
+    function get_currency() { return 'NOK'; }
+}
+
+/* Minimal fejk-databas: förstår bara de frågor klinikkoden ställer. */
+class FakeDb {
+    public string $prefix = 'wp_'; public int $insert_id = 0;
+    public array $users = [], $clinics = [], $kits = [], $audit = [];
+    public bool $race = false;
+    function prepare( $q, ...$args ) {
+        $i = 0; return preg_replace_callback( '/%[ds]/', function ( $m ) use ( &$i, $args ) { $v = $args[ $i++ ]; return $m[0] === '%d' ? (string) (int) $v : "'" . addslashes( (string) $v ) . "'"; }, $q );
+    }
+    function get_row( $sql, $out = null ) {
+        if ( preg_match( '/mbp_clinic_users WHERE id = (\d+)/', $sql, $m ) ) return $this->users[ (int) $m[1] ] ?? null;
+        if ( preg_match( '/mbp_clinics WHERE id = (\d+)/', $sql, $m ) ) return $this->clinics[ (int) $m[1] ] ?? null;
+        if ( preg_match( "/mbp_clinic_users WHERE username = '([^']*)'/", $sql, $m ) ) { foreach ( $this->users as $u ) if ( $u['username'] === stripslashes( $m[1] ) ) return $u; return null; }
+        if ( preg_match( "/mbp_clinic_kits WHERE kit_id = '([^']*)'/", $sql, $m ) ) return $this->kits[ stripslashes( $m[1] ) ] ?? null;
+        return null;
+    }
+    function query( $sql ) {
+        if ( preg_match( "/SET status = 'used'.*WHERE kit_id = '([^']*)' AND clinic_id = (\d+) AND status = 'assigned'/s", $sql, $m ) ) {
+            $k = stripslashes( $m[1] );
+            if ( $this->race || ! isset( $this->kits[ $k ] ) || (int) $this->kits[ $k ]['clinic_id'] !== (int) $m[2] || $this->kits[ $k ]['status'] !== 'assigned' ) return 0;
+            $this->kits[ $k ]['status'] = 'used'; $this->kits[ $k ]['order_id'] = 1; return 1;
+        }
+        if ( preg_match( "/SET status = 'assigned'.*WHERE kit_id = '([^']*)' AND clinic_id = (\d+) AND order_id = (\d+)/s", $sql, $m ) ) {
+            $k = stripslashes( $m[1] );
+            if ( isset( $this->kits[ $k ] ) && (int) $this->kits[ $k ]['order_id'] === (int) $m[3] ) { $this->kits[ $k ]['status'] = 'assigned'; $this->kits[ $k ]['order_id'] = null; return 1; }
+            return 0;
+        }
+        return 0;
+    }
+    function insert( $t, $row ) { if ( str_ends_with( $t, 'mbp_clinic_audit' ) ) $this->audit[] = $row; $this->insert_id = 1; return 1; }
+    function update( $t, $data, $where ) { if ( str_ends_with( $t, 'mbp_clinic_users' ) && isset( $this->users[ $where['id'] ] ) ) $this->users[ $where['id'] ] = $data + $this->users[ $where['id'] ]; return 1; }
+}
+
+$n = 0; $fel = 0;
+function t( string $name, $got, $want ): void {
+    global $n, $fel; $n++;
+    if ( $got !== $want ) { $fel++; echo "FEL $name\n  fick   " . json_encode( $got ) . "\n  väntade " . json_encode( $want ) . "\n"; }
+}
+function code_of( $r ): string { return $r instanceof WP_Error ? $r->code : 'ok'; }
+
+$GLOBALS['now'] = strtotime( '2026-12-21 10:00:00 UTC' );
+$GLOBALS['transients'] = []; $GLOBALS['events'] = []; $GLOBALS['mails'] = []; $GLOBALS['sms'] = []; $GLOBALS['smslog'] = []; $GLOBALS['orders'] = []; $GLOBALS['dupes'] = [];
+
+require $plugin_dir . '/includes/brand.php';
+require_once $plugin_dir . '/includes/market.php';
+require $plugin_dir . '/includes/hd-schema.php';
+require $plugin_dir . '/includes/rest/pnr.php';
+require $plugin_dir . '/includes/clinic.php';
+require $plugin_dir . '/includes/rest/clinic.php';
+
+$db = new FakeDb(); $GLOBALS['wpdb'] = $db;
+$db->clinics[1] = [ 'id' => 1, 'name' => 'Kliniken i Strömstad', 'active' => 1 ];
+$db->clinics[2] = [ 'id' => 2, 'name' => 'Annan klinik', 'active' => 1 ];
+$db->users[10] = [ 'id' => 10, 'clinic_id' => 1, 'username' => 'ancis', 'name' => 'Ancis', 'mobile' => '+4700000002', 'password_hash' => password_hash( 'korrekt-hest-batteri', PASSWORD_DEFAULT ), 'must_change' => 0, 'status' => 'active', 'totp_secret' => null, 'totp_enrolled_at' => null, 'failed_attempts' => 0, 'locked_until' => null ];
+$db->users[11] = [ 'id' => 11, 'clinic_id' => 2, 'username' => 'annan', 'name' => 'Annan', 'mobile' => '', 'password_hash' => '', 'must_change' => 0, 'status' => 'active', 'totp_secret' => null, 'totp_enrolled_at' => null, 'failed_attempts' => 0, 'locked_until' => null ];
+$db->users[12] = [ 'id' => 12, 'clinic_id' => 1, 'username' => 'ny', 'name' => 'Ny', 'mobile' => '', 'password_hash' => '', 'must_change' => 1, 'status' => 'active', 'totp_secret' => null, 'totp_enrolled_at' => null, 'failed_attempts' => 0, 'locked_until' => null ];
+foreach ( [ 'K-0001', 'K-0002' ] as $k ) $db->kits[ $k ] = [ 'kit_id' => $k, 'clinic_id' => 1, 'status' => 'assigned', 'order_id' => null ];
+$db->kits['K-ANNAN'] = [ 'kit_id' => 'K-ANNAN', 'clinic_id' => 2, 'status' => 'assigned', 'order_id' => null ];
+$db->kits['K-ANVAND'] = [ 'kit_id' => 'K-ANVAND', 'clinic_id' => 1, 'status' => 'used', 'order_id' => 99 ];
+
+function enc_pnr( string $p ): string { $nonce = str_repeat( 'n', SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ); return base64_encode( $nonce . sodium_crypto_secretbox( $p, $nonce, str_repeat( 'k', 32 ) ) ); }
+function login_as( int $uid ): void {
+    $tok = str_repeat( 'a', 64 ) . $uid; $_COOKIE[ MBP_CLINIC_SESSION_COOKIE ] = $tok;
+    $GLOBALS['transients'][ 'mbp_csess_' . hash( 'sha256', $tok ) ] = [ 'user_id' => $uid, 'created_at' => time() ];
+}
+function mk_order( int $id, array $meta = [], string $status = 'processing' ): WC_Order {
+    $o = new WC_Order( $id ); $o->status = $status;
+    $o->m = array_merge( [ '_mbp_brand' => 'niptonline', '_mbp_market' => 'NO', '_mbp_clinic_id' => 1, '_mbp_pnr_enc' => enc_pnr( '01019000000' ), '_mbp_hd_status' => 'submitted',
+        '_mbp_hd_enc' => 'enc:' . json_encode( [ 'edd' => gmdate( 'Y-m-d', $GLOBALS['now'] + 168 * DAY_IN_SECONDS ) ] ) ], $meta );
+    $GLOBALS['orders'][ $id ] = $o; return $o;
+}
+
+/* ---------- Rena hjälpare ---------- */
+t( 'kit-ID giltiga', [ mbp_clinic_kit_id_valid( 'K-0001' ), mbp_clinic_kit_id_valid( '26B00000001' ) ], [ true, true ] );
+t( 'kit-ID ogiltiga', [ mbp_clinic_kit_id_valid( '' ), mbp_clinic_kit_id_valid( 'a b' ), mbp_clinic_kit_id_valid( '-x' ), mbp_clinic_kit_id_valid( str_repeat( 'a', 41 ) ), mbp_clinic_kit_id_valid( "x'; DROP" ) ], [ false, false, false, false, false ] );
+t( 'personnummer formateras', [ mbp_clinic_format_pnr( '01019000000' ), mbp_clinic_format_pnr( '199001010000' ) ], [ '010190 00000', '19900101-0000' ] );
+t( 'mobil maskas', mbp_clinic_mask_mobile( '+4700000002' ), '+47••••••02' );
+t( 'lösenord: 14 tecken utan o/0/l/1/I', (bool) preg_match( '/^[a-hj-km-np-zA-HJ-NP-Z2-9]{14}$/', mbp_clinic_generate_password() ), true );
+t( 'engångskod hashas, inte klartext', mbp_clinic_otp_hash( '123456' ) !== '123456' && mbp_clinic_otp_hash( '123456' ) === mbp_clinic_otp_hash( '123456' ), true );
+
+/* ---------- Åtkomst: kliniken ser bara sina egna betalda ordrar ---------- */
+mk_order( 1 ); mk_order( 2, [ '_mbp_clinic_id' => 2 ] ); mk_order( 3, [], 'refunded' ); mk_order( 4, [ '_mbp_brand' => 'provitalia' ] ); mk_order( 5, [], 'pending' ); mk_order( 6, [ '_mbp_clinic_id' => '' ] );
+t( 'egen order syns', mbp_clinic_get_order( 1, 1 ) instanceof WC_Order, true );
+t( 'annan kliniks order syns inte', mbp_clinic_get_order( 2, 1 ), null );
+t( 'återbetald order syns inte', mbp_clinic_get_order( 3, 1 ), null );
+t( 'annat varumärke syns inte', mbp_clinic_get_order( 4, 1 ), null );
+t( 'obetald order syns inte', mbp_clinic_get_order( 5, 1 ), null );
+t( 'order utan klinik syns inte', mbp_clinic_get_order( 6, 1 ), null );
+t( 'order som inte finns', mbp_clinic_get_order( 77, 1 ), null );
+t( 'klinik 0 ser aldrig något', mbp_clinic_get_order( 6, 0 ), null );
+
+/* ---------- Session ---------- */
+unset( $_COOKIE[ MBP_CLINIC_SESSION_COOKIE ] );
+t( 'ingen cookie = ingen användare', mbp_clinic_current_user(), null );
+login_as( 10 ); t( 'inloggad klinikanvändare', mbp_clinic_current_user()['username'], 'ancis' );
+t( 'behörighet ok', mbp_clinic_auth_required( new WP_REST_Request() ), true );
+login_as( 12 ); t( 'måste byta lösenord: spärrar vanliga rutter', code_of( mbp_clinic_auth_required( new WP_REST_Request() ) ), 'mbp_clinic_must_change' );
+t( '...men släpps igenom till byte av lösenord', mbp_clinic_session_required( new WP_REST_Request() ), true );
+$db->users[10]['status'] = 'inactive'; login_as( 10 ); t( 'avstängd användare förlorar sessionen', mbp_clinic_current_user(), null ); $db->users[10]['status'] = 'active';
+$_COOKIE[ MBP_CLINIC_SESSION_COOKIE ] = 'kort'; t( 'trasig cookie', mbp_clinic_current_user(), null );
+t( 'personalens cookie ger ingen klinikinloggning', MBP_CLINIC_SESSION_COOKIE !== 'mbp_session', true );
+
+/* ---------- Lista och detalj ---------- */
+login_as( 10 );
+$d = mbp_clinic_route_patient( new WP_REST_Request( [ 'id' => 1 ] ) );
+t( 'detalj: fullt personnummer och vecka', [ $d['pnr'], $d['week'], $d['hd'], $d['orderNumber'] ], [ '010190 00000', '16+0', 'submitted', 'NOR2801' ] );
+t( 'visning loggas', end( $db->audit )['action'], 'PATIENT_VIEW' );
+$cnt = count( $db->audit ); mbp_clinic_route_patient( new WP_REST_Request( [ 'id' => 1 ] ) );
+t( 'upprepad uppdatering loggas inte igen', count( $db->audit ), $cnt );
+t( 'annan kliniks patient: 404', code_of( mbp_clinic_route_patient( new WP_REST_Request( [ 'id' => 2 ] ) ) ), 'mbp_clinic_not_found' );
+$l = mbp_clinic_format_order( mk_order( 8, [ '_mbp_hd_status' => 'sent', '_mbp_hd_enc' => '' ] ) );
+t( 'lista visar maskat nummer, ingen mobil', [ $l['pnrMasked'], isset( $l['pnr'] ), isset( $l['phone'] ), $l['hd'], $l['week'] ], [ '010190-*****', false, false, 'sent', null ] );
+
+/* ---------- Registrera provtagning ---------- */
+function sample( int $oid, array $p ) { return mbp_clinic_route_sample( new WP_REST_Request( [ 'id' => $oid ] + $p ) ); }
+$GLOBALS['orders'] = []; mk_order( 1 ); mk_order( 2, [ '_mbp_clinic_id' => 2 ] ); mk_order( 3, [ '_mbp_hd_status' => 'sent' ] );
+t( 'utan ifylld hälsodeklaration: stopp', code_of( sample( 3, [ 'kitId' => 'K-0001', 'idChecked' => true ] ) ), 'mbp_clinic_no_hd' );
+t( 'utan legitimationskontroll: stopp', code_of( sample( 1, [ 'kitId' => 'K-0001' ] ) ), 'mbp_clinic_no_idcheck' );
+t( 'legitimation "false" som text räknas som nej', code_of( sample( 1, [ 'kitId' => 'K-0001', 'idChecked' => 'false' ] ) ), 'mbp_clinic_no_idcheck' );
+t( 'ogiltigt kit-ID', code_of( sample( 1, [ 'kitId' => "x y", 'idChecked' => true ] ) ), 'mbp_clinic_bad_kit' );
+t( 'kit som kliniken inte har', code_of( sample( 1, [ 'kitId' => 'K-ANNAN', 'idChecked' => true ] ) ), 'mbp_clinic_bad_kit' );
+t( 'kit som inte finns', code_of( sample( 1, [ 'kitId' => 'K-9999', 'idChecked' => true ] ) ), 'mbp_clinic_bad_kit' );
+t( 'redan använt kit', code_of( sample( 1, [ 'kitId' => 'K-ANVAND', 'idChecked' => true ] ) ), 'mbp_clinic_kit_used' );
+t( 'annan kliniks order går inte att registrera', code_of( sample( 2, [ 'kitId' => 'K-0001', 'idChecked' => true ] ) ), 'mbp_clinic_not_found' );
+$GLOBALS['dupes'] = [ 55 ]; t( 'kit som redan sitter på en order', code_of( sample( 1, [ 'kitId' => 'K-0001', 'idChecked' => true ] ) ), 'mbp_clinic_kit_used' ); $GLOBALS['dupes'] = [];
+$db->race = true; t( 'två samtidiga: förloraren stoppas', code_of( sample( 1, [ 'kitId' => 'K-0001', 'idChecked' => true ] ) ), 'mbp_clinic_kit_used' ); $db->race = false;
+t( '...och inget skrevs på ordern', $GLOBALS['orders'][1]->get_meta( '_mbp_kit_id' ), '' );
+t( 'inget av misslyckandena skickade notis', [ count( $GLOBALS['events'] ), count( $GLOBALS['mails'] ) ], [ 0, 0 ] );
+
+$r = sample( 1, [ 'kitId' => 'K-0001', 'idChecked' => true ] );
+$o = $GLOBALS['orders'][1];
+t( 'lyckad registrering', code_of( $r ), 'ok' );
+t( 'ordern får kit, provtagningstid och status som vid patientens rapport', [ $o->get_meta( '_mbp_kit_id' ), $o->get_meta( '_mbp_sampling_date' ), $o->get_meta( '_mbp_sampling_time' ), $o->get_meta( '_mbp_sampling_status' ) ], [ 'K-0001', '2026-12-21', '10:00', 'submitted' ] );
+t( 'kliniken markerad som registrerare', [ $o->get_meta( '_mbp_clinic_sampled_by' ), $o->get_meta( '_mbp_clinic_kit_id' ) ], [ 10, 'K-0001' ] );
+t( 'kitet är förbrukat', $db->kits['K-0001']['status'], 'used' );
+t( 'klockan får en händelse och personalen ett mejl', [ $GLOBALS['events'], count( $GLOBALS['mails'] ) ], [ [ [ 1, 'sampling_submitted' ] ], 1 ] );
+t( 'revisionslogg', end( $db->audit )['action'], 'SAMPLED' );
+t( 'svaret visar att det går att ångra', $r['canUndo'], true );
+t( 'andra försöket på samma order stoppas', code_of( sample( 1, [ 'kitId' => 'K-0002', 'idChecked' => true ] ) ), 'mbp_clinic_already' );
+
+/* ---------- Ångra ---------- */
+$u = mbp_clinic_route_undo( new WP_REST_Request( [ 'id' => 1 ] ) );
+t( 'ångra lyckas', code_of( $u ), 'ok' );
+t( 'kit frigjort och provtagning struken', [ $db->kits['K-0001']['status'], $o->get_meta( '_mbp_kit_id' ), $o->get_meta( '_mbp_sampling_status' ), $o->get_meta( '_mbp_clinic_sampled_at' ) ], [ 'assigned', '', '', '' ] );
+t( 'ångra loggas', end( $db->audit )['action'], 'UNDO' );
+t( 'går att registrera igen med samma kit', code_of( sample( 1, [ 'kitId' => 'K-0001', 'idChecked' => true ] ) ), 'ok' );
+$GLOBALS['now'] += 13 * HOUR_IN_SECONDS;
+t( 'efter 12 timmar går det inte längre att ångra', code_of( mbp_clinic_route_undo( new WP_REST_Request( [ 'id' => 1 ] ) ) ), 'mbp_clinic_undo_late' );
+$GLOBALS['now'] -= 13 * HOUR_IN_SECONDS;
+
+/* ---------- Skicka hälsodeklarationen från kliniken ---------- */
+$GLOBALS['orders'] = []; mk_order( 3, [ '_mbp_hd_status' => 'none', '_mbp_hd_enc' => '' ] ); $GLOBALS['mails'] = []; $GLOBALS['sms'] = [];
+$h = mbp_clinic_route_hd_send( new WP_REST_Request( [ 'id' => 3 ] ) );
+t( 'HD skickas som SMS och mejl', [ code_of( $h ), $h['sms'], $h['mail'] ], [ 'ok', true, true ] );
+t( 'ordern markeras som skickad', [ $GLOBALS['orders'][3]->get_meta( '_mbp_hd_status' ), $GLOBALS['orders'][3]->get_meta( '_mbp_hd_token_hash' ) !== '' ], [ 'sent', true ] );
+t( 'norskt SMS på norsk marknad', str_contains( $GLOBALS['sms'][0]['message'], 'helseerklæringen' ) && str_contains( $GLOBALS['sms'][0]['message'], 'https://niptonline.no/halsodeklaration/?token=' ), true );
+t( 'SMS skickas från Nipt Online-avsändaren', $GLOBALS['sms'][0]['from'], 'NiptOnline' );
+for ( $i = 0; $i < 3; $i++ ) mbp_clinic_route_hd_send( new WP_REST_Request( [ 'id' => 3 ] ) );
+t( 'spärr efter fyra utskick per timme', code_of( mbp_clinic_route_hd_send( new WP_REST_Request( [ 'id' => 3 ] ) ) ), 'mbp_clinic_rate' );
+mk_order( 4, [ '_mbp_hd_status' => 'submitted' ] );
+t( 'redan ifylld deklaration skickas inte om', code_of( mbp_clinic_route_hd_send( new WP_REST_Request( [ 'id' => 4 ] ) ) ), 'mbp_clinic_hd_done' );
+
+/* ---------- Rutter: allt klinikens kräver klinikinloggning, personalens kräver personalens ---------- */
+$GLOBALS['routes'] = []; mbp_portal_register_clinic_routes();
+$perm = []; foreach ( $GLOBALS['routes'] as $r ) $perm[ $r[1] ] = $r[2]['permission_callback'];
+$open = array_keys( array_filter( $perm, fn( $p ) => $p === '__return_true' ) );
+sort( $open ); t( 'bara inloggningsstegen är öppna', $open, [ '/clinic/login', '/clinic/logout', '/clinic/verify' ] );
+$clinic_routes_staff_perm = array_filter( $perm, fn( $p, $route ) => str_starts_with( $route, '/clinic/' ) && str_starts_with( $p, 'mbp_portal_' ), ARRAY_FILTER_USE_BOTH );
+t( 'klinikens rutter använder aldrig personalens behörighet', $clinic_routes_staff_perm, [] );
+$staff_with_clinic_perm = array_filter( $perm, fn( $p, $route ) => ! str_starts_with( $route, '/clinic/' ) && str_starts_with( $p, 'mbp_clinic_' ), ARRAY_FILTER_USE_BOTH );
+t( 'personalens rutter använder aldrig klinikens behörighet', $staff_with_clinic_perm, [] );
+t( 'hantering av klinikanvändare kräver ägare', [ $perm['/clinics/(?P<id>\d+)/users'], $perm['/clinic-users/(?P<id>\d+)/reset-password'] ], [ 'mbp_portal_agare_required', 'mbp_portal_agare_required' ] );
+
+
+/* ---------- Inloggning ---------- */
+require $plugin_dir . '/includes/auth.php';
+$db->users[20] = [ 'id' => 20, 'clinic_id' => 1, 'username' => 'sara', 'name' => 'Sara', 'mobile' => '+4700000003', 'password_hash' => password_hash( 'ratt-losenord-1', PASSWORD_DEFAULT ), 'must_change' => 0, 'status' => 'active',
+    'totp_secret' => null, 'totp_pending' => null, 'totp_enrolled_at' => null, 'failed_attempts' => 0, 'locked_until' => null ];
+$db->users[21] = [ 'id' => 21, 'clinic_id' => 1, 'username' => 'stangd', 'name' => 'Stängd', 'mobile' => '+4700000004', 'password_hash' => password_hash( 'ratt-losenord-1', PASSWORD_DEFAULT ), 'must_change' => 0, 'status' => 'inactive',
+    'totp_secret' => null, 'totp_pending' => null, 'totp_enrolled_at' => null, 'failed_attempts' => 0, 'locked_until' => null ];
+function login( array $p ) { return mbp_clinic_route_login( new WP_REST_Request( $p ) ); }
+$GLOBALS['transients'] = []; $GLOBALS['sms'] = []; $GLOBALS['smslog'] = [];
+
+$a = login( [ 'username' => 'finns-inte', 'password' => 'x', 'method' => 'sms' ] ); $b = login( [ 'username' => 'sara', 'password' => 'fel', 'method' => 'sms' ] );
+t( 'okänd användare och fel lösenord ger samma svar', [ code_of( $a ), $a->message ], [ code_of( $b ), $b->message ] );
+t( 'saknade fält', code_of( login( [ 'username' => 'sara', 'password' => 'x', 'method' => 'brev' ] ) ), 'mbp_clinic_bad_request' );
+t( 'avstängd användare får samma svar som fel lösenord', login( [ 'username' => 'stangd', 'password' => 'ratt-losenord-1', 'method' => 'sms' ] )->message, $b->message );
+t( 'authenticator utan aktivering avvisas', code_of( login( [ 'username' => 'sara', 'password' => 'ratt-losenord-1', 'method' => 'app' ] ) ), 'mbp_clinic_no_totp' );
+t( 'inget SMS skickades hittills', count( $GLOBALS['sms'] ), 0 );
+
+$l = login( [ 'username' => 'sara', 'password' => 'ratt-losenord-1', 'method' => 'sms' ] );
+t( 'SMS-inloggning ger steg-token och maskat nummer', [ code_of( $l ), strlen( $l['stepToken'] ), $l['mobileMasked'] ], [ 'ok', 32, '+47••••••03' ] );
+t( 'koden gick som SMS till rätt nummer', [ count( $GLOBALS['sms'] ), $GLOBALS['sms'][0]['to'], $GLOBALS['sms'][0]['from'] ], [ 1, '+4700000003', 'NiptOnline' ] );
+preg_match( '/\b(\d{6})\b/', $GLOBALS['sms'][0]['message'], $m ); $code = $m[1];
+t( 'koden loggas inte i SMS-loggen', $GLOBALS['smslog'], [] );
+$wrong = $code === '000000' ? '111111' : '000000';
+t( 'fel kod avvisas', code_of( mbp_clinic_route_verify( new WP_REST_Request( [ 'stepToken' => $l['stepToken'], 'code' => $wrong ] ) ) ), 'mbp_clinic_bad_code' );
+$v = mbp_clinic_route_verify( new WP_REST_Request( [ 'stepToken' => $l['stepToken'], 'code' => $code ] ) );
+t( 'rätt kod loggar in', [ code_of( $v ), $v['username'], $v['clinic']['name'] ], [ 'ok', 'sara', 'Kliniken i Strömstad' ] );
+t( 'sessionen skapades och steget förbrukades', [ count( array_filter( array_keys( $GLOBALS['transients'] ), fn( $k ) => str_starts_with( $k, 'mbp_csess_' ) ) ) >= 1, isset( $GLOBALS['transients'][ 'mbp_clinic_step_' . $l['stepToken'] ] ) ], [ true, false ] );
+t( 'samma kod fungerar inte två gånger', code_of( mbp_clinic_route_verify( new WP_REST_Request( [ 'stepToken' => $l['stepToken'], 'code' => $code ] ) ) ), 'mbp_clinic_step' );
+
+$l2 = login( [ 'username' => 'sara', 'password' => 'ratt-losenord-1', 'method' => 'sms' ] );
+for ( $i = 0; $i < 5; $i++ ) mbp_clinic_route_verify( new WP_REST_Request( [ 'stepToken' => $l2['stepToken'], 'code' => '999999' ] ) );
+preg_match( '/\b(\d{6})\b/', end( $GLOBALS['sms'] )['message'], $m2 );
+t( 'efter fem felaktiga koder dör steget, även med rätt kod', code_of( mbp_clinic_route_verify( new WP_REST_Request( [ 'stepToken' => $l2['stepToken'], 'code' => $m2[1] ] ) ) ), 'mbp_clinic_step' );
+
+$GLOBALS['transients'] = []; $db->users[20]['failed_attempts'] = 0;
+foreach ( range( 1, 4 ) as $i ) { $db->users[20]['failed_attempts'] = $i - 1; login( [ 'username' => 'sara', 'password' => 'fel', 'method' => 'sms' ] ); }
+$db->users[20]['failed_attempts'] = 4; login( [ 'username' => 'sara', 'password' => 'fel', 'method' => 'sms' ] );
+t( 'femte felet låser kontot', (bool) $db->users[20]['locked_until'], true );
+t( 'låst konto släpps inte in ens med rätt lösenord', code_of( login( [ 'username' => 'sara', 'password' => 'ratt-losenord-1', 'method' => 'sms' ] ) ), 'mbp_clinic_locked' );
+$db->users[20]['locked_until'] = null; $db->users[20]['failed_attempts'] = 0;
+$GLOBALS['transients']['mbp_clinic_smscount_20'] = 5;
+t( 'SMS-spärr: högst fem koder i timmen', code_of( login( [ 'username' => 'sara', 'password' => 'ratt-losenord-1', 'method' => 'sms' ] ) ), 'mbp_clinic_sms_rate' );
+
+/* authenticator */
+$secret = mbp_totp_generate_secret(); $db->users[20]['totp_secret'] = $secret; $db->users[20]['totp_enrolled_at'] = '2026-12-01 00:00:00';
+$GLOBALS['transients'] = [];
+$la = login( [ 'username' => 'sara', 'password' => 'ratt-losenord-1', 'method' => 'app' ] );
+t( 'authenticator: ingen SMS-kod och inget nummer', [ code_of( $la ), $la['mobileMasked'] ], [ 'ok', null ] );
+function totp_now( string $secret ): string { $key = mbp_totp_base32_decode( $secret ); $t = (int) floor( time() / 30 ); $h = hash_hmac( 'sha1', pack( 'N*', 0 ) . pack( 'N*', $t ), $key, true ); $o = ord( $h[19] ) & 0xf; return str_pad( (string) ( ( unpack( 'N', substr( $h, $o, 4 ) )[1] & 0x7fffffff ) % 1000000 ), 6, '0', STR_PAD_LEFT ); }
+t( 'authenticator: rätt kod loggar in', code_of( mbp_clinic_route_verify( new WP_REST_Request( [ 'stepToken' => $la['stepToken'], 'code' => totp_now( $secret ) ] ) ) ), 'ok' );
+
+/* byte av lösenord */
+login_as( 12 ); $db->users[12]['password_hash'] = password_hash( 'tillfalligt-pw-1', PASSWORD_DEFAULT );
+t( 'byte kräver rätt nuvarande lösenord', code_of( mbp_clinic_route_change_password( new WP_REST_Request( [ 'current' => 'fel', 'new' => 'ett-langt-nytt-pw' ] ) ) ), 'mbp_clinic_bad_password' );
+t( 'för kort nytt lösenord', code_of( mbp_clinic_route_change_password( new WP_REST_Request( [ 'current' => 'tillfalligt-pw-1', 'new' => 'kort' ] ) ) ), 'mbp_clinic_weak' );
+t( 'samma lösenord igen avvisas', code_of( mbp_clinic_route_change_password( new WP_REST_Request( [ 'current' => 'tillfalligt-pw-1', 'new' => 'tillfalligt-pw-1' ] ) ) ), 'mbp_clinic_weak' );
+
+echo "\n$n kontroller, $fel fel\n";
+$out = ob_get_clean(); fwrite( STDOUT, $out );
+exit( $fel ? 1 : 0 );

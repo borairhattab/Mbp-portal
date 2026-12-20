@@ -73,6 +73,8 @@ require_once MBP_PORTAL_DIR . 'includes/postnord-shipments.php';
 require_once MBP_PORTAL_DIR . 'includes/package-change.php';
 require_once MBP_PORTAL_DIR . 'includes/postnord-patient.php';
 require_once MBP_PORTAL_DIR . 'includes/finance.php';
+require_once MBP_PORTAL_DIR . 'includes/clinic.php';
+require_once MBP_PORTAL_DIR . 'includes/rest/clinic.php';
 
 register_activation_hook( __FILE__, 'mbp_portal_activate' );
 function mbp_portal_activate() {
@@ -108,4 +110,5 @@ function mbp_portal_register_all_routes() {
     mbp_portal_register_partner_cancel_routes();
     mbp_portal_register_nipt_delivery_routes();
     mbp_portal_register_partner_invoicing_routes();
+    mbp_portal_register_clinic_routes();
 }

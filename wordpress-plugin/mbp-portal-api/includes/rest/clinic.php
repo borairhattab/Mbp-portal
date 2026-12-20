@@ -1,0 +1,551 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+/* =============================================================
+   KLINIKPORTALEN: REST-rutter (se includes/clinic.php)
+   /clinic/*   klinikens egen yta (egen cookie, klinik-id alltid från inloggningen)
+   /clinics/*  personalens hantering av kliniker, kit och användare (personalens inloggning)
+   ============================================================= */
+
+function mbp_portal_register_clinic_routes(): void {
+    $ns = 'mbp/v1';
+    $r = function ( string $route, string $method, string $cb, string $perm ) use ( $ns ) {
+        register_rest_route( $ns, $route, [ 'methods' => $method, 'callback' => $cb, 'permission_callback' => $perm ] );
+    };
+    // Klinikens yta
+    $r( '/clinic/login',                          'POST', 'mbp_clinic_route_login',          '__return_true' );
+    $r( '/clinic/verify',                         'POST', 'mbp_clinic_route_verify',         '__return_true' );
+    $r( '/clinic/logout',                         'POST', 'mbp_clinic_route_logout',         '__return_true' );
+    $r( '/clinic/me',                             'GET',  'mbp_clinic_route_me',             'mbp_clinic_session_required' );
+    $r( '/clinic/change-password',                'POST', 'mbp_clinic_route_change_password', 'mbp_clinic_session_required' );
+    $r( '/clinic/totp-setup',                     'GET',  'mbp_clinic_route_totp_setup',     'mbp_clinic_auth_required' );
+    $r( '/clinic/totp-setup/confirm',             'POST', 'mbp_clinic_route_totp_confirm',   'mbp_clinic_auth_required' );
+    $r( '/clinic/patients',                       'GET',  'mbp_clinic_route_patients',       'mbp_clinic_auth_required' );
+    $r( '/clinic/patients/(?P<id>\d+)',           'GET',  'mbp_clinic_route_patient',        'mbp_clinic_auth_required' );
+    $r( '/clinic/patients/(?P<id>\d+)/hd-send',   'POST', 'mbp_clinic_route_hd_send',        'mbp_clinic_auth_required' );
+    $r( '/clinic/patients/(?P<id>\d+)/sample',    'POST', 'mbp_clinic_route_sample',         'mbp_clinic_auth_required' );
+    $r( '/clinic/patients/(?P<id>\d+)/undo',      'POST', 'mbp_clinic_route_undo',           'mbp_clinic_auth_required' );
+    $r( '/clinic/kits',                           'GET',  'mbp_clinic_route_kits',           'mbp_clinic_auth_required' );
+    // Personalen
+    $r( '/clinics',                               'GET',  'mbp_clinic_staff_list',           'mbp_portal_auth_required' );
+    $r( '/clinics/(?P<id>\d+)/kits',              'POST', 'mbp_clinic_staff_kits_add',       'mbp_portal_auth_required' );
+    $r( '/clinics/(?P<id>\d+)/kits/recall',       'POST', 'mbp_clinic_staff_kit_recall',     'mbp_portal_auth_required' );
+    $r( '/clinics/(?P<id>\d+)/audit',             'GET',  'mbp_clinic_staff_audit',          'mbp_portal_auth_required' );
+    $r( '/clinics/(?P<id>\d+)/users',             'POST', 'mbp_clinic_staff_user_create',    'mbp_portal_agare_required' );
+    $r( '/clinic-users/(?P<id>\d+)/reset-password', 'POST', 'mbp_clinic_staff_user_reset',   'mbp_portal_agare_required' );
+    $r( '/clinic-users/(?P<id>\d+)/status',       'POST', 'mbp_clinic_staff_user_status',    'mbp_portal_agare_required' );
+    $r( '/orders/(?P<id>\d+)/clinic',             'POST', 'mbp_clinic_staff_order_clinic',   'mbp_portal_auth_required' );
+}
+
+function mbp_clinic_err( string $code, string $msg, int $status = 400 ): WP_Error {
+    return new WP_Error( $code, $msg, [ 'status' => $status ] );
+}
+
+/* =============================================================
+   INLOGGNING: användarnamn + lösenord + SMS-kod eller authenticator
+   ============================================================= */
+
+function mbp_clinic_otp_hash( string $code ): string {
+    return hash_hmac( 'sha256', $code, wp_salt( 'auth' ) );
+}
+
+function mbp_clinic_me_payload( array $user ): array {
+    $clinic = mbp_clinic_get( (int) $user['clinic_id'] );
+    return [
+        'name'         => $user['name'],
+        'username'     => $user['username'],
+        'clinic'       => [ 'id' => (int) $user['clinic_id'], 'name' => $clinic ? $clinic['name'] : '' ],
+        'mustChange'   => (bool) (int) $user['must_change'],
+        'totpEnrolled' => ! empty( $user['totp_enrolled_at'] ),
+        'hasMobile'    => $user['mobile'] !== '',
+    ];
+}
+
+function mbp_clinic_route_login( WP_REST_Request $req ) {
+    $ip     = mbp_portal_get_client_ip();
+    $ipkey  = 'mbp_clinic_ip_' . md5( $ip );
+    $ipfail = (int) get_transient( $ipkey );
+    if ( $ipfail >= 20 ) return mbp_clinic_err( 'mbp_clinic_rate', 'För många försök. Vänta en stund och försök igen.', 429 );
+
+    $username = strtolower( trim( (string) $req->get_param( 'username' ) ) );
+    $password = (string) $req->get_param( 'password' );
+    $method   = (string) $req->get_param( 'method' );
+    if ( $username === '' || $password === '' || ! in_array( $method, [ 'sms', 'app' ], true ) ) {
+        return mbp_clinic_err( 'mbp_clinic_bad_request', 'Fyll i användarnamn, lösenord och välj hur du vill bekräfta.' );
+    }
+
+    $user = mbp_clinic_user_by_username( $username );
+    $bad  = function () use ( $ipkey, $ipfail ) {
+        set_transient( $ipkey, $ipfail + 1, 15 * MINUTE_IN_SECONDS );
+        return mbp_clinic_err( 'mbp_clinic_invalid', 'Fel användarnamn eller lösenord.', 401 );
+    };
+    if ( ! $user ) { password_verify( $password, '$2y$10$' . str_repeat( '.', 53 ) ); return $bad(); } // (kontrollen kör full bcrypt så att svarstiden inte avslöjar om användaren finns)
+
+    if ( $user['locked_until'] && strtotime( $user['locked_until'] ) > current_time( 'timestamp' ) ) {
+        return mbp_clinic_err( 'mbp_clinic_locked', 'Kontot är låst en stund efter för många försök. Försök igen om en kvart.', 429 );
+    }
+    if ( ! password_verify( $password, $user['password_hash'] ) ) {
+        $fails = (int) $user['failed_attempts'] + 1;
+        if ( $fails >= MBP_CLINIC_MAX_FAILS ) {
+            mbp_clinic_user_update( (int) $user['id'], [ 'failed_attempts' => 0, 'locked_until' => date( 'Y-m-d H:i:s', current_time( 'timestamp' ) + MBP_CLINIC_LOCK_SECONDS ) ] );
+        } else {
+            mbp_clinic_user_update( (int) $user['id'], [ 'failed_attempts' => $fails ] );
+        }
+        mbp_clinic_audit( $user, 'LOGIN_FAILED', null, 'fel lösenord' );
+        return $bad();
+    }
+    $clinic = mbp_clinic_get( (int) $user['clinic_id'] );
+    if ( $user['status'] !== 'active' || ! $clinic || ! (int) $clinic['active'] ) return $bad();
+    mbp_clinic_user_update( (int) $user['id'], [ 'failed_attempts' => 0, 'locked_until' => null ] );
+
+    $step = [ 'user_id' => (int) $user['id'], 'method' => $method, 'attempts' => 0 ];
+    if ( $method === 'app' ) {
+        if ( empty( $user['totp_enrolled_at'] ) || empty( $user['totp_secret'] ) ) {
+            return mbp_clinic_err( 'mbp_clinic_no_totp', 'Authenticator är inte aktiverad för ditt konto. Välj SMS-kod.' );
+        }
+    } else {
+        $mobile = (string) $user['mobile'];
+        if ( $mobile === '' ) return mbp_clinic_err( 'mbp_clinic_no_mobile', 'Ditt konto har inget mobilnummer. Kontakta Nipt Online.' );
+        $skey  = 'mbp_clinic_smscount_' . (int) $user['id'];
+        $count = (int) get_transient( $skey );
+        if ( $count >= 5 ) return mbp_clinic_err( 'mbp_clinic_sms_rate', 'För många SMS-koder den senaste timmen. Använd authenticator eller vänta en stund.', 429 );
+        $code = str_pad( (string) random_int( 0, 999999 ), 6, '0', STR_PAD_LEFT );
+        $sent = mbp_clinic_send_sms( $mobile, 'Din kod till Nipt Onlines klinikportal: ' . $code . '. Den gäller i 10 minuter.', null, false );
+        if ( is_wp_error( $sent ) ) return mbp_clinic_err( 'mbp_clinic_sms_failed', 'Kunde inte skicka SMS just nu. Försök igen eller använd authenticator.', 502 );
+        set_transient( $skey, $count + 1, HOUR_IN_SECONDS );
+        $step['code_hash'] = mbp_clinic_otp_hash( $code );
+    }
+
+    $token = bin2hex( random_bytes( 16 ) );
+    set_transient( 'mbp_clinic_step_' . $token, $step, MBP_CLINIC_OTP_TTL );
+    return rest_ensure_response( [
+        'stepToken' => $token, 'method' => $method,
+        'mobileMasked' => $method === 'sms' ? mbp_clinic_mask_mobile( (string) $user['mobile'] ) : null,
+    ] );
+}
+
+function mbp_clinic_route_verify( WP_REST_Request $req ) {
+    $token = preg_replace( '/[^a-f0-9]/', '', (string) $req->get_param( 'stepToken' ) );
+    $code  = preg_replace( '/\D/', '', (string) $req->get_param( 'code' ) );
+    $step  = $token !== '' ? get_transient( 'mbp_clinic_step_' . $token ) : false;
+    if ( ! is_array( $step ) ) return mbp_clinic_err( 'mbp_clinic_step', 'Inloggningen har gått ut. Börja om.', 401 );
+
+    if ( (int) $step['attempts'] >= 5 ) {
+        delete_transient( 'mbp_clinic_step_' . $token );
+        return mbp_clinic_err( 'mbp_clinic_step', 'För många felaktiga koder. Börja om.', 429 );
+    }
+    $user = mbp_clinic_user_get( (int) $step['user_id'] );
+    if ( ! $user || $user['status'] !== 'active' ) return mbp_clinic_err( 'mbp_clinic_step', 'Inloggningen har gått ut. Börja om.', 401 );
+
+    $ok = false;
+    if ( strlen( $code ) === 6 ) {
+        $ok = $step['method'] === 'app'
+            ? mbp_totp_verify( (string) $user['totp_secret'], $code )
+            : hash_equals( (string) ( $step['code_hash'] ?? '' ), mbp_clinic_otp_hash( $code ) );
+    }
+    if ( ! $ok ) {
+        $step['attempts'] = (int) $step['attempts'] + 1;
+        set_transient( 'mbp_clinic_step_' . $token, $step, MBP_CLINIC_OTP_TTL );
+        mbp_clinic_audit( $user, 'LOGIN_FAILED', null, 'fel kod (' . $step['method'] . ')' );
+        return mbp_clinic_err( 'mbp_clinic_bad_code', 'Felaktig kod. Försök igen.', 401 );
+    }
+    delete_transient( 'mbp_clinic_step_' . $token );
+    mbp_clinic_user_update( (int) $user['id'], [ 'last_login_at' => current_time( 'mysql' ) ] );
+    mbp_clinic_set_cookie( mbp_clinic_create_session( (int) $user['id'] ) );
+    mbp_clinic_audit( $user, 'LOGIN', null, $step['method'] === 'app' ? 'authenticator' : 'sms' );
+    return rest_ensure_response( mbp_clinic_me_payload( $user ) );
+}
+
+function mbp_clinic_route_logout( WP_REST_Request $req ) {
+    $user  = mbp_clinic_current_user();
+    $token = $_COOKIE[ MBP_CLINIC_SESSION_COOKIE ] ?? '';
+    if ( is_string( $token ) && $token !== '' ) mbp_clinic_destroy_session( $token );
+    mbp_clinic_clear_cookie();
+    if ( $user ) mbp_clinic_audit( $user, 'LOGOUT' );
+    return rest_ensure_response( [ 'ok' => true ] );
+}
+
+function mbp_clinic_route_me( WP_REST_Request $req ) {
+    return rest_ensure_response( mbp_clinic_me_payload( mbp_clinic_current_user() ) );
+}
+
+function mbp_clinic_route_change_password( WP_REST_Request $req ) {
+    $user = mbp_clinic_current_user();
+    $cur  = (string) $req->get_param( 'current' );
+    $new  = (string) $req->get_param( 'new' );
+    if ( ! password_verify( $cur, $user['password_hash'] ) ) return mbp_clinic_err( 'mbp_clinic_bad_password', 'Nuvarande lösenord stämmer inte.', 403 );
+    if ( strlen( $new ) < 10 ) return mbp_clinic_err( 'mbp_clinic_weak', 'Lösenordet måste vara minst 10 tecken.' );
+    if ( $new === $cur || strtolower( $new ) === $user['username'] ) return mbp_clinic_err( 'mbp_clinic_weak', 'Välj ett nytt lösenord som skiljer sig från det gamla.' );
+    mbp_clinic_user_update( (int) $user['id'], [ 'password_hash' => password_hash( $new, PASSWORD_DEFAULT ), 'must_change' => 0 ] );
+    mbp_clinic_audit( $user, 'PASSWORD_CHANGED' );
+    return rest_ensure_response( [ 'ok' => true ] );
+}
+
+function mbp_clinic_route_totp_setup( WP_REST_Request $req ) {
+    $user   = mbp_clinic_current_user();
+    $secret = mbp_totp_generate_secret();
+    mbp_clinic_user_update( (int) $user['id'], [ 'totp_pending' => $secret ] );
+    return rest_ensure_response( [ 'secret' => $secret, 'uri' => mbp_totp_get_uri( $secret, $user['username'] ) ] );
+}
+
+function mbp_clinic_route_totp_confirm( WP_REST_Request $req ) {
+    $user = mbp_clinic_current_user();
+    $code = preg_replace( '/\D/', '', (string) $req->get_param( 'code' ) );
+    if ( empty( $user['totp_pending'] ) || ! mbp_totp_verify( (string) $user['totp_pending'], $code ) ) {
+        return mbp_clinic_err( 'mbp_clinic_bad_code', 'Felaktig kod. Försök igen.', 401 );
+    }
+    mbp_clinic_user_update( (int) $user['id'], [ 'totp_secret' => $user['totp_pending'], 'totp_pending' => null, 'totp_enrolled_at' => current_time( 'mysql' ) ] );
+    mbp_clinic_audit( $user, 'TOTP_ENROLLED' );
+    return rest_ensure_response( [ 'ok' => true ] );
+}
+
+/* =============================================================
+   PATIENTER
+   ============================================================= */
+
+function mbp_clinic_route_patients( WP_REST_Request $req ) {
+    $user      = mbp_clinic_current_user();
+    $clinic_id = (int) $user['clinic_id'];
+    $seg       = $req->get_param( 'seg' ) === 'done' ? 'done' : 'wait';
+    $q         = strtolower( trim( (string) $req->get_param( 'q' ) ) );
+    $qd        = preg_replace( '/\D/', '', $q );
+
+    $orders = wc_get_orders( [
+        'type' => 'shop_order', 'status' => [ 'processing', 'completed', 'on-hold' ], 'limit' => 300,
+        'orderby' => 'date', 'order' => 'DESC', 'meta_key' => '_mbp_clinic_id', 'meta_value' => (string) $clinic_id,
+    ] );
+    $rows = []; $n_wait = 0; $n_done = 0;
+    foreach ( $orders as $o ) {
+        if ( ! $o instanceof WC_Order || $o->get_meta( '_mbp_brand' ) !== 'niptonline' ) continue;
+        $done = (string) $o->get_meta( '_mbp_clinic_sampled_at' ) !== '';
+        $done ? $n_done++ : $n_wait++;
+        if ( $done !== ( $seg === 'done' ) ) continue;
+        $row = mbp_clinic_format_order( $o );
+        if ( $q !== '' ) {
+            $hit = str_contains( strtolower( $row['name'] ), $q ) || str_contains( strtolower( $row['orderNumber'] ), $q );
+            if ( ! $hit && strlen( $qd ) >= 6 ) { $p = mbp_clinic_order_pnr( $o ); $hit = $p && str_contains( $p, $qd ); }
+            if ( ! $hit ) continue;
+        }
+        $rows[] = $row;
+    }
+    if ( $seg === 'done' ) usort( $rows, fn( $a, $b ) => strcmp( (string) $b['sampledAt'], (string) $a['sampledAt'] ) );
+    return rest_ensure_response( [ 'patients' => $rows, 'counts' => [ 'wait' => $n_wait, 'done' => $n_done ] ] );
+}
+
+function mbp_clinic_route_patient( WP_REST_Request $req ) {
+    $user  = mbp_clinic_current_user();
+    $order = mbp_clinic_get_order( (int) $req['id'], (int) $user['clinic_id'] );
+    if ( ! $order ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Patienten hittades inte.', 404 );
+    // Loggar att personnumret visats, men inte varje tio sekunders uppdatering.
+    $seen = 'mbp_clinic_seen_' . $user['id'] . '_' . $order->get_id();
+    if ( ! get_transient( $seen ) ) {
+        set_transient( $seen, 1, 10 * MINUTE_IN_SECONDS );
+        mbp_clinic_audit( $user, 'PATIENT_VIEW', $order->get_id() );
+    }
+    return rest_ensure_response( mbp_clinic_format_order( $order, true ) );
+}
+
+/* ---------- Hälsodeklarationen skickas till patienten (SMS och mejl) ---------- */
+
+function mbp_clinic_route_hd_send( WP_REST_Request $req ) {
+    $user  = mbp_clinic_current_user();
+    $order = mbp_clinic_get_order( (int) $req['id'], (int) $user['clinic_id'] );
+    if ( ! $order ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Patienten hittades inte.', 404 );
+    if ( mbp_clinic_order_hd_status( $order ) === 'submitted' ) return mbp_clinic_err( 'mbp_clinic_hd_done', 'Hälsodeklarationen är redan ifylld.', 409 );
+
+    $rkey = 'mbp_clinic_hdsend_' . $order->get_id();
+    $cnt  = (int) get_transient( $rkey );
+    if ( $cnt >= 4 ) return mbp_clinic_err( 'mbp_clinic_rate', 'Länken har skickats flera gånger den senaste timmen. Vänta en stund.', 429 );
+
+    $token   = bin2hex( random_bytes( 32 ) );
+    $sent_at = current_time( 'mysql' );
+    $order->update_meta_data( '_mbp_hd_token_hash', hash( 'sha256', $token ) );
+    $order->update_meta_data( '_mbp_hd_token_expires', date( 'Y-m-d H:i:s', time() + MBP_HD_TOKEN_TTL ) );
+    $order->update_meta_data( '_mbp_hd_status', 'sent' );
+    $order->update_meta_data( '_mbp_hd_sent_at', $sent_at );
+    $order->save();
+
+    $link  = mbp_portal_patient_step_link( $order, 'halsodeklaration', $token );
+    $first = $order->get_billing_first_name() ?: '';
+    $no    = mbp_portal_order_market( $order ) === 'NO';
+    $name  = mbp_tel_sms_first_name( $first );
+
+    $mail_ok = false;
+    $email   = $order->get_billing_email();
+    if ( $email ) {
+        $onum = esc_html( $order->get_order_number() );
+        if ( $no ) {
+            $intro = '<p>Hei ' . esc_html( $first ?: 'der' ) . ',</p><p>Før prøvetakingen må du fylle ut en kort helseerklæring på din personlige NIPT-side (ordre #' . $onum . ').</p>';
+            $btn = 'Til min NIPT-side'; $outro = '<p>Helseerklæringen er det første steget på siden. Du bruker samme lenke gjennom hele undersøkelsen.</p>';
+            $head = 'Helseerklæring venter på deg';
+        } else {
+            $intro = '<p>Hej ' . esc_html( $first ?: 'där' ) . ',</p><p>Inför din provtagning behöver du fylla i en kort hälsodeklaration på din personliga NIPT-sida (order #' . $onum . ').</p>';
+            $btn = 'Till min NIPT-sida'; $outro = '<p>Hälsodeklarationen är första steget på sidan. Du använder samma länk genom hela undersökningen.</p>';
+            $head = 'Hälsodeklaration väntar på dig';
+        }
+        $mail_ok = (bool) mbp_portal_send_patient_mail( $order, $email, $head, $intro, $btn, $link, $outro, 'Hälsodeklaration – Mina Blodprover', 'Hälsodeklaration – Nipt Online' );
+    }
+
+    $sms_ok = false;
+    $to     = mbp_tel_order_phone( $order, true );
+    if ( $to ) {
+        $text = $no
+            ? ( $name !== '' ? 'Hei ' . $name . '!' : 'Hei!' ) . "\nDu må fylle ut helseerklæringen før prøvetakingen. Følg lenken:\n" . $link . "\nVennlig hilsen\nNipt Online"
+            : ( $name !== '' ? 'Hej ' . $name . '!' : 'Hej!' ) . "\nDu behöver fylla i hälsodeklarationen före provtagningen. Följ länken:\n" . $link . "\nVänliga hälsningar\nNipt Online";
+        $sms_ok = mbp_clinic_send_sms( $to, $text, $order->get_id() ) === true;
+    }
+
+    if ( ! $mail_ok && ! $sms_ok ) return mbp_clinic_err( 'mbp_clinic_send_failed', 'Varken SMS eller mejl gick att skicka. Kontrollera patientens kontaktuppgifter.', 502 );
+
+    set_transient( $rkey, $cnt + 1, HOUR_IN_SECONDS );
+    $clinic = mbp_clinic_get( (int) $user['clinic_id'] );
+    $order->add_order_note( sprintf( 'Hälsodeklaration skickad till patienten från %s (%s)%s%s.', $clinic ? $clinic['name'] : 'kliniken', $user['name'], $sms_ok ? ', SMS' : '', $mail_ok ? ', mejl' : '' ), false );
+    $order->save();
+    mbp_clinic_audit( $user, 'HD_SENT', $order->get_id(), ( $sms_ok ? 'sms ' : '' ) . ( $mail_ok ? 'mejl' : '' ) );
+    return rest_ensure_response( [ 'ok' => true, 'sentAt' => $sent_at, 'sms' => $sms_ok, 'mail' => $mail_ok ] );
+}
+
+/* ---------- Provtagningen registreras ---------- */
+
+function mbp_clinic_route_sample( WP_REST_Request $req ) {
+    global $wpdb;
+    $user      = mbp_clinic_current_user();
+    $clinic_id = (int) $user['clinic_id'];
+    $order     = mbp_clinic_get_order( (int) $req['id'], $clinic_id );
+    if ( ! $order ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Patienten hittades inte.', 404 );
+
+    if ( (string) $order->get_meta( '_mbp_clinic_sampled_at' ) !== '' ) return mbp_clinic_err( 'mbp_clinic_already', 'Provtagningen är redan registrerad.', 409 );
+    if ( mbp_clinic_order_hd_status( $order ) !== 'submitted' ) return mbp_clinic_err( 'mbp_clinic_no_hd', 'Hälsodeklarationen är inte ifylld. Ta inget prov ännu.', 409 );
+    if ( ! filter_var( $req->get_param( 'idChecked' ), FILTER_VALIDATE_BOOLEAN ) ) return mbp_clinic_err( 'mbp_clinic_no_idcheck', 'Bekräfta att du har kontrollerat legitimationen.' );
+
+    $kit_id = trim( (string) $req->get_param( 'kitId' ) );
+    if ( ! mbp_clinic_kit_id_valid( $kit_id ) ) return mbp_clinic_err( 'mbp_clinic_bad_kit', 'Ogiltigt provkit-ID.' );
+    $kit = mbp_clinic_kit_get( $kit_id );
+    if ( ! $kit || (int) $kit['clinic_id'] !== $clinic_id ) return mbp_clinic_err( 'mbp_clinic_bad_kit', 'Provkitet finns inte i er lista. Välj ett kit ur rullistan.', 404 );
+    if ( $kit['status'] !== 'assigned' ) return mbp_clinic_err( 'mbp_clinic_kit_used', 'Provkitet är redan använt eller återtaget.', 409 );
+    if ( mbp_clinic_kit_on_active_order( $kit_id, $order->get_id() ) ) return mbp_clinic_err( 'mbp_clinic_kit_used', 'Provkitet är redan registrerat på en annan order.', 409 );
+
+    // Tar kitet atomärt så att två samtidiga registreringar inte kan använda samma kit.
+    $now  = current_time( 'mysql' );
+    $took = $wpdb->query( $wpdb->prepare(
+        "UPDATE {$wpdb->prefix}mbp_clinic_kits SET status = 'used', used_by = %d, used_at = %s, order_id = %d WHERE kit_id = %s AND clinic_id = %d AND status = 'assigned'",
+        (int) $user['id'], $now, $order->get_id(), $kit_id, $clinic_id
+    ) );
+    if ( (int) $took !== 1 ) return mbp_clinic_err( 'mbp_clinic_kit_used', 'Provkitet hann tas av någon annan. Välj ett annat.', 409 );
+
+    $clinic = mbp_clinic_get( $clinic_id );
+    $cname  = $clinic ? $clinic['name'] : 'kliniken';
+    // Samma fält som när patienten själv rapporterar provtagning, så att resten av flödet (portalen, bocken, Doctors-skriptet) fungerar oförändrat.
+    $order->update_meta_data( '_mbp_kit_id', $kit_id );
+    $order->update_meta_data( '_mbp_clinic_kit_id', $kit_id );
+    $order->update_meta_data( '_mbp_sampling_date', wp_date( 'Y-m-d' ) );
+    $order->update_meta_data( '_mbp_sampling_time', wp_date( 'H:i' ) );
+    $order->update_meta_data( '_mbp_sampling_comment', 'Registrerad av ' . $cname );
+    $order->update_meta_data( '_mbp_sampling_status', 'submitted' );
+    $order->update_meta_data( '_mbp_sampling_submitted_at', $now );
+    $order->update_meta_data( '_mbp_clinic_sampled_at', $now );
+    $order->update_meta_data( '_mbp_clinic_sampled_by', (int) $user['id'] );
+    $order->add_order_note( sprintf( 'Provtagning registrerad av %s (%s): provkit %s, %s %s.', $cname, $user['name'], $kit_id, wp_date( 'Y-m-d' ), wp_date( 'H:i' ) ), false );
+    $order->save();
+
+    mbp_portal_insert_order_event( $order->get_id(), 'sampling_submitted' );
+    mbp_clinic_audit( $user, 'SAMPLED', $order->get_id(), 'kit ' . $kit_id );
+
+    $admin = get_option( 'admin_email' );
+    if ( $admin ) {
+        $onum = $order->get_order_number();
+        mbp_portal_send_patient_mail(
+            $order, $admin, 'Provtagning registrerad av kliniken',
+            '<p>' . esc_html( $cname ) . ' har registrerat provtagning för order #' . esc_html( $onum ) . '.</p><p>Logga in i operatörsportalen för detaljer.</p>',
+            'Öppna ordern i portalen', home_url( '/portal/?order=' . $order->get_id() ), '',
+            'Provtagning registrerad av kliniken – order #' . $onum,
+            '[niptonline] Provtagning registrerad av kliniken – order #' . $onum
+        );
+    }
+    return rest_ensure_response( mbp_clinic_format_order( $order, true ) );
+}
+
+function mbp_clinic_route_undo( WP_REST_Request $req ) {
+    global $wpdb;
+    $user  = mbp_clinic_current_user();
+    $order = mbp_clinic_get_order( (int) $req['id'], (int) $user['clinic_id'] );
+    if ( ! $order ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Patienten hittades inte.', 404 );
+    if ( ! mbp_clinic_can_undo( $order ) ) return mbp_clinic_err( 'mbp_clinic_undo_late', 'Registreringen går inte längre att ångra här. Kontakta Nipt Online.', 409 );
+
+    $kit = (string) $order->get_meta( '_mbp_clinic_kit_id' );
+    if ( $kit !== '' ) {
+        $wpdb->query( $wpdb->prepare(
+            "UPDATE {$wpdb->prefix}mbp_clinic_kits SET status = 'assigned', used_by = NULL, used_at = NULL, order_id = NULL WHERE kit_id = %s AND clinic_id = %d AND order_id = %d",
+            $kit, (int) $user['clinic_id'], $order->get_id()
+        ) );
+        if ( (string) $order->get_meta( '_mbp_kit_id' ) === $kit ) $order->delete_meta_data( '_mbp_kit_id' );
+    }
+    foreach ( [ '_mbp_clinic_kit_id', '_mbp_clinic_sampled_at', '_mbp_clinic_sampled_by', '_mbp_sampling_date', '_mbp_sampling_time', '_mbp_sampling_comment', '_mbp_sampling_submitted_at', '_mbp_sampling_status' ] as $k ) {
+        $order->delete_meta_data( $k );
+    }
+    $order->add_order_note( sprintf( 'Klinikens provtagningsregistrering ångrad av %s (kit %s frigjort).', $user['name'], $kit ), false );
+    $order->save();
+    mbp_clinic_audit( $user, 'UNDO', $order->get_id(), 'kit ' . $kit );
+    return rest_ensure_response( mbp_clinic_format_order( $order, true ) );
+}
+
+function mbp_clinic_route_kits( WP_REST_Request $req ) {
+    global $wpdb;
+    $user = mbp_clinic_current_user();
+    $rows = $wpdb->get_results( $wpdb->prepare(
+        "SELECT kit_id, status, used_at, order_id FROM {$wpdb->prefix}mbp_clinic_kits WHERE clinic_id = %d AND status IN ('assigned','used') ORDER BY status ASC, kit_id ASC LIMIT 1000",
+        (int) $user['clinic_id']
+    ), ARRAY_A ) ?: [];
+    $out = []; $stock = 0;
+    foreach ( $rows as $r ) {
+        $who = null;
+        if ( $r['status'] === 'used' && $r['order_id'] ) { $o = wc_get_order( (int) $r['order_id'] ); if ( $o ) $who = trim( $o->get_billing_first_name() . ' ' . $o->get_billing_last_name() ); }
+        if ( $r['status'] === 'assigned' ) $stock++;
+        $out[] = [ 'kitId' => $r['kit_id'], 'status' => $r['status'], 'usedAt' => $r['used_at'], 'patient' => $who ];
+    }
+    return rest_ensure_response( [ 'kits' => $out, 'inStock' => $stock ] );
+}
+
+/* =============================================================
+   PERSONALEN: kliniker, provkit, användare, klinikval på ordern
+   ============================================================= */
+
+function mbp_clinic_staff_list( WP_REST_Request $req ) {
+    global $wpdb;
+    $p = $wpdb->prefix; $out = [];
+    foreach ( mbp_clinic_all() as $c ) {
+        $id = (int) $c['id'];
+        $kits = $wpdb->get_results( $wpdb->prepare( "SELECT kit_id, status, used_at, order_id FROM {$p}mbp_clinic_kits WHERE clinic_id = %d AND status <> 'recalled' ORDER BY kit_id ASC LIMIT 1000", $id ), ARRAY_A ) ?: [];
+        $users = $wpdb->get_results( $wpdb->prepare( "SELECT id, username, name, mobile, status, must_change, totp_enrolled_at, last_login_at, locked_until FROM {$p}mbp_clinic_users WHERE clinic_id = %d ORDER BY id ASC", $id ), ARRAY_A ) ?: [];
+        $out[] = [
+            'id' => $id, 'name' => $c['name'], 'country' => $c['country'], 'active' => (bool) (int) $c['active'],
+            'kits' => array_map( fn( $k ) => [ 'kitId' => $k['kit_id'], 'status' => $k['status'], 'usedAt' => $k['used_at'], 'orderId' => $k['order_id'] ? (int) $k['order_id'] : null ], $kits ),
+            'users' => array_map( fn( $u ) => [
+                'id' => (int) $u['id'], 'username' => $u['username'], 'name' => $u['name'], 'mobile' => $u['mobile'], 'status' => $u['status'],
+                'mustChange' => (bool) (int) $u['must_change'], 'totp' => ! empty( $u['totp_enrolled_at'] ), 'lastLoginAt' => $u['last_login_at'],
+                'locked' => $u['locked_until'] && strtotime( $u['locked_until'] ) > current_time( 'timestamp' ),
+            ], $users ),
+        ];
+    }
+    return rest_ensure_response( [ 'clinics' => $out ] );
+}
+
+/** Tilldelar provkit till kliniken. Tar emot en lista eller text med ID:n åtskilda av blanksteg, komma eller radbrytning. */
+function mbp_clinic_staff_kits_add( WP_REST_Request $req ) {
+    global $wpdb;
+    $clinic = mbp_clinic_get( (int) $req['id'] );
+    if ( ! $clinic ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte.', 404 );
+    $raw = $req->get_param( 'ids' );
+    $ids = is_array( $raw ) ? $raw : preg_split( '/[\s,;]+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY );
+    $ids = array_values( array_unique( array_map( 'trim', array_map( 'strval', $ids ) ) ) );
+    if ( ! $ids ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Skanna eller skriv in minst ett provkit-ID.' );
+    if ( count( $ids ) > 500 ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Högst 500 kit åt gången.' );
+
+    $operator = mbp_portal_get_current_user();
+    $added = []; $rejected = [];
+    foreach ( $ids as $id ) {
+        if ( ! mbp_clinic_kit_id_valid( $id ) ) { $rejected[] = [ 'id' => $id, 'reason' => 'ogiltigt ID' ]; continue; }
+        $row = mbp_clinic_kit_get( $id );
+        if ( $row && $row['status'] !== 'recalled' ) {
+            $rejected[] = [ 'id' => $id, 'reason' => $row['status'] === 'used' ? 'redan använt' : ( (int) $row['clinic_id'] === (int) $clinic['id'] ? 'redan tilldelat kliniken' : 'redan tilldelat en annan klinik' ) ];
+            continue;
+        }
+        if ( mbp_clinic_kit_on_active_order( $id ) ) { $rejected[] = [ 'id' => $id, 'reason' => 'finns redan på en order' ]; continue; }
+        $data = [ 'clinic_id' => (int) $clinic['id'], 'status' => 'assigned', 'assigned_at' => current_time( 'mysql' ), 'assigned_by' => (int) $operator['id'], 'used_by' => null, 'used_at' => null, 'order_id' => null ];
+        if ( $row ) $wpdb->update( "{$wpdb->prefix}mbp_clinic_kits", $data, [ 'kit_id' => $id ] );
+        else        $wpdb->insert( "{$wpdb->prefix}mbp_clinic_kits", $data + [ 'kit_id' => $id ] );
+        $added[] = $id;
+    }
+    if ( $added ) mbp_clinic_audit( null, 'KITS_ASSIGNED', null, count( $added ) . ' kit', (int) $clinic['id'], 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'added' => $added, 'rejected' => $rejected ] );
+}
+
+function mbp_clinic_staff_kit_recall( WP_REST_Request $req ) {
+    global $wpdb;
+    $kit_id = trim( (string) $req->get_param( 'kitId' ) );
+    $kit    = mbp_clinic_kit_get( $kit_id );
+    if ( ! $kit || (int) $kit['clinic_id'] !== (int) $req['id'] ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kitet finns inte hos kliniken.', 404 );
+    if ( $kit['status'] !== 'assigned' ) return mbp_clinic_err( 'mbp_clinic_kit_used', 'Bara oanvända kit kan tas tillbaka.', 409 );
+    $wpdb->update( "{$wpdb->prefix}mbp_clinic_kits", [ 'status' => 'recalled' ], [ 'kit_id' => $kit_id, 'status' => 'assigned' ] );
+    $operator = mbp_portal_get_current_user();
+    mbp_clinic_audit( null, 'KIT_RECALLED', null, $kit_id, (int) $req['id'], 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'ok' => true ] );
+}
+
+function mbp_clinic_staff_audit( WP_REST_Request $req ) {
+    global $wpdb;
+    $rows = $wpdb->get_results( $wpdb->prepare(
+        "SELECT id, actor, action, order_id, detail, ip, created_at FROM {$wpdb->prefix}mbp_clinic_audit WHERE clinic_id = %d ORDER BY id DESC LIMIT 200", (int) $req['id']
+    ), ARRAY_A ) ?: [];
+    return rest_ensure_response( [ 'events' => $rows ] );
+}
+
+function mbp_clinic_staff_user_create( WP_REST_Request $req ) {
+    global $wpdb;
+    $clinic = mbp_clinic_get( (int) $req['id'] );
+    if ( ! $clinic ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte.', 404 );
+    $username = strtolower( trim( (string) $req->get_param( 'username' ) ) );
+    $name     = trim( (string) $req->get_param( 'name' ) );
+    $mobile_raw = trim( (string) $req->get_param( 'mobile' ) );
+    if ( ! preg_match( '/^[a-z0-9._-]{3,40}$/', $username ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Användarnamnet får bara ha små bokstäver, siffror, punkt, understreck och bindestreck (3–40 tecken).' );
+    if ( $name === '' ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange namn.' );
+    $mobile = '';
+    if ( $mobile_raw !== '' ) {
+        $mobile = mbp_tel_normalize( $mobile_raw, true );
+        if ( ! $mobile ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Mobilnumret går inte att tolka. Skriv det med landskod, till exempel +46…' );
+    }
+    if ( mbp_clinic_user_by_username( $username ) ) return mbp_clinic_err( 'mbp_clinic_taken', 'Användarnamnet är upptaget.', 409 );
+
+    $password = mbp_clinic_generate_password();
+    $wpdb->insert( "{$wpdb->prefix}mbp_clinic_users", [
+        'clinic_id' => (int) $clinic['id'], 'username' => $username, 'name' => mb_substr( $name, 0, 160 ), 'mobile' => $mobile,
+        'password_hash' => password_hash( $password, PASSWORD_DEFAULT ), 'must_change' => 1, 'status' => 'active', 'created_at' => current_time( 'mysql' ),
+    ] );
+    $operator = mbp_portal_get_current_user();
+    mbp_clinic_audit( null, 'USER_CREATED', null, $username, (int) $clinic['id'], 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'id' => (int) $wpdb->insert_id, 'username' => $username, 'password' => $password ] );
+}
+
+function mbp_clinic_staff_user_reset( WP_REST_Request $req ) {
+    $u = mbp_clinic_user_get( (int) $req['id'] );
+    if ( ! $u ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Användaren finns inte.', 404 );
+    $password = mbp_clinic_generate_password();
+    mbp_clinic_user_update( (int) $u['id'], [ 'password_hash' => password_hash( $password, PASSWORD_DEFAULT ), 'must_change' => 1, 'failed_attempts' => 0, 'locked_until' => null ] );
+    $operator = mbp_portal_get_current_user();
+    mbp_clinic_audit( null, 'PASSWORD_RESET', null, $u['username'], (int) $u['clinic_id'], 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'username' => $u['username'], 'password' => $password ] );
+}
+
+function mbp_clinic_staff_user_status( WP_REST_Request $req ) {
+    $u = mbp_clinic_user_get( (int) $req['id'] );
+    if ( ! $u ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Användaren finns inte.', 404 );
+    $status = (string) $req->get_param( 'status' );
+    if ( ! in_array( $status, [ 'active', 'inactive' ], true ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ogiltig status.' );
+    mbp_clinic_user_update( (int) $u['id'], [ 'status' => $status, 'failed_attempts' => 0, 'locked_until' => null ] );
+    $operator = mbp_portal_get_current_user();
+    mbp_clinic_audit( null, $status === 'active' ? 'USER_ENABLED' : 'USER_DISABLED', null, $u['username'], (int) $u['clinic_id'], 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'ok' => true ] );
+}
+
+/** Sätter eller tar bort klinik på en order (patientens val i kassan sätter det senare automatiskt). */
+function mbp_clinic_staff_order_clinic( WP_REST_Request $req ) {
+    $order = wc_get_order( (int) $req['id'] );
+    if ( ! $order || is_a( $order, 'WC_Order_Refund' ) || $order->get_meta( '_mbp_brand' ) !== 'niptonline' ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Ordern hittades inte.', 404 );
+    $raw = $req->get_param( 'clinicId' );
+    $new = ( $raw === null || $raw === '' || $raw === false ) ? 0 : (int) $raw;
+    if ( $new > 0 ) {
+        $c = mbp_clinic_get( $new );
+        if ( ! $c || ! (int) $c['active'] ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte.', 404 );
+    }
+    $old = (int) $order->get_meta( '_mbp_clinic_id' );
+    if ( $old === $new ) return rest_ensure_response( [ 'clinicId' => $new ?: null ] );
+    if ( (string) $order->get_meta( '_mbp_clinic_sampled_at' ) !== '' ) return mbp_clinic_err( 'mbp_clinic_sampled', 'Kliniken har redan registrerat provtagning på ordern. Ångra den först.', 409 );
+    $new ? $order->update_meta_data( '_mbp_clinic_id', $new ) : $order->delete_meta_data( '_mbp_clinic_id' );
+    $operator = mbp_portal_get_current_user();
+    $names = [ 0 => 'ingen' ];
+    foreach ( mbp_clinic_all() as $c ) $names[ (int) $c['id'] ] = $c['name'];
+    $order->add_order_note( sprintf( 'Klinik ändrad av %s: %s → %s.', $operator['name'], $names[ $old ] ?? $old, $names[ $new ] ?? $new ), false );
+    $order->save();
+    mbp_portal_write_extended_log( 'KLINIK-ANDRAD', $order->get_id(), $operator );
+    return rest_ensure_response( [ 'clinicId' => $new ?: null ] );
+}
