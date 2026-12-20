@@ -413,8 +413,8 @@ function niptonline_seo_meta() {
             'desc'  => 'NIPT oppdager omtrent 99 % av Downs syndrom med langt færre falske alarmer enn KUB. Slik fungerer treffsikkerheten, og hvorfor et avvikende svar alltid bekreftes.',
         ],
         'nipt-barnets-kon' => [
-            'title' => 'Kan NIPT visa barnets kön? Så fungerar det',
-            'desc'  => 'NIPT kan avgöra barnets kön från vecka 10+0 genom att analysera Y-kromosom-material. Kostnadsfritt tillval i alla paket — så funkar det vid tvillingar.',
+            'title' => 'Kan NIPT vise barnets kjønn? Slik fungerer det',
+            'desc'  => 'NIPT kan vise barnets kjønn fra uke 10+0 ved å analysere Y-kromosom-materiale. Gratis tilvalg i alle pakkene, med blodprøve i Sverige. Slik er det ved tvillinger.',
         ],
         'om-nipt' => [
             'title' => 'Hva er NIPT? Blodprøve for kromosomavvik og kjønn',
