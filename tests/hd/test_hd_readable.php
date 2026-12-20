@@ -32,12 +32,9 @@ $answers = [
     'gravida' => '2', 'para' => '1', 'genetic_affected_pregnancy' => 'nej', 'family_genetic_history' => 'vet_ej',
     'cancer_history' => 'ja', 'cancer_status' => 'Friskförklarad',
 ];
-$heparin = function ( string $brand ): string {
-    foreach ( mbp_hd_schema( $brand )['pregnancy']['fields'] as $f ) if ( $f['key'] === 'heparin' ) return $f['yes_warning'];
-    return '';
-};
-t( 'heparintexten för niptonline nämner läkaren på Nipt Online', strpos( $heparin( 'niptonline' ), 'din läkare på Nipt Online.' ) !== false, true );
-t( 'heparintexten för andra varumärken nämner inte Nipt Online', strpos( $heparin( '' ), 'Nipt Online' ), false );
+$heparin = '';
+foreach ( mbp_hd_schema()['pregnancy']['fields'] as $field ) if ( $field['key'] === 'heparin' ) $heparin = $field['yes_warning'];
+t( 'heparintexten talar om individuell plan med läkaren på Nipt Online', strpos( $heparin, 'individuell plan läggas upp tillsammans med din läkare på Nipt Online.' ) !== false, true );
 
 $r = mbp_hd_readable_answers( mbp_hd_schema(), $answers );
 $flat = [];

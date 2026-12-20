@@ -1,7 +1,6 @@
 #!/bin/bash
 # Driftsättning: ny text vid "Ja" på heparin i hälsodeklarationen (individuell plan med läkaren i stället för bara en varning).
-#   "på Nipt Online" visas bara för niptonline-ordrar. MBP (plugin mbp-portal-api), två ändrade filer:
-#   includes/hd-schema.php och includes/rest/health-declaration.php. Ingen frontend, ingen ny data.
+#   MBP (plugin mbp-portal-api), en ändrad fil: includes/hd-schema.php. Ingen frontend, ingen ny data.
 #
 #   tools/deploy-heparin-text.sh check | deploy | rollback <backupmapp>
 # Kör via tools/ship.sh.
@@ -11,7 +10,7 @@ cd "$(cd "$(dirname "$0")/.." && pwd)" || exit 2
 MODE="${1:-check}"
 MKEY="$HOME/.ssh/mbp_portal"; MH="minablodprover.se@ssh.simply.com"
 MPLUG="public_html/wp-content/plugins/mbp-portal-api"; LM="wordpress-plugin/mbp-portal-api"
-MFILES="includes/hd-schema.php includes/rest/health-declaration.php"
+MFILES="includes/hd-schema.php"
 SITE="https://minablodprover.se"; API="$SITE/wp-json/mbp/v1"
 mk()  { ssh -i "$MKEY" -o BatchMode=yes -o ConnectTimeout=30 "$MH" "$@"; }
 mup() { scp -q -i "$MKEY" -o BatchMode=yes "$1" "$MH:$2"; }
@@ -26,10 +25,10 @@ snap() {
   echo "packages_code=$(http $API/niptonline/packages)"; echo "nipt_home=$(http https://niptonline.se/)"
   echo "partner_guard=$(guard)"
 }
-# Frågar WordPress på servern vilken heparintext en niptonline-patient får (läser bara, inget anrop mot formulärets länk).
+# Frågar WordPress på servern vilken heparintext patienten får (läser bara, inget anrop mot formulärets länk).
 hd_text() {
   local php b64
-  php='<?php foreach ( mbp_hd_schema( "niptonline" )["pregnancy"]["fields"] as $f ) if ( $f["key"] === "heparin" ) echo "HD:" . $f["yes_warning"] . ":HD";'
+  php='<?php foreach ( mbp_hd_schema()["pregnancy"]["fields"] as $f ) if ( $f["key"] === "heparin" ) echo "HD:" . $f["yes_warning"] . ":HD";'
   b64="$(printf '%s' "$php" | base64 | tr -d '\n')"
   mk "f=/tmp/mbp_hdtext_\$\$.php; echo $b64 | base64 -d > \$f && cd public_html && wp eval-file \$f 2>/dev/null | grep -o 'HD:[^:]*:HD'; rm -f \$f" 2>/dev/null | head -1
 }
@@ -63,14 +62,13 @@ die() { bad "$*"; rollback "$BK"; echo; echo "DRIFTSÄTTNINGEN AVBRÖTS OCH ÅTE
 check_same() { local a i; for i in 1 2 3; do a="$(snap)"; [ "$a" = "$BEFORE" ] && return 0; echo "  (försök $i avvek, väntar och provar igen)"; sleep 6; done; echo "$a" | sed 's/^/  efter: /'; die "$1: svaren skiljer från utgångsläget"; }
 
 echo "== MBP-backend"
-# Schemat först: det tar ett valfritt argument, så den gamla anropande filen fungerar under tiden.
 for f in $MFILES; do
   mup "$LM/$f" "$MPLUG/$f.ny" && mk "php -l $MPLUG/$f.ny >/dev/null && mv $MPLUG/$f.ny $MPLUG/$f" || die "uppladdning/php -l $f"
   ok "uppladdad och lintad: $f"
 done
 sleep 2; check_same "efter uppladdning"; ok "sajt, portal och partner-API oförändrade"
 T=""; for i in 1 2 3; do T="$(hd_text)"; [ -n "$T" ] && break; sleep 4; done
-echo "$T" | grep -q "individuell plan läggas upp tillsammans med din läkare på Nipt Online" && ok "niptonline får den nya texten" || die "heparintexten på servern är inte den nya: $T"
+echo "$T" | grep -q "individuell plan läggas upp tillsammans med din läkare på Nipt Online" && ok "servern ger den nya texten" || die "heparintexten på servern är inte den nya: $T"
 junk="$(mk "find $MPLUG -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
 echo; echo "KLART. Backup: $BK   (återställ med: tools/deploy-heparin-text.sh rollback $BK)"
 echo "Läsprov: öppna hälsodeklarationen på en testorder och svara Ja på heparin."
