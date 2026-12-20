@@ -18,8 +18,8 @@ Norska kunder köper NIPT på **niptonline.no** (NOK). Ordrarna hamnar i samma p
 - Steg 1 = norska delen. Steg 2 = svenska patienter via vanliga niptonline.se som väljer Strömstad (meddelar oss, bokar i Bokadirekt, ingen Giddir/LabPortalen-remiss).
 
 ## Förslag (att godkänna)
-1. **Klinik är en egen post** (namn, land, typ egen/Provio, bokningslänk, aktiv). Strömstad är första egna klinik. Ordern får ett klinikfält. Vid lansering erbjuds bara Strömstad; Provio-klinik läggs till när kitfrågan är löst.
-2. **Automatisk tilldelning:** en betald norsk order får Strömstad som klinik automatiskt. I portalen går det att byta eller ta bort kliniken. (Alternativ: manuell tilldelning per patient. Ägaren avgör.)
+1. **Klinik är en egen post** (namn, land, typ egen/Provio, bokningslänk, aktiv). Strömstad är första egna klinik. Ordern får ett klinikfält. Både Strömstad och annan klinik erbjuds från start (se norge-kassa-plan.md).
+2. **Tilldelning efter patientens val:** bara en order där patienten valt Kliniken i Strömstad i kassan får den som klinik och syns i klinikportalen. Övriga norska ordrar syns bara i personalportalen (ägaren 2026-12-20). I portalen går det att byta klinik.
 3. **Provtagningstid:** sjuksköterskan registrerar den **faktiska** provtagningstiden när hon väljer kit (standard "nu", går att ändra). Det är den tid labbet behöver. Patienten behöver alltså inte rapportera provtagning själv.
 4. **Bokad tid** (från Bokadirekt) anger patienten i patientportalen, frivilligt. Används bara för att kliniken ska se vem som kommer och sortera listan. Om Bokadirekt har kalenderexport/API kan tiderna hämtas automatiskt (okänt, fråga kliniken).
 5. **Kliniken ser bara det den behöver:** namn, fødselsnummer, kontaktuppgifter, paket, bokad tid. Inte betalning, chatt, läkarmeddelanden eller andra ordrar. Sjuksköterskan bekräftar legitimationskontroll och kan rätta personnumret vid registreringen (loggas).
@@ -109,7 +109,7 @@ Hittat, med osäkerheter:
 1. Vem skickar provet från Strömstad till labbet (kliniken eller du)? Ska kliniken markera "Skickat"?
 2. Betalning: Stripe i NOK, Vipps och eventuell fakturering mot kliniken. (Ingen moms på själva testet: vård utförd i Sverige.)
 3. Språk: norska texter på sajt, patientsida, hälsodeklaration, mejl och provsvar. Ansvarig läkare för norska patienter.
-4. Automatisk eller manuell tilldelning till kliniken.
+4. Tilldelning till kliniken efter patientens val i kassan (bara Strömstadval), med möjlighet att byta.
 5. Avtal och regler: biträdesavtal med kliniken (personnummer). Norsk lag: ägarens besked 2026-12-20 är att det är konstaterat att norska kvinnor får söka vård utomlands, och då gäller reglerna i landet där vården ges. Norska kvinnor kan därför köpa svenskanalyserad NIPT av svensk vårdgivare utan andra begränsningar än dem i svensk lag.
 6. Antal klinikanvändare och om tvåstegsverifiering ska krävas.
 

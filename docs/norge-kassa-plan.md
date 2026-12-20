@@ -51,6 +51,7 @@ Kliniklistan med städer hämtas från niptonline.se, enligt beslutet att synken
 
 **Klinikportalen (ägaren 2026-12-20, flödet diskuteras fortfarande):**
 
+- **Klinikportalen visar bara patienter som valt Kliniken i Strömstad** (ägaren 2026-12-20). Väljer patienten en annan klinik syns ordern bara i personalportalen, i fliken för norska ordrar, och Strömstad får inga uppgifter om patienten. Spärren ska sitta på servern, så att klinikinloggningen inte kan hämta andra ordrar. Strömstadpatienter syns på båda ställena. Byter personalen klinik på en order följer synligheten med.
 - Hälsodeklarationen är **obligatorisk före provtagning**, och en **läkare behöver titta på flera delar av den** innan provet tas (inte bara frågan om heparin). Läkarna granskar alltid direkt när den kommer in, så det behövs **ingen godkänn-knapp**. Klinikportalen visar bara om den är ifylld.
 - Norska patienter får **SMS om hälsodeklarationen direkt vid orderbekräftelsen** (svenska får det när kitet skickas).
 - **Ingen synk av bokade tider** (ägaren 2026-12-20): tiden är inte så viktig så länge hälsodeklarationen är ifylld. Bokningen ligger kvar i Bokadirekt, där Ancis ser sina tider. Inga webhooks, ingen vidarebefordran av mejl och inget extra steg för patienten. Provtagningstiden registreras när kitet skannas.
