@@ -385,8 +385,8 @@ function niptonline_seo_meta() {
             'desc'  => 'Gör NIPT i Fyrbodal från 4 290 kr. ' . niptonline_count_word_of( [ 'uddevalla' ], true ) . ' provtagningsställen från Trollhättan till Tanumshede — även för Strömstad, Mellerud, Bengtsfors och Dals Ed.',
         ],
         'kontakt' => [
-            'title' => 'Kontakt – mejl, patientportal och organisationsuppgifter',
-            'desc'  => 'Kontakta oss på info@niptonline.se — vi svarar inom 24 timmar, alla dagar året runt. Har du beställt NIPT skriver du direkt till din ansvariga läkare i patientportalen.',
+            'title' => 'Kontakt – e-post, pasientportal og opplysninger om virksomheten',
+            'desc'  => 'Kontakt oss på info@niptonline.se — vi svarer innen 24 timer, alle dager. Har du bestilt NIPT, skriver du direkte til din ansvarlige lege i pasientportalen.',
         ],
         'nipt-eller-kub' => [
             'title' => 'NIPT eller KUB? Skillnaden i träffsäkerhet och tidpunkt',
