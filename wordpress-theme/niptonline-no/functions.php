@@ -249,8 +249,8 @@ function niptonline_packages( $lang = 'sv' ) {
 function niptonline_seo_meta() {
     return [
         '_front' => [
-            'title' => 'NiptOnline – NIPT i hela Sverige | Swedac-ackrediterad analys',
-            'desc'  => 'Provkit skickas inom 24 timmar. Provtagning på över ' . niptonline_n_total() . ' ställen i landet, analys i Göteborg. Svar 6–10 arbetsdagar. Från 4 290 kr — provtagning och frakt ingår.',
+            'title' => 'NiptOnline – NIPT for gravide i Norge | Akkreditert analyse i Sverige',
+            'desc'  => 'Prøvesettet sendes innen 24 timer. Prøvetaking på over ' . niptonline_n_total() . ' steder i Sverige, analyse i Gøteborg. Svar 6–10 virkedager. Fra 4 290 SEK — prøvetaking og frakt er inkludert.',
         ],
         'nipt-pris' => [
             'title' => 'Vad kostar NIPT? Priser från 4 290 kr',
