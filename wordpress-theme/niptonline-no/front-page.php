@@ -154,7 +154,7 @@ get_header(); ?>
     <div class="wrap" style="text-align:center;">
       <div class="eyebrow reveal" style="justify-content:center;display:flex;margin-bottom:18px;">Derfor velger kvinner utvidet NIPT</div>
       <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;">Mer enn en test — det er trygghet</h2>
-      <p class="reveal" style="max-width:600px;margin:18px auto 0;font-size:16px;line-height:1.6;">Vår NIPT analyserer fritt føtalt DNA i blodet ditt og gir deg pålitelig informasjon om vanlige kromosomavvik.</p>
+      <p class="reveal" style="max-width:600px;margin:18px auto 0;font-size:16px;line-height:1.6;">Vår utvidede NIPT analyserer fritt føtalt DNA i blodet ditt og undersøker mer enn de tre vanligste trisomiene.</p>
 
       <div class="usp-grid reveal" style="display:grid;grid-template-columns:repeat(4,1fr);gap:32px;margin-top:56px;">
         <div>
