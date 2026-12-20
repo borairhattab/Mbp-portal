@@ -1,5 +1,7 @@
 # niptonline.no + klinikportal (Strömstad): spec för godkännande
 
+**Strömstadkliniken (2026-12-20):** Ancis BodyMind, huvudklinik i Trollhättan, filial i Strömstad **endast måndagar** (ägaren). Lokal enligt Bokadirekt: Salong Inside Out, Östra Klevgatan.
+
 Status: **plan, inget byggt.** Skriven 2026-12-19 efter diskussion med ägaren. Allt som står under "Att verifiera" är antaganden om dagens kod som måste kontrolleras innan bygge.
 
 ## Mål
