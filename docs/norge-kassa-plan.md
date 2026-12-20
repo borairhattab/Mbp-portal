@@ -47,7 +47,13 @@ Kliniklistan med städer hämtas från niptonline.se, enligt beslutet att synken
 
 Återbetalning görs i NOK via Stripe som idag. **Byt paket** stängs av för norska ordrar tills vidare, eftersom den bara räknar i svenska kronor.
 
-**Returen är inte löst.** Kiten har en förbetald retursedel som idag skapas per order. För Strömstad finns ingen utskickad försändelse. Två vägar: portalen skapar en retur med QR-kod när kit-ID registreras, eller så förtrycks etiketter till kiten på kliniken. Att prova: går QR-koden fram till ett norskt nummer, och hur länge gäller en förtryckt etikett?
+**Returen är löst (ägaren 2026-12-20):** kliniken får fraktsedlar och fraktpåsar för returen.
+
+**Klinikportalen (ägaren 2026-12-20, flödet diskuteras fortfarande):**
+
+- Hälsodeklarationen är **obligatorisk före provtagning**. Vissa behöver planerad provtagning, till exempel vid heparinbehandling.
+- Ägaren vill se när patienten ska ta provet, helst synkat från Bokadirekt till klinikportalen och personalportalen. Bokadirekt säljer webhooks för nya, ändrade och avbokade tider (199 kr/mån, eller 399 kr/mån med API, på kontot som äger kalendern). Vilka fält de skickar är inte bekräftat.
+- Inloggning med användarnamn, lösenord och andra faktor (authenticator eller SMS-kod).
 
 ## 5. Hittat i koden: det som stoppar norska patienter idag
 
@@ -77,7 +83,8 @@ Varje etapp godkänns och deployas för sig.
 - [ ] Reservnummer i Giddir och LabPortalen, och vilket format de vill ha.
 - [ ] Life Genomics: på vilket språk kommer svars-PDF:en? (Fødselsnummer och lösenord är klart, ägaren 2026-12-20: lösenordet läggs in för hand i Doctors Portalen utan formatkrav. Norska texter ska ange 11 siffror.)
 - [ ] Ancis: bokning för NIPT i Strömstad och gatunummer.
-- [ ] PostNord: returen (avsnitt 4), samt pris och tullhandlingar för kit till Norge (för att stämma av fraktavgiften på 200 NOK).
+- [ ] PostNord: pris och tullhandlingar för kit till Norge (för att stämma av fraktavgiften på 200 NOK).
+- [ ] Bokadirekt och Ancis: vill Ancis slå på webhooks, vad skickas, och kan det begränsas till NIPT-bokningar?
 - [ ] Norska köpvillkor, integritetspolicy och cookiepolicy, biträdesavtal med kliniken.
 - [ ] Språkgranskning.
 - [ ] Vad som gäller för "skickas inom 24 timmar".
