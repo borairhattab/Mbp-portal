@@ -5,10 +5,10 @@
     <div class="wrap" style="max-width:720px;margin:0 auto;">
       <div class="eyebrow hero-anim-1" style="justify-content:center;display:flex;margin-bottom:20px;">Priser</div>
       <h1 class="display-h hero-anim-2" style="font-size:44px;line-height:1.15;letter-spacing:-0.01em;">
-        Vad kostar NIPT?
+        Hva koster NIPT?
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.6;">
-        NIPT kostar från 4 290 kr hos oss. Priset du ser är hela kostnaden — provtagning, frakt, analys och läkarsvar ingår.
+        NIPT koster fra 5 290 NOK hos oss. Blodprøvetaking i Sverige, analyse og prøvesvar fra lege er inkludert i prisen.
       </p>
     </div>
   </section>
@@ -27,11 +27,11 @@
       </div>
 
       <p class="reveal" style="max-width:720px;margin-top:22px;font-size:12px;line-height:1.5;color:var(--body-text);">
-        * Y-kromosomdetektion anger ”minst en pojke” eller ”endast flickor”. Vid tvillinggraviditet kan könet inte bestämmas för varje foster, och könskromosomavvikelser ingår inte.
+        * Påvisning av Y-kromosom angir «minst én gutt» eller «bare jenter». Ved tvillingsvangerskap kan kjønnet ikke bestemmes for hvert foster, og kjønnskromosomavvik inngår ikke.
       </p>
 
       <p class="reveal" style="margin-top:18px;">
-        <a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" class="text-link">Se exakt vad som ingår i varje paket <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" class="text-link">Se nøyaktig hva som er med i hver pakke <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </p>
     </div>
   </section>
@@ -49,11 +49,11 @@
   <!-- VARFÖR PRISET SER UT SÅ HÄR -->
   <section style="padding:64px 0;background:var(--blush);">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:16px;">Varför priset ser ut som det gör</div>
-      <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.22;margin-bottom:20px;">En digital modell, inte en billigare analys</h2>
+      <div class="eyebrow reveal" style="margin-bottom:16px;">Hvorfor prisen er som den er</div>
+      <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.22;margin-bottom:20px;">En digital modell, ikke en billigere analyse</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Vi har ingen egen mottagning, ingen väntelista och inget kösystem. Du beställer själv, provkitet kommer hem, och du lämnar blodprovet på ett av över <?php echo (int) niptonline_n_total(); ?> provtagningsställen som redan finns där du bor.</p>
-        <p>Det är den modellen som gör priset möjligt — inte en enklare analys. Ditt prov analyseras på samma Swedac-ackrediterade laboratorium oavsett vilket paket du väljer. Skillnaden mellan paketen är hur många kromosomavvikelser analysen omfattar, ingenting annat.</p>
+        <p>Vi har ingen venteliste og ikke noe køsystem. Du bestiller selv, velger klinikk i Sverige og gir blodprøven der.</p>
+        <p>Det er denne modellen som gjør prisen mulig — ikke en enklere analyse. Prøven din analyseres på det samme Swedac-akkrediterte laboratoriet uansett hvilken pakke du velger. Forskjellen mellom pakkene er hvor mange kromosomavvik analysen omfatter, ingenting annet.</p>
       </div>
     </div>
   </section>
@@ -66,25 +66,26 @@
   <!-- FAQ -->
   <section style="padding:0 0 76px;">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:16px;">Vanliga frågor om pris</div>
-      <h2 class="heading-lg reveal" style="font-size:30px;margin-bottom:28px;">Det du undrar över priset</h2>
+      <div class="eyebrow reveal" style="margin-bottom:16px;">Vanlige spørsmål om pris</div>
+      <h2 class="heading-lg reveal" style="font-size:30px;margin-bottom:28px;">Det du lurer på om prisen</h2>
       <div class="reveal"><div id="faq-list"></div></div>
       <p class="reveal" style="margin-top:28px;">
-        <a href="<?php echo esc_url( home_url( '/vanliga-fragor/' ) ); ?>" class="pill-btn pill-rose">Fler vanliga frågor</a>
+        <a href="<?php echo esc_url( home_url( '/vanliga-fragor/' ) ); ?>" class="pill-btn pill-rose">Flere vanlige spørsmål</a>
       </p>
     </div>
   </section>
 
 <?php
+// NO-SJEKK: om frakt av prøvesett til Norge er inkludert i prisen, er ikke bestemt.
 $nipt_pris_faq = [
-  'Vad kostar NIPT?' => 'NIPT kostar från 4 290 kr hos niptonline.se. Basic kostar 4 290 kr, Standard 4 790 kr och Pro 6 490 kr. Tvillingpaketen kostar 4 290 kr (Twins Basic) och 6 490 kr (Twins Pro).',
-  'Tillkommer några avgifter utöver priset?' => 'Nej. I priset ingår provkitet hemskickat, frakten, provtagningen på provtagningsklinik, returfrakten, analysen och provsvaret via läkare. Du betalar ingenting till provtagningsstället.',
-  'Ingår ultraljud?' => 'Nej. Ultraljud är en separat undersökning som görs inom mödravården, hos din barnmorska, och ingår inte i priset. Ett tidigt ultraljud rekommenderas före NIPT för att fastställa graviditetsvecka och antal foster, men det är inte ett krav — och du behöver inte beställa någon privat undersökning för att kunna göra NIPT. Din barnmorska kan oftast ge dig de uppgifterna. Ange i beställningen vad du vet om graviditetsvecka och eventuell tvillinggraviditet, så har din läkare det underlaget. Observera att NIPT inte ersätter mödravårdens ordinarie ultraljudsundersökningar — dem går du på som vanligt.',
-  'När ska jag beställa?' => 'Testet kan göras från graviditetsvecka 10+0. Vi skickar provkitet inom 24 timmar efter din beställning, men själva postgången tillkommer — så beställ gärna några dagar innan du vill ta provet, så hinner kitet fram i tid.',
-  'Kan man få NIPT gratis?' => 'Beroende på region och ålder erbjuder den offentliga vården möjligtvis inte NIPT. De flesta erbjuder KUB som förstatest om åldern kvalificerar. Många väljer privat NIPT direkt på grund av KUB:s lägre träffsäkerhet.',
-  'Går det att dela upp betalningen?' => 'Ja. Du betalar vid beställningen och kan dela upp betalningen med Klarna.',
-  'Vad händer om provet inte kan analyseras?' => 'Då erbjuds du ett nytt prov utan extra kostnad. Om även det nya provet är inkonklusivt har du rätt till återbetalning motsvarande 100 procent av inköpspriset.',
-  'Hur skiljer sig NIPT-tester från varandra?' => 'Priset är bara en del av bilden — analysomfattning, labbackreditering, vårdgivare och vad som faktiskt ingår i priset skiljer sig mellan leverantörer. Se vår <a href="' . esc_url( home_url( '/jamforelse/' ) ) . '" style="color:var(--rose-deep);font-weight:600;">jämförelse</a> för en genomgång kriterium för kriterium.',
+  'Hva koster NIPT?' => 'NIPT koster fra 5 290 NOK hos niptonline.no. Basic koster 5 290 NOK, Standard 6 290 NOK og Pro 7 490 NOK. Tvillingpakkene koster 5 290 NOK (Twins Basic) og 7 490 NOK (Twins Pro).',
+  'Kommer det avgifter i tillegg til prisen?' => 'Blodprøvetakingen, analysen og prøvesvaret fra lege er inkludert i prisen. Du betaler ingenting til klinikken. Reisen til Sverige dekker du selv.',
+  'Er ultralyd inkludert?' => 'Nei. Ultralyd er en egen undersøkelse og inngår ikke i prisen. I Norge tilbys alle gravide gratis tidlig ultralyd i svangerskapsuke 11–14. Et tidlig ultralyd anbefales for å fastslå svangerskapsuke og antall fostre, men det er ikke et krav for å ta NIPT. Oppgi i bestillingen det du vet om svangerskapsuke og eventuelle tvillinger, så har legen din det grunnlaget. NIPT erstatter ikke de vanlige ultralydundersøkelsene i svangerskapsomsorgen.',
+  'Når bør jeg bestille?' => 'Testen kan tas fra svangerskapsuke 10+0. Velger du en annen klinikk enn Strömstad, sender vi prøvesettet hjem til deg, og posttiden kommer i tillegg. Bestill derfor i god tid. I Strömstad tar vi prøver kun på mandager.',
+  'Kan man få NIPT gratis?' => 'Det offentlige tilbyr gratis NIPT for trisomi 13, 18 og 21 til dem som er 35 år eller eldre ved termin, eller som har en annen indikasjon. Utvidet NIPT med kjønnskromosomavvik og mikrodelesjoner inngår ikke i det offentlige tilbudet.',
+  'Kan betalingen deles opp?' => 'Ja. Du betaler ved bestilling, med kort eller Klarna, og kan dele opp betalingen med Klarna.',
+  'Hva skjer hvis prøven ikke kan analyseres?' => 'Da får du tilbud om en ny prøve uten ekstra kostnad. Hvis heller ikke den nye prøven gir svar, har du rett til tilbakebetaling av 100 prosent av kjøpesummen.',
+  'Hva er forskjellen på ulike NIPT-tester?' => 'Prisen er bare en del av bildet. Analyseomfang, laboratorieakkreditering, helsetjenesteyter og hva som faktisk er inkludert, varierer mellom leverandørene.',
 ];
 niptonline_faq_schema( $nipt_pris_faq );
 ?>
@@ -113,10 +114,10 @@ niptonline_faq_schema( $nipt_pris_faq );
   <!-- CTA -->
   <section style="background:var(--rose-deep);padding:88px 0;">
     <div class="wrap" style="text-align:center;max-width:600px;margin:0 auto;">
-      <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Redo?</div>
-      <h2 class="heading-lg" style="font-size:32px;line-height:1.2;color:var(--white);">Beställ NIPT idag</h2>
-      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Vi skickar provkitet inom 24 timmar. Svar i din patientportal inom 6–10 arbetsdagar.</p>
-      <a href="<?php echo esc_url( home_url( '/#priser' ) ); ?>" class="pill-btn pill-white" style="margin-top:30px;">Se provpaket &amp; pris</a>
+      <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Klar?</div>
+      <h2 class="heading-lg" style="font-size:32px;line-height:1.2;color:var(--white);">Bestill NIPT i dag</h2>
+      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Svar i pasientportalen din innen 6–10 virkedager.</p>
+      <a href="<?php echo esc_url( home_url( '/#priser' ) ); ?>" class="pill-btn pill-white" style="margin-top:30px;">Se prøvepakker og priser</a>
     </div>
   </section>
 <?php get_footer(); ?>

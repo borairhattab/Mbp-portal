@@ -241,7 +241,7 @@ function niptonline_faq_items( array $local, $city = '' ) {
     $speed = $take( 'Hvor raskt får jeg svar' );
     $remiss = $take( 'Trenger jeg henvisning' );
 
-    $price  = $price  ?? 'Fra 4 290 SEK. Prisen inkluderer prøvesett tilsendt hjem, frakt, prøvetaking, analyse og prøvesvar via lege – ingen ekstra gebyrer.';
+    $price  = $price  ?? 'Fra 5 290 NOK. Prisen inkluderer prøvesett tilsendt hjem, frakt, prøvetaking, analyse og prøvesvar via lege – ingen ekstra gebyrer.';
     $speed  = $speed  ?? 'Testresultatet leveres normalt innen ' . niptonline_svarstid() . ' via din krypterte pasientportal.';
     $remiss = $remiss ?? 'Nei. Privat NIPT bestiller du selv direkte – du trenger ingen henvisning fra lege eller jordmor. Det er likevel lurt å gå til de vanlige svangerskapskontrollene; NIPT erstatter ikke den løpende svangerskapsomsorgen, men er et tillegg du velger selv.';
 

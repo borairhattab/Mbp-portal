@@ -22,7 +22,7 @@
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:24px;">Twins Basic og Twins Pro</h2>
       <div class="reveal nipt-vs">
         <div class="nipt-vs-col">
-          <h2>Twins Basic — 4 290 SEK</h2>
+          <h2>Twins Basic — 5 290 NOK</h2>
           <dl>
             <dt>Trisomier</dt><dd>Trisomi 21, 18 og 13 (Downs, Edwards og Pataus syndrom)</dd>
             <dt>Kjønnsidentifisering</dt><dd>Påvisning av Y-kromosom på forespørsel</dd>
@@ -30,7 +30,7 @@
           </dl>
         </div>
         <div class="nipt-vs-col">
-          <h2>Twins Pro — 6 490 SEK</h2>
+          <h2>Twins Pro — 7 490 NOK</h2>
           <dl>
             <dt>Trisomier</dt><dd>Trisomi 21, 18 og 13, samt øvrige autosomale avvik</dd>
             <dt>Kjønnsidentifisering</dt><dd>Påvisning av Y-kromosom på forespørsel</dd>
@@ -93,7 +93,7 @@ $nipt_page_faq = [
   'Kan jeg få vite kjønnet på hver tvilling?' => 'Nei. Analysen leter etter Y-kromosom i blodet, men kan ikke avgjøre hvilket foster det kommer fra. Svaret blir derfor «minst én gutt» eller «bare jenter». Kjønnsidentifisering tilbys på forespørsel.',
   'Gjelder et svar om lav sannsynlighet begge tvillingene?' => 'Ja. Svar gis først når mengden foster-DNA er tilstrekkelig også for den tvillingen som har lavest andel, så et svar om lav sannsynlighet gjelder begge. Et avvikende resultat kan derimot ikke alltid knyttes til et bestemt foster uten videre utredning.',
   'Er det vanligere at prøven må tas på nytt?' => 'Litt vanligere, ja. Analysen krever nok foster-DNA fra begge tvillingene, noe som i sjeldne tilfeller krever en ny prøve. Det koster deg ingenting, og blir også den nye prøven inkonklusiv, har du rett til full refusjon.',
-  'Hva koster NIPT ved tvillinger?' => 'Twins Basic koster 4 290 SEK og Twins Pro 6 490 SEK — samme priser som tilsvarende pakker ved ett foster. Prøvetaking, frakt, analyse og prøvesvar via lege er inkludert.',
+  'Hva koster NIPT ved tvillinger?' => 'Twins Basic koster 5 290 NOK og Twins Pro 7 490 NOK — samme priser som tilsvarende pakker ved ett foster. Prøvetaking, frakt, analyse og prøvesvar via lege er inkludert.',
 ];
 ?>
 

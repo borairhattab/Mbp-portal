@@ -203,35 +203,35 @@ function niptonline_packages( $lang = 'sv' ) {
     }
     return [
         'basic' => [
-            'name' => 'NIPT Basic', 'label' => 'Basic', 'price' => 4290, 'featured' => false, 'badge' => '',
+            'name' => 'NIPT Basic', 'label' => 'Basic', 'price' => 5290, 'featured' => false, 'badge' => '',
             'desc'  => 'Trisomi 21, 18 og 13 samt valgfri kjønnsbestemmelse.',
             'compact' => 'Trisomi 21, 18, 13 + valgfri kjønnsbestemmelse',
             'tagline' => 'De vanligste trisomiene',
             'items' => [ 'Downs syndrom (trisomi 21)', 'Edwards syndrom (trisomi 18)', 'Pataus syndrom (trisomi 13)', 'Kjønnsbestemmelse – om du vil' ],
         ],
         'standard' => [
-            'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 4790, 'featured' => false, 'badge' => 'Mest kjøpt',
+            'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 6290, 'featured' => false, 'badge' => 'Mest kjøpt',
             'desc'  => 'Trisomi 21, 18 og 13, kjønnskromosomavvik samt valgfri kjønnsbestemmelse.',
             'compact' => 'Basic + kjønnskromosomavvik (Turner, Klinefelter, trippel X, Jacobs)',
             'tagline' => 'Med kjønnskromosomavvik',
             'items' => [ 'Alt i Basic samt:', 'Turners syndrom (monosomi X)', 'Klinefelters syndrom (XXY)', 'Trippel X-syndrom (XXX)', 'Jacobs syndrom (XYY)', 'Kjønnsbestemmelse – om du vil' ],
         ],
         'pro' => [
-            'name' => 'NIPT Pro', 'label' => 'Pro', 'price' => 6490, 'featured' => true, 'badge' => 'Mest omfattende',
+            'name' => 'NIPT Pro', 'label' => 'Pro', 'price' => 7490, 'featured' => true, 'badge' => 'Mest omfattende',
             'desc'  => 'Trisomi 21, 18 og 13, kjønnskromosomavvik, trisomi 9, 16 og 22 samt 92 mikrodelesjonssyndromer.',
             'compact' => 'Standard + 92 syndrom, bl.a. DiGeorge',
             'tagline' => 'Den mest omfattende analysen',
             'items' => [ 'Alt i Basic og Standard samt:', 'Trisomi 9, 16 og 22', '92 andre syndromer, inkl. DiGeorge', 'Kjønnsbestemmelse – om du vil', '<strong>Totalt 102 markører</strong>' ],
         ],
         'twins-basic' => [
-            'name' => 'NIPT Twins Basic', 'label' => 'Twins Basic', 'price' => 4290, 'featured' => false, 'badge' => 'Tvillinger',
+            'name' => 'NIPT Twins Basic', 'label' => 'Twins Basic', 'price' => 5290, 'featured' => false, 'badge' => 'Tvillinger',
             'desc'  => 'Trisomi 21, 18 og 13 ved tvillingsvangerskap, med påvisning av Y-kromosom på forespørsel.',
             'compact' => 'Trisomi 21, 18, 13 + tilpasset tvillingsvangerskap',
             'tagline' => 'De vanligste trisomiene',
             'items' => [ 'Downs syndrom (trisomi 21)', 'Edwards syndrom (trisomi 18)', 'Pataus syndrom (trisomi 13)', 'Tilpasset tvillingsvangerskap', 'Påvisning av Y-kromosom – om du vil' ],
         ],
         'twins-pro' => [
-            'name' => 'NIPT Twins Pro', 'label' => 'Twins Pro', 'price' => 6490, 'featured' => true, 'badge' => 'Tvillinger',
+            'name' => 'NIPT Twins Pro', 'label' => 'Twins Pro', 'price' => 7490, 'featured' => true, 'badge' => 'Tvillinger',
             'desc'  => 'Trisomi 21, 18 og 13, trisomi 9, 16 og 22 samt 92 mikrodelesjonssyndromer ved tvillingsvangerskap.',
             'compact' => 'Trisomi 21, 18, 13 + 92 syndrom, bl.a. DiGeorge',
             'tagline' => 'Den mest omfattende analysen',
@@ -250,11 +250,11 @@ function niptonline_seo_meta() {
     return [
         '_front' => [
             'title' => 'NiptOnline – NIPT for gravide i Norge | Akkreditert analyse i Sverige',
-            'desc'  => 'Prøvesettet sendes innen 24 timer. Prøvetaking på over ' . niptonline_n_total() . ' steder i Sverige, analyse i Gøteborg. Svar 6–10 virkedager. Fra 4 290 SEK — prøvetaking og frakt er inkludert.',
+            'desc'  => 'Prøvesettet sendes innen 24 timer. Prøvetaking på over ' . niptonline_n_total() . ' steder i Sverige, analyse i Gøteborg. Svar 6–10 virkedager. Fra 5 290 NOK — prøvetaking og frakt er inkludert.',
         ],
         'nipt-pris' => [
-            'title' => 'Vad kostar NIPT? Priser från 4 290 kr',
-            'desc'  => 'NIPT kostar från 4 290 kr hos niptonline.se. Provtagning, frakt, analys och läkarsvar ingår — inga avgifter tillkommer. Jämför Basic, Standard och Pro.',
+            'title' => 'Hva koster NIPT? Priser fra 5 290 NOK',
+            'desc'  => 'NIPT koster fra 5 290 NOK hos niptonline.no. Blodprøvetaking i Sverige, analyse og legesvar er inkludert. Se hva som er med i hver pakke.',
         ],
         'var-analyseras-ditt-prov' => [
             'title' => 'Hvor analyseres NIPT-prøven? Akkreditert laboratorium',
@@ -398,7 +398,7 @@ function niptonline_seo_meta() {
         ],
         'nipt-tvillingar' => [
             'title' => 'NIPT ved tvillinger – Twins Basic og Twins Pro',
-            'desc'  => 'NIPT kan tas ved tvillingsvangerskap fra uke 10+0. Twins Basic 4 290 SEK, Twins Pro 6 490 SEK. Slik skiller analysen seg: kjønn per foster og kjønnskromosomavvik.',
+            'desc'  => 'NIPT kan tas ved tvillingsvangerskap fra uke 10+0. Twins Basic 5 290 NOK, Twins Pro 7 490 NOK. Slik skiller analysen seg: kjønn per foster og kjønnskromosomavvik.',
         ],
         'nipt-begransningar' => [
             'title' => 'Begrensninger ved NIPT – hva testen ikke kan oppdage',
@@ -430,7 +430,7 @@ function niptonline_seo_meta() {
         ],
         'jamfor-provpaket' => [
             'title' => 'Sammenlign NIPT-pakker – Basic, Standard og Pro',
-            'desc'  => 'Se nøyaktig hva som er med i hver prøvepakke: trisomier, kjønnskromosomavvik, 92 mikrodelesjonssyndromer og tvillingalternativer. Priser fra 4 290 SEK.',
+            'desc'  => 'Se nøyaktig hva som er med i hver prøvepakke: trisomier, kjønnskromosomavvik, 92 mikrodelesjonssyndromer og tvillingalternativer. Priser fra 5 290 NOK.',
         ],
         'vanliga-fragor' => [
             'title' => 'Vanliga frågor om NIPT',
@@ -991,7 +991,7 @@ function niptonline_tier_cards( $lang = 'sv', array $args = [] ) {
     $compact       = ! empty( $args['compact'] );
     $watermark = '<svg class="tier-watermark" viewBox="0 0 200 200" width="180" height="180" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M92 20c-24 9-40 33-40 60 0 18 7 33 19 43-12 3-21 14-21 26 0 16 13 27 28 27h15c18 0 34-15 34-33v-10c16-5 28-20 28-38 0-22-18-40-40-40-5 0-11 1-15 4" /><circle cx="97" cy="52" r="10" fill="#ffffff" stroke="none" /></svg>';
     $cta_word      = 'sv' === $lang ? 'Bestill' : ( 'en' === $lang ? 'Order' : 'اطلب' );
-    $unit          = 'sv' === $lang ? 'SEK' : ( 'en' === $lang ? 'SEK' : 'كرونة سويدية' ); // NO-SJEKK: NOK-priser saknas, därför visas SEK
+    $unit          = 'sv' === $lang ? 'NOK' : ( 'en' === $lang ? 'SEK' : 'كرونة سويدية' ); // NO-SJEKK: NOK-priser saknas, därför visas SEK
     $thousands_sep = 'sv' === $lang ? ' ' : ',';
     $eyebrow_txt   = 'sv' === $lang ? 'NIPT-pakke' : ( 'en' === $lang ? 'NIPT package' : 'باقة NIPT' );
     $inclusive_txt = 'sv' === $lang ? 'Alt er inkludert i prisen' : ( 'en' === $lang ? 'Everything included in the price' : 'كل شيء مشمول في السعر' );

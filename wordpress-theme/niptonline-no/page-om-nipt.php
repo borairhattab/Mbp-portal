@@ -143,7 +143,7 @@
         </a>
         <a href="<?php echo esc_url( home_url( '/privat-nipt/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">Privat NIPT</h3>
-          <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Uten henvisning, fra 4 290 SEK.</p>
+          <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Uten henvisning, fra 5 290 NOK.</p>
         </a>
         <a href="<?php echo esc_url( home_url( '/nipt-tvillingar/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">NIPT ved tvillinger</h3>
