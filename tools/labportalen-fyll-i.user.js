@@ -39,11 +39,11 @@
   var TTL_MS = 45 * 60 * 1000;                       // personnumret gäller i 45 minuter (två remisser tar tid)
   // Vilken sorts remiss portalen vill ha (payload.kind). Äldre portal utan kind = nipt.
   //   group     = namnet på noden i trädet "Grupper" som dubbelklickas (egna grupper i LabPortalen)
-  //   labs      = vilka labb som får en remiss, i ordning (Provitalia: bara Unilabs tills gruppen finns även hos Synlab)
+  //   labs      = vilka labb som får en remiss, i ordning (båda labben, som NIPT)
   //   expect    = hur många analyser gruppen förväntas ge i "Valda analyser" (bara en kontroll, ingen spärr)
   var KINDS = {
     nipt:       { label: 'NIPT',            comment: 'Provio/Galenius/Niptonline',      group: 'nipt',            labs: ['synlab', 'unilabs'], eget: true,  body: false, expect: 0 },
-    provitalia: { label: 'Provitalia-vikt', comment: 'Provio/Galenius/Minablodprover',  group: 'provitalia-vikt', labs: ['unilabs'],           eget: false, body: true,  expect: 11 }
+    provitalia: { label: 'Provitalia-vikt', comment: 'Provio/Galenius/Minablodprover',  group: 'provitalia-vikt', labs: ['synlab', 'unilabs'], eget: false, body: true,  expect: 11 }
   };
   function kindOf(st) { return KINDS[st && st.kind] || KINDS.nipt; }
   // Ordningen remisserna görs i. value = alternativet i rullistan "Mottagare" (select#lbxLaboratory).
