@@ -101,7 +101,7 @@
       <div class="eyebrow reveal" style="margin-bottom:16px;">Viktig å vite</div>
       <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.2;margin-bottom:20px;">NIPT er en screeningtest, ikke en diagnostisk test</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>NIPT vurderer sannsynligheten for visse kromosomavvik — den gir ikke et endelig svar. Viser testen økt sannsynlighet, går vi gjennom resultatet med deg i et digitalt legemøte. Du får rapporten med deg til lege eller jordmor der du bor, for diagnostisk testing og et bekreftet svar.</p>
+        <p>NIPT vurderer sannsynligheten for visse kromosomavvik — den gir ikke et endelig svar. Viser testen økt sannsynlighet, går vi gjennom svaret i et legemøte og gir deg støtte til neste steg i kontakten med helsetjenesten der du bor.</p>
         <p>Testen erstatter ikke ultralydundersøkelser og kan ikke oppdage alle genetiske tilstander eller misdannelser.</p>
       </div>
     </div>
