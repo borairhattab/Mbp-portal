@@ -429,8 +429,8 @@ function niptonline_seo_meta() {
             'desc'  => 'Se nøyaktig hva som er med i hver prøvepakke: trisomier, kjønnskromosomavvik, 92 mikrodelesjonssyndromer og tvillingalternativer. Priser fra 5 290 NOK.',
         ],
         'vanliga-fragor' => [
-            'title' => 'Vanliga frågor om NIPT',
-            'desc'  => 'Svar på de vanligaste frågorna om NIPT: träffsäkerhet, fetal fraktion, tvillingar, pris och vad som händer vid förhöjd sannolikhet.',
+            'title' => 'Vanlige spørsmål om NIPT for gravide i Norge',
+            'desc'  => 'Svar om NIPT i Sverige for norske kvinner: regler, klinikk, prøvesett, pris, svar og oppfølging hjemme.',
         ],
         'om-oss' => [
             'title' => 'Om NiptOnline – digital fosterdiagnostikk',
