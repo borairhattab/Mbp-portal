@@ -8,7 +8,7 @@
         Hva koster NIPT?
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.6;">
-        NIPT koster fra 5 290 NOK hos oss. Blodprøvetaking i Sverige, analyse og prøvesvar fra lege er inkludert i prisen. Skal prøvesettet sendes til Norge, koster frakten 200 NOK.
+        NIPT koster fra 5 290 NOK hos oss. Blodprøvetaking i Sverige, analyse og prøvesvar fra lege er inkludert i prisen.
       </p>
     </div>
   </section>
@@ -33,6 +33,23 @@
       <p class="reveal" style="margin-top:18px;">
         <a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" class="text-link">Se nøyaktig hva som er med i hver pakke <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </p>
+    </div>
+  </section>
+
+  <!-- LEVERING AV PRØVESETT -->
+  <section style="padding:0 0 56px;">
+    <div class="wrap reveal" style="max-width:720px;">
+      <h2 style="font-size:21px;line-height:1.3;">Velg hvordan du får prøvesettet</h2>
+      <div style="margin-top:14px;border:1px solid var(--mist);border-radius:var(--r-card);background:var(--white);overflow:hidden;">
+        <div style="display:flex;justify-content:space-between;gap:16px;padding:18px 22px;">
+          <span style="font-size:15px;line-height:1.5;">Klart for deg på klinikken i Strömstad <span style="color:var(--body-text);">(kun mandager)</span></span>
+          <strong style="font-size:15px;white-space:nowrap;">0 NOK</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:16px;padding:18px 22px;border-top:1px solid var(--mist);">
+          <span style="font-size:15px;line-height:1.5;">Sendt hjem til deg i Norge <span style="display:block;color:var(--body-text);">Husk å ta det med til klinikken i Sverige.</span></span>
+          <strong style="font-size:15px;white-space:nowrap;">200 NOK</strong>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -79,9 +96,9 @@
 // Ägaren 2026-12-20: 200 NOK fraktavgift i kassan för alla som inte väljer Strömstad.
 $nipt_pris_faq = [
   'Hva koster NIPT?' => 'NIPT koster fra 5 290 NOK hos niptonline.no. Basic koster 5 290 NOK, Standard 6 290 NOK og Pro 7 490 NOK. Tvillingpakkene koster 5 290 NOK (Twins Basic) og 7 490 NOK (Twins Pro).',
-  'Kommer det avgifter i tillegg til prisen?' => 'Velger du en annen klinikk enn Strömstad, sender vi prøvesettet hjem til deg i Norge. Da legges frakt på 200 NOK til i kassen. Blodprøvetakingen, analysen og prøvesvaret fra lege er inkludert i prisen, og du betaler ingenting til klinikken. Reisen til Sverige dekker du selv.',
+  'Kommer det avgifter i tillegg til prisen?' => 'Blodprøvetakingen, analysen og prøvesvaret fra lege er inkludert i prisen, og du betaler ingenting til klinikken. Velger du å få prøvesettet sendt hjem til Norge, koster leveringen 200 NOK, som legges til i kassen. Husk da å ta settet med til klinikken i Sverige. Reisen til Sverige dekker du selv.',
   'Er ultralyd inkludert?' => 'Nei. Ultralyd er en egen undersøkelse og inngår ikke i prisen. I Norge tilbys alle gravide gratis tidlig ultralyd i svangerskapsuke 11–14. Et tidlig ultralyd anbefales for å fastslå svangerskapsuke og antall fostre, men det er ikke et krav for å ta NIPT. Oppgi i bestillingen det du vet om svangerskapsuke og eventuelle tvillinger, så har legen din det grunnlaget. NIPT erstatter ikke de vanlige ultralydundersøkelsene i svangerskapsomsorgen.',
-  'Når bør jeg bestille?' => 'Testen kan tas fra svangerskapsuke 10+0. Velger du en annen klinikk enn Strömstad, sender vi prøvesettet hjem til deg, og posttiden kommer i tillegg. Bestill derfor i god tid. I Strömstad tar vi prøver kun på mandager.',
+  'Når bør jeg bestille?' => 'Testen kan tas fra svangerskapsuke 10+0. Får du prøvesettet sendt hjem, kommer posttiden i tillegg. Bestill derfor i god tid, og husk å ta settet med til klinikken. I Strömstad tar vi prøver kun på mandager.',
   'Kan man få NIPT gratis?' => 'Det offentlige tilbyr gratis NIPT for trisomi 13, 18 og 21 til dem som er 35 år eller eldre ved termin, eller som har en annen indikasjon. Utvidet NIPT med kjønnskromosomavvik og mikrodelesjoner inngår ikke i det offentlige tilbudet.',
   'Kan betalingen deles opp?' => 'Ja. Du betaler ved bestilling, med kort eller Klarna, og kan dele opp betalingen med Klarna.',
   'Hva skjer hvis prøven ikke kan analyseres?' => 'Da får du tilbud om en ny prøve uten ekstra kostnad. Hvis heller ikke den nye prøven gir svar, har du rett til tilbakebetaling av 100 prosent av kjøpesummen.',

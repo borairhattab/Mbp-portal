@@ -123,7 +123,7 @@ function niptonline_price_block( array $a = [] ) {
     $a = $a + [ 'compact' => false, 'matchline' => false ];
     niptonline_tier_switch();
     if ( $a['compact'] ) {
-        echo '<p class="tier-includes-note nipt-compact-only">Inkludert i prisen: prøvesett, analyse og legesvar. Frakt til Norge 200 NOK (ikke i Strömstad)</p>';
+        echo '<p class="tier-includes-note nipt-compact-only">Inkludert i prisen: prøvesett, analyse og legesvar. Hjemlevering av prøvesettet: 200 NOK</p>';
     }
     ?>
       <div class="tier-grid<?php echo $a['compact'] ? ' tier-grid--compact' : ''; ?>" data-active="single">
@@ -241,7 +241,7 @@ function niptonline_faq_items( array $local, $city = '' ) {
     $speed = $take( 'Hvor raskt får jeg svar' );
     $remiss = $take( 'Trenger jeg henvisning' );
 
-    $price  = $price  ?? 'Fra 5 290 NOK. Prisen inkluderer prøvetaking, analyse og prøvesvar via lege. Velger du en annen klinikk enn Strömstad, kommer frakt av prøvesettet til Norge i tillegg med 200 NOK.';
+    $price  = $price  ?? 'Fra 5 290 NOK. Prisen inkluderer prøvetaking, analyse og prøvesvar via lege. Prøvesettet ligger klart på klinikken i Strömstad (0 NOK) eller sendes hjem til deg i Norge (200 NOK). Får du det hjem, må du ta det med til prøvetakingen i Sverige.';
     $speed  = $speed  ?? 'Testresultatet leveres normalt innen ' . niptonline_svarstid() . ' via din krypterte pasientportal.';
     $remiss = $remiss ?? 'Nei. Privat NIPT bestiller du selv direkte – du trenger ingen henvisning fra lege eller jordmor. Det er likevel lurt å gå til de vanlige svangerskapskontrollene; NIPT erstatter ikke den løpende svangerskapsomsorgen, men er et tillegg du velger selv.';
 

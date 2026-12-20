@@ -824,18 +824,16 @@ function niptonline_included_block( $lang = 'sv' ) {
     }
     $items = [
         'Prøvesettet sendes innen 24 timer',
-        'Frakt til Norge: 200 NOK (ikke i Strömstad)',
         'Prøvetaking på prøvetakingsklinikk',
         'Forhåndsbetalt returfrakt',
         'Analyse på Swedac-akkreditert laboratorium',
         'Du får din egen ansvarlige lege',
         'Oppfølging ved økt sannsynlighet',
-        'Ingen ekstra gebyrer',
     ];
     ?>
     <div class="nipt-incl">
       <h3>Alt som trengs til din NIPT er inkludert</h3>
-      <p>Du betaler ingenting på prøvetakingsstedet, og det kommer ingen gebyrer senere i bestillingen.</p>
+      <p>Du betaler ingenting på prøvetakingsstedet. Vil du ha prøvesettet sendt hjem til Norge, velger du det i bestillingen (200 NOK) og tar settet med til klinikken i Sverige.</p>
       <ul>
         <?php foreach ( $items as $i ) : ?>
           <li><?php echo niptonline_check_svg( 17 ); ?><span><?php echo esc_html( $i ); ?></span></li>
