@@ -83,7 +83,12 @@ class FakeDb {
         if ( preg_match( "/mbp_clinic_kits WHERE kit_id = '([^']*)'/", $sql, $m ) ) return $this->kits[ stripslashes( $m[1] ) ] ?? null;
         return null;
     }
-    function get_results( $sql, $out = null ) { return str_contains( $sql, 'mbp_clinics' ) ? array_values( $this->clinics ) : []; }
+    function get_results( $sql, $out = null ) {
+        if ( str_contains( $sql, 'mbp_clinic_kits' ) && str_contains( $sql, 'used_at >=' ) && preg_match( "/clinic_id = (\d+) AND status = 'used' AND used_at >= '([^']*)' AND used_at < '([^']*)'/", $sql, $m ) ) {
+            return array_values( array_filter( $this->kits, fn( $k ) => (int) $k['clinic_id'] === (int) $m[1] && $k['status'] === 'used' && ! empty( $k['used_at'] ) && $k['used_at'] >= $m[2] && $k['used_at'] < $m[3] ) );
+        }
+        return str_contains( $sql, 'mbp_clinics' ) ? array_values( $this->clinics ) : [];
+    }
     function query( $sql ) {
         if ( preg_match( "/SET status = 'used'.*WHERE kit_id = '([^']*)' AND clinic_id = (\d+) AND status = 'assigned'/s", $sql, $m ) ) {
             $k = stripslashes( $m[1] );
@@ -347,6 +352,21 @@ $o->m['_mbp_clinic_id'] = 1; $o->m['_mbp_clinic_sampled_at'] = '2026-12-21 10:00
 t( 'klinik går inte att byta efter registrerad provtagning', code_of( staff( 'mbp_clinic_staff_order_clinic', [ 'id' => 30, 'clinicId' => 2 ] ) ), 'mbp_clinic_sampled' );
 mk_order( 31, [ '_mbp_brand' => 'provitalia' ] );
 t( 'bara niptonline-ordrar kan få klinik', code_of( staff( 'mbp_clinic_staff_order_clinic', [ 'id' => 31, 'clinicId' => 1 ] ) ), 'mbp_clinic_not_found' );
+
+// Fakturaunderlag per månad
+$db->kits['R-1'] = [ 'kit_id' => 'R-1', 'clinic_id' => 1, 'status' => 'used', 'order_id' => 30, 'used_at' => '2026-11-30 23:59:59' ];
+$db->kits['R-2'] = [ 'kit_id' => 'R-2', 'clinic_id' => 1, 'status' => 'used', 'order_id' => 30, 'used_at' => '2026-12-01 00:00:00' ];
+$db->kits['R-3'] = [ 'kit_id' => 'R-3', 'clinic_id' => 1, 'status' => 'used', 'order_id' => 30, 'used_at' => '2026-12-31 23:59:59' ];
+$db->kits['R-4'] = [ 'kit_id' => 'R-4', 'clinic_id' => 1, 'status' => 'assigned', 'order_id' => null, 'used_at' => null ];
+$db->kits['R-5'] = [ 'kit_id' => 'R-5', 'clinic_id' => 2, 'status' => 'used', 'order_id' => 30, 'used_at' => '2026-12-15 10:00:00' ];
+$db->kits['R-6'] = [ 'kit_id' => 'R-6', 'clinic_id' => 1, 'status' => 'used', 'order_id' => 30, 'used_at' => '2027-01-01 00:00:00' ];
+$rep = staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2026-12' ] );
+t( 'rapport: bara klinikens genomförda provtagningar i månaden (gränser inkluderade/exkluderade rätt)', [ $rep['count'], array_column( $rep['rows'], 'kitId' ) ], [ 2, [ 'R-2', 'R-3' ] ] );
+t( 'rapport: inga personuppgifter i raderna', array_keys( $rep['rows'][0] ), [ 'orderNumber', 'sampledAt', 'kitId' ] );
+t( 'rapport: november och tom månad', [ staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2026-11' ] )['count'], staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2026-10' ] )['count'] ], [ 1, 0 ] );
+t( 'rapport: årsskifte (januari)', staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2027-01' ] )['count'], 1 );
+t( 'rapport: ogiltig månad', code_of( staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2026-13' ] ) ), 'mbp_clinic_bad_request' );
+t( 'rapport: okänd klinik', code_of( staff( 'mbp_clinic_staff_report', [ 'id' => 9, 'month' => '2026-12' ] ) ), 'mbp_clinic_not_found' );
 
 echo "\n$n kontroller, $fel fel\n";
 $out = ob_get_clean(); fwrite( STDOUT, $out );

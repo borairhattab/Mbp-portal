@@ -31,6 +31,7 @@ function mbp_portal_register_clinic_routes(): void {
     $r( '/clinics/(?P<id>\d+)/kits',              'POST', 'mbp_clinic_staff_kits_add',       'mbp_portal_auth_required' );
     $r( '/clinics/(?P<id>\d+)/kits/recall',       'POST', 'mbp_clinic_staff_kit_recall',     'mbp_portal_auth_required' );
     $r( '/clinics/(?P<id>\d+)/audit',             'GET',  'mbp_clinic_staff_audit',          'mbp_portal_auth_required' );
+    $r( '/clinics/(?P<id>\d+)/report',            'GET',  'mbp_clinic_staff_report',         'mbp_portal_auth_required' );
     $r( '/clinics/(?P<id>\d+)/users',             'POST', 'mbp_clinic_staff_user_create',    'mbp_portal_agare_required' );
     $r( '/clinic-users/(?P<id>\d+)/reset-password', 'POST', 'mbp_clinic_staff_user_reset',   'mbp_portal_agare_required' );
     $r( '/clinic-users/(?P<id>\d+)/status',       'POST', 'mbp_clinic_staff_user_status',    'mbp_portal_agare_required' );
@@ -478,6 +479,36 @@ function mbp_clinic_staff_audit( WP_REST_Request $req ) {
         "SELECT id, actor, action, order_id, detail, ip, created_at FROM {$wpdb->prefix}mbp_clinic_audit WHERE clinic_id = %d ORDER BY id DESC LIMIT 200", (int) $req['id']
     ), ARRAY_A ) ?: [];
     return rest_ensure_response( [ 'events' => $rows ] );
+}
+
+/**
+ * Fakturaunderlag: genomförda provtagningar hos kliniken under en månad (?month=YYYY-MM).
+ * Räknas från klinikens kit-tabell: ett kit är 'used' först när sjuksköterskan registrerat provtagning, och ångrad registrering
+ * återställer kitet, så ångrade provtagningar ingår aldrig. Återbetalda ordrar räknas med (kliniken har utfört tjänsten).
+ * Inga personuppgifter: bara ordernummer, tidpunkt och provkit-ID.
+ */
+function mbp_clinic_staff_report( WP_REST_Request $req ) {
+    global $wpdb;
+    $clinic = mbp_clinic_get( (int) $req['id'] );
+    if ( ! $clinic ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte.', 404 );
+    $month = (string) $req->get_param( 'month' );
+    if ( ! preg_match( '/^(\d{4})-(0[1-9]|1[0-2])$/', $month, $m ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange månad som ÅÅÅÅ-MM.' );
+    $from = $month . '-01 00:00:00';
+    $to   = gmdate( 'Y-m-d', gmmktime( 0, 0, 0, (int) $m[2] + 1, 1, (int) $m[1] ) ) . ' 00:00:00';
+    $rows = $wpdb->get_results( $wpdb->prepare(
+        "SELECT kit_id, order_id, used_at FROM {$wpdb->prefix}mbp_clinic_kits WHERE clinic_id = %d AND status = 'used' AND used_at >= %s AND used_at < %s ORDER BY used_at ASC, id ASC",
+        (int) $clinic['id'], $from, $to
+    ), ARRAY_A ) ?: [];
+    $out = [];
+    foreach ( $rows as $r ) {
+        $order = $r['order_id'] ? wc_get_order( (int) $r['order_id'] ) : null;
+        $out[] = [
+            'orderNumber' => $order ? mbp_portal_order_label( $order ) : '',
+            'sampledAt'   => $r['used_at'],
+            'kitId'       => $r['kit_id'],
+        ];
+    }
+    return rest_ensure_response( [ 'clinic' => $clinic['name'], 'month' => $month, 'count' => count( $out ), 'rows' => $out ] );
 }
 
 function mbp_clinic_staff_user_create( WP_REST_Request $req ) {

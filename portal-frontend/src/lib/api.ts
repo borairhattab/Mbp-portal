@@ -674,6 +674,7 @@ export const clinicsApi = {
   addKits:    (id: number, ids: string[]) => post<{ added: string[]; rejected: { id: string; reason: string }[] }>(`/clinics/${id}/kits`, { ids }),
   recallKit:  (id: number, kitId: string) => post<{ ok: true }>(`/clinics/${id}/kits/recall`, { kitId }),
   audit:      (id: number) => get<{ events: ClinicAuditEvent[] }>(`/clinics/${id}/audit`),
+  report:     (id: number, month: string) => get<{ clinic: string; month: string; count: number; rows: { orderNumber: string; sampledAt: string; kitId: string }[] }>(`/clinics/${id}/report?month=${encodeURIComponent(month)}`),
   createUser: (id: number, p: { username: string; name: string; mobile: string }) => post<{ id: number; username: string; password: string }>(`/clinics/${id}/users`, p),
   resetPw:    (userId: number) => post<{ username: string; password: string }>(`/clinic-users/${userId}/reset-password`, {}),
   setStatus:  (userId: number, status: 'active' | 'inactive') => post<{ ok: true }>(`/clinic-users/${userId}/status`, { status }),

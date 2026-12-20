@@ -5,6 +5,8 @@ import { Button } from '../ui/Button'
 import { BarcodeScannerModal } from '../ui/BarcodeScannerModal'
 import { clinicsApi, type ClinicInfo, type ClinicUser } from '../../lib/api'
 import type { Order, PortalUser } from '../../types'
+import { buildXlsx, excelDate, type XlsxCell } from '../../lib/xlsx'
+import { currentMonth, downloadBytes, monthLabel, shiftMonth, XLSX_MIME } from '../../lib/invoicing'
 
 const inp: React.CSSProperties = {
   boxSizing: 'border-box', padding: '10px 12px', fontSize: 14, fontFamily: 'inherit', color: 'var(--ink)',
@@ -41,9 +43,54 @@ function ClinicBlock({ clinic, currentUser, flash }: { clinic: ClinicInfo; curre
     <>
       <h2 style={{ margin: '4px 0 0' }}>{clinic.name}</h2>
       <KitsCard clinic={clinic} flash={flash} />
+      <ReportCard clinic={clinic} flash={flash} />
       {currentUser.role === 'agare' && <UsersCard clinic={clinic} flash={flash} />}
       <AuditCard clinic={clinic} />
     </>
+  )
+}
+
+/** Fakturaunderlag per månad: antal genomförda provtagningar hos kliniken, som Excel utan personuppgifter. */
+function ReportCard({ clinic, flash }: { clinic: ClinicInfo; flash: (m: string) => void }) {
+  const [month, setMonth] = useState(() => shiftMonth(currentMonth(), -1))
+  const { data, isLoading, error } = useQuery({ queryKey: ['clinic-report', clinic.id, month], queryFn: () => clinicsApi.report(clinic.id, month) })
+  const download = () => {
+    if (!data) return
+    const rows: XlsxCell[][] = [
+      ['Ordernummer', 'Provtagningsdatum', 'Klockslag', 'Provkit-ID'].map(v => ({ v, style: 'header' as const })),
+      ...data.rows.map(r => {
+        const d = excelDate(r.sampledAt.slice(0, 10))
+        return [r.orderNumber, d === null ? '' : { v: d, style: 'date' as const }, r.sampledAt.slice(11, 16), r.kitId] as XlsxCell[]
+      }),
+    ]
+    const summary: XlsxCell[][] = [
+      [{ v: `${clinic.name}: fakturaunderlag ${monthLabel(month)}`, style: 'title' }],
+      [{ v: 'Genomförda provtagningar registrerade i klinikportalen. Ångrade registreringar ingår inte. Underlaget innehåller inga personuppgifter.', style: 'muted' }],
+      [],
+      [{ v: 'Antal provtagningar', style: 'bold' }, { v: data.count, style: 'int' }],
+    ]
+    downloadBytes(`${clinic.name.toLowerCase().replace(/[^a-zåäö0-9]+/g, '-')}-fakturaunderlag-${month}.xlsx`, buildXlsx([
+      { name: 'Sammanfattning', widths: [28, 14], rows: summary },
+      { name: 'Provtagningar', widths: [16, 18, 11, 18], rows, headerRow: true },
+    ]), XLSX_MIME)
+    flash('Fakturaunderlaget laddades ner')
+  }
+  return (
+    <Card>
+      <h2 style={{ marginBottom: 4 }}>Fakturaunderlag</h2>
+      <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginBottom: 14 }}>
+        Genomförda provtagningar per månad, även om patienten senare får pengarna tillbaka. Ångrade registreringar ingår inte.
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <Button variant="secondary" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Föregående månad">‹</Button>
+        <strong style={{ minWidth: 130, textAlign: 'center' }}>{monthLabel(month)}</strong>
+        <Button variant="secondary" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= currentMonth()} aria-label="Nästa månad">›</Button>
+        <span style={{ fontSize: 14 }}>
+          {isLoading ? 'Räknar…' : error ? 'Kunde inte hämta underlaget.' : <><strong>{data?.count ?? 0}</strong> provtagningar</>}
+        </span>
+        <Button onClick={download} disabled={!data || data.count === 0}>Ladda ner Excel</Button>
+      </div>
+    </Card>
   )
 }
 
