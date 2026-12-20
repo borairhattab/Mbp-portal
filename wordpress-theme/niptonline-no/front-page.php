@@ -204,7 +204,7 @@ get_header(); ?>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12.5" r="8" stroke="var(--rose)" stroke-width="1.7"/><circle cx="12" cy="12.5" r="4" stroke="var(--rose)" stroke-width="1.7"/><circle cx="12" cy="12.5" r="0.9" fill="var(--rose)"/></svg>
           </div>
           <h3 class="h-benefit" style="font-size:17px;">Svært høy sikkerhet</h3>
-          <p style="margin-top:10px;font-size:14px;line-height:1.55;">&gt;99 % treffsikkerhet og 70 ganger lavere risiko for falskt positivt svar enn tradisjonell screening.</p>
+          <p style="margin-top:10px;font-size:14px;line-height:1.55;">&gt;99 % treffsikkerhet for trisomi 21, og svært få falske positive svar.</p>
         </div>
         <div>
           <div class="icon-chip" style="margin:0 auto 20px;">

@@ -402,11 +402,11 @@ function niptonline_seo_meta() {
         ],
         'nipt-vecka-10' => [
             'title' => 'Fra hvilken uke kan man ta NIPT? Uke 10+0',
-            'desc'  => 'NIPT kan tas fra fullført svangerskapsuke 10 (10+0) og resten av svangerskapet. Slik henger føtal fraksjon, KUB og ultralyd sammen i tid.',
+            'desc'  => 'NIPT kan tas fra fullført svangerskapsuke 10 (10+0) og resten av svangerskapet. Slik henger føtal fraksjon og ultralyd sammen i tid.',
         ],
         'nipt-tillforlitlighet' => [
             'title' => 'Hvor pålitelig er NIPT? Treffsikkerhet forklart',
-            'desc'  => 'NIPT oppdager omtrent 99 % av Downs syndrom med langt færre falske alarmer enn KUB. Slik fungerer treffsikkerheten, og hvorfor et avvikende svar alltid bekreftes.',
+            'desc'  => 'NIPT oppdager omtrent 99 % av Downs syndrom med svært få falske alarmer. Slik fungerer treffsikkerheten, og hvorfor et avvikende svar alltid bekreftes.',
         ],
         'nipt-barnets-kon' => [
             'title' => 'Kan NIPT vise barnets kjønn? Slik fungerer det',
@@ -414,7 +414,7 @@ function niptonline_seo_meta() {
         ],
         'om-nipt' => [
             'title' => 'Hva er NIPT? Blodprøve for kromosomavvik og kjønn',
-            'desc'  => 'NIPT er en blodprøve fra svangerskapsuke 10+0 som vurderer sannsynligheten for kromosomavvik. Slik fungerer den, hva den viser og hvordan den skiller seg fra KUB.',
+            'desc'  => 'NIPT er en blodprøve fra svangerskapsuke 10+0 som vurderer sannsynligheten for kromosomavvik. Slik fungerer den, hva den viser og hva et svar betyr.',
         ],
         'sa-gar-det-till' => [
             'title' => 'Slik går det til – fra bestilling til NIPT-svar',
@@ -430,7 +430,7 @@ function niptonline_seo_meta() {
         ],
         'vanliga-fragor' => [
             'title' => 'Vanliga frågor om NIPT',
-            'desc'  => 'Svar på de vanligaste frågorna om NIPT: träffsäkerhet, fetal fraktion, tvillingar, pris, KUB-jämförelse och vad som händer vid förhöjd sannolikhet.',
+            'desc'  => 'Svar på de vanligaste frågorna om NIPT: träffsäkerhet, fetal fraktion, tvillingar, pris och vad som händer vid förhöjd sannolikhet.',
         ],
         'om-oss' => [
             'title' => 'Om NiptOnline – digital fosterdiagnostik',

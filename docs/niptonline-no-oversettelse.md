@@ -28,13 +28,15 @@ Därmed är hela grupp A i `niptonline-marknader-no-dk.md` (rak översättning) 
 ## Inte översatt än (fortfarande svenska)
 Sidan `nipt-eller-kub` är borttagen i NO (ägaren 2026-12-20): KUB är ersatt av NIPT i det offentliga utbudet ([Bioteknologirådet](https://bioteknologiradet.no/temaer/fosterdiagnostikk/)). Skapa inte WordPress-sidan på den norska sajten.
 
+KUB nämns inte på den norska sajten (ägaren 2026-12-20), inte heller jämförelsen "70 ganger" mot traditionell screening. Gäller även `vanliga-fragor` när den översätts.
+
 Grupp B, som kräver omskrivna stycken för Norge: `om-oss`, `vanliga-fragor`. Grupp C (jurist/DPO): `kopvillkor`, `integritetspolicy`, cookiepolicy.
 
 När `har-finns-vi` översätts: dess lokala FAQ-frågor måste börja likadant som prefixen i `niptonline_faq_items()` ("Hva koster NIPT", "Hvor raskt får jeg svar", "Trenger jeg henvisning"), annars visas frågor dubbelt.
 
 ## Kontrolleras före publicering (`NO-SJEKK` i koden)
 1. **Kit och leverans för Norge:** "vi skickar provkitet inom 24 timmar" och meningen i patientportalen om mejlet när kitet skickats. Strömstad lämnar kitet på kliniken, och post till Norge har tull.
-2. **Jämförande påståenden** ("12 gånger färre falska provsvar", "70 gånger färre än KUB") mot norska marknadsföringsregler för hälsotjänster.
+2. **Jämförande påståenden** ("12 gånger färre falska provsvar") mot norska marknadsföringsregler för hälsotjänster.
 3. **E-postadress:** sidorna pekar på info@niptonline.se.
 4. **NOK-priser** saknas. Produktschemat är avstängt och prissidorna är oöversatta.
 5. **Cookiepolicy, integritetspolicy och köpvillkor** skrivs för Norge med jurist/DPO.

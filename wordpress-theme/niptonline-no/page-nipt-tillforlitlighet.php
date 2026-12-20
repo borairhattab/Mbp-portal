@@ -7,7 +7,7 @@
         Hvor pålitelig er NIPT?
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.65;">
-        NIPT oppdager omtrent 99 prosent av tilfellene av Downs syndrom, med betydelig færre falske alarmer enn tradisjonell screening. Her er hva som ligger bak tallene — og hva de faktisk betyr.
+        NIPT oppdager omtrent 99 prosent av tilfellene av Downs syndrom, og gir svært sjelden falske alarmer. Her er hva som ligger bak tallene — og hva de faktisk betyr.
       </p>
     </div>
   </section>
@@ -27,8 +27,8 @@
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Så sikker er testen</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
         <p>NIPT innebærer bare en vanlig blodprøve fra armen — ingen inngrep i livmoren og ingen risiko for fosteret eller svangerskapet. Testen analyserer små biter av arvestoff fra morkaken (fritt føtalt DNA) som sirkulerer i den gravides blod.</p>
-        <p>NIPT oppdager omtrent 99 prosent av tilfellene av Downs syndrom (trisomi 21), mens tradisjonell KUB kan overse opptil 15 prosent. Påvisningen for Edwards og Pataus syndrom er tilsvarende. NIPT hos Life Genomics gir omtrent 70 ganger færre falske positive svar enn KUB.</p>
-        <?php /* NO-SJEKK: jämförande påståenden (12x, 70x) ska granskas mot norska marknadsföringsregler för hälsotjänster. */ ?>
+        <p>NIPT oppdager omtrent 99 prosent av tilfellene av Downs syndrom (trisomi 21), og påvisningen for Edwards og Pataus syndrom er tilsvarende. Falske positive svar er sjeldne, i størrelsesorden 0,1 prosent.</p>
+        <?php /* NO-SJEKK: jämförande påståendet (12x) ska granskas mot norska marknadsföringsregler för hälsotjänster. */ ?>
         <p>Ulike NIPT-merker skiller seg også fra hverandre. Life Genomics kan gi opptil 12 ganger færre falske prøvesvar enn enkelte andre merker — ikke alle måler for eksempel føtal fraksjon, noe som ellers kan gi feilaktige resultater basert kun på mors eget DNA.</p>
       </div>
     </div>
@@ -39,7 +39,7 @@
       <div class="eyebrow reveal" style="margin-bottom:14px;">Viktig nyanse</div>
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Treffsikkerhet og sannsynlighet er to forskjellige ting</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>At testen finner 99 prosent av tilfellene og sjelden gir falske positive svar, er det som gjør den treffsikker. Men <strong>hvor stor andel av et avvikende svar som senere viser seg å stemme, er ikke en fast egenskap ved testen.</strong> Det avhenger også av hvor vanlig tilstanden er i din situasjon, blant annet av alderen din — det samme testresultatet betyr derfor ulike ting for ulike personer. Andelen er gjennomgående høyere ved NIPT enn ved KUB, men aldri en garanti.</p>
+        <p>At testen finner 99 prosent av tilfellene og sjelden gir falske positive svar, er det som gjør den treffsikker. Men <strong>hvor stor andel av et avvikende svar som senere viser seg å stemme, er ikke en fast egenskap ved testen.</strong> Det avhenger også av hvor vanlig tilstanden er i din situasjon, blant annet av alderen din — det samme testresultatet betyr derfor ulike ting for ulike personer.</p>
         <p>Derfor bekreftes et avvikende resultat alltid med en diagnostisk prøve før noen beslutninger tas. <a href="<?php echo esc_url( home_url( '/nipt-begransningar/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">Les mer om begrensningene ved NIPT</a>.</p>
       </div>
     </div>
@@ -72,8 +72,8 @@
 
 <?php
 $nipt_page_faq = [
-  'Hvor pålitelig er NIPT?' => 'NIPT oppdager 99 prosent av Downs syndrom, mens tradisjonell KUB kan overse opptil 15 prosent. Påvisningen for Edwards og Pataus syndrom er tilsvarende. NIPT hos Life Genomics gir 70 ganger færre falske positive svar enn KUB, og ulike NIPT-merker skiller seg fra hverandre — Life Genomics kan gi opptil 12 ganger færre falske prøvesvar enn enkelte merker.',
-  'Kan jeg stole på svaret?' => 'NIPT har svært høy treffsikkerhet — over 99 % for de vanligste trisomiene, med omtrent 70 ganger lavere risiko for falskt positivt svar enn tradisjonell screening. Det er likevel alltid et screeningresultat, ikke en endelig diagnose.',
+  'Hvor pålitelig er NIPT?' => 'NIPT oppdager 99 prosent av Downs syndrom, og påvisningen for Edwards og Pataus syndrom er tilsvarende. Ulike NIPT-merker skiller seg fra hverandre — Life Genomics kan gi opptil 12 ganger færre falske prøvesvar enn enkelte merker.',
+  'Kan jeg stole på svaret?' => 'NIPT har svært høy treffsikkerhet — over 99 % for de vanligste trisomiene, med svært få falske positive svar. Det er likevel alltid et screeningresultat, ikke en endelig diagnose.',
   'Er det forskjell på ulike NIPT-tester?' => 'Ja, det finnes flere merker av NIPT med ulik spesifisitet og sensitivitet. NIPT med høy spesifisitet gir 12 ganger færre falske prøvesvar enn enkelte andre merker. Ikke alle NIPT tilbyr kjønnskromosomavvik, mikrodelesjoner eller måling av føtal fraksjon, noe som skiller merkene betydelig.',
   'Har alderen betydning for treffsikkerheten til NIPT?' => 'Sannsynligheten for de fleste kromosomavvik øker med den gravides alder, men selve treffsikkerheten til NIPT er stort sett den samme uansett alder. Det som er forskjellig, er utgangspunktet — noe din ansvarlige lege eller en genetisk veileder kan hjelpe deg å sette i sammenheng.',
   'Er NIPT en diagnostisk test?' => 'Nei. NIPT er en screeningtest som vurderer sannsynlighet. Et avvikende resultat må alltid bekreftes med en diagnostisk prøve — morkakeprøve eller fostervannsprøve — før man trekker noen konklusjoner.',

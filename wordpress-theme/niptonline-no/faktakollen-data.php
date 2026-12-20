@@ -227,7 +227,7 @@ function niptonline_faktakollen_glossary_terms() {
 		'Delesjon (og mikrodelesjon)' => 'At en bit av et kromosom mangler. En mikrodelesjon er en svært liten slik bit – for liten til å synes i en vanlig kromosomtest, men stor nok til at NIPT eller en mikromatriseanalyse kan oppdage den.',
 		'Duplikasjon (og mikroduplikasjon)' => 'Det motsatte av en delesjon: en bit av et kromosom finnes dobbelt i stedet for enkelt.',
 		'Fritt føtalt DNA / føtal fraksjon' => 'Små biter av arvestoff fra morkaken som sirkulerer fritt i den gravides blod – det er dette NIPT analyserer. Føtal fraksjon er andelen av alt DNA i blodprøven som kommer fra morkaken.',
-		'Screening' => 'En undersøkelse som beregner sannsynlighet, ikke et sikkert svar. NIPT og KUB er begge screeningtester.',
+		'Screening' => 'En undersøkelse som beregner sannsynlighet, ikke et sikkert svar. NIPT er en screeningtest.',
 		'Diagnostisk prøve' => 'En prøve som gir et sikkert svar, i motsetning til en screeningtest. Morkakeprøve (CVS) og fostervannsprøve (amniocentese) er diagnostiske prøver.',
 		'Morkakeprøve (CVS)' => 'En diagnostisk prøve der man tar en liten vevsprøve fra morkaken, oftest fra svangerskapsuke 11.',
 		'Fostervannsprøve (amniocentese)' => 'En diagnostisk prøve der man tar en prøve av fostervannet med en tynn nål gjennom bukveggen, fra svangerskapsuke 15.',

@@ -28,7 +28,7 @@
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Treffsikkerhet og sannsynlighet er to forskjellige ting</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
         <p>NIPT finner omtrent 99 prosent av tilfellene av trisomi 21 og gir falskt positive svar i størrelsesorden 0,1 prosent. Det er det som gjør metoden treffsikker.</p>
-        <p>Men <strong>hvor stor andel av de avvikende svarene som senere viser seg å stemme, er ikke en fast egenskap ved testen.</strong> Det avhenger også av hvor vanlig tilstanden er i din situasjon — blant annet av alderen din. Samme testresultat betyr derfor forskjellige ting for forskjellige personer. Andelen er gjennomgående høyere ved NIPT enn ved KUB, men det er aldri en garanti.</p>
+        <p>Men <strong>hvor stor andel av de avvikende svarene som senere viser seg å stemme, er ikke en fast egenskap ved testen.</strong> Det avhenger også av hvor vanlig tilstanden er i din situasjon — blant annet av alderen din. Samme testresultat betyr derfor forskjellige ting for forskjellige personer.</p>
         <p>Derfor bekreftes et avvikende resultat alltid med en diagnostisk prøve. Din ansvarlige lege går gjennom hva akkurat ditt svar innebærer i et digitalt møte, før du må ta stilling til noe.</p>
       </div>
     </div>
@@ -103,7 +103,7 @@
 <?php
 $nipt_page_faq = [
   'Er NIPT en diagnostisk test?' => 'Nei. NIPT er en screeningtest som vurderer sannsynlighet. Et avvikende resultat må alltid bekreftes med en diagnostisk prøve — morkakeprøve eller fostervannsprøve — før man trekker noen konklusjoner.',
-  'Hvor sikkert er et avvikende svar?' => 'NIPT finner omtrent 99 prosent av tilfellene av trisomi 21 og gir falskt positive svar i størrelsesorden 0,1 prosent. Men hvor stor andel av de avvikende svarene som senere viser seg å stemme, er ikke en fast egenskap ved testen — det avhenger også av hvor vanlig tilstanden er i din situasjon, blant annet av alderen din. Andelen er gjennomgående høyere ved NIPT enn ved KUB.',
+  'Hvor sikkert er et avvikende svar?' => 'NIPT finner omtrent 99 prosent av tilfellene av trisomi 21 og gir falskt positive svar i størrelsesorden 0,1 prosent. Men hvor stor andel av de avvikende svarene som senere viser seg å stemme, er ikke en fast egenskap ved testen — det avhenger også av hvor vanlig tilstanden er i din situasjon, blant annet av alderen din.',
   'Hva skjer hvis prøven ikke kan analyseres?' => 'Det skyldes oftest for lav føtal fraksjon, altså for lite foster-DNA i blodet. Du får da tilbud om en ny prøve uten ekstra kostnad, og blir også den inkonklusiv, har du rett til refusjon tilsvarende 100 prosent av kjøpesummen.',
   'Hvorfor kan morkaken gi et misvisende svar?' => 'NIPT analyserer arvestoff fra morkaken, ikke direkte fra fosteret. I sjeldne tilfeller er morkakens kromosomer forskjellige fra fosterets — mosaikk — og analysen gjenspeiler da morkaken. Det er en av grunnene til at avvikende svar alltid bekreftes med en diagnostisk prøve.',
   'Kan NIPT oppdage misdannelser?' => 'Nei. Strukturelle misdannelser som hjertefeil eller ryggmargsbrokk oppdages med ultralyd, ikke med blodprøve. NIPT erstatter ikke ultralydundersøkelser.',

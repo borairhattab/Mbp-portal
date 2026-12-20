@@ -83,10 +83,7 @@
 
       <div style="display:flex;flex-direction:column;">
         <div class="reveal" style="display:flex;gap:22px;padding:22px 0;border-top:1px solid var(--mist);">
-          <div style="flex:1;"><h3 class="h-benefit" style="font-size:17px;">NIPT</h3><p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">&gt;99 % treffsikkerhet og omtrent 70 ganger lavere risiko for falskt positivt svar enn tradisjonell screening i første trimester. Krever bare en blodprøve — ingen risiko for spontanabort.</p></div>
-        </div>
-        <div class="reveal" style="display:flex;gap:22px;padding:22px 0;border-top:1px solid var(--mist);">
-          <div style="flex:1;"><h3 class="h-benefit" style="font-size:17px;">KUB (kombinert ultralyd og blodprøve)</h3><p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">Tradisjonell screening i første trimester som beregner sannsynlighet, men med lavere treffsikkerhet og flere falskt positive svar enn NIPT.</p></div>
+          <div style="flex:1;"><h3 class="h-benefit" style="font-size:17px;">NIPT</h3><p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">&gt;99 % treffsikkerhet og svært få falske positive svar. Krever bare en blodprøve — ingen risiko for spontanabort.</p></div>
         </div>
         <div class="reveal" style="display:flex;gap:22px;padding:22px 0;border-top:1px solid var(--mist);border-bottom:1px solid var(--mist);">
           <div style="flex:1;"><h3 class="h-benefit" style="font-size:17px;">Fostervannsprøve &amp; morkakeprøve</h3><p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">Diagnostiske tester som gir sikre svar, men som er invasive inngrep med en liten risiko for spontanabort — i motsetning til NIPT.</p></div>

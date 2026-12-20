@@ -28,11 +28,11 @@
       <div style="display:flex;flex-direction:column;">
         <div class="reveal" style="padding:18px 0;border-top:1px solid rgba(33,36,59,0.1);">
           <h3 class="h-benefit" style="font-size:16px;">Uke 10+0</h3>
-          <p style="margin-top:6px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Tidligste mulige tidspunkt for NIPT. Testen kan i praksis tas når som helst etter 10+0 gjennom resten av svangerskapet — den er ikke like tidsfølsom som KUB.</p>
+          <p style="margin-top:6px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Tidligste mulige tidspunkt for NIPT. Testen kan i praksis tas når som helst etter 10+0 gjennom resten av svangerskapet.</p>
         </div>
         <div class="reveal" style="padding:18px 0;border-top:1px solid rgba(33,36,59,0.1);">
           <h3 class="h-benefit" style="font-size:16px;">Uke 11–14</h3>
-          <p style="margin-top:6px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Tidsvinduet for KUB, med best måleverdier rundt uke 12 — nakkeoppklaringen som måles med ultralyd er bare pålitelig i denne perioden. Morkakeprøve (CVS) kan også tas fra uke 11, hvis det trengs som bekreftende diagnostikk.</p>
+          <p style="margin-top:6px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Alle gravide i Norge får tilbud om tidlig ultralyd i disse ukene. Morkakeprøve (CVS) kan også tas fra uke 11, hvis det trengs som bekreftende diagnostikk.</p>
         </div>
         <div class="reveal" style="padding:18px 0;border-top:1px solid rgba(33,36,59,0.1);">
           <h3 class="h-benefit" style="font-size:16px;">Uke 15 og utover</h3>
@@ -70,7 +70,7 @@
 $nipt_page_faq = [
   'Fra hvilken uke kan man ta NIPT?' => 'Fra fullført svangerskapsuke 10 (10+0) og deretter gjennom resten av svangerskapet. Grunnen er den føtale fraksjonen — andelen av fosterets DNA i blodet — som vanligvis når et tilstrekkelig nivå for pålitelig analyse først rundt 10+0.',
   'Hvorfor kan man ikke ta NIPT tidligere?' => 'Analysen krever en viss mengde fritt føtalt DNA i blodet (føtal fraksjon). Den øker gjennom svangerskapet og er sjelden tilstrekkelig før uke 10+0. Life Genomics NIPT har kvalitetskontroller for føtal fraksjon for å sikre et pålitelig resultat.',
-  'Hvor lenge kan man vente med å ta NIPT?' => 'NIPT kan i praksis tas når som helst etter 10+0 gjennom resten av svangerskapet — den er ikke like tidsfølsom som KUB, som bare er pålitelig mellom uke 11 og 14.',
+  'Hvor lenge kan man vente med å ta NIPT?' => 'NIPT kan i praksis tas når som helst etter 10+0 gjennom resten av svangerskapet.',
   'Må jeg ta ultralyd før NIPT?' => 'Det anbefales, for å fastslå svangerskapsuke og antall fostre før blodprøven — men det er ikke et krav. Valget er ditt, og du kan ta NIPT uten.',
   'Hvor lang tid går det før jeg får svar?' => 'Vanligvis 6–10 virkedager fra blodprøven er tatt, deretter er svaret tilgjengelig i pasientportalen din.',
   'Når bør jeg bestille testsettet?' => 'Vi sender testsettet innen 24 timer etter bestilling, men posttiden kommer i tillegg. Bestill gjerne noen dager før du vil ta prøven, slik at settet rekker frem i tide.',
