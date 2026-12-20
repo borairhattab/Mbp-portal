@@ -393,8 +393,8 @@ function niptonline_seo_meta() {
             'desc'  => 'NIPT hittar cirka 99 % av trisomi 21 mot KUB:s 85–86 %, och ger cirka 70 gånger färre falska larm. Jämför metod, tidpunkt, ultraljud och hur du får testet.',
         ],
         'privat-nipt' => [
-            'title' => 'Privat NIPT – utan remiss, från 4 290 kr',
-            'desc'  => 'Tillgången till NIPT i offentlig vård varierar mellan regioner och beror ofta på ålder. Privat NIPT beställer du själv utan remiss. Svar inom 6–10 arbetsdagar.',
+            'title' => 'Privat NIPT – uten henvisning, fra 5 290 NOK',
+            'desc'  => 'Det offentlige tilbudet om NIPT i Norge avhenger av alder og dekker tre trisomier. Privat NIPT bestiller du selv, uten henvisning. Svar innen 6–10 virkedager.',
         ],
         'nipt-tvillingar' => [
             'title' => 'NIPT ved tvillinger – Twins Basic og Twins Pro',

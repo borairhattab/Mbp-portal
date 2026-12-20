@@ -4,10 +4,10 @@
     <div class="wrap" style="max-width:760px;">
       <div class="eyebrow hero-anim-1" style="margin-bottom:18px;">Privat NIPT</div>
       <h1 class="display-h hero-anim-2" style="font-size:40px;line-height:1.16;letter-spacing:-0.01em;">
-        Privat NIPT — utan remiss och utan väntelista
+        Privat NIPT — uten henvisning og uten venteliste
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.65;">
-        Tillgången till NIPT inom den offentliga vården skiljer sig mellan Sveriges regioner, och beror ofta på ålder. Privat NIPT beställer du själv, oavsett var du bor och hur gammal du är.
+        Det offentlige tilbudet om NIPT avhenger blant annet av alder, og omfatter trisomi 13, 18 og 21. Privat NIPT hos oss bestiller du selv, uansett alder. Prøven tas i Sverige.
       </p>
     </div>
   </section>
@@ -18,20 +18,20 @@
 
   <section style="padding:0 0 56px;">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Varför många väljer privat</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Tre vanliga skäl</h2>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Hvorfor mange velger privat</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Tre vanlige grunner</h2>
       <div style="display:flex;flex-direction:column;">
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">Regionen erbjuder det inte</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Tillgången varierar. Många regioner erbjuder KUB som förstatest, och NIPT först om KUB visat förhöjd sannolikhet. Väljer du privat behöver du inte gå den vägen.</p>
+          <h3 class="h-benefit" style="font-size:16px;">Man ønsker en utvidet analyse</h3>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Det offentlige tilbudet omfatter trisomi 13, 18 og 21. Hos oss kan du også få analysert kjønnskromosomer, kjønn og mikrodelesjoner, avhengig av hvilken prøvepakke du velger.</p>
         </div>
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">Åldern kvalificerar inte</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Offentligt erbjudande är ofta kopplat till ålder. Kromosomavvikelser förekommer i alla åldrar, och sannolikheten är inte noll för att man är ung — därför väljer många att göra testet ändå.</p>
+          <h3 class="h-benefit" style="font-size:16px;">Man får ikke tilbudet i det offentlige</h3>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Gratis NIPT tilbys dem som er 35 år eller eldre ved termin, eller har en annen indikasjon. Kromosomavvik forekommer i alle aldre, og sannsynligheten er ikke null fordi man er ung — derfor velger mange å ta testen likevel.</p>
         </div>
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);border-bottom:1px solid var(--mist);">
-          <h3 class="h-benefit" style="font-size:16px;">Man vill ha svar tidigare</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">NIPT kan göras från vecka 10+0, medan KUB görs vecka 11–14. Privat slipper du dessutom vänta på en tid som ska passa in i vårdens planering.</p>
+          <h3 class="h-benefit" style="font-size:16px;">Man vil ha svar tidlig</h3>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">NIPT kan tas fra svangerskapsuke 10+0, mens det offentlige tilbudet om tidlig ultralyd er i uke 11–14. Privat slipper du dessuten å vente på en time i det offentlige.</p>
         </div>
       </div>
     </div>
@@ -39,11 +39,11 @@
 
   <section style="padding:56px 0;background:var(--blush);">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Så går det till</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Ingen remiss behövs</h2>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Slik går det til</div>
+      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Ingen henvisning nødvendig</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Du beställer direkt här på sajten — ingen remiss från läkare, barnmorska eller vårdcentral krävs. Vi skickar provkitet inom 24 timmar, du lämnar blodprovet på ett av över <?php echo (int) niptonline_n_total(); ?> provtagningsställen i landet, och svaret kommer i din krypterade patientportal inom 6–10 arbetsdagar.</p>
-        <p>Privat NIPT ersätter inte den löpande mödravården. Du går på dina ordinarie besök hos barnmorskan som vanligt — NIPT är ett tillägg du väljer själv.</p>
+        <p>Du bestiller direkte her på nettsiden — du trenger ingen henvisning fra lege eller jordmor. Så velger du klinikk i Sverige og tar blodprøven der. Prøvesettet ligger klart på klinikken i Strömstad (0 NOK), eller sendes hjem til deg i Norge (200 NOK) — da tar du det med til klinikken. Svaret kommer i din krypterte pasientportal innen 6–10 virkedager.</p>
+        <p>Privat NIPT erstatter ikke svangerskapsomsorgen. Du går til de vanlige kontrollene hos jordmor eller fastlege — NIPT er et tillegg du velger selv.</p>
       </div>
       <div class="reveal" style="margin-top:28px;"><?php niptonline_included_block(); ?></div>
     </div>
@@ -51,7 +51,7 @@
 
   <section style="padding:56px 0 70px;">
     <div class="wrap" style="max-width:760px;">
-      <div class="eyebrow reveal" style="margin-bottom:14px;">Vanliga frågor</div>
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Vanlige spørsmål</div>
       <h2 class="heading-lg reveal" style="font-size:28px;margin-bottom:8px;">Privat NIPT</h2>
       <div class="reveal"><div id="faq-list"></div></div>
     </div>
@@ -59,12 +59,12 @@
 
 <?php
 $nipt_priv_faq = [
-  'Behöver jag remiss för att beställa privat NIPT?' => 'Nej. Privat NIPT beställer du direkt själv — ingen remiss behövs från läkare, barnmorska eller vårdcentral.',
-  'Vad kostar privat NIPT?' => 'Från 4 290 kr hos niptonline.se. Provtagning, frakt, returfrakt, analys och provsvar via läkare ingår — inga avgifter tillkommer och du betalar ingenting till provtagningsstället.',
-  'Kan man få NIPT gratis?' => 'Beroende på region och ålder erbjuder den offentliga vården möjligtvis inte NIPT. De flesta erbjuder KUB som förstatest om åldern kvalificerar. Om KUB visar förhöjd sannolikhet kan NIPT eller invasiva tester erbjudas. Fråga din barnmorska om vad som gäller där du bor.',
-  'Måste jag berätta för min barnmorska att jag gjort NIPT?' => 'Du bestämmer själv, men det är en god idé. Din barnmorska har nytta av informationen i den fortsatta mödravården, särskilt om resultatet visar förhöjd sannolikhet.',
-  'Vad händer om resultatet visar förhöjd sannolikhet?' => niptonline_text_avvikande_svar(),
-  'Är privat NIPT samma test som inom offentlig vård?' => 'Metoden är densamma — analys av fritt fetalt DNA. Det som kan skilja är hur brett testet screenar och vilket laboratorium som utför analysen. Vår analys görs i Göteborg på ett laboratorium ackrediterat av Swedac enligt ISO 15189.',
+  'Trenger jeg henvisning for å bestille privat NIPT?' => 'Nei. Privat NIPT bestiller du selv direkte — du trenger ingen henvisning fra lege eller jordmor.',
+  'Hva koster privat NIPT?' => 'Fra 5 290 NOK hos niptonline.no. Blodprøvetaking, analyse og prøvesvar via lege er inkludert. Prøvesettet ligger klart for deg i Strömstad (0 NOK) eller sendes hjem til deg i Norge (200 NOK). Reisen til Sverige dekker du selv.',
+  'Kan man få NIPT gratis?' => 'Det offentlige tilbyr gratis NIPT for trisomi 13, 18 og 21 til dem som er 35 år eller eldre ved termin, eller som har en annen indikasjon. Spør jordmor eller fastlege om hva som gjelder for deg.',
+  'Må jeg fortelle jordmoren at jeg har tatt NIPT?' => 'Du bestemmer selv, men det er en god idé. Jordmor eller fastlege har nytte av informasjonen videre i svangerskapet, særlig hvis resultatet viser økt sannsynlighet.',
+  'Hva skjer hvis resultatet viser økt sannsynlighet?' => niptonline_text_avvikande_svar(),
+  'Er privat NIPT samme test som i det offentlige?' => 'Metoden er den samme — analyse av fritt føtalt DNA. Forskjellen er først og fremst hva testen undersøker: hos oss kan du få analysert mer enn de tre vanligste trisomiene. Analysen gjøres i Gøteborg på et laboratorium akkreditert av Swedac etter ISO 15189.',
 ];
 ?>
 
@@ -93,10 +93,10 @@ $nipt_priv_faq = [
 
   <section style="background:var(--rose-deep);padding:84px 0;">
     <div class="wrap" style="text-align:center;max-width:600px;margin:0 auto;">
-      <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Redo?</div>
-      <h2 class="heading-lg" style="font-size:31px;line-height:1.2;color:var(--white);">Beställ NIPT idag</h2>
-      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Vi skickar provkitet inom 24 timmar. Svar i din patientportal inom 6–10 arbetsdagar.</p>
-      <a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn pill-white" style="margin-top:28px;">Se provpaket &amp; pris</a>
+      <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Klar?</div>
+      <h2 class="heading-lg" style="font-size:31px;line-height:1.2;color:var(--white);">Bestill NIPT i dag</h2>
+      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Svar i pasientportalen din innen 6–10 virkedager.</p>
+      <a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn pill-white" style="margin-top:28px;">Se prøvepakker og priser</a>
     </div>
   </section>
 <?php get_footer(); ?>

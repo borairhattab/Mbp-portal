@@ -15,6 +15,7 @@ Prova lokalt: `tools/stage-local.sh start no`, sedan `check no` (sidor, döda l�
 - Startsidan (hero, FAQ, paketjämförelse, kort; vårdcentral-rådet är ersatt med "hjelper vi deg")
 - `nipt-vecka-10`, `nipt-tillforlitlighet`, `patientportalen`, `om-nipt`, `nipt-begransningar`, `nipt-tvillingar`, `jamfor-provpaket`, `var-analyseras-ditt-prov` (med titel, beskrivning och FAQ-schema)
 - `nipt-pris`, omskriven för Norge (2026-12-20). **Preliminära priser i NOK (ägaren):** Basic 5 290, Standard 6 290, Pro 7 490; tvillingpaketen satta lika (Twins Basic 5 290, Twins Pro 7 490, mitt antagande). Kassan (WooCommerce) behöver samma priser när den byggs. Frakt (ägaren 2026-12-20): 200 NOK läggs på i kassan för alla som inte väljer Strömstad; inte byggt i kassan än. "Innen 24 timer" står kvar.
+- `privat-nipt`, omskriven efter norska regler (2026-12-20).
 - `kontakt` (2026-12-20): akutnummer 116 117 / 113. E-post info@/dpo@niptonline.se och "svar inom 24 timmar alla dagar" behålls tills ägaren säger annat.
 - `har-finns-vi`, omskriven för Norge (2026-12-20): kort för Strömstad ovanför kartan, övriga kliniker i kartan med kit hemskickat. Kliniken är Ancis BodyMind (Trollhättan, filial i Strömstad på måndagar), Salong Inside Out, Östra Klevgatan ([Bokadirekt](https://www.bokadirekt.se/places/bodymind-8272)). **Saknas:** gatunummer och bokning för NIPT i Strömstad. Själva Provio-kartan är på svenska (extern widget).
 - `sa-gar-det-till`, omskriven för Norge (2026-12-20): bestill og betal (kort eller Klarna), velg klinikk, blodprøve, svar. Patienten väljer klinik; Strömstad kräver inget kit hem, övriga får kit hemskickat och lämnar provet hos PostNord i Sverige (ägaren). Klinikvalet för norska kunder är inte byggt, frakt/tull för kit till Norge är olöst. Alla patienter, även i Strömstad, lämnar själva in provet hos PostNord i Sverige (ägaren).
@@ -24,7 +25,7 @@ Prova lokalt: `tools/stage-local.sh start no`, sedan `check no` (sidor, döda l�
 Därmed är hela grupp A i `niptonline-marknader-no-dk.md` (rak översättning) klar.
 
 ## Inte översatt än (fortfarande svenska)
-Grupp B, som kräver omskrivna stycken för Norge: `nipt-barnets-kon`, `nipt-eller-kub`, `privat-nipt`, `om-oss`, `vanliga-fragor`. Grupp C (jurist/DPO): `kopvillkor`, `integritetspolicy`, cookiepolicy.
+Grupp B, som kräver omskrivna stycken för Norge: `nipt-barnets-kon`, `nipt-eller-kub`, `om-oss`, `vanliga-fragor`. Grupp C (jurist/DPO): `kopvillkor`, `integritetspolicy`, cookiepolicy.
 
 När `har-finns-vi` översätts: dess lokala FAQ-frågor måste börja likadant som prefixen i `niptonline_faq_items()` ("Hva koster NIPT", "Hvor raskt får jeg svar", "Trenger jeg henvisning"), annars visas frågor dubbelt.
 
