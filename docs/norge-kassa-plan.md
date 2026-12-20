@@ -11,7 +11,7 @@ Status: **plan för godkännande, inget byggt.** Skriven 2026-12-20. Bygger på 
 | 3 | Behövs remiss i Giddir/LabPortalen för Strömstadpatienter? | Vet inte. Kolla samtidigt med reservnumren. |
 | 4 | Vilket språk skriver läkaren på, och vem granskar de norska texterna? | En norskspråkig granskar allt före lansering. |
 | 5 | Vilken avsändare ska mejlen ha? | info@niptonline.no, med egen brevlåda. |
-| 6 | Vad ska norska ordrar heta i portalen? Svenska niptonline-ordrar har redan förled **NO** (NiptOnline). | **NOR** för norska ordrar, plus 🇳🇴. |
+| 6 | Vad ska norska ordrar heta i portalen? Svenska niptonline-ordrar har redan förled **NO** (NiptOnline). | **Beslutat 2026-12-20:** **NOR** för norska ordrar (till exempel NOR2831), plus 🇳🇴. Svenska niptonline-ordrar heter fortsatt NO. |
 
 ## 2. Förslaget i korthet
 
