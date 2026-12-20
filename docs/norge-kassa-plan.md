@@ -1,6 +1,6 @@
 # niptonline.no: plan för kassan och flödet efter köpet
 
-Status: **etapp 1 (grunden) byggd 2026-12-20 på grenen feat/norge-grund, inte utlagd. Övriga etapper inte påbörjade.** Kvar i etapp 1: Vivi Care-journalen tar fortfarande inte emot 11 siffror (brytaren är av; fråga Vivi vad de vill ha). Skriven 2026-12-20. Bygger på `norge-klinik-plan.md` (klinikportalen) och besluten därefter. Där de skiljer sig gäller den här.
+Status: **etapp 1 (grunden) utlagd 2026-12-20 kl. 20. Övriga etapper inte påbörjade.** Kvar i etapp 1: Vivi Care-journalen tar fortfarande inte emot 11 siffror (brytaren är av; fråga Vivi vad de vill ha). Skriven 2026-12-20. Bygger på `norge-klinik-plan.md` (klinikportalen) och besluten därefter. Där de skiljer sig gäller den här.
 
 ## 1. Det här behöver du bestämma
 
