@@ -85,7 +85,8 @@ rm -f /tmp/mbp_klinik_tests_$$.log
 echo "== Utgångsläge på live (före)"; BEFORE="$(snap)"; echo "$BEFORE" | sed 's/^/  /'
 echo "$BEFORE" | grep -q "home=200" && echo "$BEFORE" | grep -q "portal=200" && echo "$BEFORE" | grep -q "packages_code=200" && echo "$BEFORE" | grep -q "partner_guard=ok" \
   && ok "utgångsläget är friskt" || fail_pre "utgångsläget är inte friskt – avbryter"
-DATA_BEFORE="$(data_sum)"; DATA_AGAIN="$(data_sum)"
+data_sum_retry() { local v i; for i in 1 2 3; do v="$(data_sum)"; [ -n "$v" ] && { echo "$v"; return; }; sleep 5; done; }
+DATA_BEFORE="$(data_sum_retry)"; DATA_AGAIN="$(data_sum_retry)"
 [ -n "$DATA_BEFORE" ] && [ "$DATA_BEFORE" = "$DATA_AGAIN" ] && ok "kontrollsummor för befintliga ordrar: $DATA_BEFORE" || fail_pre "kontrollsummorna går inte att läsa stabilt: '$DATA_BEFORE' / '$DATA_AGAIN'"
 KEXIST="$(mk "[ -e $KLINIK ] && echo finns || echo saknas")"
 [ "$KEXIST" = "saknas" ] && ok "public_html/klinik finns inte sedan förut (skapas)" || fail_pre "public_html/klinik finns redan på servern – kontrollera innan något skrivs över"
