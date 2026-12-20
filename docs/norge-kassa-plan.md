@@ -55,6 +55,7 @@ Kliniklistan med städer hämtas från niptonline.se, enligt beslutet att synken
 - Norska patienter får **SMS om hälsodeklarationen direkt vid orderbekräftelsen** (svenska får det när kitet skickas).
 - **Ingen synk av bokade tider** (ägaren 2026-12-20): tiden är inte så viktig så länge hälsodeklarationen är ifylld. Bokningen ligger kvar i Bokadirekt, där Ancis ser sina tider. Inga webhooks, ingen vidarebefordran av mejl och inget extra steg för patienten. Provtagningstiden registreras när kitet skannas.
 - **Ni ska notifieras när kliniken registrerar en provtagning** (ägaren 2026-12-20). Samma som när en patient rapporterar själv: klockan i personalportalen och ett mejl, **inget SMS**. Ångrar kliniken registreringen ska även det synas i klockan.
+- **Saknas hälsodeklarationen vid besöket** kan kliniken skicka den på nytt från patientens sida (SMS och mejl), så att patienten fyller i den på plats och besöket inte går förlorat (ägaren 2026-12-20). Förslag, inte beslutat: klockan visar då att patienten väntar på kliniken, så att en läkare tittar direkt.
 - **Inloggning (beslutat):** sidan med användarnamn och lösenord har ett val mellan **SMS-kod** och **authenticator**, som måste göras innan "Logga in" går att trycka. Nästa steg är ett fält för den 6-siffriga koden.
 
 ## 5. Hittat i koden: det som stoppar norska patienter idag
