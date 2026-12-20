@@ -34,5 +34,10 @@ Git täcker kod (plugins, tema, mu-plugins, portalens frontend, utvalda filer). 
 ## Engångsändringar i databasen
 - **2026-12-18, personnummer i klartext:** `mbp-pnr-secure` sparade aldrig `billing_personnummer_repeat` medvetet, men WooCommerce gjorde det automatiskt. Rättat i 1.2.0 (`deploy-pnr-klartext.sh`, live-taggen från 2026-12-18 kl. 00:37). Därefter raderades de okrypterade kopiorna med ägarens godkännande: 29 rader `_billing_personnummer_repeat` i `wc_orders_meta` och 2 rader `billing_personnummer_repeat` i `usermeta`. `_mbp_pnr_enc` (119) och `_mbp_pnr_masked` (138) oförändrade. **Går inte att backa** (äldre databasbackuper från Simply innehåller dem tills de gallras). Kontroll efter nästa riktiga order: båda nycklarna ska ha 0 rader.
 
+## Klinikportalen (efter driftsättning, etapp 2)
+- **Databas:** fyra nya tabeller (`mbp_clinics`, `mbp_clinic_users`, `mbp_clinic_kits`, `mbp_clinic_audit`) skapas av pluginet vid första sidladdningen; "Kliniken i Strömstad" läggs in. Inga klinikanvändare finns förrän ägaren skapar en i Inställningar > Kliniker. Ingen brytare. Vid rollback lämnas tabellerna kvar (tomma, oanvända).
+- **Sida utanför git:** `public_html/klinik/index.html` (= `portal-frontend/dist-klinik/klinik.html`, jämförs av `tools/live-sync.sh`). Delar bundles i `/portal/assets/`.
+- **Order-meta:** `_mbp_clinic_id` (klinikval), `_mbp_clinic_kit_id`, `_mbp_clinic_sampled_at/by`.
+
 ## Så uppdaterar du
 Ändra du en brytare, ett pris eller något annat som bara finns i databasen: skriv det här (vad, när, varför, hur man backar) och committa i samma gren.
