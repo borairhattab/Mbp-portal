@@ -1,0 +1,97 @@
+# niptonline.no: plan för kassan och flödet efter köpet
+
+Status: **plan för godkännande, inget byggt.** Skriven 2026-12-20. Bygger på `norge-klinik-plan.md` (klinikportalen) och besluten därefter. Där de skiljer sig gäller den här.
+
+## 1. Det här behöver du bestämma
+
+| # | Fråga | Mitt förslag |
+|---|---|---|
+| 1 | Ska vi öppna med bara Strömstad tills kitfrakten till Norge är löst? | Ja. Bygg båda valen, men håll "annan klinik" stängt med en brytare. Texterna på norska sajten lovar båda valen idag och får då justeras. |
+| 2 | Klinikportalen för Strömstad före eller efter lansering? Specen satte den först. | Efter. I början får vi provkit-ID från sjuksköterskan och personalen registrerar det i portalen. Få ordrar väntas, och kassan blir klar tidigare. |
+| 3 | Behövs remiss i Giddir/LabPortalen för Strömstadpatienter? | Vet inte. Kolla samtidigt med reservnumren. |
+| 4 | Vilket språk skriver läkaren på, och vem granskar de norska texterna? | En norskspråkig granskar allt före lansering. |
+| 5 | Vilken avsändare ska mejlen ha? | info@niptonline.no, med egen brevlåda. |
+| 6 | Vad ska norska ordrar heta i portalen? Svenska niptonline-ordrar har redan förled **NO** (NiptOnline). | **NOR** för norska ordrar, plus 🇳🇴. |
+
+## 2. Förslaget i korthet
+
+- **Samma kassa och samma backend som niptonline.se.** Ingen kopia av kod. niptonline.no får samma plugin med en inställning för marknad (språk, valuta, adresser).
+- **Ordern är en vanlig niptonline-order med ett nytt fält, marknad = NO.** Då fungerar hälsodeklaration, patientsida, leverans av svar, könsavslöjande och meddelanden utan att byggas om. Samma fält kan senare bära DK.
+- **niptonline.se ska se ut och bete sig exakt som idag.** Allt nytt slår bara till när marknaden är NO.
+
+## 3. Kassan
+
+| Del | Förslag |
+|---|---|
+| Priser | Basic 5 290, Standard 6 290, Pro 7 490 NOK. Tvillingpaketen lika med Basic och Pro (mitt antagande). Preliminära. |
+| Betalning | Kort och Klarna i NOK, samma Stripe-konto. Klarna provas i Stripes testläge innan vi lovar det. |
+| Klinikval | Före betalning: **Kliniken i Strömstad** (klart på kliniken, 0 NOK) eller **annan klinik** (kit hemskickat, 200 NOK): först stad, sedan klinik. |
+| Strömstad | Skriv tydligt att provtagningen bara sker på måndagar, och länka till bokningen. |
+| Personnummer | Fødselsnummer (11 siffror) och D-nummer. Fel kontrollsiffra ger en varning, inte stopp. |
+| Adress och mobil | Norskt postnummer (4 siffror). +47 läggs till automatiskt. |
+| Rabattkoder | Bara procentkoder. Koder med fast belopp är i svenska kronor. |
+| Villkor | Norska köpvillkor och integritetspolicy (jurist/DPO). |
+
+Kliniklistan med städer hämtas från niptonline.se, enligt beslutet att synken bara körs där.
+
+## 4. Efter köpet
+
+| Steg | Strömstad | Annan klinik |
+|---|---|---|
+| Direkt vid betalning | Orderbekräftelse på norska **med portallänk** | Samma |
+| Kit | Finns på kliniken. Inget "kitet är skickat"-mejl. | Personalen skapar fraktsedel för hand hos PostNord, sedan "kitet är på väg". |
+| Patienten | Hälsodeklaration, bokar tid | Hälsodeklaration, tar med kitet till kliniken |
+| Provet | Tas på kliniken, patienten postar det i Sverige | Samma |
+| Provkit-ID | Sjuksköterskan meddelar, personalen registrerar (senare klinikportalen) | Personalen registrerar före utskick |
+| Svaret | Patientportalen. Vid förhöjd sannolikhet läkarmöte och stöd i kontakten med vården hemma. | Samma |
+
+Återbetalning görs i NOK via Stripe som idag. **Byt paket** stängs av för norska ordrar tills vidare, eftersom den bara räknar i svenska kronor.
+
+**Returen är inte löst.** Kiten har en förbetald retursedel som idag skapas per order. För Strömstad finns ingen utskickad försändelse. Två vägar: portalen skapar en retur med QR-kod när kit-ID registreras, eller så förtrycks etiketter till kiten på kliniken. Att prova: går QR-koden fram till ett norskt nummer, och hur länge gäller en förtryckt etikett?
+
+## 5. Hittat i koden: det som stoppar norska patienter idag
+
+Läst i koden, inte provkört.
+
+1. **Kassan** godkänner bara svenskt personnummer och sätter landet till Sverige.
+2. **Hälsodeklarationen** kräver svenskt personnummer. En norsk patient kan inte skicka in den, och utan den går provtagningen inte att rapportera.
+3. **Provsvar och könsavslöjande** kan inte öppnas, eftersom kontrollen kräver ett sparat nummer med 12 siffror.
+4. **Journalföringen i Vivi Care** (brytaren är av idag) säger nej till ett nummer med 11 siffror.
+5. **Ekonomi-dashboarden** skulle räkna norska kronor som svenska. Vi behöver spara beloppet i SEK från Stripe på varje norsk order.
+6. **Om portallänken bara skapas tidigare går kit-SMS och automatiska utskick förlorade**, eftersom de startar när länken skapas vid "kit skickat". Startpunkten måste flyttas för norska ordrar.
+7. **Fraktsedel via API** nekar adresser utanför Sverige. Manuell fraktsedel räcker i början.
+8. **Länkar i mejl och SMS** pekar alltid på niptonline.se. De måste följa marknaden.
+
+## 6. Byggordning
+
+1. **Grunden på minablodprover.se** (syns inte för någon): marknadsfält, fødselsnummer i hela kedjan, valuta och SEK-belopp, länkar per marknad, ordernamn. Testas med handskapade ordrar.
+2. **Kassan** för niptonline.no, provad lokalt i staging.
+3. **Efter köpet:** mejl, SMS, patientsida och hälsodeklaration på norska, stegen för Strömstad.
+4. **niptonline.no sätts upp:** webbhotell, Stripes skarpa nyckel, mejlbrevlåda, deploy-skript och drift-kontroll även för den sajten. Första ordern gör du själv och återbetalar.
+5. **Klinikportalen** och "annan klinik" öppnas när frakten är löst.
+
+Varje etapp godkänns och deployas för sig.
+
+## 7. Måste vara klart före lansering, utanför bygget
+
+- [ ] Reservnummer i Giddir och LabPortalen, och vilket format de vill ha.
+- [ ] Life Genomics: tar de emot fødselsnummer, vilket lösenord får svars-PDF:en, på vilket språk?
+- [ ] Ancis: bokning för NIPT i Strömstad och gatunummer.
+- [ ] PostNord: returen (avsnitt 4). För "annan klinik" även pris och tull för kit till Norge.
+- [ ] Norska köpvillkor, integritetspolicy och cookiepolicy, biträdesavtal med kliniken.
+- [ ] Språkgranskning.
+- [ ] Vad som gäller för "skickas inom 24 timmar".
+
+## 8. Underlag för bygget
+
+| Område | Var |
+|---|---|
+| Order och betalning | `mbp-portal-api/includes/rest/niptonline-shop.php` |
+| Kassan | `niptonline-checkout/templates/kassa.php`, `assets/checkout.js`, `templates/tack.php` |
+| Patientsidan (svenska strängar direkt i koden) | `niptonline-checkout/includes/nipt-process.php` |
+| Länk, kit-SMS, utskick | `templates/emails/niptonline-order-email.php`, `rest/nipt-process.php`, `niptonline-shortlink.php`, `auto-messages.php` |
+| Personnummer | `hd-schema.php`, `niptonline-delivery.php`, `vivi-care.php`, `rest/pnr.php`, `tools/doctors-portal-fyll-i.user.js` |
+| Valuta | `finance.php`, `package-change.php`, portalens `lib/revenue.ts` |
+| Frakt | `postnord.php`, `postnord-shipments.php` |
+| Ordernamn | `brand.php` |
+| Kliniklista | `wordpress-theme/niptonline/niptonline-clinics.php` |
