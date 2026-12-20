@@ -2,6 +2,9 @@
 
 Enda platsen för vad som är öppet. Klart = ta bort raden (historiken finns i git och i `docs/live-state.md`). Senast rensad 2026-12-16.
 
+## Högst prioritet
+- **VIKTIGT: utforska hur reservnummer fungerar i Giddir och LabPortalen (ägaren 2026-12-20).** Gäller norska patienter (fødselsnummer är inte ett svenskt personnummer). Ta reda på hur ett reservnummer skapas och anges, om remiss går att skicka på det i båda systemen och hur provsvaret kopplas tillbaka till rätt patient. Behövs innan norska beställningar kan tas emot; hänger ihop med `docs/norge-klinik-plan.md`.
+
 ## Att bygga / utreda
 - **Ekonomi-dashboard:** fas 4 och 5 återstår (fas 1–3 är deployade). Plan: `docs/dashboard-plan.md`.
 - **Tillval i niptonline-kassan:** analystillval, blodprovssvar-PDF och betald Digital gender reveal. Kartlagt, ej byggt. Väntar på Provio, priser och start-OK.
