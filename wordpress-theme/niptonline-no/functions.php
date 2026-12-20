@@ -426,7 +426,7 @@ function niptonline_seo_meta() {
         ],
         'har-finns-vi' => [
             'title' => 'NIPT-prøvetaking i Sverige – Strömstad og over ' . niptonline_n_total() . ' andre steder',
-            'desc'  => 'Velg klinikk for NIPT i Sverige. I Strömstad trenger du ikke prøvesett hjem; velger du en annen klinikk, sender vi det til deg.',
+            'desc'  => 'Velg klinikk for NIPT i Sverige. I Strömstad (mandager) trenger du ikke prøvesett hjem; velger du en annen klinikk, sender vi det til deg.',
         ],
         'jamfor-provpaket' => [
             'title' => 'Sammenlign NIPT-pakker – Basic, Standard og Pro',

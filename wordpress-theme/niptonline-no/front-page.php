@@ -236,7 +236,7 @@ get_header(); ?>
           </div>
           <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
             <h3 style="font-size:16px;line-height:1.35;">Prøven tas i Sverige</h3>
-            <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">Du velger klinikk, i Strömstad eller et annet sted i Sverige.</p>
+            <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">Du velger klinikk, i Strömstad (mandager) eller et annet sted i Sverige.</p>
           </div>
           <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
             <h3 style="font-size:16px;line-height:1.35;">Analysen gjøres i Sverige</h3>
