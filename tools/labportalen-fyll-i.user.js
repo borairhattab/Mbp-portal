@@ -210,7 +210,7 @@
         // Längd (cm) och vikt (kg) för eGFR (Provitalia). Bara rimliga tal sparas; annars fyller du i dem själv.
         var h = parseFloat(String(d.payload && d.payload.heightCm || '').replace(',', '.')), w = parseFloat(String(d.payload && d.payload.weightKg || '').replace(',', '.'));
         if (h >= 50 && h <= 250) heightCm = String(Math.round(h));
-        if (w >= 10 && w <= 400) weightKg = String(Math.round(w * 10) / 10).replace('.', ',');
+        if (w >= 10 && w <= 400) weightKg = String(Math.round(w * 10) / 10);   // punkt som decimaltecken (LabPortalen godtar inte komma)
       }
       var b = makeBox('left');
       if (why) {
