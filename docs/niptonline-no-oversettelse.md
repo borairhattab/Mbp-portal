@@ -41,3 +41,10 @@ När `har-finns-vi` översätts: dess lokala FAQ-frågor måste börja likadant 
 - **Webbadresser.** Sidorna har kvar svenska adresser (`/nipt-vecka-10/`, `/sa-gar-det-till/`). Norska adresser (till exempel `/nipt-uke-10/`) är bättre för SEO, men bör bestämmas **före lansering**: byte efteråt kräver omdirigeringar. Byts de måste mallfilnamn och interna länkar ändras.
 - **Kassan och patientsidan** ligger i pluginet `niptonline-checkout`, som är **delat med niptonline.se**. De kan inte översättas på plats. Antingen språkstöd i pluginet (svenska oförändrad som standard) eller en norsk kopia. Språkstöd rekommenderas, eftersom en kopia måste hållas i synk med alla framtida rättningar.
 - **Patientresans texter i MBP-backend** (mejl, SMS, hälsodeklaration, PDF:er) är inte inventerade.
+
+## Sektionen "Hvorfor NIPT i Sverige?" (startsidan, 2026-12-20)
+
+Ägarens budskap: utökat NIPT är inte tillåtet för gravida i allmänhet i Norge, men kan lagligt tas hos svensk, registrerad vårdgivare med provtagning i Sverige.
+
+- Belägg: [Bioteknologirådet 2022](https://www.bioteknologiradet.no/filarkiv/2022/09/2022-09-26-Uttalelse-fra-Bioteknologiradet_Fosterdiagnostikk-i-utlandet-og-personvern-AA-4.pdf) (fler analyser än trisomi 13/18/21 kräver departementets godkännande; gravida reser till Sverige och Danmark), [bioteknologiloven § 1-2](https://lovdata.no/dokument/NL/lov/2003-12-05-100) (lagen gäller i Norge).
+- Inget uttalande hittat där norska myndigheter uttryckligen *tillåter* det. Sidan påstår därför inte det i någon myndighets namn.
