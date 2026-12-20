@@ -6,7 +6,7 @@ Status: **plan för godkännande, inget byggt.** Skriven 2026-12-20. Bygger på 
 
 | # | Fråga | Mitt förslag |
 |---|---|---|
-| 1 | Ska vi öppna med bara Strömstad tills kitfrakten till Norge är löst? | Ja. Bygg båda valen, men håll "annan klinik" stängt med en brytare. Texterna på norska sajten lovar båda valen idag och får då justeras. |
+| 1 | Ska vi öppna med bara Strömstad tills kitfrakten till Norge är löst? | **Beslutat 2026-12-20:** nej, båda valen öppnas från start. Kit kan skickas till Norge; det är en kostnadsfråga, inget hinder. |
 | 2 | Klinikportalen för Strömstad före eller efter lansering? Specen satte den först. | Efter. I början får vi provkit-ID från sjuksköterskan och personalen registrerar det i portalen. Få ordrar väntas, och kassan blir klar tidigare. |
 | 3 | Behövs remiss i Giddir/LabPortalen för Strömstadpatienter? | Vet inte. Kolla samtidigt med reservnumren. |
 | 4 | Vilket språk skriver läkaren på, och vem granskar de norska texterna? | En norskspråkig granskar allt före lansering. |
@@ -68,7 +68,7 @@ Läst i koden, inte provkört.
 2. **Kassan** för niptonline.no, provad lokalt i staging.
 3. **Efter köpet:** mejl, SMS, patientsida och hälsodeklaration på norska, stegen för Strömstad.
 4. **niptonline.no sätts upp:** webbhotell, Stripes skarpa nyckel, mejlbrevlåda, deploy-skript och drift-kontroll även för den sajten. Första ordern gör du själv och återbetalar.
-5. **Klinikportalen** och "annan klinik" öppnas när frakten är löst.
+5. **Klinikportalen.**
 
 Varje etapp godkänns och deployas för sig.
 
@@ -77,7 +77,7 @@ Varje etapp godkänns och deployas för sig.
 - [ ] Reservnummer i Giddir och LabPortalen, och vilket format de vill ha.
 - [ ] Life Genomics: på vilket språk kommer svars-PDF:en? (Fødselsnummer och lösenord är klart, ägaren 2026-12-20: lösenordet läggs in för hand i Doctors Portalen utan formatkrav. Norska texter ska ange 11 siffror.)
 - [ ] Ancis: bokning för NIPT i Strömstad och gatunummer.
-- [ ] PostNord: returen (avsnitt 4). För "annan klinik" även pris och tull för kit till Norge.
+- [ ] PostNord: returen (avsnitt 4), samt pris och tullhandlingar för kit till Norge (för att stämma av fraktavgiften på 200 NOK).
 - [ ] Norska köpvillkor, integritetspolicy och cookiepolicy, biträdesavtal med kliniken.
 - [ ] Språkgranskning.
 - [ ] Vad som gäller för "skickas inom 24 timmar".
