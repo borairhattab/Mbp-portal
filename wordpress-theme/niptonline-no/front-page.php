@@ -246,6 +246,15 @@ get_header(); ?>
     </div>
   </section>
 
+  <!-- SAMMENLIGNING NORGE / SVERIGE -->
+  <section id="sammenligning" style="padding:70px 0;">
+    <div class="wrap" style="max-width:760px;">
+      <div class="eyebrow reveal" style="margin-bottom:14px;">Sammenligning</div>
+      <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;margin-bottom:24px;">Dette er forskjellen</h2>
+      <?php niptonline_jamforelse_tabell(); ?>
+    </div>
+  </section>
+
   <!-- BOTTOM CTA -->
   <section style="background:var(--rose-deep);padding:90px 0;">
     <div class="wrap bottom-grid reveal" style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:56px;align-items:center;">
