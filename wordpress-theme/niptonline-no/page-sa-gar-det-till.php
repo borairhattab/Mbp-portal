@@ -1,5 +1,5 @@
 <?php
-// NO-SJEKK: forutsetter bare Strömstad ved lansering. Lenken til timebestilling (e-post/pasientportal) er ikke bygget ennå, og betaling er omtalt som kort eller Klarna (Klarna for norske kunder er ikke satt opp ennå).
+// NO-SJEKK: Strömstad og øvrige svenske klinikker. Ikke bygget/avklart: klinikkvalg for norske kunder, frakt og toll for prøvesett til Norge, hvem som sender prøven fra Strömstad, og betaling er omtalt som kort eller Klarna (Klarna for norske kunder er ikke satt opp ennå).
 get_header(); ?>
 
 <style>
@@ -62,8 +62,9 @@ get_header(); ?>
           <div style="border-radius:var(--r-card-sm);overflow:hidden;height:150px;margin-bottom:14px;">
             <img src="<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step3.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">
           </div>
-          <h3 class="h-benefit" style="font-size:17px;line-height:1.3;">Bestill time i Strömstad</h3>
-          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">Velg et tidspunkt som passer deg hos samarbeidsklinikken vår i Strömstad. Lenken til timebestillingen får du når du har bestilt. Blodprøven kan tas fra svangerskapsuke 10+0.</p>
+          <h3 class="h-benefit" style="font-size:17px;line-height:1.3;">Velg klinikk</h3>
+          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">Velg hvilken klinikk i Sverige du vil gå til. Velger du Strömstad, trenger du ikke å få prøvesett sendt hjem. Velger du en annen klinikk, sender vi prøvesettet hjem til deg, og du tar det med dit. Noen klinikker har drop-in, andre krever timebestilling — sjekk dette før du reiser.</p>
+          <a class="text-link" href="<?php echo esc_url( home_url( '/har-finns-vi/#karta' ) ); ?>" style="margin-top:12px;font-size:13.5px;">Se klinikkene på kartet →</a>
         </div>
         <div class="mobile-step-card" style="scroll-snap-align:center;flex:0 0 78%;max-width:300px;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:18px;box-sizing:border-box;">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
@@ -72,8 +73,8 @@ get_header(); ?>
           <div style="border-radius:var(--r-card-sm);overflow:hidden;height:150px;margin-bottom:14px;">
             <img src="<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step5.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">
           </div>
-          <h3 class="h-benefit" style="font-size:17px;line-height:1.3;">Ta blodprøven i Strömstad</h3>
-          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">En vanlig blodprøve fra armen, tatt av helsepersonell på klinikken. Prøven sendes deretter til laboratoriet i Göteborg, så du trenger ikke gjøre noe mer selv.</p>
+          <h3 class="h-benefit" style="font-size:17px;line-height:1.3;">Ta blodprøven på klinikken</h3>
+          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">En vanlig blodprøve fra armen, tatt av helsepersonell, fra svangerskapsuke 10+0. Har du fått prøvesett hjem, leverer du det etter prøvetakingen hos et PostNord-ombud i Sverige — fraktseddelen er allerede betalt. I Strömstad trenger du ikke gjøre noe mer selv.</p>
         </div>
         <div class="mobile-step-card" style="scroll-snap-align:center;flex:0 0 78%;max-width:300px;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:18px;box-sizing:border-box;">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
@@ -104,7 +105,7 @@ get_header(); ?>
           <div class="timeline-circle" style="width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;font-family:var(--font-sans);transition:background-color 220ms ease, color 220ms ease, transform 220ms ease;">
             <span class="circle-num">2</span>
           </div>
-          <div class="timeline-label" style="margin-top:12px;font-size:12px;font-weight:600;text-align:center;color:var(--body-text);max-width:110px;line-height:1.35;">Bestill time</div>
+          <div class="timeline-label" style="margin-top:12px;font-size:12px;font-weight:600;text-align:center;color:var(--body-text);max-width:110px;line-height:1.35;">Velg klinikk</div>
         </div>
         <div class="timeline-step" data-index="2" style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;">
           <div class="timeline-circle" style="width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;font-family:var(--font-sans);transition:background-color 220ms ease, color 220ms ease, transform 220ms ease;">
@@ -128,6 +129,7 @@ get_header(); ?>
             <div class="eyebrow" id="panel-eyebrow">Steg 1 av 4</div>
             <h2 style="font-size:24px;line-height:1.25;margin-top:8px;" id="panel-title">Bestill og betal</h2>
             <p style="margin-top:10px;font-size:14px;line-height:1.6;color:var(--body-text);" id="panel-desc">Velg prøvepakke og betal med kort eller Klarna. Du får en bekreftelse på e-post og tilgang til din egen pasientportal.</p>
+            <a class="text-link" id="panel-link" href="<?php echo esc_url( home_url( '/har-finns-vi/#karta' ) ); ?>" style="margin-top:14px;display:none;">Se klinikkene på kartet →</a>
           </div>
         </div>
 
@@ -145,7 +147,7 @@ get_header(); ?>
     </div>
   </section>
 <script>
-var steps = [{"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step1.jpg", "title": "Bestill og betal", "desc": "Velg pr\u00f8vepakke og betal med kort eller Klarna. Du f\u00e5r en bekreftelse p\u00e5 e-post og tilgang til din egen pasientportal.", "label": "Bestill", "pos": ""}, {"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step3.jpg", "title": "Bestill time i Str\u00f6mstad", "desc": "Velg et tidspunkt som passer deg hos samarbeidsklinikken v\u00e5r i Str\u00f6mstad. Lenken til timebestillingen f\u00e5r du n\u00e5r du har bestilt. Blodpr\u00f8ven kan tas fra svangerskapsuke 10+0.", "label": "Bestill time", "pos": ""}, {"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step5.jpg", "title": "Ta blodpr\u00f8ven i Str\u00f6mstad", "desc": "En vanlig blodpr\u00f8ve fra armen, tatt av helsepersonell p\u00e5 klinikken. Pr\u00f8ven sendes deretter til laboratoriet i G\u00f6teborg, s\u00e5 du trenger ikke gj\u00f8re noe mer selv.", "label": "Blodpr\u00f8ve", "pos": ""}, {"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/ai-svar.jpg", "title": "Pr\u00f8ven analyseres og du f\u00e5r svaret", "desc": "Blodpr\u00f8ven din analyseres hos samarbeidspartneren v\u00e5r Life Genomics med den nyeste NIPT-teknologien. Svaret leveres i din krypterte pasientportal innen 6\u201310 virkedager. Ved forh\u00f8yet sannsynlighet avtaler vi en digital legetime for \u00e5 g\u00e5 gjennom resultatet og planlegge neste steg.", "label": "Analyse og svar", "pos": ""}];
+var steps = [{"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step1.jpg", "title": "Bestill og betal", "desc": "Velg pr\u00f8vepakke og betal med kort eller Klarna. Du f\u00e5r en bekreftelse p\u00e5 e-post og tilgang til din egen pasientportal.", "label": "Bestill", "pos": ""}, {"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step3.jpg", "title": "Velg klinikk", "desc": "Velg hvilken klinikk i Sverige du vil g\u00e5 til. Velger du Str\u00f6mstad, trenger du ikke \u00e5 f\u00e5 pr\u00f8vesett sendt hjem. Velger du en annen klinikk, sender vi pr\u00f8vesettet hjem til deg, og du tar det med dit. Noen klinikker har drop-in, andre krever timebestilling \u2014 sjekk dette f\u00f8r du reiser.", "label": "Velg klinikk", "pos": ""}, {"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step5.jpg", "title": "Ta blodpr\u00f8ven p\u00e5 klinikken", "desc": "En vanlig blodpr\u00f8ve fra armen, tatt av helsepersonell, fra svangerskapsuke 10+0. Har du f\u00e5tt pr\u00f8vesett hjem, leverer du det etter pr\u00f8vetakingen hos et PostNord-ombud i Sverige \u2014 fraktseddelen er allerede betalt. I Str\u00f6mstad trenger du ikke gj\u00f8re noe mer selv.", "label": "Blodpr\u00f8ve", "pos": ""}, {"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/ai-svar.jpg", "title": "Pr\u00f8ven analyseres og du f\u00e5r svaret", "desc": "Blodpr\u00f8ven din analyseres hos samarbeidspartneren v\u00e5r Life Genomics med den nyeste NIPT-teknologien. Svaret leveres i din krypterte pasientportal innen 6\u201310 virkedager. Ved forh\u00f8yet sannsynlighet avtaler vi en digital legetime for \u00e5 g\u00e5 gjennom resultatet og planlegge neste steg.", "label": "Analyse og svar", "pos": ""}];
   var wrapper = document.getElementById('timeline-scroll-wrapper');
   var fill = document.getElementById('timeline-fill');
   var stepEls = Array.prototype.slice.call(document.querySelectorAll('.timeline-step'));
@@ -153,6 +155,7 @@ var steps = [{"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step1
   var panelEyebrow = document.getElementById('panel-eyebrow');
   var panelTitle = document.getElementById('panel-title');
   var panelDesc = document.getElementById('panel-desc');
+  var panelLink = document.getElementById('panel-link');
   var imgWrap = document.getElementById('panel-img-wrap');
   var textWrap = document.getElementById('panel-text-wrap');
   var N = steps.length;
@@ -167,6 +170,7 @@ var steps = [{"img": "<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step1
       panelEyebrow.textContent = 'Steg ' + (i + 1) + ' av ' + N;
       panelTitle.textContent = steps[i].title;
       panelDesc.textContent = steps[i].desc;
+      panelLink.style.display = (i === 1) ? 'inline-flex' : 'none';
       imgWrap.style.opacity = '1';
       textWrap.style.opacity = '1';
     }, 180);

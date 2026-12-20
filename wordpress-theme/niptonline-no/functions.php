@@ -422,7 +422,7 @@ function niptonline_seo_meta() {
         ],
         'sa-gar-det-till' => [
             'title' => 'Slik går det til – fra bestilling til NIPT-svar',
-            'desc'  => 'Fire steg: bestill og betal, bestill time hos samarbeidsklinikken vår i Strömstad, ta blodprøven og få svaret i pasientportalen innen 6–10 virkedager.',
+            'desc'  => 'Fire steg: bestill og betal, velg klinikk i Sverige, ta blodprøven og få svaret i pasientportalen innen 6–10 virkedager.',
         ],
         'har-finns-vi' => [
             'title' => 'NIPT-provtagning nära dig – över ' . niptonline_n_total() . ' ställen i Sverige',

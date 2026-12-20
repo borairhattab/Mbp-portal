@@ -1,6 +1,6 @@
 # niptonline.no: vad som måste justeras på de nio kvarvarande sidorna
 
-Genomgång 2026-12-20 av de svenska texterna, mot `norge-klinik-plan.md`. **Gjort sedan dess:** Så går det till är omskriven för Strömstad.
+Genomgång 2026-12-20 av de svenska texterna, mot `norge-klinik-plan.md`. **Gjort sedan dess:** Så går det till är omskriven. **Beslut 1 (ägaren 2026-12-20):** både Strömstad och övriga kliniker erbjuds; kit skickas hem till alla utom Strömstadspatienter.
 
 ## Beslut som styr texterna (ägaren)
 
