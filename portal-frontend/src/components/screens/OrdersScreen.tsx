@@ -319,7 +319,7 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
         <div>
           <h1>Beställningar</h1>
           <p style={{ fontSize: 13, color: 'var(--ink-faint)', marginTop: 3 }}>
-            {brandOrders.length} {activeBrand.label}-ordrar synkade från WooCommerce
+            {brandOrders.length} {market === 'NO' ? 'niptonline.no' : activeBrand.label}-ordrar synkade från WooCommerce
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
