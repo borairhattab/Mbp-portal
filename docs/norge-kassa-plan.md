@@ -54,6 +54,7 @@ Kliniklistan med städer hämtas från niptonline.se, enligt beslutet att synken
 - Hälsodeklarationen är **obligatorisk före provtagning**, och en **läkare behöver titta på flera delar av den** innan provet tas (inte bara frågan om heparin). Läkarna granskar alltid direkt när den kommer in, så det behövs **ingen godkänn-knapp**. Klinikportalen visar bara om den är ifylld.
 - Norska patienter får **SMS om hälsodeklarationen direkt vid orderbekräftelsen** (svenska får det när kitet skickas).
 - **Ingen synk av bokade tider** (ägaren 2026-12-20): tiden är inte så viktig så länge hälsodeklarationen är ifylld. Bokningen ligger kvar i Bokadirekt, där Ancis ser sina tider. Inga webhooks, ingen vidarebefordran av mejl och inget extra steg för patienten. Provtagningstiden registreras när kitet skannas.
+- **Ni ska notifieras när kliniken registrerar en provtagning** (ägaren 2026-12-20). Förslag: samma som när en patient rapporterar själv, alltså klockan i personalportalen och ett mejl. Ångrar kliniken registreringen ska även det synas. SMS till ägarens mobil som tillval: inte beslutat.
 - **Inloggning (beslutat):** sidan med användarnamn och lösenord har ett val mellan **SMS-kod** och **authenticator**, som måste göras innan "Logga in" går att trycka. Nästa steg är ett fält för den 6-siffriga koden.
 
 ## 5. Hittat i koden: det som stoppar norska patienter idag
