@@ -143,7 +143,8 @@ function mbp_portal_sampling_send( WP_REST_Request $req ): WP_REST_Response|WP_E
         $order, $to_email, 'Har du tagit ditt prov?',
         $intro, $btn, $link, $outro,
         'Ange tid för provtagning – Mina Blodprover',
-        'Ange tid för provtagning – niptonline.se'
+        'Ange tid för provtagning – niptonline.se',
+        'sampling_reminder'
     );
 
     if ( ! $sent ) {

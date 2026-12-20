@@ -275,16 +275,11 @@ function mbp_clinic_route_hd_send( WP_REST_Request $req ) {
     $email   = $order->get_billing_email();
     if ( $email ) {
         $onum = esc_html( $order->get_order_number() );
-        if ( $no ) {
-            $intro = '<p>Hei ' . esc_html( $first ?: 'der' ) . ',</p><p>Før prøvetakingen må du fylle ut en kort helseerklæring på din personlige NIPT-side (ordre #' . $onum . ').</p>';
-            $btn = 'Til min NIPT-side'; $outro = '<p>Helseerklæringen er det første steget på siden. Du bruker samme lenke gjennom hele undersøkelsen.</p>';
-            $head = 'Helseerklæring venter på deg';
-        } else {
-            $intro = '<p>Hej ' . esc_html( $first ?: 'där' ) . ',</p><p>Inför din provtagning behöver du fylla i en kort hälsodeklaration på din personliga NIPT-sida (order #' . $onum . ').</p>';
-            $btn = 'Till min NIPT-sida'; $outro = '<p>Hälsodeklarationen är första steget på sidan. Du använder samma länk genom hela undersökningen.</p>';
-            $head = 'Hälsodeklaration väntar på dig';
-        }
-        $mail_ok = (bool) mbp_portal_send_patient_mail( $order, $email, $head, $intro, $btn, $link, $outro, 'Hälsodeklaration – Mina Blodprover', 'Hälsodeklaration – Nipt Online' );
+        // Norska ordrar får den norska mallen 'hd_request' (market-texts.php) via mejlfunktionen.
+        $intro = '<p>Hej ' . esc_html( $first ?: 'där' ) . ',</p><p>Inför din provtagning behöver du fylla i en kort hälsodeklaration på din personliga NIPT-sida (order #' . $onum . ').</p>';
+        $btn = 'Till min NIPT-sida'; $outro = '<p>Hälsodeklarationen är första steget på sidan. Du använder samma länk genom hela undersökningen.</p>';
+        $head = 'Hälsodeklaration väntar på dig';
+        $mail_ok = (bool) mbp_portal_send_patient_mail( $order, $email, $head, $intro, $btn, $link, $outro, 'Hälsodeklaration – Mina Blodprover', 'Hälsodeklaration – Nipt Online', 'hd_request' );
     }
 
     $sms_ok = false;

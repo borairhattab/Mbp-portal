@@ -20,6 +20,7 @@ if ( ! defined( 'MBP_PORTAL_ORIGIN' ) ) {
 require_once MBP_PORTAL_DIR . 'includes/db.php';
 require_once MBP_PORTAL_DIR . 'includes/brand.php';
 require_once MBP_PORTAL_DIR . 'includes/market.php';
+require_once MBP_PORTAL_DIR . 'includes/market-texts.php';
 require_once MBP_PORTAL_DIR . 'includes/niptonline-checkout.php';
 require_once MBP_PORTAL_DIR . 'includes/auth.php';
 require_once MBP_PORTAL_DIR . 'includes/cors.php';

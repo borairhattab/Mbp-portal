@@ -187,7 +187,8 @@ function mbp_portal_notify_patient_new_message( WC_Order $order ): void {
         $link ?: '',
         $link ? '' : '<p>Logga in på din personliga sida (samma länk du fått tidigare via mejl) för att läsa det.</p>',
         'Meddelande från din läkare på minablodprover.se',
-        'Meddelande från din läkare på niptonline.se'
+        'Meddelande från din läkare på niptonline.se',
+        $link ? 'new_message' : 'new_message_nolink'
     );
     if ( $provitalia ) return;
     // Spår i orderanteckningarna: utan det går det inte att se om aviseringen skickades. Mejlet visar bara att ett

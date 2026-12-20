@@ -250,6 +250,13 @@ function mbp_niptonline_email_subject( $subject, $order = null, $email = null ) 
 	}
 	$n  = $order->get_order_number();
 	$id = current_filter();
+	// Norska ordrar: norsk ämnesrad till kunden (mejl till personalen är kvar på svenska).
+	if ( function_exists( 'mbp_mt_order_subject' ) ) {
+		$no_subject = mbp_mt_order_subject( $order, $id, (string) $n, is_object( $email ) && ! empty( $email->partial_refund ) );
+		if ( $no_subject !== null ) {
+			return $no_subject;
+		}
+	}
 	if ( strpos( $id, 'customer_failed_order' ) !== false ) {
 		return sprintf( 'Betalningen gick inte igenom – order #%s', $n );
 	}
@@ -408,7 +415,11 @@ function mbp_portal_email_button_html( string $label, string $url, string $bg ):
  * patientnotiser. $body_html är redan escapead <p>…</p>-block (+ ev. en
  * knapp från mbp_portal_email_button_html()).
  */
-function mbp_niptonline_notice_email_html( string $heading, string $body_html ): string {
+function mbp_niptonline_notice_email_html( string $heading, string $body_html, bool $no = false ): string {
+	$lab_line = $no ? 'Analysert ved akkreditert laboratorium i Göteborg' : 'Analyserat i ackrediterat laboratorium i Göteborg';
+	$q_label  = $no ? 'Spørsmål?' : 'Frågor?';
+	$contact  = $no && function_exists( 'mbp_mt_contact_email' ) ? mbp_mt_contact_email() : 'info@niptonline.se';
+	$domain   = $no ? 'Niptonline.no' : 'Niptonline.se';
 	$logo  = esc_url( mbp_niptonline_email_logo() );
 	$serif = "Georgia, 'Times New Roman', serif";
 	$sans  = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
@@ -420,13 +431,13 @@ function mbp_niptonline_notice_email_html( string $heading, string $body_html ):
 	ob_start();
 	?>
 <!DOCTYPE html>
-<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title><?php echo esc_html( $heading ); ?></title></head>
+<html lang="<?php echo $no ? 'nb' : 'sv'; ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title><?php echo esc_html( $heading ); ?></title></head>
 <body style="margin:0;padding:0;background:<?php echo $page; ?>;">
 <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background:<?php echo $page; ?>;"><tr>
 <td align="center" style="padding:32px 12px;">
   <table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;">
     <tr><td style="padding:2px 6px 20px;">
-      <img src="<?php echo $logo; ?>" alt="Niptonline.se" width="200" style="width:200px;max-width:200px;height:auto;display:block;border:0;outline:none;text-decoration:none;">
+      <img src="<?php echo $logo; ?>" alt="<?php echo esc_attr( $domain ); ?>" width="200" style="width:200px;max-width:200px;height:auto;display:block;border:0;outline:none;text-decoration:none;">
     </td></tr>
     <tr><td style="background:<?php echo $card; ?>;border-radius:22px;">
       <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
@@ -439,10 +450,11 @@ function mbp_niptonline_notice_email_html( string $heading, string $body_html ):
         <tr><td style="padding:0 34px 32px;">
           <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-top:1px solid #f0e4e1;"><tr>
             <td align="center" style="padding:22px 0 0;">
-              <img src="<?php echo $logo; ?>" alt="Niptonline.se" width="150" style="width:150px;max-width:150px;height:auto;display:block;margin:0 auto 14px;border:0;outline:none;text-decoration:none;">
+              <img src="<?php echo $logo; ?>" alt="<?php echo esc_attr( $domain ); ?>" width="150" style="width:150px;max-width:150px;height:auto;display:block;margin:0 auto 14px;border:0;outline:none;text-decoration:none;">
               <div style="font-family:<?php echo $sans; ?>;font-size:12px;line-height:1.75;color:<?php echo $muted; ?>;">
-                Analyserat i ackrediterat laboratorium i Göteborg<br>
-                Frågor? <a href="mailto:info@niptonline.se" style="color:<?php echo $muted; ?>;text-decoration:underline;">info@niptonline.se</a> &nbsp;&middot;&nbsp; &copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> Niptonline.se
+                <?php echo esc_html( $lab_line ); ?><br>
+                <?php echo esc_html( $q_label ); ?> <a href="mailto:<?php echo esc_attr( $contact ); ?>" style="color:<?php echo $muted; ?>;text-decoration:underline;"><?php echo esc_html( $contact ); ?></a> &nbsp;&middot;&nbsp; &copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> <?php echo esc_html( $domain ); ?>
+
               </div>
             </td>
           </tr></table>
@@ -474,11 +486,27 @@ function mbp_portal_send_patient_mail(
 	string $btn_url,
 	string $outro_html,
 	string $subject_mbp,
-	string $subject_nipt = ''
+	string $subject_nipt = '',
+	string $key = ''
 ): bool {
 	// Ingen portalfunktion får mejla en Provitalia-patient – all kontakt går via Provitalia.
 	if ( mbp_portal_is_provitalia_order( $order ) ) {
 		return false;
+	}
+
+	// Norska ordrar: texten byts mot den norska mallen för $key (market-texts.php). Svenska ordrar och mejl utan nyckel är oförändrade.
+	$is_no = false;
+	if ( $key !== '' && function_exists( 'mbp_mt_mail' ) ) {
+		$no_tpl = mbp_mt_mail( $order, $key, array( 'first' => (string) $order->get_billing_first_name(), 'onum' => (string) $order->get_order_number(), 'link' => $btn_url ) );
+		if ( $no_tpl ) {
+			$is_no        = true;
+			$heading      = $no_tpl['heading'];
+			$intro_html   = $no_tpl['intro'];
+			$btn_label    = $btn_url !== '' ? $no_tpl['btn'] : '';
+			$outro_html   = $no_tpl['outro'];
+			$subject_mbp  = $no_tpl['subject'];
+			$subject_nipt = $no_tpl['subject'];
+		}
 	}
 
 	$mailer  = WC()->mailer();
@@ -495,7 +523,7 @@ function mbp_portal_send_patient_mail(
 	MBP_Niptonline_Email_State::$header_brand  = true;
 	MBP_Niptonline_Email_State::$sending_brand = true;
 	try {
-		$html    = mbp_niptonline_notice_email_html( $heading, $body );
+		$html    = mbp_niptonline_notice_email_html( $heading, $body, $is_no );
 		$subject = $subject_nipt !== '' ? $subject_nipt : $subject_mbp;
 		return (bool) $mailer->send( $to_email, $subject, $html, [ 'Content-Type: text/html; charset=UTF-8' ] );
 	} finally {

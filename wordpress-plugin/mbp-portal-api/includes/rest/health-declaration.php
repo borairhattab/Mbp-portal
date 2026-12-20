@@ -217,7 +217,7 @@ function mbp_portal_hd_send( WP_REST_Request $req ): WP_REST_Response|WP_Error {
         $order, $to_email, 'Hälsodeklaration väntar på dig',
         $intro, $btn, $link, $outro,
         'Hälsodeklaration – Mina Blodprover',
-        'Hälsodeklaration – niptonline.se'
+        'Hälsodeklaration – niptonline.se', 'hd_request'
     );
 
     if ( ! $sent ) {
@@ -370,7 +370,8 @@ function mbp_portal_hd_reopen( WP_REST_Request $req ): WP_REST_Response|WP_Error
             mbp_portal_patient_step_link( $order, 'halsodeklaration', '' ),
             '<p>Kontrollera uppgifterna och skicka in hälsodeklarationen igen. Du använder samma länk som tidigare.</p>',
             'Hälsodeklaration – Mina Blodprover',
-            'Hälsodeklaration – niptonline.se'
+            'Hälsodeklaration – niptonline.se',
+            'hd_reopen'
         );
     }
     return rest_ensure_response( [ 'ok' => true, 'reopened' => true, 'mailed' => $mailed ] );

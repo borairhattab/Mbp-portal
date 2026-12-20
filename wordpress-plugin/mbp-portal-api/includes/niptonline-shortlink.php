@@ -128,7 +128,9 @@ function mbp_nipt_kit_sms_text( WC_Order $order, string $link ): string {
     // Texten styrs från Inställningar -> Automatiska utskick (auto-messages.php); standardtexten ligger där.
     if ( function_exists( 'mbp_am_get' ) ) {
         $cfg = mbp_am_get();
-        return mbp_am_render( (string) $cfg['kitSms']['text'], $order, $link );
+        // Norska ordrar: fast norsk text (market-texts.php); de svenska inställningstexterna gäller bara svenska ordrar.
+        $no_tpl = function_exists( 'mbp_mt_sms_template' ) ? mbp_mt_sms_template( $order, 'kitSms' ) : null;
+        return mbp_am_render( $no_tpl ?? (string) $cfg['kitSms']['text'], $order, $link );
     }
     return "Hej!\nDitt provkit är nu på väg. Du behöver fylla i en hälsodeklaration i patientportalen, följ länken:\n" . $link . "\nVänliga hälsningar\nNipt Online";
 }

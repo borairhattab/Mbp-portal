@@ -234,7 +234,8 @@ function mbp_am_run_doctor_message( $order_id ): void {
         if ( ! $cfg['enabled'] || empty( $cfg['doctorMsg']['enabled'] ) ) return;
         $o = mbp_am_order_if_ok( $order_id );
         if ( ! $o || $o->get_meta( '_mbp_am_doctor_msg_at' ) || $o->get_meta( '_mbp_am_doctor_msg_blocked_at' ) ) return;
-        $text = mbp_am_render( (string) $cfg['doctorMsg']['text'], $o );
+        $no_tpl = function_exists( 'mbp_mt_sms_template' ) ? mbp_mt_sms_template( $o, 'doctorMsg' ) : null;
+        $text = mbp_am_render( $no_tpl ?? (string) $cfg['doctorMsg']['text'], $o );
         if ( trim( $text ) === '' ) return;
         $enc = mbp_portal_encrypt_message( $text );
         if ( ! $enc ) { $o->add_order_note( 'Läkarmeddelandet skickades inte: krypteringsnyckeln saknas.', false ); return; }
@@ -265,6 +266,8 @@ function mbp_am_run_reminder_sms( $order_id ): void {
 
         $hd_done = in_array( $o->get_meta( '_mbp_hd_status' ), [ 'submitted', 'deleted' ], true );
         $tpl  = (string) ( $hd_done ? $cfg['reminderSms']['textSampling'] : $cfg['reminderSms']['textHd'] );
+        $no_tpl = function_exists( 'mbp_mt_sms_template' ) ? mbp_mt_sms_template( $o, $hd_done ? 'reminderSampling' : 'reminderHd' ) : null;
+        if ( $no_tpl !== null ) $tpl = $no_tpl;
         $text = mbp_am_render( $tpl, $o, $link );
         if ( trim( $text ) === '' ) return;
 

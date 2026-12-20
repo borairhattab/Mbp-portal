@@ -217,7 +217,8 @@ function mbp_portal_nipt_process_send( WP_REST_Request $req ): WP_REST_Response|
         'Till min NIPT-undersökning', $link,
         '<p>Spara gärna länken – du använder samma länk genom hela processen.</p>',
         'Din personliga sida för NIPT-beställningen – Mina Blodprover',
-        'Din personliga sida för NIPT-undersökningen – niptonline.se'
+        'Din personliga sida för NIPT-undersökningen – niptonline.se',
+        'process_link'
     );
 
     if ( ! $sent ) {

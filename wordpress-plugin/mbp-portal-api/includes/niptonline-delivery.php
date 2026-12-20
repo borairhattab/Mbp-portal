@@ -397,7 +397,8 @@ function mbp_dl_rest_notify( WP_REST_Request $req, string $slot = 'pdf' ) {
             'Till min remiss', $link,
             '<p>Du behöver ditt personnummer (10 siffror, utan bindestreck) för att ladda ner filen. Hör av dig till oss om du har frågor.</p>',
             'Din remiss finns nu – Mina Blodprover',
-            'Din remiss finns nu – niptonline.se'
+            'Din remiss finns nu – niptonline.se',
+            'referral_ready'
         );
     } else {
         $sent = mbp_portal_send_patient_mail(
@@ -406,7 +407,8 @@ function mbp_dl_rest_notify( WP_REST_Request $req, string $slot = 'pdf' ) {
             'Till mitt provsvar', $link,
             '<p>Du behöver ditt personnummer (10 siffror, utan bindestreck) för att ladda ner filen. Hör av dig till oss om du har frågor.</p>',
             'Ditt provsvar finns nu – Mina Blodprover',
-            'Ditt provsvar finns nu – niptonline.se'
+            'Ditt provsvar finns nu – niptonline.se',
+            'result_ready'
         );
     }
     if ( ! $sent ) return new WP_Error( 'mbp_mail_failed', 'Mejlet kunde inte skickas. Kontrollera SMTP-inställningarna.', [ 'status' => 500 ] );
@@ -683,7 +685,8 @@ function mbp_dl_rest_reveal_link( WP_REST_Request $req ) {
             'Öppna ditt stora ögonblick', $link,
             '<p>Länken är personlig och gäller i en vecka efter att du först öppnat den.' . ( $needs_pnr ? ' Du behöver ditt personnummer (10 siffror, utan bindestreck) för att öppna den.' : '' ) . '</p>',
             'Ditt stora ögonblick väntar – Mina Blodprover',
-            'Ditt stora ögonblick väntar – niptonline.se'
+            'Ditt stora ögonblick väntar – niptonline.se',
+            $needs_pnr ? 'big_moment_pnr' : 'big_moment'
         );
         if ( ! $mailed ) { $order->save(); return new WP_Error( 'mbp_mail_failed', 'Mejlet kunde inte skickas. Länken är skapad men inte skickad.', [ 'status' => 500 ] ); }
         $order->update_meta_data( '_mbp_rv_link_sent_at', mbp_dl_now() );

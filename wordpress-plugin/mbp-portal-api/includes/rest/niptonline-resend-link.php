@@ -111,7 +111,8 @@ function mbp_portal_niptonline_resend_process_link( WP_REST_Request $req ): WP_R
 		'<p>Spara gärna det här mejlet – du använder samma länk genom hela undersökningen. '
 			. 'Om du inte har begärt den här länken kan du bortse från mejlet.</p>',
 		'Din länk till patientportalen – order #' . $onum,
-		'Din länk till patientportalen – order #' . $onum
+		'Din länk till patientportalen – order #' . $onum,
+		'resend_link'
 	);
 
 	if ( function_exists( 'mbp_portal_insert_order_event' ) ) {
