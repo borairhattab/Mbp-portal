@@ -53,3 +53,7 @@ När `har-finns-vi` översätts: dess lokala FAQ-frågor måste börja likadant 
 - Belägg: [Bioteknologirådet 2022](https://www.bioteknologiradet.no/filarkiv/2022/09/2022-09-26-Uttalelse-fra-Bioteknologiradet_Fosterdiagnostikk-i-utlandet-og-personvern-AA-4.pdf) (fler analyser än trisomi 13/18/21 kräver departementets godkännande; gravida reser till Sverige och Danmark), [bioteknologiloven § 1-2](https://lovdata.no/dokument/NL/lov/2003-12-05-100) (lagen gäller i Norge).
 - Sidan bygger nu på [patientrörlighetsdirektivet 2011/24/EU](https://eur-lex.europa.eu/legal-content/SV/TXT/?uri=CELEX:32011L0024) (skäl 19, art. 4: behandlingslandets lagstiftning), [i kraft i Norge 2015](https://snl.no/pasientrettighetsdirektivet). Meningen om bioteknologiloven är borttagen från sidan.
 - Inget uttalande hittat där norska myndigheter uttryckligen *tillåter* det. Sidan påstår därför inte det i någon myndighets namn.
+
+## Ordvalg (besluttet 2026-12-20)
+
+- Ikke bruk «privat» om NIPT på den norske siden. Skriv «NIPT» / «NIPT i Norge eller i Sverige». Gjelder også sidene som gjenstår å oversette. «Privateide» om laboratoriet (eierskap) står.

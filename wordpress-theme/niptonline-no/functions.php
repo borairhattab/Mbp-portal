@@ -393,8 +393,8 @@ function niptonline_seo_meta() {
             'desc'  => 'NIPT hittar cirka 99 % av trisomi 21 mot KUB:s 85–86 %, och ger cirka 70 gånger färre falska larm. Jämför metod, tidpunkt, ultraljud och hur du får testet.',
         ],
         'privat-nipt' => [
-            'title' => 'Privat NIPT i Norge eller Sverige? Slik er forskjellen',
-            'desc'  => 'Privat NIPT i Norge undersøker trisomi 13, 18 og 21. I Sverige kan du få utvidet analyse med kjønnskromosomer, kjønn og mikrodelesjoner. Fra 5 290 NOK.',
+            'title' => 'NIPT i Norge eller i Sverige? Slik er forskjellen',
+            'desc'  => 'NIPT i Norge undersøker trisomi 13, 18 og 21. I Sverige kan du få utvidet analyse med kjønnskromosomer, kjønn og mikrodelesjoner. Fra 5 290 NOK.',
         ],
         'nipt-tvillingar' => [
             'title' => 'NIPT ved tvillinger – Twins Basic og Twins Pro',
@@ -792,7 +792,7 @@ function niptonline_included_block( $lang = 'sv' ) {
               <li><?php echo niptonline_check_svg( 17 ); ?><span><?php echo esc_html( $i ); ?></span></li>
             <?php endforeach; ?>
           </ul>
-          <p class="nipt-incl-note"><strong>Ultrasound is not included</strong> — that is a separate examination carried out as part of your regular prenatal care, with your midwife. An early ultrasound is recommended before NIPT to confirm gestational age and the number of fetuses, but it is not a requirement, and you do not need to book a private scan. The choice is yours.</p>
+          <p class="nipt-incl-note"><strong>Ultrasound is not included</strong> — that is a separate examination carried out as part of your regular prenatal care, with your midwife. An early ultrasound is recommended before NIPT to confirm gestational age and the number of fetuses, but it is not a requirement, and you do not need to book a separate scan. The choice is yours.</p>
         </div>
         <?php
         return;
@@ -839,7 +839,7 @@ function niptonline_included_block( $lang = 'sv' ) {
           <li><?php echo niptonline_check_svg( 17 ); ?><span><?php echo esc_html( $i ); ?></span></li>
         <?php endforeach; ?>
       </ul>
-      <p class="nipt-incl-note"><strong>Ultralyd er ikke inkludert</strong> — det er en egen undersøkelse som gjøres i svangerskapsomsorgen. En tidlig ultralyd anbefales før NIPT for å fastslå svangerskapsuke og antall fostre, men det er ikke et krav, og du trenger ikke bestille noen privat undersøkelse. Valget er ditt.</p>
+      <p class="nipt-incl-note"><strong>Ultralyd er ikke inkludert</strong> — det er en egen undersøkelse som gjøres i svangerskapsomsorgen. En tidlig ultralyd anbefales før NIPT for å fastslå svangerskapsuke og antall fostre, men det er ikke et krav, og du trenger ikke bestille noen egen undersøkelse. Valget er ditt.</p>
     </div>
     <?php
 }
