@@ -18,4 +18,4 @@ Enda platsen för vad som är öppet. Klart = ta bort raden (historiken finns i 
 - **niptonline AI-synlighet:** geoblocken stänger ute ChatGPT-/Claude-bottar, FAQ-/medicinsk schema och llms.txt saknas. Inget ändrat, beslut om bottar väntar.
 
 ## På vänt
-- **Danmark (niptonline.dk) / nordisk expansion:** underlag finns, ej utrett vidare. Norge i andra hand. Ägarens underlag (2026-11-28): `docs/niptonline-expansion-underlag.md`. Obs: det säger att Norge undersökts och har omfattande hinder enligt bioteknologilagen; juristfrågan bör lösas innan mer läggs på niptonline.no.
+- **Danmark (niptonline.dk) / nordisk expansion:** underlag finns, ej utrett vidare. Norge i andra hand. Ägarens underlag (2026-11-28): `docs/niptonline-expansion-underlag.md`. Norge: underlagets avsnitt om norska hinder gäller inte upplägget med vård i Sverige (ägarens besked 2026-12-20, svensk lag gäller).

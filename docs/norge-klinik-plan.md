@@ -110,7 +110,7 @@ Hittat, med osäkerheter:
 2. Betalning: Stripe i NOK, Vipps och eventuell fakturering mot kliniken. (Ingen moms på själva testet: vård utförd i Sverige.)
 3. Språk: norska texter på sajt, patientsida, hälsodeklaration, mejl och provsvar. Ansvarig läkare för norska patienter.
 4. Automatisk eller manuell tilldelning till kliniken.
-5. Avtal och regler: biträdesavtal med kliniken (personnummer), och att norsk lagstiftning tillåter upplägget. Avgörs av ägaren/jurist/DPO.
+5. Avtal och regler: biträdesavtal med kliniken (personnummer). Norsk lag: ägarens besked 2026-12-20 är att det är konstaterat att norska kvinnor får söka vård utomlands, och då gäller reglerna i landet där vården ges. Norska kvinnor kan därför köpa svenskanalyserad NIPT av svensk vårdgivare utan andra begränsningar än dem i svensk lag.
 6. Antal klinikanvändare och om tvåstegsverifiering ska krävas.
 
 ## Föreslagen byggordning

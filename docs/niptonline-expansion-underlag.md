@@ -4,7 +4,7 @@
 >
 > **Läs så här:** uppgifter om priser, partner, frakt och regler är inte kontrollerade sedan dess. Svenskt startpris har ändrats (Basic 4 290 kr sedan 2026-11-23). Avsnitt 14 var en instruktion för det tillfället och gäller inte som instruktion nu.
 >
-> **Norge:** avsnitt 2 säger att Norge redan undersökts och att den norska bioteknologilagen innebär omfattande regulatoriska hinder. Det gäller även `norge-klinik-plan.md` och `niptonline-no-oversettelse.md` tills en jurist bedömt upplägget med vård i Sverige.
+> **Norge:** avsnitt 2 beskriver läget som det bedömdes 2026-11-28 och **gäller inte längre** för upplägget med vård i Sverige. Ägarens besked 2026-12-20: det är konstaterat att norska kvinnor får söka vård utomlands, och då gäller reglerna i landet där vården ges. Norska kvinnor kan därför köpa svenskanalyserad NIPT av svensk vårdgivare utan andra begränsningar än dem i svensk lag.
 >
 > Senare beslut och planer: `niptonline-marknader-no-dk.md`, `norge-klinik-plan.md`.
 
