@@ -73,6 +73,7 @@ class WC_Order {
     function get_meta( $k ) { return $this->meta[ $k ] ?? ''; }
     function update_meta_data( $k, $v ) { $this->meta[ $k ] = $v; } function delete_meta_data( $k ) { unset( $this->meta[ $k ] ); }
     function save() {} function add_order_note( $t, $c = false ) { $this->notes[] = $t; }
+    function update_status( $s, $n = '' ) { $this->status = $s; if ( $n !== '' ) $this->notes[] = $n; }
     function get_date_created() { return new class { function getTimestamp() { return 1793880000; } }; }
     function __call( $n, $a ) { if ( strpos( $n, 'set_' ) === 0 ) { $this->f[ substr( $n, 4 ) ] = $a[0]; return null; } if ( strpos( $n, 'get_' ) === 0 ) return $this->f[ substr( $n, 4 ) ] ?? ''; throw new Error( "ofejkad metod $n" ); }
 }
@@ -305,6 +306,32 @@ $r = mbp_pv_rest_corrections_put( new WP_REST_Request( [ 'enabled' => 'true' ] )
 t( 'PUT slår på och loggar', $r->data === [ 'enabled' => true ] && mbp_pv_corr_enabled() && in_array( 'PROVITALIA-RATTELSE-PA:0', $GLOBALS['logs'], true ) );
 $r = mbp_pv_rest_corrections_put( new WP_REST_Request( [ 'enabled' => false ] ) );
 t( 'PUT slår av', $r->data === [ 'enabled' => false ] && ! mbp_pv_corr_enabled() );
+
+echo "\nWooCommerce-status: färdigbehandlad vid kvittens\n";
+world(); enable();
+$o = mk_pv( 100 );
+t( 'ny order: behandlas', $o->get_status() === 'processing' );
+upload( $o, $PDF );
+t( 'efter uppladdning, före kvittens: fortfarande behandlas', $o->get_status() === 'processing' );
+partner_get( 'PV-100' );
+t( 'efter hämtning, före kvittens: fortfarande behandlas', $o->get_status() === 'processing' );
+partner_ack( 'PV-100' );
+t( 'kvittens: completed (färdigbehandlad) med anteckning', $o->get_status() === 'completed' && (bool) array_filter( $o->notes, fn( $n ) => strpos( $n, 'Färdigbehandlad' ) !== false ) );
+partner_ack( 'PV-100' );
+t( 'upprepad kvittens ändrar inget', $o->get_status() === 'completed' );
+creq( 'PV-100', [ 'request_id' => 'sx-1', 'reason' => 'wrong_file' ] );
+t( 'öppen rättelsebegäran: tillbaka till behandlas', $o->get_status() === 'processing' );
+mbp_pv_rest_correction_decline( new WP_REST_Request( [ 'id' => 100 ] ) );
+t( 'avslagen begäran (filen står kvar kvitterad): completed igen', $o->get_status() === 'completed' );
+creq( 'PV-100', [ 'request_id' => 'sx-2', 'reason' => 'wrong_file' ] );
+upload( $o, $PDF2, [ 'correction' => true ] );
+t( 'rättad fil laddad upp, ej kvitterad: behandlas', $o->get_status() === 'processing' );
+partner_get( 'PV-100' ); partner_ack( 'PV-100' );
+t( 'rättelsen kvitterad: completed', $o->get_status() === 'completed' );
+$c = mk_pv( 101 ); upload( $c, $PDF ); partner_get( 'PV-101' ); $c->status = 'cancelled'; partner_ack( 'PV-101' );
+t( 'avbruten order rörs aldrig av kvittensen', $c->status === 'cancelled' );
+world(); $d = mk_pv( 102 ); $d->status = 'refunded'; upload( $d, $PDF ); partner_get( 'PV-102' ); partner_ack( 'PV-102' );
+t( 'återbetald order rörs aldrig', $d->status === 'refunded' );
 
 echo "\nResultat: $pass ok, $fail fel\n";
 exit( $fail ? 1 : 0 );

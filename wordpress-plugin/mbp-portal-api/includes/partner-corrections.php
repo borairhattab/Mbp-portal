@@ -149,6 +149,7 @@ function mbp_pv_partner_correction_request( WP_REST_Request $req ) {
     $list = mbp_pv_corr_all( $order );
     $list[] = $c;
     mbp_pv_corr_save( $order, $list );
+    mbp_pv_wc_mark_open( $order, 'Provitalia begärde rättelse av provsvaret.' );
     $order->add_order_note( sprintf( 'Provitalia begärde rättelse av provsvaret (%s).', MBP_PV_CORRECTION_REASONS[ $why ] ), false );
     mbp_pv_corr_notify( $order, $c );
     return new WP_REST_Response( mbp_partner_order_view( $order ), 201 );
@@ -194,6 +195,7 @@ function mbp_pv_rest_correction_decline( WP_REST_Request $req ) {
     }
     if ( ! $done ) return new WP_Error( 'mbp_not_allowed', 'Ingen öppen begäran om rättelse.', [ 'status' => 409 ] );
     mbp_pv_corr_save( $order, $list );
+    if ( $order->get_meta( '_mbp_pv_result_acked_at' ) ) mbp_pv_wc_mark_done( $order ); // filen står kvar kvitterad: ordern är klar igen
     $order->add_order_note( 'Begäran om rättelse avslogs av ' . ( $by !== '' ? $by : '?' ) . ' (filen bedömdes vara rätt).', false );
     mbp_portal_write_extended_log( 'PROVITALIA-RATTELSE-AVSLAGEN', $order->get_id(), $op );
     mbp_pv_wh_enqueue( $order, 'correction_declined' );
