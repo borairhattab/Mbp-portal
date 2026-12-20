@@ -31,7 +31,7 @@ När `har-finns-vi` översätts: dess lokala FAQ-frågor måste börja likadant 
 4. **NOK-priser** saknas. Produktschemat är avstängt och prissidorna är oöversatta.
 5. **Cookiepolicy, integritetspolicy och köpvillkor** skrivs för Norge med jurist/DPO.
 6. **Språkgranskning** av en person med norska som modersmål, helst med medicinsk bakgrund.
-7. **Norsk bioteknologilag (inte utrett om den träffar oss).** § 4-5 förbjuder att upplysa om fostrets kön före svangerskapsuke 12, och privata virksomheter som tilbyr fosterdiagnostikk (även bara NIPT) måste ha godkjenning från Helsedirektoratet (§ 7-1). Sidorna och paketkorten lovar könsbestämning, och vecka 10+0. Vården ges i Sverige av svensk vårdgivare; om lagen ändå gäller marknadsföring och besked till norska patienter måste en jurist avgöra **före lansering**. Källa: [Helsedirektoratet](https://www.helsedirektoratet.no/lov-og-forskrift/bioteknologi/fosterdiagnostikk/fosterdiagnostikk-informasjon-om-regelverk-virksomhetsgodkjenning-og-oversikt-over-godkjente-virksomheter). Lovtexten är inte kontrollerad direkt på Lovdata.
+7. **Norsk lag: avgjort.** Ägarens besked 2026-12-20: det är konstaterat att norska kvinnor får söka vård utomlands, och då gäller reglerna i landet där vården ges. Norska kvinnor kan därför köpa svenskanalyserad NIPT av svensk vårdgivare utan andra begränsningar än dem i svensk lag.
 8. **Faktasjekken:** svenska patientföreningar och 1177 är ersatta med generella formuleringar och Helsenorge. Lägg in verifierade norska organisationer. Statistiken från Socialstyrelsen gäller Sverige.
 9. **Sidtitlar i WordPress** (databasen) för syndromsidorna måste vara norska på den riktiga sajten; titel och beskrivning byggs av dem.
 10. **Priser visas i SEK** i väntan på NOK-priser.
