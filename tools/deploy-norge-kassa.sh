@@ -115,6 +115,8 @@ rollback() {
   echo "== ÅTERSTÄLLER från $bm (minablodprover) och $bn (niptonline)"
   # De dolda sidorna först i papperskorgen (barn före förälder; inget raderas för gott).
   local ids; ids="$(nk "cat $bn/skapade-sidor.txt 2>/dev/null" | tr '\n' ' ' | sed 's/ *$//')"
+  # Reserv om id-filen saknas: förkontrollen har visat att ingen sida 'no' fanns före driftsättningen, så en sådan är vår.
+  [ -n "$ids" ] || ids="$(nk "cd public_html && for p in \$(wp post list --post_type=page --name=no --field=ID 2>/dev/null); do echo \$p; wp post list --post_type=page --post_parent=\$p --field=ID 2>/dev/null; done" | tr '\n' ' ' | sed 's/ *$//')"
   if [ -n "$ids" ]; then nk "cd public_html && wp post delete $ids >/dev/null 2>&1" && echo "  sidorna ($ids) ligger i papperskorgen" || echo "  KUNDE INTE FLYTTA SIDORNA ($ids) TILL PAPPERSKORGEN – gör det för hand"; fi
   # Ändrade filer först (så att inget längre pekar på de nya), därefter de nya filerna undan.
   for f in $NCHANGED; do nk "cp -p $bn/n-$(key $f) $NPLUG/$f" && echo "  återställt (niptonline): $f" || echo "  ÅTERSTÄLLNINGEN AV $f MISSLYCKADES – backup: $bn"; done
@@ -166,7 +168,7 @@ NMV=""; for f in $NCHANGED; do NMV="$NMV mv $NPLUG/$f.ny $NPLUG/$f &&"; done
 nk "$NMV true" || die "filbytet (niptonline)"
 ok "ändrade filer bytta"
 # Dolda norska sidor: förälder 'no', barn 'kassa' och 'tack'. Id:na skrivs till backupmappen direkt (rollback läser dem där).
-PG="$(nk "cd public_html && P=\$(wp post create --post_type=page --post_status=publish --post_title='Norge' --post_name=no --porcelain) && echo \$P > $BKN/skapade-sidor.txt && T=\$(wp post create --post_type=page --post_status=publish --post_title='Tack' --post_name=tack --post_parent=\$P --post_content='[niptonline_tack]' --porcelain) && echo \$T >> $BKN/skapade-sidor.txt && K=\$(wp post create --post_type=page --post_status=publish --post_title='Kassa' --post_name=kassa --post_parent=\$P --post_content='[niptonline_kassa]' --porcelain) && echo \$K >> $BKN/skapade-sidor.txt && tr '\\n' ' ' < $BKN/skapade-sidor.txt")"
+PG="$(nk "cd public_html && P=\$(wp post create --post_type=page --post_status=publish --post_title='Norge' --post_name=no --porcelain) && echo \$P > \$HOME/$BKN/skapade-sidor.txt && T=\$(wp post create --post_type=page --post_status=publish --post_title='Tack' --post_name=tack --post_parent=\$P --post_content='[niptonline_tack]' --porcelain) && echo \$T >> \$HOME/$BKN/skapade-sidor.txt && K=\$(wp post create --post_type=page --post_status=publish --post_title='Kassa' --post_name=kassa --post_parent=\$P --post_content='[niptonline_kassa]' --porcelain) && echo \$K >> \$HOME/$BKN/skapade-sidor.txt && tr '\\n' ' ' < \$HOME/$BKN/skapade-sidor.txt")"
 [ -n "$PG" ] && ok "dolda sidor skapade (id: $PG)" || die "kunde inte skapa de dolda sidorna"
 flush; sleep 3; check_same "efter niptonline"; ok "sajt, portal, niptonline, svenska kassan och partner-API oförändrade (status)"
 check_pkg "efter niptonline"
