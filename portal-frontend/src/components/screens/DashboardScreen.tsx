@@ -8,15 +8,16 @@ import { PeriodPicker, PeriodSales } from './PeriodSales'
 import { BrandCards, MonthChart } from './DashboardCharts'
 import { AdsCard, FinanceMonthChart, FinanceNotices, PackageProfit, ResultHero } from './FinanceSection'
 import { financeApi } from '../../lib/api'
-import { BRANDS, brandOf } from '../../lib/brands'
+import { BRANDS, brandOf, isNoOrder } from '../../lib/brands'
 import { brandSales, chartEndMonth, monthlySeries } from '../../lib/revenue'
 
-type DashBrand = 'all' | Brand
+/** 'niptonline' = svenska ordrar (niptonline.se), 'niptonline_no' = norska ordrar (niptonline.no). */
+type DashBrand = 'all' | Brand | 'niptonline_no'
 
 interface Props {
   orders: Order[]
   onOpen?: (id: number) => void
-  onGoOrders: (brand?: Brand) => void
+  onGoOrders: (brand?: Brand, market?: 'SE' | 'NO') => void
   userName?: string
   /** Bara ägare ser ekonomin (resultat, inköp, utgifter). Servern kontrollerar det också. */
   isOwner?: boolean
@@ -35,11 +36,15 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
   const brandCounts = useMemo(() => ({
     all:            orders.length,
     minablodprover: orders.filter(o => brandOf(o) === 'minablodprover').length,
-    niptonline:     orders.filter(o => brandOf(o) === 'niptonline').length,
+    niptonline:     orders.filter(o => brandOf(o) === 'niptonline' && !isNoOrder(o)).length,
+    niptonline_no:  orders.filter(isNoOrder).length,
     provitalia:     orders.filter(o => brandOf(o) === 'provitalia').length,
   }), [orders])
   const scoped = useMemo(
-    () => (brand === 'all' ? orders : orders.filter(o => brandOf(o) === brand)),
+    () => brand === 'all' ? orders
+      : brand === 'niptonline_no' ? orders.filter(isNoOrder)
+      : brand === 'niptonline' ? orders.filter(o => brandOf(o) === 'niptonline' && !isNoOrder(o))
+      : orders.filter(o => brandOf(o) === brand),
     [orders, brand],
   )
 
@@ -57,12 +62,12 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
   // Ekonomi (ägare): servern räknar intäkt, inköp, utgifter och resultat. Följer period och verksamhetsfilter.
   const fin = useQuery({
     queryKey: ['finance-summary', range.from, range.to, brand, endMonth],
-    queryFn: () => financeApi.summary({ from: range.from, to: range.to, brand, endMonth }),
-    enabled: !!isOwner,
+    queryFn: () => financeApi.summary({ from: range.from, to: range.to, brand: brand === 'niptonline_no' ? 'niptonline' : brand, endMonth }),
+    enabled: !!isOwner && brand !== 'niptonline_no',
     staleTime: 30_000,
     refetchInterval: 120_000,
   })
-  const finance = isOwner ? fin.data : undefined
+  const finance = isOwner && brand !== 'niptonline_no' ? fin.data : undefined
 
   return (
     <div style={{ animation: 'fadeUp .35s ease' }}>
@@ -78,7 +83,7 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
           <h1>{greeting} 👋</h1>
         </div>
         <button
-          onClick={() => onGoOrders(brand === 'all' ? undefined : brand)}
+          onClick={() => brand === 'niptonline_no' ? onGoOrders('niptonline', 'NO') : onGoOrders(brand === 'all' ? undefined : brand, 'SE')}
           style={{
             background: 'var(--surface)', border: '1.5px solid var(--line)',
             borderRadius: 'var(--r-btn)', padding: '10px 18px',
@@ -96,7 +101,9 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
         background: 'var(--surface-2)', borderRadius: 'var(--r-btn)', width: 'fit-content', maxWidth: '100%',
         flexWrap: 'wrap',
       }}>
-        {([{ key: 'all', label: 'Alla', accent: 'var(--ink-faint)' }, ...BRANDS] as { key: DashBrand; label: string; accent: string }[]).map(b => {
+        {([{ key: 'all', label: 'Alla', accent: 'var(--ink-faint)' }, ...BRANDS.flatMap(b => b.key === 'niptonline'
+          ? [{ ...b, label: '🇸🇪 niptonline.se' }, { ...b, key: 'niptonline_no', label: '🇳🇴 niptonline.no' }]
+          : [b])] as { key: DashBrand; label: string; accent: string }[]).map(b => {
           const on = b.key === brand
           return (
             <button
@@ -130,6 +137,11 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
         <PeriodPicker period={period} onPeriod={setPeriod} today={today} />
       </div>
 
+      {brand === 'niptonline_no' && isOwner && (
+        <div style={{ background: 'var(--surface-2)', color: 'var(--ink-soft)', borderRadius: 12, padding: '10px 14px', fontSize: 13.5, marginBottom: 20 }}>
+          Ekonomi och resultat för norska ordrar visas när kassan på niptonline.no finns (beloppen är i NOK). Kortet och listan nedan räknar norska ordrar från ordrarna själva.
+        </div>
+      )}
       {isOwner && fin.isError && (
         <div style={{ background: '#F8E6E1', color: '#8A2E1D', borderRadius: 12, padding: '10px 14px', fontSize: 13.5, marginBottom: 20 }}>
           Kunde inte hämta ekonomin just nu. Intäkterna nedan visas ändå.
@@ -143,7 +155,7 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
       {finance && <ResultHero s={finance} periodText={periodLabel(period, today)} />}
 
       {/* Per månad: ägare ser intäkt mot kostnad och resultat, övriga intäkter per verksamhet */}
-      {finance ? <FinanceMonthChart s={finance} /> : <MonthChart series={series} brand={brand} />}
+      {finance ? <FinanceMonthChart s={finance} /> : <MonthChart series={series} brand={brand === 'niptonline_no' ? 'niptonline' : brand} />}
 
       {finance && <AdsCard s={finance} onGoEconomy={onGoEconomy} />}
       {finance && <PackageProfit s={finance} onGoEconomy={onGoEconomy} />}

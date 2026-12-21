@@ -474,10 +474,10 @@ export default function App() {
           <DashboardScreen
             orders={orders}
             onOpen={openOrder}
-            onGoOrders={(brand) => {
-              // Bär över varumärkesvalet från Översikt till Beställningar
-              // (OrdersScreen läser mbp_orders_brand vid montering).
-              if (brand) { try { localStorage.setItem('mbp_orders_brand', brand) } catch { /* ignore */ } }
+            onGoOrders={(brand, market) => {
+              // Bär över varumärkesvalet (och marknaden, svensk/norsk) från Översikt till Beställningar
+              // (OrdersScreen läser mbp_orders_brand och mbp_orders_market vid montering).
+              if (brand) { try { localStorage.setItem('mbp_orders_brand', brand); localStorage.setItem('mbp_orders_market', market ?? 'SE') } catch { /* ignore */ } }
               handleNav('orders')
             }}
             userName={user.name}
