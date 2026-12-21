@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
    En order syns hos kliniken bara om ordern har metafältet _mbp_clinic_id = kliniken (patienten valde kliniken i kassan).
    ============================================================= */
 
-define( 'MBP_CLINIC_DB_VERSION', '1' );
+define( 'MBP_CLINIC_DB_VERSION', '2' );
 define( 'MBP_CLINIC_SESSION_COOKIE', 'mbp_clinic_session' );
 define( 'MBP_CLINIC_SESSION_TTL', 10 * HOUR_IN_SECONDS );
 define( 'MBP_CLINIC_MAX_FAILS', 5 );
@@ -38,6 +38,10 @@ function mbp_clinic_maybe_create_tables(): void {
         country     VARCHAR(2) NOT NULL DEFAULT 'SE',
         type        VARCHAR(16) NOT NULL DEFAULT 'own',
         booking_url VARCHAR(255) NOT NULL DEFAULT '',
+        address     VARCHAR(255) NOT NULL DEFAULT '',
+        phone       VARCHAR(40) NOT NULL DEFAULT '',
+        email       VARCHAR(160) NOT NULL DEFAULT '',
+        notes       VARCHAR(500) NOT NULL DEFAULT '',
         active      TINYINT(1) NOT NULL DEFAULT 1,
         created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY  (id)
@@ -159,6 +163,33 @@ function mbp_clinic_kit_on_active_order( string $kit_id, int $except_order_id = 
     ];
     if ( $except_order_id ) $args['exclude'] = [ $except_order_id ];
     return ! empty( wc_get_orders( $args ) );
+}
+
+/* ---------- Radering: bara det som aldrig använts. Annars avaktiveras (historik och fakturaunderlag ska finnas kvar). ---------- */
+
+/** Användare som aldrig loggat in och inte finns i loggen eller på något kit kan raderas. Annars: stäng av. */
+function mbp_clinic_user_deletable( array $u ): bool {
+    global $wpdb;
+    $p = $wpdb->prefix; $id = (int) $u['id'];
+    if ( ! empty( $u['last_login_at'] ) ) return false;
+    if ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$p}mbp_clinic_audit WHERE user_id = %d", $id ) ) > 0 ) return false;
+    if ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$p}mbp_clinic_kits WHERE used_by = %d", $id ) ) > 0 ) return false;
+    return true;
+}
+
+/** Kliniken kan raderas bara om den aldrig haft provkit, ingen order pekar på den och inga användare använts. Annars: avaktivera. */
+function mbp_clinic_deletable( int $clinic_id ): bool {
+    global $wpdb;
+    $p = $wpdb->prefix;
+    if ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$p}mbp_clinic_kits WHERE clinic_id = %d", $clinic_id ) ) > 0 ) return false;
+    $orders = wc_get_orders( [
+        'type' => 'shop_order', 'status' => [ 'pending', 'processing', 'on-hold', 'completed', 'cancelled', 'refunded', 'failed' ], 'limit' => 1,
+        'meta_key' => '_mbp_clinic_id', 'meta_value' => $clinic_id, 'return' => 'ids',
+    ] );
+    if ( ! empty( $orders ) ) return false;
+    $users = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$p}mbp_clinic_users WHERE clinic_id = %d", $clinic_id ), ARRAY_A ) ?: [];
+    foreach ( $users as $u ) if ( ! mbp_clinic_user_deletable( $u ) ) return false;
+    return true;
 }
 
 /* ---------- Revisionslogg ---------- */

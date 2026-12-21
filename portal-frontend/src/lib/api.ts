@@ -666,12 +666,17 @@ export const packageChangeApi = {
 
 /* ---------- Klinikportalen (personalens sida: kliniker, provkit, användare) ---------- */
 export interface ClinicKit { kitId: string; status: 'assigned' | 'used'; usedAt: string | null; orderId: number | null }
-export interface ClinicUser { id: number; username: string; name: string; mobile: string; status: 'active' | 'inactive'; mustChange: boolean; totp: boolean; lastLoginAt: string | null; locked: boolean }
-export interface ClinicInfo { id: number; name: string; country: string; active: boolean; kits: ClinicKit[]; users: ClinicUser[] }
+export interface ClinicUser { id: number; username: string; name: string; mobile: string; status: 'active' | 'inactive'; mustChange: boolean; totp: boolean; lastLoginAt: string | null; locked: boolean; deletable: boolean }
+export interface ClinicDetails { name: string; country: string; type: 'own' | 'partner'; address: string; phone: string; email: string; notes: string }
+export interface ClinicInfo extends ClinicDetails { id: number; active: boolean; deletable: boolean; kits: ClinicKit[]; users: ClinicUser[] }
 export interface ClinicAuditEvent { id: number; actor: string; action: string; order_id: string | null; detail: string; ip: string; created_at: string }
 export const clinicsApi = {
   list:       () => get<{ clinics: ClinicInfo[] }>('/clinics'),
-  create:     (p: { name: string; country: string; type: 'own' | 'partner' }) => post<{ id: number; name: string; country: string }>('/clinics', p),
+  create:     (p: Partial<ClinicDetails> & { name: string }) => post<{ id: number; name: string; country: string }>('/clinics', p),
+  update:     (id: number, p: ClinicDetails) => post<{ ok: true }>(`/clinics/${id}`, p),
+  setActive:  (id: number, active: boolean) => post<{ ok: true; active: boolean }>(`/clinics/${id}/active`, { active }),
+  remove:     (id: number) => post<{ ok: true }>(`/clinics/${id}/delete`, {}),
+  removeUser: (userId: number) => post<{ ok: true }>(`/clinic-users/${userId}/delete`, {}),
   addKits:    (id: number, ids: string[]) => post<{ added: string[]; rejected: { id: string; reason: string }[] }>(`/clinics/${id}/kits`, { ids }),
   recallKit:  (id: number, kitId: string) => post<{ ok: true }>(`/clinics/${id}/kits/recall`, { kitId }),
   audit:      (id: number) => get<{ events: ClinicAuditEvent[] }>(`/clinics/${id}/audit`),

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Card } from '../ui/Card'
 import { Button } from '../ui/Button'
 import { BarcodeScannerModal } from '../ui/BarcodeScannerModal'
-import { clinicsApi, type ClinicInfo, type ClinicUser } from '../../lib/api'
+import { clinicsApi, type ClinicDetails, type ClinicInfo, type ClinicUser } from '../../lib/api'
 import type { Order, PortalUser } from '../../types'
 import { buildXlsx, excelDate, type XlsxCell } from '../../lib/xlsx'
 import { currentMonth, downloadBytes, monthLabel, shiftMonth, XLSX_MIME } from '../../lib/invoicing'
@@ -17,80 +17,190 @@ const ACTIONS: Record<string, string> = {
   LOGIN: 'Inloggning', LOGIN_FAILED: 'Misslyckad inloggning', LOGOUT: 'Utloggning', PATIENT_VIEW: 'Öppnade patient', HD_SENT: 'Skickade hälsodeklaration',
   SAMPLED: 'Registrerade provtagning', UNDO: 'Ångrade registrering', PASSWORD_CHANGED: 'Bytte lösenord', TOTP_ENROLLED: 'Aktiverade authenticator',
   KITS_ASSIGNED: 'Tilldelade kit', KIT_RECALLED: 'Tog tillbaka kit', USER_CREATED: 'Skapade användare', PASSWORD_RESET: 'Återställde lösenord',
-  USER_ENABLED: 'Aktiverade användare', MOBILE_CHANGED: 'Bytte mobilnummer', CLINIC_CREATED: 'Skapade kliniken', USER_DISABLED: 'Stängde av användare',
+  USER_ENABLED: 'Aktiverade användare', CLINIC_UPDATED: 'Ändrade klinikuppgifter', CLINIC_ENABLED: 'Aktiverade kliniken', CLINIC_DISABLED: 'Avaktiverade kliniken', CLINIC_DELETED: 'Raderade kliniken', USER_DELETED: 'Raderade användare', MOBILE_CHANGED: 'Bytte mobilnummer', CLINIC_CREATED: 'Skapade kliniken', USER_DISABLED: 'Stängde av användare',
 }
 const when = (s: string) => s.slice(0, 16).replace('T', ' ')
 
 const COUNTRY: Record<string, string> = { SE: 'Sverige', NO: 'Norge', DK: 'Danmark' }
+const TYPE: Record<string, string> = { own: 'Egen klinik', partner: 'Partnerklinik' }
 const SELECTED_KEY = 'mbp-klinik-vald'
+const lbl: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)' }
+const th: React.CSSProperties = { textAlign: 'left', fontSize: 12, fontWeight: 700, color: 'var(--ink-soft)', padding: '6px 10px 6px 0', borderBottom: '1px solid var(--line)' }
+const td: React.CSSProperties = { fontSize: 13.5, padding: '8px 10px 8px 0', borderBottom: '1px solid var(--line)', verticalAlign: 'top' }
+const badge = (text: string, bad = false): React.ReactElement => (
+  <span style={{ fontSize: 11.5, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: bad ? 'var(--amber-bg, #FFF1D6)' : 'var(--green-bg)', color: bad ? '#8A5A00' : '#155C39', whiteSpace: 'nowrap' }}>{text}</span>
+)
 
-/** Inställningar > Kliniker: välj klinik i rullistan, sedan visas just den klinikens administration:
- *  provkit, fakturaunderlag, användare och logg. Ägaren kan lägga till nya kliniker. */
+/** Inställningar > Kliniker: överst ett kort för att administrera kliniker och användare, sedan en rullista där man väljer
+ *  klinik och får just den klinikens uppgifter, provkit, fakturaunderlag, användare och logg. */
 export function KlinikerTab({ currentUser, flash }: { currentUser: PortalUser; flash: (m: string) => void }) {
   const qc = useQueryClient()
   const { data, isLoading, error } = useQuery({ queryKey: ['clinics'], queryFn: clinicsApi.list })
-  const clinics = data?.clinics ?? []
+  const clinics = [...(data?.clinics ?? [])].sort((a, b) => Number(b.active) - Number(a.active) || a.id - b.id)
   const [picked, setPicked] = useState<number | null>(() => { const v = Number(localStorage.getItem(SELECTED_KEY)); return v > 0 ? v : null })
   const clinic = clinics.find(c => c.id === picked) ?? clinics[0]
   const choose = (id: number) => { setPicked(id); try { localStorage.setItem(SELECTED_KEY, String(id)) } catch { /* privat läge */ } }
   const isOwner = currentUser.role === 'agare'
+  const refresh = () => qc.invalidateQueries({ queryKey: ['clinics'] })
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6, margin: 0, maxWidth: 760 }}>
         Klinikportalen är en egen, begränsad yta där sjuksköterskan registrerar provtagningar:{' '}
         <a href={CLINIC_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--teal-700)', fontWeight: 600 }}>{CLINIC_URL}</a>.
-        Kliniken ser bara patienter som valt kliniken, och bara provkit ni tilldelat den. Välj klinik nedan för att hantera just den.
+        Kliniken ser bara patienter som valt kliniken, och bara provkit ni tilldelat den.
       </p>
       {isLoading && <div style={{ color: 'var(--ink-faint)', fontSize: 13.5 }}>Läser in…</div>}
       {error && <div style={{ color: 'var(--red-fg, #B4362F)', fontSize: 13.5 }}>Kunde inte hämta klinikerna.</div>}
+      {isOwner && clinics.length > 0 && <OverviewCard clinics={clinics} flash={flash} onOpen={choose} onCreated={id => { choose(id); refresh() }} />}
       {clinics.length > 0 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <label htmlFor="klinik-val" style={{ fontWeight: 700, fontSize: 14 }}>Klinik</label>
-          <select id="klinik-val" value={clinic?.id ?? ''} onChange={e => choose(Number(e.target.value))} style={{ ...inp, minWidth: 260, fontWeight: 600 }}>
-            {clinics.map(c => <option key={c.id} value={c.id}>{c.name} ({COUNTRY[c.country] ?? c.country})</option>)}
+          <label htmlFor="klinik-val" style={{ fontWeight: 700, fontSize: 14 }}>Välj klinik</label>
+          <select id="klinik-val" value={clinic?.id ?? ''} onChange={e => choose(Number(e.target.value))} style={{ ...inp, minWidth: 280, fontWeight: 600 }}>
+            {clinics.map(c => <option key={c.id} value={c.id}>{c.name} ({COUNTRY[c.country] ?? c.country}){c.active ? '' : ' – avaktiverad'}</option>)}
           </select>
-          <span style={{ fontSize: 13, color: 'var(--ink-soft)' }}>{clinics.length} {clinics.length === 1 ? 'klinik' : 'kliniker'}</span>
         </div>
       )}
-      {clinic && <ClinicBlock key={clinic.id} clinic={clinic} currentUser={currentUser} flash={flash} />}
-      {isOwner && <NewClinicCard flash={flash} onCreated={id => { choose(id); qc.invalidateQueries({ queryKey: ['clinics'] }) }} />}
+      {clinic && <ClinicBlock key={clinic.id} clinic={clinic} currentUser={currentUser} flash={flash} onGone={() => { setPicked(null); refresh() }} />}
     </div>
   )
 }
 
-function NewClinicCard({ flash, onCreated }: { flash: (m: string) => void; onCreated: (id: number) => void }) {
-  const [name, setName] = useState(''); const [country, setCountry] = useState('SE'); const [type, setType] = useState<'own' | 'partner'>('partner')
+/** Överblick över alla kliniker och alla användare, plus "Ny klinik". Klick på en rad öppnar kliniken i rullistan nedanför. */
+function OverviewCard({ clinics, flash, onOpen, onCreated }: { clinics: ClinicInfo[]; flash: (m: string) => void; onOpen: (id: number) => void; onCreated: (id: number) => void }) {
+  const [adding, setAdding] = useState(false)
+  const users = clinics.flatMap(c => c.users.map(u => ({ u, c })))
+  const open = (id: number) => { onOpen(id); document.getElementById('klinik-val')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
+  return (
+    <Card>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 4 }}>
+        <h2 style={{ margin: 0 }}>Administrera kliniker och användare</h2>
+        <Button variant={adding ? 'secondary' : 'primary'} onClick={() => setAdding(!adding)}>{adding ? 'Stäng' : '+ Ny klinik'}</Button>
+      </div>
+      <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginBottom: 14, maxWidth: 700 }}>
+        Alla kliniker och användare på ett ställe. Välj en klinik för att ändra dess uppgifter, tilldela provkit, se fakturaunderlag och hantera dess användare.
+      </div>
+      {adding && <NewClinicForm flash={flash} onCreated={id => { setAdding(false); onCreated(id) }} />}
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 560 }}>
+          <thead><tr><th style={th}>Klinik</th><th style={th}>Land</th><th style={th}>Status</th><th style={th}>Användare</th><th style={th}>Provkit</th><th style={th} /></tr></thead>
+          <tbody>
+            {clinics.map(c => (
+              <tr key={c.id}>
+                <td style={{ ...td, fontWeight: 700 }}>{c.name}<div style={{ fontWeight: 400, fontSize: 12.5, color: 'var(--ink-soft)' }}>{TYPE[c.type] ?? c.type}</div></td>
+                <td style={td}>{COUNTRY[c.country] ?? c.country}</td>
+                <td style={td}>{c.active ? badge('Aktiv') : badge('Avaktiverad', true)}</td>
+                <td style={td}>{c.users.length}</td>
+                <td style={td}>{c.kits.filter(k => k.status === 'assigned').length} lediga{c.kits.some(k => k.status === 'used') ? ` · ${c.kits.filter(k => k.status === 'used').length} använda` : ''}</td>
+                <td style={{ ...td, textAlign: 'right' }}><Button variant="secondary" size="sm" onClick={() => open(c.id)}>Öppna</Button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3 style={{ margin: '18px 0 6px', fontSize: 15 }}>Alla användare</h3>
+      {users.length === 0
+        ? <div style={{ fontSize: 13.5, color: 'var(--ink-faint)' }}>Inga användare ännu. Välj en klinik och lägg till användare där.</div>
+        : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 560 }}>
+              <thead><tr><th style={th}>Användare</th><th style={th}>Klinik</th><th style={th}>Mobil</th><th style={th}>Status</th><th style={th}>Senast inne</th><th style={th} /></tr></thead>
+              <tbody>
+                {users.map(({ u, c }) => (
+                  <tr key={u.id}>
+                    <td style={{ ...td, fontWeight: 700 }}>{u.name}<div className="mono" style={{ fontWeight: 400, fontSize: 12.5, color: 'var(--ink-soft)' }}>{u.username}</div></td>
+                    <td style={td}>{c.name}</td>
+                    <td style={td}>{u.mobile || <span style={{ color: '#B4362F' }}>saknas</span>}</td>
+                    <td style={td}>{u.status === 'inactive' ? badge('Avstängd', true) : u.locked ? badge('Låst', true) : badge('Aktiv')}{u.totp ? ' ' : ''}{u.totp && <span style={{ fontSize: 12, color: 'var(--ink-soft)' }}> authenticator</span>}</td>
+                    <td style={td}>{u.lastLoginAt ? when(u.lastLoginAt) : 'aldrig'}</td>
+                    <td style={{ ...td, textAlign: 'right' }}><Button variant="secondary" size="sm" onClick={() => open(c.id)}>Öppna</Button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+    </Card>
+  )
+}
+
+function NewClinicForm({ flash, onCreated }: { flash: (m: string) => void; onCreated: (id: number) => void }) {
+  const [f, setF] = useState<ClinicDetails>({ name: '', country: 'SE', type: 'partner', address: '', phone: '', email: '', notes: '' })
   const [busy, setBusy] = useState(false)
+  const set = <K extends keyof ClinicDetails>(k: K, v: ClinicDetails[K]) => setF(p => ({ ...p, [k]: v }))
   const create = async () => {
     setBusy(true)
-    try { const r = await clinicsApi.create({ name, country, type }); setName(''); flash(`Kliniken "${r.name}" skapades. Lägg nu till provkit och användare.`); onCreated(r.id) }
+    try { const r = await clinicsApi.create(f); flash(`Kliniken "${r.name}" skapades. Lägg nu till provkit och användare.`); onCreated(r.id) }
     catch (e) { flash((e as Error).message) } finally { setBusy(false) }
   }
   return (
+    <div style={{ background: 'var(--surface-2, #F6F4EE)', borderRadius: 12, padding: 14, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <strong>Ny klinik</strong>
+      <ClinicFields f={f} set={set} />
+      <div><Button onClick={create} disabled={busy || !f.name.trim()}>{busy ? 'Skapar…' : 'Skapa klinik'}</Button></div>
+    </div>
+  )
+}
+
+function ClinicFields({ f, set }: { f: ClinicDetails; set: <K extends keyof ClinicDetails>(k: K, v: ClinicDetails[K]) => void }) {
+  return (
+    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      <label style={{ ...lbl, flex: '2 1 260px' }}>Klinikens namn<input style={inp} value={f.name} onChange={e => set('name', e.target.value)} maxLength={160} /></label>
+      <label style={lbl}>Land
+        <select style={inp} value={f.country} onChange={e => set('country', e.target.value)}>{Object.entries(COUNTRY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+      <label style={lbl}>Typ
+        <select style={inp} value={f.type} onChange={e => set('type', e.target.value as 'own' | 'partner')}><option value="partner">Partnerklinik</option><option value="own">Egen klinik</option></select></label>
+      <label style={{ ...lbl, flex: '2 1 300px' }}>Adress<input style={inp} value={f.address} onChange={e => set('address', e.target.value)} maxLength={255} placeholder="Gata, postnummer, ort" /></label>
+      <label style={lbl}>Telefon<input style={{ ...inp, width: 170 }} value={f.phone} onChange={e => set('phone', e.target.value)} inputMode="tel" placeholder="+47 …" /></label>
+      <label style={{ ...lbl, flex: '1 1 220px' }}>E-post<input style={inp} value={f.email} onChange={e => set('email', e.target.value)} inputMode="email" autoCapitalize="none" /></label>
+      <label style={{ ...lbl, flex: '1 1 100%' }}>Anteckning (intern)<input style={inp} value={f.notes} onChange={e => set('notes', e.target.value)} maxLength={500} placeholder="T.ex. kontaktperson, öppettider" /></label>
+    </div>
+  )
+}
+
+/** Klinikens uppgifter: ändra, avaktivera/aktivera och (om den aldrig använts) radera. */
+function DetailsCard({ clinic, flash, onGone }: { clinic: ClinicInfo; flash: (m: string) => void; onGone: () => void }) {
+  const qc = useQueryClient()
+  const refresh = () => qc.invalidateQueries({ queryKey: ['clinics'] })
+  const initial: ClinicDetails = { name: clinic.name, country: clinic.country, type: clinic.type, address: clinic.address, phone: clinic.phone, email: clinic.email, notes: clinic.notes }
+  const [f, setF] = useState<ClinicDetails>(initial)
+  const [busy, setBusy] = useState(false)
+  const set = <K extends keyof ClinicDetails>(k: K, v: ClinicDetails[K]) => setF(p => ({ ...p, [k]: v }))
+  const dirty = JSON.stringify(f) !== JSON.stringify(initial)
+  const run = async (fn: () => Promise<unknown>, done: string, after?: () => void) => {
+    setBusy(true)
+    try { await fn(); flash(done); refresh(); after?.() } catch (e) { flash((e as Error).message) } finally { setBusy(false) }
+  }
+  const save = () => run(() => clinicsApi.update(clinic.id, f), 'Klinikens uppgifter sparades')
+  const toggle = () => {
+    if (clinic.active && !window.confirm(`Avaktivera ${clinic.name}? Användarna kan inte logga in och kliniken kan inte väljas på nya ordrar. Historik och fakturaunderlag finns kvar, och du kan aktivera den igen.`)) return
+    return run(() => clinicsApi.setActive(clinic.id, !clinic.active), clinic.active ? 'Kliniken är avaktiverad' : 'Kliniken är aktiverad')
+  }
+  const remove = () => {
+    if (!window.confirm(`Radera ${clinic.name} för alltid? Kliniken och dess ${clinic.users.length} användare tas bort. Det går inte att ångra.`)) return
+    return run(() => clinicsApi.remove(clinic.id), 'Kliniken är raderad', onGone)
+  }
+  return (
     <Card>
-      <h2 style={{ marginBottom: 4 }}>Ny klinik</h2>
-      <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginBottom: 14, maxWidth: 680 }}>
-        Kliniken får egna provkit, egna användare och eget fakturaunderlag. Efter att den skapats väljs den i rullistan ovan.
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
+        <h2 style={{ margin: 0 }}>Uppgifter {clinic.active ? badge('Aktiv') : badge('Avaktiverad', true)}</h2>
       </div>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        <input value={name} onChange={e => setName(e.target.value)} placeholder="Klinikens namn" aria-label="Klinikens namn" maxLength={160} style={{ ...inp, flex: '1 1 240px' }} />
-        <select value={country} onChange={e => setCountry(e.target.value)} aria-label="Land" style={inp}>
-          {Object.entries(COUNTRY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <select value={type} onChange={e => setType(e.target.value as 'own' | 'partner')} aria-label="Typ" style={inp}>
-          <option value="partner">Partnerklinik</option>
-          <option value="own">Egen klinik</option>
-        </select>
-        <Button onClick={create} disabled={busy || !name.trim()}>{busy ? 'Skapar…' : 'Skapa klinik'}</Button>
+      <ClinicFields f={f} set={set} />
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
+        <Button onClick={save} disabled={busy || !dirty || !f.name.trim()}>Spara ändringar</Button>
+        <Button variant="secondary" onClick={toggle} disabled={busy}>{clinic.active ? 'Avaktivera kliniken' : 'Aktivera kliniken'}</Button>
+        {clinic.deletable
+          ? <Button variant="secondary" onClick={remove} disabled={busy} style={{ color: '#B4362F' }}>Radera kliniken</Button>
+          : <span style={{ fontSize: 12.5, color: 'var(--ink-faint)', alignSelf: 'center' }}>Kan inte raderas: kliniken har använts (provkit, ordrar eller inloggningar). Avaktivera den i stället.</span>}
       </div>
     </Card>
   )
 }
 
-function ClinicBlock({ clinic, currentUser, flash }: { clinic: ClinicInfo; currentUser: PortalUser; flash: (m: string) => void }) {
+function ClinicBlock({ clinic, currentUser, flash, onGone }: { clinic: ClinicInfo; currentUser: PortalUser; flash: (m: string) => void; onGone: () => void }) {
   return (
     <>
       <h2 style={{ margin: '4px 0 0' }}>{clinic.name}</h2>
+      {currentUser.role === 'agare' && <DetailsCard clinic={clinic} flash={flash} onGone={onGone} />}
       <KitsCard clinic={clinic} flash={flash} />
       <ReportCard clinic={clinic} flash={flash} />
       {currentUser.role === 'agare' && <UsersCard clinic={clinic} flash={flash} />}
@@ -223,6 +333,10 @@ function UsersCard({ clinic, flash }: { clinic: ClinicInfo; flash: (m: string) =
     if (!m || !m.trim()) return
     try { await clinicsApi.setMobile(u.id, m.trim()); flash('Mobilnumret är uppdaterat'); refresh() } catch (e) { flash((e as Error).message) }
   }
+  const removeUser = async (u: ClinicUser) => {
+    if (!window.confirm(`Radera ${u.username} för alltid? Det går inte att ångra.`)) return
+    try { await clinicsApi.removeUser(u.id); flash('Användaren är raderad'); refresh() } catch (e) { flash((e as Error).message) }
+  }
   const toggle = async (u: ClinicUser) => {
     try { await clinicsApi.setStatus(u.id, u.status === 'active' ? 'inactive' : 'active'); refresh() } catch (e) { flash((e as Error).message) }
   }
@@ -254,6 +368,7 @@ function UsersCard({ clinic, flash }: { clinic: ClinicInfo; flash: (m: string) =
             <Button variant="secondary" size="sm" onClick={() => changeMobile(u)}>Ändra mobil</Button>
             <Button variant="secondary" size="sm" onClick={() => reset(u)}>Återställ lösenord</Button>
             <Button variant="secondary" size="sm" onClick={() => toggle(u)}>{u.status === 'active' ? 'Stäng av' : 'Aktivera'}</Button>
+            {u.deletable && <Button variant="secondary" size="sm" onClick={() => removeUser(u)} style={{ color: '#B4362F' }}>Radera</Button>}
           </div>
         </div>
       ))}

@@ -30,6 +30,7 @@ function rest_ensure_response( $v ) { return $v; }
 function is_ssl() { return true; }
 function parse_url_stub() {}
 function wc_get_order( $id ) { return $GLOBALS['orders'][ $id ] ?? false; }
+function is_email( $e ) { return (bool) filter_var( $e, FILTER_VALIDATE_EMAIL ); }
 function wc_get_orders( $args ) { return $GLOBALS['dupes'] ?? []; }
 function mbp_portal_insert_order_event( $id, $type ) { $GLOBALS['events'][] = [ $id, $type ]; }
 function mbp_portal_send_patient_mail( ...$a ) { $GLOBALS['mails'][] = $a; return true; }
@@ -87,7 +88,19 @@ class FakeDb {
         if ( str_contains( $sql, 'mbp_clinic_kits' ) && str_contains( $sql, 'used_at >=' ) && preg_match( "/clinic_id = (\d+) AND status = 'used' AND used_at >= '([^']*)' AND used_at < '([^']*)'/", $sql, $m ) ) {
             return array_values( array_filter( $this->kits, fn( $k ) => (int) $k['clinic_id'] === (int) $m[1] && $k['status'] === 'used' && ! empty( $k['used_at'] ) && $k['used_at'] >= $m[2] && $k['used_at'] < $m[3] ) );
         }
+        if ( preg_match( '/mbp_clinic_users WHERE clinic_id = (\d+)/', $sql, $m ) ) return array_values( array_filter( $this->users, fn( $u ) => (int) $u['clinic_id'] === (int) $m[1] ) );
         return str_contains( $sql, 'mbp_clinics' ) ? array_values( $this->clinics ) : [];
+    }
+    function get_var( $sql ) {
+        if ( preg_match( '/mbp_clinic_audit WHERE user_id = (\d+)/', $sql, $m ) ) return count( array_filter( $this->audit, fn( $a ) => (int) ( $a['user_id'] ?? 0 ) === (int) $m[1] ) );
+        if ( preg_match( '/mbp_clinic_kits WHERE used_by = (\d+)/', $sql, $m ) ) return count( array_filter( $this->kits, fn( $k ) => (int) ( $k['used_by'] ?? 0 ) === (int) $m[1] ) );
+        if ( preg_match( '/mbp_clinic_kits WHERE clinic_id = (\d+)/', $sql, $m ) ) return count( array_filter( $this->kits, fn( $k ) => (int) $k['clinic_id'] === (int) $m[1] ) );
+        return null;
+    }
+    function delete( $t, $where ) {
+        if ( str_ends_with( $t, 'mbp_clinic_users' ) ) { foreach ( $this->users as $id => $u ) if ( ( isset( $where['id'] ) && (int) $id === (int) $where['id'] ) || ( isset( $where['clinic_id'] ) && (int) $u['clinic_id'] === (int) $where['clinic_id'] ) ) unset( $this->users[ $id ] ); }
+        if ( str_ends_with( $t, 'mbp_clinics' ) ) unset( $this->clinics[ (int) $where['id'] ] );
+        return 1;
     }
     function query( $sql ) {
         if ( preg_match( "/SET status = 'used'.*WHERE kit_id = '([^']*)' AND clinic_id = (\d+) AND status = 'assigned'/s", $sql, $m ) ) {
@@ -109,7 +122,7 @@ class FakeDb {
         if ( str_ends_with( $t, 'mbp_clinics' ) ) { $id = max( array_keys( $this->clinics ) ) + 1; $this->clinics[ $id ] = $row + [ 'id' => $id ]; $this->insert_id = $id; return 1; }
         $this->insert_id = 1; return 1;
     }
-    function update( $t, $data, $where ) { if ( str_ends_with( $t, 'mbp_clinic_kits' ) && isset( $this->kits[ $where['kit_id'] ] ) ) $this->kits[ $where['kit_id'] ] = $data + $this->kits[ $where['kit_id'] ]; if ( str_ends_with( $t, 'mbp_clinic_users' ) && isset( $this->users[ $where['id'] ] ) ) $this->users[ $where['id'] ] = $data + $this->users[ $where['id'] ]; return 1; }
+    function update( $t, $data, $where ) { if ( str_ends_with( $t, 'mbp_clinics' ) && isset( $this->clinics[ $where['id'] ] ) ) $this->clinics[ $where['id'] ] = $data + $this->clinics[ $where['id'] ]; if ( str_ends_with( $t, 'mbp_clinic_kits' ) && isset( $this->kits[ $where['kit_id'] ] ) ) $this->kits[ $where['kit_id'] ] = $data + $this->kits[ $where['kit_id'] ]; if ( str_ends_with( $t, 'mbp_clinic_users' ) && isset( $this->users[ $where['id'] ] ) ) $this->users[ $where['id'] ] = $data + $this->users[ $where['id'] ]; return 1; }
 }
 
 $n = 0; $fel = 0;
@@ -251,6 +264,7 @@ $clinic_routes_staff_perm = array_filter( $perm, fn( $p, $route ) => str_starts_
 t( 'klinikens rutter använder aldrig personalens behörighet', $clinic_routes_staff_perm, [] );
 $staff_with_clinic_perm = array_filter( $perm, fn( $p, $route ) => ! str_starts_with( $route, '/clinic/' ) && str_starts_with( $p, 'mbp_clinic_' ), ARRAY_FILTER_USE_BOTH );
 t( 'personalens rutter använder aldrig klinikens behörighet', $staff_with_clinic_perm, [] );
+foreach ( [ '/clinics/(?P<id>\d+)', '/clinics/(?P<id>\d+)/active', '/clinics/(?P<id>\d+)/delete', '/clinic-users/(?P<id>\d+)/delete', '/clinic-users/(?P<id>\d+)/mobile' ] as $rt ) t( "ägare krävs: $rt", $perm[ $rt ] ?? null, 'mbp_portal_agare_required' );
 t( 'hantering av klinikanvändare kräver ägare', [ $perm['/clinics/(?P<id>\d+)/users'], $perm['/clinic-users/(?P<id>\d+)/reset-password'] ], [ 'mbp_portal_agare_required', 'mbp_portal_agare_required' ] );
 
 
@@ -339,6 +353,45 @@ t( 'tomt namn', code_of( staff( 'mbp_clinic_staff_create', [ 'name' => '   ' ] )
 t( 'ogiltigt land', code_of( staff( 'mbp_clinic_staff_create', [ 'name' => 'X', 'country' => 'FI' ] ) ), 'mbp_clinic_bad_request' );
 t( 'ogiltig typ', code_of( staff( 'mbp_clinic_staff_create', [ 'name' => 'X', 'type' => 'annat' ] ) ), 'mbp_clinic_bad_request' );
 t( 'att skapa klinik kräver ägare', array_values( array_map( fn( $r ) => $r[2]['permission_callback'], array_filter( $GLOBALS['routes'], fn( $r ) => $r[1] === '/clinics' && $r[2]['methods'] === 'POST' ) ) )[0] ?? null, 'mbp_portal_agare_required' );
+/* ---------- Uppgifter, avaktivera, radera ---------- */
+$GLOBALS['dupes'] = [];
+$r = staff( 'mbp_clinic_staff_update', [ 'id' => 3, 'name' => 'Klinik Oslo Sentrum', 'country' => 'NO', 'type' => 'partner', 'address' => ' Storgata 1,  0155 Oslo ', 'phone' => '+47 22 00 00 00', 'email' => 'post@oslo.example', 'notes' => 'Kontakt: Kari' ] );
+t( 'klinikens uppgifter sparas', [ code_of( $r ), $db->clinics[3]['name'], $db->clinics[3]['address'], $db->clinics[3]['phone'], $db->clinics[3]['email'] ], [ 'ok', 'Klinik Oslo Sentrum', 'Storgata 1, 0155 Oslo', '+47 22 00 00 00', 'post@oslo.example' ] );
+t( 'uppdatering loggas', end( $db->audit )['action'], 'CLINIC_UPDATED' );
+t( 'ogiltig e-post', code_of( staff( 'mbp_clinic_staff_update', [ 'id' => 3, 'name' => 'Klinik Oslo Sentrum', 'email' => 'inte-en-epost' ] ) ), 'mbp_clinic_bad_request' );
+t( 'ogiltigt telefonnummer', code_of( staff( 'mbp_clinic_staff_update', [ 'id' => 3, 'name' => 'Klinik Oslo Sentrum', 'phone' => 'ring mig' ] ) ), 'mbp_clinic_bad_request' );
+t( 'namnet får inte krocka med en annan klinik', code_of( staff( 'mbp_clinic_staff_update', [ 'id' => 3, 'name' => 'ANNAN klinik' ] ) ), 'mbp_clinic_taken' );
+t( 'klinikens eget namn går bra att behålla', code_of( staff( 'mbp_clinic_staff_update', [ 'id' => 3, 'name' => 'klinik oslo sentrum', 'country' => 'NO', 'type' => 'partner', 'phone' => '+47 22 00 00 00', 'email' => 'post@oslo.example' ] ) ), 'ok' );
+t( 'okänd klinik vid uppdatering', code_of( staff( 'mbp_clinic_staff_update', [ 'id' => 99, 'name' => 'X' ] ) ), 'mbp_clinic_not_found' );
+$lst = array_values( array_filter( staff( 'mbp_clinic_staff_list', [] )['clinics'], fn( $c ) => $c['id'] === 3 ) )[0];
+t( 'listan har adress, telefon, e-post och raderbar-flagga', [ $lst['address'], $lst['phone'], $lst['email'], $lst['deletable'], $lst['type'] ], [ '', '+47 22 00 00 00', 'post@oslo.example', true, 'partner' ] );
+$r = staff( 'mbp_clinic_staff_active', [ 'id' => 3, 'active' => false ] );
+t( 'avaktivera klinik', [ code_of( $r ), (int) $db->clinics[3]['active'], end( $db->audit )['action'] ], [ 'ok', 0, 'CLINIC_DISABLED' ] );
+t( 'kit kan inte tilldelas en avaktiverad klinik', code_of( staff( 'mbp_clinic_staff_kits_add', [ 'id' => 3, 'ids' => 'N-9001' ] ) ), 'mbp_clinic_inactive' );
+t( 'order kan inte kopplas till avaktiverad klinik', code_of( ( function () { $GLOBALS['orders'] = []; mk_order( 31, [ '_mbp_clinic_id' => '' ] ); return staff( 'mbp_clinic_staff_order_clinic', [ 'id' => 31, 'clinicId' => 3 ] ); } )() ), 'mbp_clinic_not_found' );
+$r = staff( 'mbp_clinic_staff_active', [ 'id' => 3, 'active' => true ] );
+t( 'aktivera klinik igen', [ code_of( $r ), (int) $db->clinics[3]['active'], end( $db->audit )['action'] ], [ 'ok', 1, 'CLINIC_ENABLED' ] );
+t( 'klinik med kit kan inte raderas', code_of( staff( 'mbp_clinic_staff_delete', [ 'id' => 1 ] ) ), 'mbp_clinic_in_use' );
+$GLOBALS['dupes'] = [ 55 ];
+t( 'klinik med order kan inte raderas', code_of( staff( 'mbp_clinic_staff_delete', [ 'id' => 3 ] ) ), 'mbp_clinic_in_use' );
+$GLOBALS['dupes'] = [];
+$mk = staff( 'mbp_clinic_staff_create', [ 'name' => 'Testklinik att radera' ] );
+$tu = staff( 'mbp_clinic_staff_user_create', [ 'id' => $mk['id'], 'username' => 'rader.mig', 'name' => 'Radera', 'mobile' => '070 000 00 07' ] );
+t( 'ny klinik med oanvänd användare är raderbar', array_values( array_filter( staff( 'mbp_clinic_staff_list', [] )['clinics'], fn( $c ) => $c['id'] === $mk['id'] ) )[0]['deletable'], true );
+$db->users[ $tu['id'] ]['last_login_at'] = '2026-12-21 09:00:00';
+t( 'klinik med en användare som loggat in kan inte raderas', code_of( staff( 'mbp_clinic_staff_delete', [ 'id' => $mk['id'] ] ) ), 'mbp_clinic_in_use' );
+$db->users[ $tu['id'] ]['last_login_at'] = null;
+$r = staff( 'mbp_clinic_staff_delete', [ 'id' => $mk['id'] ] );
+t( 'oanvänd klinik raderas med sina användare och loggas', [ code_of( $r ), isset( $db->clinics[ $mk['id'] ] ), isset( $db->users[ $tu['id'] ] ), end( $db->audit )['action'] ], [ 'ok', false, false, 'CLINIC_DELETED' ] );
+$tu2 = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'rader.mig2', 'name' => 'Radera2', 'mobile' => '070 000 00 08' ] );
+t( 'användare som aldrig loggat in kan raderas', [ code_of( staff( 'mbp_clinic_staff_user_delete', [ 'id' => $tu2['id'] ] ) ), isset( $db->users[ $tu2['id'] ] ), end( $db->audit )['action'] ], [ 'ok', false, 'USER_DELETED' ] );
+t( 'användare med loggad aktivitet kan inte raderas', code_of( staff( 'mbp_clinic_staff_user_delete', [ 'id' => 10 ] ) ), 'mbp_clinic_in_use' );
+$tu3 = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'rader.mig3', 'name' => 'Radera3', 'mobile' => '070 000 00 08' ] );
+$db->users[ $tu3['id'] ]['last_login_at'] = '2026-12-21 09:00:00';
+t( 'användare som loggat in kan inte raderas', code_of( staff( 'mbp_clinic_staff_user_delete', [ 'id' => $tu3['id'] ] ) ), 'mbp_clinic_in_use' );
+unset( $db->users[ $tu3['id'] ] );
+t( 'okänd användare vid radering', code_of( staff( 'mbp_clinic_staff_user_delete', [ 'id' => 999 ] ) ), 'mbp_clinic_not_found' );
+$new_perm = []; foreach ( $GLOBALS['routes'] ?? [] as $rt ) $new_perm[ $rt[1] ] = $rt[2]['permission_callback'];
 $r = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'Lisa.K', 'name' => 'Lisa K', 'mobile' => '070 000 00 05' ] );
 t( 'användare skapas med tillfälligt lösenord', [ code_of( $r ), $r['username'], strlen( $r['password'] ) ], [ 'ok', 'lisa.k', 14 ] );
 $u = end( $db->users );

@@ -29,6 +29,10 @@ function mbp_portal_register_clinic_routes(): void {
     // Personalen
     $r( '/clinics',                               'GET',  'mbp_clinic_staff_list',           'mbp_portal_auth_required' );
     $r( '/clinics',                               'POST', 'mbp_clinic_staff_create',         'mbp_portal_agare_required' );
+    $r( '/clinics/(?P<id>\d+)',                    'POST', 'mbp_clinic_staff_update',         'mbp_portal_agare_required' );
+    $r( '/clinics/(?P<id>\d+)/active',             'POST', 'mbp_clinic_staff_active',         'mbp_portal_agare_required' );
+    $r( '/clinics/(?P<id>\d+)/delete',             'POST', 'mbp_clinic_staff_delete',         'mbp_portal_agare_required' );
+    $r( '/clinic-users/(?P<id>\d+)/delete',        'POST', 'mbp_clinic_staff_user_delete',    'mbp_portal_agare_required' );
     $r( '/clinics/(?P<id>\d+)/kits',              'POST', 'mbp_clinic_staff_kits_add',       'mbp_portal_auth_required' );
     $r( '/clinics/(?P<id>\d+)/kits/recall',       'POST', 'mbp_clinic_staff_kit_recall',     'mbp_portal_auth_required' );
     $r( '/clinics/(?P<id>\d+)/audit',             'GET',  'mbp_clinic_staff_audit',          'mbp_portal_auth_required' );
@@ -416,12 +420,15 @@ function mbp_clinic_staff_list( WP_REST_Request $req ) {
         $kits = $wpdb->get_results( $wpdb->prepare( "SELECT kit_id, status, used_at, order_id FROM {$p}mbp_clinic_kits WHERE clinic_id = %d AND status <> 'recalled' ORDER BY kit_id ASC LIMIT 1000", $id ), ARRAY_A ) ?: [];
         $users = $wpdb->get_results( $wpdb->prepare( "SELECT id, username, name, mobile, status, must_change, totp_enrolled_at, last_login_at, locked_until FROM {$p}mbp_clinic_users WHERE clinic_id = %d ORDER BY id ASC", $id ), ARRAY_A ) ?: [];
         $out[] = [
-            'id' => $id, 'name' => $c['name'], 'country' => $c['country'], 'active' => (bool) (int) $c['active'],
+            'id' => $id, 'name' => $c['name'], 'country' => $c['country'], 'type' => $c['type'] ?? 'own', 'active' => (bool) (int) $c['active'],
+            'address' => $c['address'] ?? '', 'phone' => $c['phone'] ?? '', 'email' => $c['email'] ?? '', 'notes' => $c['notes'] ?? '',
+            'deletable' => mbp_clinic_deletable( $id ),
             'kits' => array_map( fn( $k ) => [ 'kitId' => $k['kit_id'], 'status' => $k['status'], 'usedAt' => $k['used_at'], 'orderId' => $k['order_id'] ? (int) $k['order_id'] : null ], $kits ),
             'users' => array_map( fn( $u ) => [
                 'id' => (int) $u['id'], 'username' => $u['username'], 'name' => $u['name'], 'mobile' => $u['mobile'], 'status' => $u['status'],
                 'mustChange' => (bool) (int) $u['must_change'], 'totp' => ! empty( $u['totp_enrolled_at'] ), 'lastLoginAt' => $u['last_login_at'],
                 'locked' => $u['locked_until'] && strtotime( $u['locked_until'] ) > current_time( 'timestamp' ),
+                'deletable' => mbp_clinic_user_deletable( $u ),
             ], $users ),
         ];
     }
@@ -433,6 +440,7 @@ function mbp_clinic_staff_kits_add( WP_REST_Request $req ) {
     global $wpdb;
     $clinic = mbp_clinic_get( (int) $req['id'] );
     if ( ! $clinic ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte.', 404 );
+    if ( ! (int) $clinic['active'] ) return mbp_clinic_err( 'mbp_clinic_inactive', 'Kliniken är avaktiverad. Aktivera den först.', 409 );
     $raw = $req->get_param( 'ids' );
     $ids = is_array( $raw ) ? $raw : preg_split( '/[\s,;]+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY );
     $ids = array_values( array_unique( array_map( 'trim', array_map( 'strval', $ids ) ) ) );
@@ -520,14 +528,89 @@ function mbp_clinic_staff_create( WP_REST_Request $req ) {
     foreach ( mbp_clinic_all() as $c ) {
         if ( mb_strtolower( $c['name'] ) === mb_strtolower( $name ) ) return mbp_clinic_err( 'mbp_clinic_taken', 'Det finns redan en klinik med det namnet.', 409 );
     }
+    $det = mbp_clinic_details_from_request( $req );
+    if ( is_wp_error( $det ) ) return $det;
     $wpdb->insert( "{$wpdb->prefix}mbp_clinics", [
         'name' => $name, 'country' => $country, 'type' => $type, 'active' => 1, 'created_at' => current_time( 'mysql' ),
-    ] );
+    ] + $det );
     $id = (int) $wpdb->insert_id;
     if ( ! $id ) return mbp_clinic_err( 'mbp_clinic_failed', 'Kunde inte skapa kliniken.', 500 );
     $operator = mbp_portal_get_current_user();
     mbp_clinic_audit( null, 'CLINIC_CREATED', null, $name, $id, 'staff:' . $operator['name'] );
     return rest_ensure_response( [ 'id' => $id, 'name' => $name, 'country' => $country ] );
+}
+
+/** Adress, telefon, e-post och anteckning från anropet (valfria). */
+function mbp_clinic_details_from_request( WP_REST_Request $req ) {
+    $address = trim( preg_replace( '/\s+/u', ' ', (string) $req->get_param( 'address' ) ) );
+    $phone   = trim( (string) $req->get_param( 'phone' ) );
+    $email   = trim( (string) $req->get_param( 'email' ) );
+    $notes   = trim( (string) $req->get_param( 'notes' ) );
+    if ( mb_strlen( $address ) > 255 ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Adressen är för lång.' );
+    if ( $phone !== '' && ! preg_match( '/^[+0-9 ()\-]{5,40}$/', $phone ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Telefonnumret får bara ha siffror, mellanslag, + - och parenteser.' );
+    if ( $email !== '' && ( strlen( $email ) > 160 || ! is_email( $email ) ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ogiltig e-postadress.' );
+    if ( mb_strlen( $notes ) > 500 ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Anteckningen är för lång (högst 500 tecken).' );
+    return [ 'address' => $address, 'phone' => $phone, 'email' => $email, 'notes' => $notes ];
+}
+
+/** Ändrar klinikens uppgifter (namn, land, typ, adress, telefon, e-post, anteckning). */
+function mbp_clinic_staff_update( WP_REST_Request $req ) {
+    global $wpdb;
+    $clinic = mbp_clinic_get( (int) $req['id'] );
+    if ( ! $clinic ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte.', 404 );
+    $name    = trim( preg_replace( '/\s+/u', ' ', (string) $req->get_param( 'name' ) ) );
+    $country = strtoupper( trim( (string) $req->get_param( 'country' ) ) ) ?: $clinic['country'];
+    $type    = (string) $req->get_param( 'type' ) ?: ( $clinic['type'] ?? 'own' );
+    if ( $name === '' || mb_strlen( $name ) > 160 ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange klinikens namn (högst 160 tecken).' );
+    if ( ! in_array( $country, [ 'SE', 'NO', 'DK' ], true ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ogiltigt land.' );
+    if ( ! in_array( $type, [ 'own', 'partner' ], true ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ogiltig typ.' );
+    foreach ( mbp_clinic_all() as $c ) {
+        if ( (int) $c['id'] !== (int) $clinic['id'] && mb_strtolower( $c['name'] ) === mb_strtolower( $name ) ) return mbp_clinic_err( 'mbp_clinic_taken', 'Det finns redan en klinik med det namnet.', 409 );
+    }
+    $det = mbp_clinic_details_from_request( $req );
+    if ( is_wp_error( $det ) ) return $det;
+    $wpdb->update( "{$wpdb->prefix}mbp_clinics", [ 'name' => $name, 'country' => $country, 'type' => $type ] + $det, [ 'id' => (int) $clinic['id'] ] );
+    $operator = mbp_portal_get_current_user();
+    mbp_clinic_audit( null, 'CLINIC_UPDATED', null, $name, (int) $clinic['id'], 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'ok' => true ] );
+}
+
+/** Avaktiverar eller aktiverar en klinik. Avaktiverad: användarna kan inte logga in och ordrar kan inte kopplas till den. Historiken finns kvar. */
+function mbp_clinic_staff_active( WP_REST_Request $req ) {
+    global $wpdb;
+    $clinic = mbp_clinic_get( (int) $req['id'] );
+    if ( ! $clinic ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte.', 404 );
+    $active = (bool) $req->get_param( 'active' );
+    $wpdb->update( "{$wpdb->prefix}mbp_clinics", [ 'active' => $active ? 1 : 0 ], [ 'id' => (int) $clinic['id'] ] );
+    $operator = mbp_portal_get_current_user();
+    mbp_clinic_audit( null, $active ? 'CLINIC_ENABLED' : 'CLINIC_DISABLED', null, $clinic['name'], (int) $clinic['id'], 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'ok' => true, 'active' => $active ] );
+}
+
+/** Raderar en klinik som aldrig använts (inga kit, inga ordrar, inga använda användare). Användarna raderas med den. */
+function mbp_clinic_staff_delete( WP_REST_Request $req ) {
+    global $wpdb;
+    $clinic = mbp_clinic_get( (int) $req['id'] );
+    if ( ! $clinic ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte.', 404 );
+    $id = (int) $clinic['id'];
+    if ( ! mbp_clinic_deletable( $id ) ) return mbp_clinic_err( 'mbp_clinic_in_use', 'Kliniken har använts (provkit, ordrar eller inloggningar) och kan därför inte raderas. Avaktivera den i stället.', 409 );
+    $wpdb->delete( "{$wpdb->prefix}mbp_clinic_users", [ 'clinic_id' => $id ] );
+    $wpdb->delete( "{$wpdb->prefix}mbp_clinics", [ 'id' => $id ] );
+    $operator = mbp_portal_get_current_user();
+    mbp_clinic_audit( null, 'CLINIC_DELETED', null, $clinic['name'], $id, 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'ok' => true ] );
+}
+
+/** Raderar en användare som aldrig loggat in. Annars: stäng av. */
+function mbp_clinic_staff_user_delete( WP_REST_Request $req ) {
+    global $wpdb;
+    $u = mbp_clinic_user_get( (int) $req['id'] );
+    if ( ! $u ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Användaren finns inte.', 404 );
+    if ( ! mbp_clinic_user_deletable( $u ) ) return mbp_clinic_err( 'mbp_clinic_in_use', 'Användaren har använts (inloggning eller registrerade provtagningar) och kan därför inte raderas. Stäng av användaren i stället.', 409 );
+    $wpdb->delete( "{$wpdb->prefix}mbp_clinic_users", [ 'id' => (int) $u['id'] ] );
+    $operator = mbp_portal_get_current_user();
+    mbp_clinic_audit( null, 'USER_DELETED', null, $u['username'], (int) $u['clinic_id'], 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'ok' => true ] );
 }
 
 function mbp_clinic_staff_user_create( WP_REST_Request $req ) {
@@ -550,9 +633,10 @@ function mbp_clinic_staff_user_create( WP_REST_Request $req ) {
         'clinic_id' => (int) $clinic['id'], 'username' => $username, 'name' => mb_substr( $name, 0, 160 ), 'mobile' => $mobile,
         'password_hash' => password_hash( $password, PASSWORD_DEFAULT ), 'must_change' => 1, 'status' => 'active', 'created_at' => current_time( 'mysql' ),
     ] );
+    $new_id = (int) $wpdb->insert_id; // före revisionsloggen: den skriver också en rad och ändrar insert_id
     $operator = mbp_portal_get_current_user();
     mbp_clinic_audit( null, 'USER_CREATED', null, $username, (int) $clinic['id'], 'staff:' . $operator['name'] );
-    return rest_ensure_response( [ 'id' => (int) $wpdb->insert_id, 'username' => $username, 'password' => $password ] );
+    return rest_ensure_response( [ 'id' => $new_id, 'username' => $username, 'password' => $password ] );
 }
 
 function mbp_clinic_staff_user_reset( WP_REST_Request $req ) {
