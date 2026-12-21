@@ -1,0 +1,81 @@
+/* niptonline.no – tillägg till checkout.css för den norska kassan (klinikval, varningsruta, bokningshjälp).
+   Laddas efter checkout.css. Scoped under .niptco. */
+
+.niptco select{
+  width:100%; height:48px; padding:0 40px 0 15px;
+  border:1px solid var(--field-line); border-radius:var(--r-sm);
+  background:var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239c948b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 15px center;
+  color:var(--ink); font-family:var(--sans); font-size:15px;
+  -webkit-appearance:none; appearance:none;
+  transition:border-color .15s, box-shadow .15s;
+}
+.niptco select:focus{ outline:none; border-color:var(--rose); box-shadow:0 0 0 3px var(--rose-pale); }
+.niptco select:disabled{ background-color:var(--sand); color:var(--muted); cursor:not-allowed; }
+
+/* Varningsruta före klinikvalg */
+.niptco-warn{
+  margin:16px 0 20px; padding:16px 18px;
+  background:var(--blush); border:1px solid #ecc9c6; border-left:4px solid var(--rose);
+  border-radius:var(--r-sm); color:var(--ink-soft); font-size:14px; line-height:1.55;
+}
+.niptco-warn strong{ display:block; color:var(--ink); margin-bottom:6px; font-size:14.5px; }
+.niptco-warn ul{ margin:0; padding-left:18px; }
+.niptco-warn li + li{ margin-top:4px; }
+
+/* Klinikvalg */
+.niptco-clinic{ border:0; margin:0; padding:0; min-width:0; display:flex; flex-direction:column; gap:10px; }
+.niptco-clinic-opt{
+  display:flex; gap:12px; align-items:flex-start; cursor:pointer;
+  padding:14px 16px; border:1px solid var(--field-line); border-radius:var(--r-sm);
+  background:var(--white); transition:border-color .15s, background .15s, box-shadow .15s;
+}
+.niptco-clinic-opt:hover{ border-color:var(--rose); }
+.niptco-clinic-opt:has(input:checked){ border-color:var(--rose); background:#fff6f8; box-shadow:0 0 0 3px var(--rose-pale); }
+.niptco-clinic-opt input[type="radio"]{ margin-top:3px; accent-color:var(--rose); flex:none; width:18px; height:18px; }
+.niptco-clinic-body{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.niptco-clinic-title{ font-weight:700; color:var(--ink); font-size:15px; }
+.niptco-clinic-sub{ color:var(--body); font-size:13.5px; line-height:1.45; }
+.niptco-dist{ font-weight:500; color:var(--muted); font-size:13px; }
+.niptco-dist:empty{ display:none; }
+
+.niptco-clinic-detail{
+  display:flex; flex-direction:column; gap:14px;
+  margin:-2px 0 4px; padding:16px; background:var(--cream);
+  border:1px solid var(--line); border-radius:var(--r-sm);
+}
+.niptco-clinic-detail[hidden]{ display:none; }
+
+.niptco-clinic-card{
+  padding:14px 16px; background:var(--white); border:1px solid var(--line); border-radius:var(--r-sm);
+  display:flex; flex-direction:column; gap:6px;
+}
+.niptco-clinic-card[hidden]{ display:none; }
+.niptco-cc-name{ font-weight:700; color:var(--ink); font-size:15px; }
+.niptco-cc-addr{ color:var(--ink-soft); font-size:14px; }
+.niptco-cc-dist{ color:var(--body); font-size:13px; }
+.niptco-cc-badges{ display:flex; gap:6px; flex-wrap:wrap; }
+.niptco-badge{
+  display:inline-block; padding:3px 10px; border-radius:var(--r-pill);
+  background:var(--rose-pale); color:var(--rose-deep); font-size:12px; font-weight:600;
+}
+.niptco-cc-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+.niptco-link-btn{
+  display:inline-block; padding:9px 14px; border:1px solid var(--rose); border-radius:var(--r-pill);
+  color:var(--rose-deep); background:var(--white); font-size:13.5px; font-weight:600; text-decoration:none;
+  transition:background .15s, color .15s;
+}
+.niptco-link-btn:hover{ background:var(--rose); color:#fff; }
+
+/* Hjelp med timebestilling */
+.niptco-bh{ margin-top:16px; padding:16px; background:var(--cream); border:1px solid var(--line); border-radius:var(--r-sm); }
+.niptco-bh[hidden]{ display:none; }
+.niptco-bh .niptco-field{ margin-top:12px; }
+
+/* Mykt varsel (stopper ikke bestillingen) */
+.niptco-msg-soft{ color:#8a6a1f; }
+.niptco-msg-soft::before{ display:none; }
+
+@media (max-width:600px){
+  .niptco-clinic-opt{ padding:12px 14px; }
+  .niptco-cc-actions .niptco-link-btn{ width:100%; text-align:center; }
+}

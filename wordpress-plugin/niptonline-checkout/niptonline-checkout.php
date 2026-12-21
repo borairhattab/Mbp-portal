@@ -12,7 +12,9 @@ define( 'NIPTCO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'NIPTCO_URL', plugin_dir_url( __FILE__ ) );
 define( 'NIPTCO_VER', '0.11.1' );
 
+require_once NIPTCO_DIR . 'includes/market.php';
 require_once NIPTCO_DIR . 'includes/rest-checkout.php';
+require_once NIPTCO_DIR . 'includes/clinic-list.php';
 require_once NIPTCO_DIR . 'includes/rest-nipt-proxy.php';
 require_once NIPTCO_DIR . 'includes/nearest-clinics.php';
 require_once NIPTCO_DIR . 'includes/short-link.php';
@@ -70,6 +72,7 @@ function niptco_enqueue() {
     $has_kassa = has_shortcode( $content, 'niptonline_kassa' );
     $has_tack  = has_shortcode( $content, 'niptonline_tack' );
     if ( ! $has_kassa && ! $has_tack ) return;
+    $no = niptco_market() === 'NO';
 
     wp_enqueue_style(
         'niptco-fonts',
@@ -77,7 +80,14 @@ function niptco_enqueue() {
         [], null
     );
 
-    if ( $has_kassa ) {
+    if ( $has_kassa && $no ) {
+        // Norska kassan (niptonline.no): egen mall och eget skript, så den svenska kassan inte berörs.
+        wp_enqueue_style( 'niptco-checkout', NIPTCO_URL . 'assets/checkout.css', [ 'niptco-fonts' ], NIPTCO_VER );
+        wp_enqueue_style( 'niptco-checkout-no', NIPTCO_URL . 'assets/checkout-no.css', [ 'niptco-checkout' ], NIPTCO_VER . '.' . filemtime( NIPTCO_DIR . 'assets/checkout-no.css' ) );
+        wp_enqueue_script( 'niptco-stripe', 'https://js.stripe.com/v3/', [], null, [ 'in_footer' => false, 'strategy' => 'defer' ] );
+        wp_enqueue_script( 'niptco-checkout', NIPTCO_URL . 'assets/checkout-no.js', [ 'niptco-stripe' ], NIPTCO_VER . '.' . filemtime( NIPTCO_DIR . 'assets/checkout-no.js' ), [ 'in_footer' => true, 'strategy' => 'defer' ] );
+        wp_localize_script( 'niptco-checkout', 'NIPTCO', niptco_config() + niptco_config_no() + [ 'packages' => niptco_get_packages() ] );
+    } elseif ( $has_kassa ) {
         wp_enqueue_style( 'niptco-checkout', NIPTCO_URL . 'assets/checkout.css', [ 'niptco-fonts' ], NIPTCO_VER );
         // Stripe i <head> med defer (laddas parallellt med sidan i stället för
         // sist i sidfoten); checkout.js körs efter Stripe i dokumentordning.
@@ -87,7 +97,7 @@ function niptco_enqueue() {
     }
     if ( $has_tack ) {
         wp_enqueue_style( 'niptco-tack', NIPTCO_URL . 'assets/tack.css', [ 'niptco-fonts' ], NIPTCO_VER );
-        wp_enqueue_script( 'niptco-tack', NIPTCO_URL . 'assets/tack.js', [], NIPTCO_VER, true );
+        wp_enqueue_script( 'niptco-tack', NIPTCO_URL . 'assets/' . ( $no ? 'tack-no.js' : 'tack.js' ), [], NIPTCO_VER . ( $no ? '.' . filemtime( NIPTCO_DIR . 'assets/tack-no.js' ) : '' ), true );
         wp_localize_script( 'niptco-tack', 'NIPTCO', niptco_config() );
     }
 }
@@ -113,7 +123,7 @@ add_filter( 'wp_resource_hints', function ( $urls, $relation ) {
 add_shortcode( 'niptonline_kassa', 'niptco_render_kassa' );
 function niptco_render_kassa(): string {
     ob_start();
-    include NIPTCO_DIR . 'templates/kassa.php';
+    include NIPTCO_DIR . ( niptco_market() === 'NO' ? 'templates/kassa-no.php' : 'templates/kassa.php' );
     return ob_get_clean();
 }
 
@@ -124,7 +134,7 @@ function niptco_render_kassa(): string {
 add_shortcode( 'niptonline_tack', 'niptco_render_tack' );
 function niptco_render_tack(): string {
     ob_start();
-    include NIPTCO_DIR . 'templates/tack.php';
+    include NIPTCO_DIR . ( niptco_market() === 'NO' ? 'templates/tack-no.php' : 'templates/tack.php' );
     return ob_get_clean();
 }
 

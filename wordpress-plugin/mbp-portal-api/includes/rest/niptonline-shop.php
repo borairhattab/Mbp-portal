@@ -588,7 +588,7 @@ function mbp_portal_niptonline_packages( WP_REST_Request $req ) {
             'currency'      => $is_no ? 'NOK' : get_woocommerce_currency(),
             'active'        => ( $v->get_status() === 'publish' && $v->is_purchasable() && $v->is_in_stock() ),
             'included'      => $included[ $slug ] ?? [],
-        ];
+        ] + ( $is_no ? [ 'kit_fee' => mbp_no_kit_fee() ] : [] ); // norska kassan visar avgiften för kit hem från samma källa som debiteringen
     }
 
     $res = rest_ensure_response( [ 'packages' => $out ] );
