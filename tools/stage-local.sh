@@ -28,7 +28,7 @@ die() { echo "FEL: $*" >&2; exit 1; }
 theme_for() {
   case "$1" in
     se) echo niptonline ;;
-    no) echo niptonline-no ;;
+    no) if [ -d "$ROOT/wordpress-theme/niptonline-no" ]; then echo niptonline-no; else echo niptonline; fi ;;  # utan norskt tema provas den norska kassan på det svenska temat
     dk) echo niptonline-dk ;;
     *)  die "okänd marknad '$1' (se, no eller dk)" ;;
   esac
@@ -98,6 +98,7 @@ define( 'WP_HTTP_BLOCK_EXTERNAL', true ); define( 'WP_ACCESSIBLE_HOSTS', 'localh
 define( 'DISABLE_WP_CRON', true ); define( 'AUTOMATIC_UPDATER_DISABLED', true ); define( 'WP_AUTO_UPDATE_CORE', false );
 define( 'DISALLOW_FILE_MODS', true );
 define( 'NIPTCO_BACKEND_BASE', 'http://127.0.0.1:$MOCK_PORT' );
+$( [ "$m" = no ] && echo "define( 'NIPTCO_MARKET', 'NO' ); define( 'NIPTCO_STROMSTAD_ADDRESS', 'Teststrand 1, 452 30 Strömstad' );" )
 define( 'NIPT_PROVIO_NOMAIL', true ); define( 'NIPT_PROVIO_NOFLUSH', true );
 if ( ! defined( 'ABSPATH' ) ) define( 'ABSPATH', __DIR__ . '/' );
 require_once ABSPATH . 'wp-settings.php';

@@ -37,6 +37,10 @@ const reviews = [
 	{ text: 'Och ett tredje, bara för kortraden.', age: 34, date: '2026-09-20' },
 ];
 
+// Norska paket (NOK) när anropet har market=NO, som mbp/v1/niptonline/packages?market=NO.
+const pricesNo = { basic: 5290, standard: 6290, pro: 7490, 'twins-basic': 5290, 'twins-pro': 7490 };
+const packagesNo = packages.map( ( p ) => Object.assign( {}, p, { price: pricesNo[ p.slug ], regular_price: pricesNo[ p.slug ], currency: 'NOK', kit_fee: 200 } ) );
+
 function send( res, code, obj ) {
 	const body = JSON.stringify( obj );
 	res.writeHead( code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } );
@@ -51,7 +55,7 @@ http.createServer( ( req, res ) => {
 	}
 	req.on( 'data', () => {} ); // kroppar läses inte och loggas aldrig
 	req.on( 'end', () => {
-		if ( req.method === 'GET'  && path === 'niptonline/packages' ) return send( res, 200, { packages } );
+		if ( req.method === 'GET'  && path === 'niptonline/packages' ) return send( res, 200, { packages: url.searchParams.get( 'market' ) === 'NO' ? packagesNo : packages } );
 		if ( req.method === 'GET'  && path === 'survey/reviews' )      return send( res, 200, reviews );
 		if ( req.method === 'POST' && path === 'niptonline/create-payment' )
 			return send( res, 200, { ok: false, message: 'Staging: betalning är avstängd i den lokala stagingmiljön.' } );
