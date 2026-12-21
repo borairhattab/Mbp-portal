@@ -106,6 +106,7 @@ class FakeDb {
         if ( str_ends_with( $t, 'mbp_clinic_audit' ) ) $this->audit[] = $row;
         if ( str_ends_with( $t, 'mbp_clinic_kits' ) ) $this->kits[ $row['kit_id'] ] = $row;
         if ( str_ends_with( $t, 'mbp_clinic_users' ) ) { $id = max( array_keys( $this->users ) ) + 1; $this->users[ $id ] = $row + [ 'id' => $id, 'failed_attempts' => 0, 'locked_until' => null, 'totp_secret' => null, 'totp_enrolled_at' => null ]; $this->insert_id = $id; return 1; }
+        if ( str_ends_with( $t, 'mbp_clinics' ) ) { $id = max( array_keys( $this->clinics ) ) + 1; $this->clinics[ $id ] = $row + [ 'id' => $id ]; $this->insert_id = $id; return 1; }
         $this->insert_id = 1; return 1;
     }
     function update( $t, $data, $where ) { if ( str_ends_with( $t, 'mbp_clinic_kits' ) && isset( $this->kits[ $where['kit_id'] ] ) ) $this->kits[ $where['kit_id'] ] = $data + $this->kits[ $where['kit_id'] ]; if ( str_ends_with( $t, 'mbp_clinic_users' ) && isset( $this->users[ $where['id'] ] ) ) $this->users[ $where['id'] ] = $data + $this->users[ $where['id'] ]; return 1; }
@@ -130,8 +131,8 @@ require $plugin_dir . '/includes/clinic.php';
 require $plugin_dir . '/includes/rest/clinic.php';
 
 $db = new FakeDb(); $GLOBALS['wpdb'] = $db;
-$db->clinics[1] = [ 'id' => 1, 'name' => 'Kliniken i Strömstad', 'active' => 1 ];
-$db->clinics[2] = [ 'id' => 2, 'name' => 'Annan klinik', 'active' => 1 ];
+$db->clinics[1] = [ 'id' => 1, 'name' => 'Kliniken i Strömstad', 'country' => 'SE', 'active' => 1 ];
+$db->clinics[2] = [ 'id' => 2, 'name' => 'Annan klinik', 'country' => 'SE', 'active' => 1 ];
 $db->users[10] = [ 'id' => 10, 'clinic_id' => 1, 'username' => 'ancis', 'name' => 'Ancis', 'mobile' => '+4700000002', 'password_hash' => password_hash( 'korrekt-hest-batteri', PASSWORD_DEFAULT ), 'must_change' => 0, 'status' => 'active', 'totp_secret' => null, 'totp_enrolled_at' => null, 'failed_attempts' => 0, 'locked_until' => null ];
 $db->users[11] = [ 'id' => 11, 'clinic_id' => 2, 'username' => 'annan', 'name' => 'Annan', 'mobile' => '', 'password_hash' => '', 'must_change' => 0, 'status' => 'active', 'totp_secret' => null, 'totp_enrolled_at' => null, 'failed_attempts' => 0, 'locked_until' => null ];
 $db->users[12] = [ 'id' => 12, 'clinic_id' => 1, 'username' => 'ny', 'name' => 'Ny', 'mobile' => '', 'password_hash' => '', 'must_change' => 1, 'status' => 'active', 'totp_secret' => null, 'totp_enrolled_at' => null, 'failed_attempts' => 0, 'locked_until' => null ];
@@ -329,16 +330,30 @@ t( 'annan kliniks kit går inte att ta tillbaka', code_of( staff( 'mbp_clinic_st
 $r = staff( 'mbp_clinic_staff_kits_add', [ 'id' => 2, 'ids' => 'N-0002' ] );
 t( 'återtaget kit kan tilldelas om (även till annan klinik)', [ $r['added'], $db->kits['N-0002']['clinic_id'], $db->kits['N-0002']['status'] ], [ [ 'N-0002' ], 2, 'assigned' ] );
 
+$r = staff( 'mbp_clinic_staff_create', [ 'name' => '  Klinik   Oslo ', 'country' => 'no', 'type' => 'partner' ] );
+t( 'ny klinik skapas (namn städas, land versaliseras)', [ code_of( $r ), $r['name'], $r['country'], $db->clinics[ $r['id'] ]['type'], (int) $db->clinics[ $r['id'] ]['active'] ], [ 'ok', 'Klinik Oslo', 'NO', 'partner', 1 ] );
+t( 'ny klinik syns i listan med egna tomma kit och användare', array_values( array_filter( staff( 'mbp_clinic_staff_list', [] )['clinics'], fn( $c ) => $c['name'] === 'Klinik Oslo' ) )[0]['users'], [] );
+t( 'klinikskapande loggas', end( $db->audit )['action'], 'CLINIC_CREATED' );
+t( 'klinikens namn måste vara unikt', code_of( staff( 'mbp_clinic_staff_create', [ 'name' => 'kliniken i strömstad' ] ) ), 'mbp_clinic_taken' );
+t( 'tomt namn', code_of( staff( 'mbp_clinic_staff_create', [ 'name' => '   ' ] ) ), 'mbp_clinic_bad_request' );
+t( 'ogiltigt land', code_of( staff( 'mbp_clinic_staff_create', [ 'name' => 'X', 'country' => 'FI' ] ) ), 'mbp_clinic_bad_request' );
+t( 'ogiltig typ', code_of( staff( 'mbp_clinic_staff_create', [ 'name' => 'X', 'type' => 'annat' ] ) ), 'mbp_clinic_bad_request' );
+t( 'att skapa klinik kräver ägare', array_values( array_map( fn( $r ) => $r[2]['permission_callback'], array_filter( $GLOBALS['routes'], fn( $r ) => $r[1] === '/clinics' && $r[2]['methods'] === 'POST' ) ) )[0] ?? null, 'mbp_portal_agare_required' );
 $r = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'Lisa.K', 'name' => 'Lisa K', 'mobile' => '070 000 00 05' ] );
 t( 'användare skapas med tillfälligt lösenord', [ code_of( $r ), $r['username'], strlen( $r['password'] ) ], [ 'ok', 'lisa.k', 14 ] );
 $u = end( $db->users );
 t( 'lösenordet lagras bara hashat, kräver byte och mobilen normaliseras', [ password_verify( $r['password'], $u['password_hash'] ), $u['password_hash'] !== $r['password'], (int) $u['must_change'], $u['mobile'], $u['clinic_id'] ], [ true, true, 1, '+46700000005', 1 ] );
-t( 'upptaget användarnamn', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'ancis', 'name' => 'X' ] ) ), 'mbp_clinic_taken' );
+t( 'upptaget användarnamn', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'ancis', 'name' => 'X', 'mobile' => '070 000 00 06' ] ) ), 'mbp_clinic_taken' );
 t( 'ogiltigt användarnamn', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'a b', 'name' => 'X' ] ) ), 'mbp_clinic_bad_request' );
+t( 'mobilnummer krävs (första inloggningen sker med SMS)', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'pelle', 'name' => 'X' ] ) ), 'mbp_clinic_bad_request' );
 t( 'ogiltigt mobilnummer', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'pelle', 'name' => 'X', 'mobile' => 'abc' ] ) ), 'mbp_clinic_bad_request' );
 $old = $db->users[10]['password_hash']; $r = staff( 'mbp_clinic_staff_user_reset', [ 'id' => 10 ] );
 t( 'återställning ger nytt lösenord och kräver byte', [ $db->users[10]['password_hash'] !== $old, (int) $db->users[10]['must_change'], strlen( $r['password'] ) ], [ true, 1, 14 ] );
 t( 'stäng av användare', [ code_of( staff( 'mbp_clinic_staff_user_status', [ 'id' => 10, 'status' => 'inactive' ] ) ), $db->users[10]['status'] ], [ 'ok', 'inactive' ] );
+$rm = staff( 'mbp_clinic_staff_user_mobile', [ 'id' => 10, 'mobile' => '070 000 00 09' ] );
+t( 'byt mobilnummer normaliseras', [ code_of( $rm ), str_starts_with( $db->users[10]['mobile'], '+46' ) ], [ 'ok', true ] );
+t( 'ogiltigt nytt mobilnummer', code_of( staff( 'mbp_clinic_staff_user_mobile', [ 'id' => 10, 'mobile' => 'abc' ] ) ), 'mbp_clinic_bad_request' );
+t( 'byte av mobil kräver ägare', array_values( array_map( fn( $r ) => $r[2]['permission_callback'], array_filter( $GLOBALS['routes'], fn( $r ) => $r[1] === '/clinic-users/(?P<id>\d+)/mobile' ) ) )[0] ?? null, 'mbp_portal_agare_required' );
 t( 'ogiltig status', code_of( staff( 'mbp_clinic_staff_user_status', [ 'id' => 10, 'status' => 'x' ] ) ), 'mbp_clinic_bad_request' );
 $db->users[10]['status'] = 'active';
 t( 'revisionslogg skriver aldrig lösenord', array_filter( $db->audit, fn( $a ) => str_contains( $a['detail'], $r['password'] ) ), [] );

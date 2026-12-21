@@ -5,7 +5,7 @@ import { clinicApi, type Me, type Method } from './api'
 export function LoginScreen({ logo, onLoggedIn }: { logo: string; onLoggedIn: (me: Me) => void }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [method, setMethod] = useState<Method | ''>('')
+  const [method, setMethod] = useState<Method | ''>('sms')
   const [step, setStep] = useState<{ token: string; method: Method; mobile: string | null } | null>(null)
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
@@ -47,6 +47,7 @@ export function LoginScreen({ logo, onLoggedIn }: { logo: string; onLoggedIn: (m
                 <button type="button" className={method === 'sms' ? 'on' : ''} aria-pressed={method === 'sms'} onClick={() => setMethod('sms')}>SMS-kod</button>
                 <button type="button" className={method === 'app' ? 'on' : ''} aria-pressed={method === 'app'} onClick={() => setMethod('app')}>Authenticator</button>
               </div>
+              <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.7)', lineHeight: 1.5 }}>Första gången: välj <strong>SMS-kod</strong>. Authenticator kan du aktivera under Konto när du är inloggad.</div>
               {error && <div className="kl-err" role="alert">{error}</div>}
               <button className="kl-pri" type="submit" disabled={busy || !username || !password || !method}>{busy ? 'Kontrollerar…' : 'Logga in'}</button>
             </form>

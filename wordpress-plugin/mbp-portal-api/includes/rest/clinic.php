@@ -28,6 +28,7 @@ function mbp_portal_register_clinic_routes(): void {
     $r( '/clinic/kits',                           'GET',  'mbp_clinic_route_kits',           'mbp_clinic_auth_required' );
     // Personalen
     $r( '/clinics',                               'GET',  'mbp_clinic_staff_list',           'mbp_portal_auth_required' );
+    $r( '/clinics',                               'POST', 'mbp_clinic_staff_create',         'mbp_portal_agare_required' );
     $r( '/clinics/(?P<id>\d+)/kits',              'POST', 'mbp_clinic_staff_kits_add',       'mbp_portal_auth_required' );
     $r( '/clinics/(?P<id>\d+)/kits/recall',       'POST', 'mbp_clinic_staff_kit_recall',     'mbp_portal_auth_required' );
     $r( '/clinics/(?P<id>\d+)/audit',             'GET',  'mbp_clinic_staff_audit',          'mbp_portal_auth_required' );
@@ -35,6 +36,7 @@ function mbp_portal_register_clinic_routes(): void {
     $r( '/clinics/(?P<id>\d+)/users',             'POST', 'mbp_clinic_staff_user_create',    'mbp_portal_agare_required' );
     $r( '/clinic-users/(?P<id>\d+)/reset-password', 'POST', 'mbp_clinic_staff_user_reset',   'mbp_portal_agare_required' );
     $r( '/clinic-users/(?P<id>\d+)/status',       'POST', 'mbp_clinic_staff_user_status',    'mbp_portal_agare_required' );
+    $r( '/clinic-users/(?P<id>\d+)/mobile',          'POST', 'mbp_clinic_staff_user_mobile',   'mbp_portal_agare_required' );
     $r( '/orders/(?P<id>\d+)/clinic',             'POST', 'mbp_clinic_staff_order_clinic',   'mbp_portal_auth_required' );
 }
 
@@ -506,6 +508,28 @@ function mbp_clinic_staff_report( WP_REST_Request $req ) {
     return rest_ensure_response( [ 'clinic' => $clinic['name'], 'month' => $month, 'count' => count( $out ), 'rows' => $out ] );
 }
 
+/** Skapar en ny klinik (bara ägare). Kliniken får egna kit, användare och eget fakturaunderlag. */
+function mbp_clinic_staff_create( WP_REST_Request $req ) {
+    global $wpdb;
+    $name    = trim( preg_replace( '/\s+/u', ' ', (string) $req->get_param( 'name' ) ) );
+    $country = strtoupper( trim( (string) $req->get_param( 'country' ) ) ) ?: 'SE';
+    $type    = (string) $req->get_param( 'type' ) ?: 'own';
+    if ( $name === '' || mb_strlen( $name ) > 160 ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange klinikens namn (högst 160 tecken).' );
+    if ( ! in_array( $country, [ 'SE', 'NO', 'DK' ], true ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ogiltigt land.' );
+    if ( ! in_array( $type, [ 'own', 'partner' ], true ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ogiltig typ.' );
+    foreach ( mbp_clinic_all() as $c ) {
+        if ( mb_strtolower( $c['name'] ) === mb_strtolower( $name ) ) return mbp_clinic_err( 'mbp_clinic_taken', 'Det finns redan en klinik med det namnet.', 409 );
+    }
+    $wpdb->insert( "{$wpdb->prefix}mbp_clinics", [
+        'name' => $name, 'country' => $country, 'type' => $type, 'active' => 1, 'created_at' => current_time( 'mysql' ),
+    ] );
+    $id = (int) $wpdb->insert_id;
+    if ( ! $id ) return mbp_clinic_err( 'mbp_clinic_failed', 'Kunde inte skapa kliniken.', 500 );
+    $operator = mbp_portal_get_current_user();
+    mbp_clinic_audit( null, 'CLINIC_CREATED', null, $name, $id, 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'id' => $id, 'name' => $name, 'country' => $country ] );
+}
+
 function mbp_clinic_staff_user_create( WP_REST_Request $req ) {
     global $wpdb;
     $clinic = mbp_clinic_get( (int) $req['id'] );
@@ -515,11 +539,10 @@ function mbp_clinic_staff_user_create( WP_REST_Request $req ) {
     $mobile_raw = trim( (string) $req->get_param( 'mobile' ) );
     if ( ! preg_match( '/^[a-z0-9._-]{3,40}$/', $username ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Användarnamnet får bara ha små bokstäver, siffror, punkt, understreck och bindestreck (3–40 tecken).' );
     if ( $name === '' ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange namn.' );
-    $mobile = '';
-    if ( $mobile_raw !== '' ) {
-        $mobile = mbp_tel_normalize( $mobile_raw, true );
-        if ( ! $mobile ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Mobilnumret går inte att tolka. Skriv det med landskod, till exempel +46…' );
-    }
+    // Mobilnumret krävs: första inloggningen sker alltid med SMS-kod (authenticator kan aktiveras först efter inloggning).
+    if ( $mobile_raw === '' ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange mobilnummer. Första inloggningen sker med SMS-kod.' );
+    $mobile = mbp_tel_normalize( $mobile_raw, true );
+    if ( ! $mobile ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Mobilnumret går inte att tolka. Skriv det med landskod, till exempel +46…' );
     if ( mbp_clinic_user_by_username( $username ) ) return mbp_clinic_err( 'mbp_clinic_taken', 'Användarnamnet är upptaget.', 409 );
 
     $password = mbp_clinic_generate_password();
@@ -540,6 +563,18 @@ function mbp_clinic_staff_user_reset( WP_REST_Request $req ) {
     $operator = mbp_portal_get_current_user();
     mbp_clinic_audit( null, 'PASSWORD_RESET', null, $u['username'], (int) $u['clinic_id'], 'staff:' . $operator['name'] );
     return rest_ensure_response( [ 'username' => $u['username'], 'password' => $password ] );
+}
+
+/** Byter mobilnummer på en klinikanvändare (SMS-koden går dit). */
+function mbp_clinic_staff_user_mobile( WP_REST_Request $req ) {
+    $u = mbp_clinic_user_get( (int) $req['id'] );
+    if ( ! $u ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Användaren finns inte.', 404 );
+    $mobile = mbp_tel_normalize( trim( (string) $req->get_param( 'mobile' ) ), true );
+    if ( ! $mobile ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Mobilnumret går inte att tolka. Skriv det med landskod, till exempel +46…' );
+    mbp_clinic_user_update( (int) $u['id'], [ 'mobile' => $mobile, 'failed_attempts' => 0, 'locked_until' => null ] );
+    $operator = mbp_portal_get_current_user();
+    mbp_clinic_audit( null, 'MOBILE_CHANGED', null, $u['username'], (int) $u['clinic_id'], 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'ok' => true ] );
 }
 
 function mbp_clinic_staff_user_status( WP_REST_Request $req ) {
