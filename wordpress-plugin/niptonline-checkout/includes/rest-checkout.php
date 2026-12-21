@@ -102,7 +102,7 @@ function niptco_rest_validate_coupon( WP_REST_Request $req ) {
             'package_slug' => (string) ( $p['package_slug'] ?? '' ),
             'coupon'       => (string) ( $p['coupon'] ?? '' ),
             'email'        => (string) ( $p['email'] ?? '' ),
-        ] + ( niptco_market() === 'NO' ? [ 'market' => 'NO' ] : [] ) ),
+        ] + ( niptco_market_for_request( $p ) === 'NO' ? [ 'market' => 'NO' ] : [] ) ),
     ] );
     if ( is_wp_error( $r ) ) {
         return new WP_REST_Response( [ 'ok' => false, 'message' => 'Kunde inte kontrollera rabattkoden just nu. Försök igen.' ], 200 );
@@ -220,7 +220,7 @@ function niptco_rest_checkout( WP_REST_Request $req ) {
     $p = $req->get_json_params();
     if ( ! is_array( $p ) ) $p = $req->get_params();
     // Marknaden bestäms av sajten (niptonline.no), aldrig av webbläsaren. Svenska anrop får ingen ny parameter.
-    if ( niptco_market() === 'NO' ) $p['market'] = 'NO'; else unset( $p['market'] );
+    if ( niptco_market_for_request( $p ) === 'NO' ) $p['market'] = 'NO'; else unset( $p['market'] );
 
     $r = wp_remote_post( niptco_backend_base() . '/wp-json/mbp/v1/niptonline/create-payment', [
         'timeout' => 30,

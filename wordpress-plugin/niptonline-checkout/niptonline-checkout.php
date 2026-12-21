@@ -49,8 +49,8 @@ function niptco_config(): array {
         'coupon'      => rest_url( 'niptco/v1/validate-coupon' ),
         'orderStatus' => rest_url( 'niptco/v1/order-status' ),
         'pkgStat'     => rest_url( 'niptco/v1/pkg-stat' ),
-        'tackUrl'     => home_url( '/tack/' ),
-        'kassaUrl'    => home_url( '/kassa/' ),
+        'tackUrl'     => home_url( niptco_paths()['tack'] ),
+        'kassaUrl'    => home_url( niptco_paths()['kassa'] ),
         'stripePk'    => niptco_stripe_pk(),
         // Stripes officiella Klarna-meddelande ovanför betalningsrutan. Av/på: wp option update niptco_klarna_msg 0|1
         'klarnaMsg'   => get_option( 'niptco_klarna_msg', '1' ) !== '0',

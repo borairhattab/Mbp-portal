@@ -239,6 +239,7 @@
     els.cpApply.disabled = true;
     couponMsg("Kontrollerer…");
     postJSON(CFG.coupon, {
+      market: "NO",
       package_slug: state.current.slug,
       coupon: code,
       email: (els.form.elements.email && els.form.elements.email.value.trim()) || ""
@@ -666,6 +667,7 @@
       niptcoStat("add_payment_info", state.current.slug);
       // 1. Serveren oppretter bestillingen og Stripe PaymentIntent. Beløpet regnes alltid om på serveren.
       return postJSON(CFG.checkout, {
+        market: "NO",
         package_slug: state.current.slug,
         first_name: vals.first_name, last_name: vals.last_name,
         email: vals.email, phone: vals.phone,

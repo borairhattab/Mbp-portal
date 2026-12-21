@@ -21,11 +21,13 @@ require $stage_dir . '/wp-load.php';
 $shortcodes = [
 	'kassa'        => '[niptonline_kassa]',
 	'tack'         => '[niptonline_tack]',
+	'kassa-no'     => '[niptonline_kassa]', // dolda norska kassan på .se (sidnamn kassa-no / tack-no)
+	'tack-no'      => '[niptonline_tack]',
 	'nipt-process' => '[mbp_nipt_process]',
 	'avslojande'   => '[mbp_nipt_reveal]',
 ];
 // Sidor som bara finns i databasen på live (ingen mallfil i temat).
-$db_only = [ 'nipt-process', 'avslojande', 'cookie-policy' ];
+$db_only = [ 'nipt-process', 'avslojande', 'cookie-policy', 'kassa-no', 'tack-no' ];
 
 $stage_slugs = [];
 $stage_fkl   = [];

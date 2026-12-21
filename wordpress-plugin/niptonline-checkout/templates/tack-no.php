@@ -89,7 +89,7 @@ $niptco_mail = defined( 'NIPTCO_CONTACT_EMAIL' ) ? NIPTCO_CONTACT_EMAIL : 'info@
       </div>
       <h1>Betalingen ble ikke fullført</h1>
       <p class="niptco-tack-lead">Ingen bestilling er lagt og ingen penger er trukket. Du kan enkelt prøve igjen.<br><br>Ble et beløp trukket likevel? Ta kontakt på <a href="mailto:<?php echo esc_attr( $niptco_mail ); ?>"><?php echo esc_html( $niptco_mail ); ?></a>, så ordner vi det.</p>
-      <a href="/kassa/" class="niptco-tack-follow">Prøv igjen</a>
+      <a href="<?php echo esc_url( home_url( niptco_paths()['kassa'] ) ); ?>" class="niptco-tack-follow">Prøv igjen</a>
     </div>
 
   </div>
