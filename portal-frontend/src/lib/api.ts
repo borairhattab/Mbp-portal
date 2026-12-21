@@ -465,9 +465,9 @@ export const partnerKeysApi = {
   revoke: (id: number) => post<PartnerKey>(`/partner-keys/${id}/revoke`),
 }
 
-/* ---------- niptonline: redigerad provsvars-PDF + reveal-kuvert ---------- */
+/* ---------- niptonline: provsvars-PDF + reveal-kuvert ---------- */
 export const niptDeliveryApi = {
-  /** Laddar upp (eller byter) den redigerade PDF:en. multipart, därför inte via req(). */
+  /** Laddar upp (eller byter) provsvars-PDF:en. multipart, därför inte via req(). */
   uploadPdf: async (id: number, file: File): Promise<{ delivery: import('../types').NiptDelivery }> => {
     const fd = new FormData()
     fd.append('file', file)

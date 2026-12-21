@@ -2729,7 +2729,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
 
   const deliveryEl = (
     <>
-      {/* niptonline: redigerad provsvars-PDF och reveal-kuvert (allra längst ner) */}
+      {/* niptonline: provsvars-PDF och reveal-kuvert (allra längst ner) */}
       {isNiptBrand && <NiptDeliveryCard key={order.id} orderId={order.id} initial={order.niptDelivery} flash={flash} writeSignal={remissSignal} />}
     </>
   )

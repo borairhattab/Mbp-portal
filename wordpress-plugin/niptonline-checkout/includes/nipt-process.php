@@ -692,7 +692,7 @@ function mbp_nipt_render_assets(): void {
                 buttonLabel: 'Svara på enkäten',
             } : null;
 
-            // Redigerad PDF uppladdad av personalen: hämtas på den här sidan (se renderDeliveryCard).
+            // Provsvars-PDF uppladdad av personalen: hämtas på den här sidan (se renderDeliveryCard).
             const pdfAvail = !! ( data.delivery && data.delivery.pdf && data.delivery.pdf.available );
 
             let nextAction;
@@ -1035,7 +1035,7 @@ function mbp_nipt_render_assets(): void {
             return card;
         }
 
-        /* Redigerad provsvars-PDF: hämtas med personnumret. Filen kommer från niptonline.se (proxy), aldrig från en annan domän. */
+        /* Provsvars-PDF: hämtas med personnumret. Filen kommer från niptonline.se (proxy), aldrig från en annan domän. */
         /* Läsläge: patienten kan granska sina inskickade hälsodeklarationssvar (personnumret maskat av servern).
            Rättelse görs av personalen som öppnar deklarationen (se hdCorrection). */
         function renderHdReviewCard( token, submittedAt, canEdit, onEdit ) {
@@ -1098,12 +1098,12 @@ function mbp_nipt_render_assets(): void {
         }
 
         function renderDeliveryCard( token, delivery, kind ) {
-            // kind: 'remiss' = allmänremiss (egen väg och eget spärrfack), annars den redigerade provsvars-PDF:en.
+            // kind: 'remiss' = allmänremiss (egen väg och eget spärrfack), annars provsvars-PDF:en.
             const isRemiss = kind === 'remiss';
             const cfg = isRemiss
                 ? { title: 'Din remiss', intro: 'Skriv in ditt personnummer och tryck på knappen för att ladda ner din remiss.', btn: 'Tryck här för att ladda ner din remiss',
                     endpoint: <?php echo wp_json_encode( home_url( '/wp-json/niptco/v1/nipt-remiss' ) ); ?>, file: 'remiss.pdf', done: 'Din remiss har laddats ner. Hittar du den inte, kolla mappen Hämtade filer.', id: 'mbp-nipt-dl-pnr-remiss' }
-                : { title: 'Hämta ditt provsvar', intro: 'Ditt provsvar har anpassats efter dina önskemål och finns här som en PDF-fil. Skriv in ditt personnummer för att ladda ner den.', btn: 'Ladda ner provsvar',
+                : { title: 'Hämta ditt provsvar', intro: 'Ditt provsvar finns här som en PDF-fil. Skriv in ditt personnummer för att ladda ner den.', btn: 'Ladda ner provsvar',
                     endpoint: <?php echo wp_json_encode( home_url( '/wp-json/niptco/v1/nipt-pdf' ) ); ?>, file: 'provsvar.pdf', done: 'Ditt provsvar har laddats ner. Hittar du det inte, kolla mappen Hämtade filer.', id: 'mbp-nipt-dl-pnr' };
             const card = el( 'section', { class: 'mbp-nipt-next-action', 'aria-live': 'polite' } );
             card.appendChild( el( 'div', { class: 'mbp-nipt-next-icon' }, [ nextActionIcon( 'hd' ) ] ) );

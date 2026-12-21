@@ -241,7 +241,7 @@ export interface Order {
   kitIdHistory?: KitHistoryEntry[]
   /** Provitalia-order: partnerns order-id, paketnyckel, steg och webhook-händelser (null/saknas för andra ordrar). */
   provitalia?: ProvitaliaInfo | null
-  /** niptonline: redigerad provsvars-PDF och reveal-kuvert (bara status, aldrig könet). null/saknas för andra ordrar. */
+  /** niptonline: provsvars-PDF och reveal-kuvert (bara status, aldrig könet). null/saknas för andra ordrar. */
   niptDelivery?: NiptDelivery | null
   /** Remissen är manuellt markerad som skickad i Giddir (tidpunkt + vem). Giddir pratar inte med portalen. */
   remissGiddirAt?: string | null

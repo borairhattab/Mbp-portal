@@ -243,7 +243,7 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'remisserDoneBy'  => (string) $order->get_meta( '_mbp_remisser_done_by' ) ?: null,
         // Provitalia: partnerns order-id, paketnyckel, steg och webhook-händelser (null för andra ordrar).
         'provitalia'      => mbp_pv_order_view( $order ),
-        // niptonline: redigerad provsvars-PDF och reveal-kuvert (inga hemligheter, bara status). null för andra ordrar.
+        // niptonline: provsvars-PDF och reveal-kuvert (inga hemligheter, bara status). null för andra ordrar.
         'niptDelivery'    => mbp_dl_order_view( $order ),
         // Manuell markering: patienten är överförd till Geneplanets Dr.Portal.
         'drPortalAt'      => (string) $order->get_meta( '_mbp_dr_portal_at' ) ?: null,

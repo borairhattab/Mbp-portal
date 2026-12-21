@@ -1,5 +1,5 @@
 <?php
-/* PHP-tester för niptonline-leveransen (redigerad PDF + reveal) – utan WordPress/databas:
+/* PHP-tester för niptonline-leveransen (provsvars-PDF + reveal) – utan WordPress/databas:
  *   php tests/niptonline-delivery/test_delivery.php <sökväg till wordpress-plugin/mbp-portal-api>
  * Körs på servern (datorn saknar PHP). WP/WC är fejkat nedan. */
 define( 'ABSPATH', '/fake/wp/' );

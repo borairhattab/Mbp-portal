@@ -1,6 +1,6 @@
 <?php
 /**
- * niptonline: särskild leverans till patienten – (1) en redigerad provsvars-PDF och
+ * niptonline: särskild leverans till patienten – (1) en provsvars-PDF och
  * (2) "Det stora ögonblicket": fostrets kön som kön-PDF och/eller digitalt avslöjande (gender reveal).
  *
  * Bakgrund: Life Genomics kan inte ta fram en rapport utan könsuppgift. Personalen redigerar
@@ -76,7 +76,7 @@ function mbp_dl_decrypt( string $ctx, string $blob ) {
 }
 
 /**
- * Tre lagringsfack för PDF: 'pdf' (redigerat provsvar), 'sex' (bara könsuppgiften, nås via reveal-länken) och
+ * Tre lagringsfack för PDF: 'pdf' (provsvar), 'sex' (bara könsuppgiften, nås via reveal-länken) och
  * 'remiss' (allmänremiss som patienten hämtar på sin sida). 'scope' = vilket lås (fel personnummer) som gäller.
  */
 function mbp_dl_slot( $slot ): array {
@@ -86,7 +86,7 @@ function mbp_dl_slot( $slot ): array {
     if ( $slot === 'remiss' ) {
         return [ 'meta' => '_mbp_dl_remiss', 'purge' => '_mbp_dl_remiss_purge_at', 'ctx' => 'remisspdf', 'name' => 'Allmänremiss', 'log' => 'REMISS', 'scope' => 'remiss', 'notified' => '_mbp_dl_remiss_notified_at', 'file' => 'remiss-' ];
     }
-    return [ 'meta' => '_mbp_dl_pdf', 'purge' => '_mbp_dl_pdf_purge_at', 'ctx' => 'pdf', 'name' => 'Redigerad provsvars-PDF', 'log' => 'PDF', 'scope' => 'pdf', 'notified' => '_mbp_dl_pdf_notified_at', 'file' => 'redigerat-provsvar-' ];
+    return [ 'meta' => '_mbp_dl_pdf', 'purge' => '_mbp_dl_pdf_purge_at', 'ctx' => 'pdf', 'name' => 'Provsvars-PDF', 'log' => 'PDF', 'scope' => 'pdf', 'notified' => '_mbp_dl_pdf_notified_at', 'file' => 'provsvar-' ];
 }
 
 function mbp_dl_dir(): string {
@@ -178,7 +178,7 @@ function mbp_dl_record_fail( WC_Order $order, string $scope ): bool {
     $locked = $n >= MBP_DL_MAX_FAILS;
     if ( $locked ) {
         $order->update_meta_data( $kl, mbp_dl_now() );
-        $order->add_order_note( sprintf( '%s låst efter %d felaktiga personnummer. Lås upp eller skapa ny länk i portalen.', $scope === 'rv' ? 'Reveal-sidan' : ( $scope === 'remiss' ? 'Nedladdning av allmänremiss' : 'Nedladdning av redigerad PDF' ), $n ), false );
+        $order->add_order_note( sprintf( '%s låst efter %d felaktiga personnummer. Lås upp eller skapa ny länk i portalen.', $scope === 'rv' ? 'Reveal-sidan' : ( $scope === 'remiss' ? 'Nedladdning av allmänremiss' : 'Nedladdning av provsvars-PDF' ), $n ), false );
         mbp_portal_insert_order_event( $order->get_id(), 'delivery_locked' );
     }
     $order->save();
@@ -521,7 +521,7 @@ function mbp_dl_rest_patient_pdf( WP_REST_Request $req, string $slot = 'pdf' ) {
         // Kortare livstid efter första nedladdningen, men aldrig längre än maxgränsen.
         $purge = min( mbp_dl_ts( $order->get_meta( $k['purge'] ) ) ?: PHP_INT_MAX, time() + MBP_DL_PDF_AFTER_DL_DAYS * DAY_IN_SECONDS );
         $order->update_meta_data( $k['purge'], gmdate( 'c', $purge ) );
-        $order->add_order_note( sprintf( $slot === 'remiss' ? 'Patienten hämtade remissen för första gången. Raderas senast %s.' : 'Patienten hämtade den redigerade PDF:en för första gången. Raderas senast %s.', gmdate( 'Y-m-d', $purge ) ), false );
+        $order->add_order_note( sprintf( $slot === 'remiss' ? 'Patienten hämtade remissen för första gången. Raderas senast %s.' : 'Patienten hämtade provsvars-PDF:en för första gången. Raderas senast %s.', gmdate( 'Y-m-d', $purge ) ), false );
     }
     $order->update_meta_data( $k['meta'], wp_json_encode( $m ) );
     $order->save();
