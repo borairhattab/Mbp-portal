@@ -738,11 +738,14 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     }
     if (!order.hasPnr || order.redacted) { flash('LabPortalen öppnas utan ifyllnad: personnumret finns inte sparat'); return }
     try {
-      const personnummer = pnr ?? (await pnrApi.reveal(order.id)).pnr
+      // Provitalia: längd/vikt följer med samma loggade anrop, så det görs alltid (även om personnumret redan visats).
+      const isPv = order.brand === 'provitalia'
+      const rev = (isPv || !pnr) ? await pnrApi.reveal(order.id) : null
+      const personnummer = pnr ?? rev!.pnr
       window.postMessage({
         source: 'mbp-portal', type: 'labportalen-fill',
-        // Provitalia-ordrar får gruppen Provitalia-vikt (annars NIPT). Längd/vikt skickas först när Provitalia levererar dem.
-        payload: { personnummer, kind: order.brand === 'provitalia' ? 'provitalia' : 'nipt' },
+        // Provitalia-ordrar får gruppen Provitalia-vikt (annars NIPT), med längd/vikt om Provitalia skickat dem.
+        payload: { personnummer, kind: isPv ? 'provitalia' : 'nipt', heightCm: rev?.heightCm, weightKg: rev?.weightKg },
       }, window.location.origin)
       flash(alreadyOpen ? 'LabPortalen är redan öppen: gå till den fliken, remissen förbereds där (rutan nere till höger)' : 'LabPortalen öppnas och remissen förbereds')
     } catch (e: any) {

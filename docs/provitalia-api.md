@@ -143,7 +143,9 @@ curl -s -X POST https://minablodprover.se/wp-json/mbp/v1/partner/orders \
       "last_name": "Andersson",
       "personnummer": "19900101-1239",
       "email": "anna@example.com",
-      "phone": "+46701234567"
+      "phone": "+46701234567",
+      "height_cm": 171,
+      "weight_kg": 90.3
     }
   }'
 ```
@@ -156,6 +158,7 @@ curl -s -X POST https://minablodprover.se/wp-json/mbp/v1/partner/orders \
 | `patient.personnummer` | Obligatoriskt. Svenskt person- eller samordningsnummer. Skicka helst 12 siffror: `ÅÅÅÅMMDD-XXXX` eller `ÅÅÅÅMMDDXXXX`. Kontrollsiffra (Luhn) och datum kontrolleras. Samordningsnummer (dag + 60) godtas. 10 siffror godtas men århundradet gissas, så skicka alltid 12 |
 | `patient.email` | Obligatorisk, giltig e-postadress |
 | `patient.phone` | Obligatoriskt. 7–15 siffror, valfritt inledande `+`. Mellanslag och bindestreck tas bort |
+| `patient.height_cm`, `patient.weight_kg` | Längd i cm (50–250, heltal) och vikt i kg (10–400, högst en decimal: `90.3`; `"90,3"` som text godtas också). **Skicka alltid båda för paket som innehåller eGFR (viktpaketet): labbet kräver dem för att beräkna eGFR.** Tekniskt valfria hos oss, så en order utan dem avvisas inte, men då måste vi fylla i måtten för hand i labbets system. Ogiltigt värde ger `422` med `patient.height_cm` respektive `patient.weight_kg` i `errors`. Lagras krypterat och raderas tillsammans med övriga patientuppgifter |
 
 **Svar `201 Created`** (ny order):
 
@@ -462,8 +465,8 @@ Mina Blodprover använder kartan Provio med de anslutna provtagningsställena. S
 
 ## 8. Personuppgifter och radering
 
-- Personnumret lagras krypterat hos oss. Vi skickar aldrig personuppgifter i webhooks.
-- Patientuppgifterna (namn, e-post, telefon, personnummer) raderas hos oss efter att ni kvitterat provsvaret. Raderingen görs normalt manuellt av oss, så den sker inte i samma ögonblick som kvittensen. Därefter finns bara ordernummer, `partner_order_id`, paket och belopp kvar (för fakturering). `GET /partner/orders/{id}` fungerar fortfarande.
+- Personnumret, längden och vikten lagras krypterat hos oss. Vi skickar aldrig personuppgifter i webhooks.
+- Patientuppgifterna (namn, e-post, telefon, personnummer, längd och vikt) raderas hos oss efter att ni kvitterat provsvaret. Raderingen görs normalt manuellt av oss, så den sker inte i samma ögonblick som kvittensen. Därefter finns bara ordernummer, `partner_order_id`, paket och belopp kvar (för fakturering). `GET /partner/orders/{id}` fungerar fortfarande.
 - Provsvarets PDF raderas hos oss efter kvittens. Hämta och spara den hos er först. Efter radering ger `GET .../result` svaret `410 result_purged`.
 - Vi raderar aldrig något innan ni kvitterat.
 

@@ -393,11 +393,12 @@ function mbp_pv_wipe_patient_data( WC_Order $order, string $by ): bool {
     $order->set_customer_user_agent( '' );
     $order->delete_meta_data( '_mbp_pnr_enc' );
     $order->delete_meta_data( '_mbp_pnr_masked' );
+    $order->delete_meta_data( '_mbp_pv_body_enc' );
     $order->update_meta_data( '_mbp_pv_data_deleted_at', gmdate( 'c' ) );
     $order->update_meta_data( '_mbp_pv_data_deleted_by', $by );
     $order->save();
     mbp_pv_wipe_lookup( $order->get_id() );
-    $order->add_order_note( 'Patientuppgifter raderade' . ( $by !== '' ? ' av ' . $by : '' ) . ' (namn, e-post, telefon, adress, personnummer).', false );
+    $order->add_order_note( 'Patientuppgifter raderade' . ( $by !== '' ? ' av ' . $by : '' ) . ' (namn, e-post, telefon, adress, personnummer, längd och vikt).', false );
     return true;
 }
 

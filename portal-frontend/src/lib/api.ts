@@ -142,7 +142,7 @@ export const pnrApi = {
     get<{ pnr_masked: string | null; redacted: boolean }>(`/orders/${orderId}/pnr`),
 
   reveal: (orderId: number) =>
-    post<{ pnr: string; order_id: number }>(`/orders/${orderId}/pnr/reveal`),
+    post<{ pnr: string; order_id: number; heightCm?: number; weightKg?: number }>(`/orders/${orderId}/pnr/reveal`),
 
   giddirMove: (orderId: number) =>
     post<{ ok: boolean; giddirAt: string }>(`/orders/${orderId}/giddir`),

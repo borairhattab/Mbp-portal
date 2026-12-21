@@ -112,10 +112,20 @@ function mbp_portal_pnr_reveal( WP_REST_Request $req ): WP_REST_Response|WP_Erro
     $operator = mbp_portal_get_current_user();
     mbp_portal_write_extended_log( 'PNR-DEKRYPTERING', $order->get_id(), $operator );
 
-    return rest_ensure_response( [
+    $out = [
         'pnr'      => $plain,
         'order_id' => $order->get_id(),
-    ] );
+    ];
+    // Provitalia: längd/vikt (om Provitalia skickat dem) följer med samma loggade dekryptering. Används av LabPortalen-knappen (eGFR).
+    if ( function_exists( 'mbp_portal_is_provitalia_order' ) && mbp_portal_is_provitalia_order( $order ) && $order->get_meta( '_mbp_pv_body_enc' ) ) {
+        $bp = mbp_portal_decrypt_pnr( (string) $order->get_meta( '_mbp_pv_body_enc' ) );
+        $bd = $bp ? json_decode( $bp, true ) : null;
+        if ( is_array( $bd ) ) {
+            if ( isset( $bd['height_cm'] ) ) $out['heightCm'] = (int) $bd['height_cm'];
+            if ( isset( $bd['weight_kg'] ) ) $out['weightKg'] = (float) $bd['weight_kg'];
+        }
+    }
+    return rest_ensure_response( $out );
 }
 
 function mbp_portal_giddir_move( WP_REST_Request $req ): WP_REST_Response|WP_Error {

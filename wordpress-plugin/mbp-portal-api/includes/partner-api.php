@@ -238,6 +238,16 @@ function mbp_partner_validate_patient( $patient ): array {
     if ( ! mbp_partner_valid_pnr12( $pnr12 ) ) $errors['patient.personnummer'] = 'Ogiltigt personnummer. Formatet är ÅÅÅÅMMDD-XXXX.';
     else $clean['pnr12'] = $pnr12;
 
+    // Valfria mått (labbet räknar eGFR med dem): längd i cm och vikt i kg. Tal eller text; komma eller punkt som decimaltecken.
+    foreach ( [ 'height_cm' => [ 50, 250, 'Längd (cm)' ], 'weight_kg' => [ 10, 400, 'Vikt (kg)' ] ] as $f => [ $lo, $hi, $label ] ) {
+        if ( ! array_key_exists( $f, $patient ) || $patient[ $f ] === null || $patient[ $f ] === '' ) continue;
+        $raw = $patient[ $f ];
+        if ( is_string( $raw ) ) $raw = str_replace( ',', '.', trim( $raw ) );
+        $num = ( is_int( $raw ) || is_float( $raw ) || ( is_string( $raw ) && preg_match( '/^\d{1,3}(\.\d{1,2})?$/', $raw ) ) ) ? (float) $raw : null;
+        if ( $num === null || $num < $lo || $num > $hi ) { $errors[ "patient.$f" ] = "$label måste vara ett tal mellan $lo och $hi."; continue; }
+        $clean[ $f ] = $f === 'height_cm' ? (int) round( $num ) : round( $num, 1 );
+    }
+
     return [ $clean, $errors ];
 }
 
@@ -413,6 +423,14 @@ function mbp_partner_create_order( WP_REST_Request $req ) {
             return new WP_Error( 'enc_failed', 'Kunde inte lagra personnumret säkert.', [ 'status' => 500 ] );
         }
 
+        // Längd/vikt (valfria) lagras krypterade som personnumret och raderas tillsammans med patientuppgifterna.
+        $body_enc = '';
+        $body     = array_intersect_key( $patient, [ 'height_cm' => 1, 'weight_kg' => 1 ] );
+        if ( $body ) {
+            $body_enc = mbp_portal_niptonline_pnr_encrypt( wp_json_encode( $body ) );
+            if ( $body_enc === false ) return new WP_Error( 'enc_failed', 'Kunde inte lagra uppgifterna säkert.', [ 'status' => 500 ] );
+        }
+
         $order = wc_create_order( [ 'status' => 'pending', 'created_via' => 'provitalia_api' ] );
         if ( is_wp_error( $order ) ) {
             return new WP_Error( 'order_failed', 'Kunde inte skapa ordern.', [ 'status' => 500 ] );
@@ -434,6 +452,7 @@ function mbp_partner_create_order( WP_REST_Request $req ) {
         $order->update_meta_data( '_mbp_partner_key_id', (int) ( $GLOBALS['mbp_partner_key']['id'] ?? 0 ) );
         $order->update_meta_data( '_mbp_pnr_enc', $cipher );
         $order->update_meta_data( '_mbp_pnr_masked', substr( $patient['pnr12'], 0, 8 ) . '-****' );
+        if ( $body_enc !== '' ) $order->update_meta_data( '_mbp_pv_body_enc', $body_enc );
         $order->calculate_totals();
         $order->save();
         // processing (aldrig completed): triggar adminmejlet "Ny beställning" och paket-snapshoten.
