@@ -1,5 +1,8 @@
 /** API-klient för klinikportalen. Egen cookie (mbp_clinic_session), skild från personalportalens inloggning. */
-const BASE = (import.meta.env.VITE_API_BASE as string) || ''
+// På minablodprover.se (med eller utan www, http eller https) anropas samma adress som sidan visas från. Annars blockerar
+// webbläsaren (CORS) inloggningen om någon skriver www.minablodprover.se/klinik. Annars används adressen som byggdes in.
+const ENV_BASE = (import.meta.env.VITE_API_BASE as string) || ''
+const BASE = (typeof location !== 'undefined' && /(^|\.)minablodprover\.se$/.test(location.hostname)) ? location.origin : ENV_BASE
 const API = `${BASE}/wp-json/mbp/v1/clinic`
 
 export class ApiError extends Error {
