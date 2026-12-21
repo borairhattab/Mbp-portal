@@ -34,6 +34,8 @@ export type HdStatus = 'none' | 'sent' | 'submitted'
 export interface PatientRow {
   id: number; orderNumber: string; name: string; pnrMasked: string; week: string | null
   hd: HdStatus; kit: string | null; sampledAt: string | null; hdSentAt: string | null
+  /** Bokad tid ("ÅÅÅÅ-MM-DD TT:MM"), satt av personalen, annars null. */
+  bookedAt: string | null
 }
 export interface Patient extends PatientRow { pnr: string; phone: string; canUndo: boolean }
 export interface KitRow { kitId: string; status: 'assigned' | 'used'; usedAt: string | null; patient: string | null }
@@ -64,6 +66,14 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', '
 export function fmtWhen(mysql: string | null | undefined): string {
   const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(mysql ?? '')
   return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} kl. ${m[4]}.${m[5]}` : ''
+}
+const WEEKDAYS_SHORT = ['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör']
+/** "2027-01-04 10:30" → "mån 4 jan kl. 10.30" (tom sträng om ingen tid) */
+export function fmtBooked(at: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(at ?? '')
+  if (!m) return ''
+  const wd = WEEKDAYS_SHORT[new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay()]
+  return `${wd} ${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} kl. ${m[4]}.${m[5]}`
 }
 export function fmtClock(mysql: string | null | undefined): string {
   const m = /(\d{2}):(\d{2})/.exec(mysql ?? '')

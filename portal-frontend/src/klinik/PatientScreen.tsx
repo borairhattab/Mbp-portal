@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Camera } from 'lucide-react'
-import { clinicApi, fmtClock, fmtWhen, type Patient } from './api'
+import { clinicApi, fmtBooked, fmtClock, fmtWhen, type Patient } from './api'
 import { BarcodeScannerModal } from '../components/ui/BarcodeScannerModal'
 
 /** En patient: kontrollera legitimation, se om hälsodeklarationen är ifylld, välj provkit och registrera provtagningen. */
@@ -60,6 +60,7 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
         <h2>Kontrollera legitimationen</h2>
         <div className="kl-kv"><span>Personnummer</span><span className="mono" style={{ fontWeight: 700 }}>{p.pnr || 'saknas'}</span></div>
         <div className="kl-kv"><span>Mobil</span><span className="mono">{p.phone || '–'}</span></div>
+        <div className="kl-kv"><span>Bokad tid</span><span style={{ fontWeight: p.bookedAt ? 700 : 400 }}>{p.bookedAt ? fmtBooked(p.bookedAt) : 'ingen tid angiven'}</span></div>
         <div className="kl-kv"><span>Graviditetsvecka</span><span style={{ fontWeight: 700 }}>{p.week ?? '–'}</span></div>
         <div className="kl-kv"><span>Order</span><span className="mono">{p.orderNumber}</span></div>
       </div>

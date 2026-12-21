@@ -236,6 +236,9 @@ export interface Order {
   /** Klinikportalen: vald klinik (id) och när kliniken registrerade provtagningen. */
   clinicId?: number | null
   clinicSampledAt?: string | null
+  /** Bokad tid hos kliniken ("ÅÅÅÅ-MM-DD TT:MM", lokal tid), satt av personalen. */
+  clinicBookedAt?: string | null
+  clinicBookedBy?: string | null
   /** Provkit-ID (numret på kitet som skickats hem till patienten) – identifierar patienten hos labbet. */
   kitId?: string | null
   /** Tidigare (ersatta) provkit, nyast först. Kommentaren visas bara i orderns egen vy. */

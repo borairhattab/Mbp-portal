@@ -215,6 +215,8 @@ function mbp_portal_format_order( WC_Order $order ): array {
         // Klinikportalen (Strömstad): vald klinik och när kliniken registrerade provtagningen.
         'clinicId'            => (int) $order->get_meta( '_mbp_clinic_id' ) ?: null,
         'clinicSampledAt'     => $order->get_meta( '_mbp_clinic_sampled_at' ) ?: null,
+        'clinicBookedAt'      => function_exists( 'mbp_clinic_booking_at' ) ? mbp_clinic_booking_at( $order ) : null,
+        'clinicBookedBy'      => (string) $order->get_meta( '_mbp_clinic_booked_by' ) ?: null,
         'niptProcessSentAt'   => $order->get_meta( '_mbp_nipt_token_sent_at' ) ?: null,
         'niptLastSeenAt'      => $order->get_meta( '_mbp_nipt_last_seen_at' ) ?: null,
         'niptResultDeliveredAt' => $order->get_meta( '_mbp_nipt_result_delivered_at' ) ?: null,

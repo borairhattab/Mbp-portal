@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Card } from '../ui/Card'
 import { Button } from '../ui/Button'
@@ -17,7 +17,7 @@ const ACTIONS: Record<string, string> = {
   LOGIN: 'Inloggning', LOGIN_FAILED: 'Misslyckad inloggning', LOGOUT: 'Utloggning', PATIENT_VIEW: 'Öppnade patient', HD_SENT: 'Skickade hälsodeklaration',
   SAMPLED: 'Registrerade provtagning', UNDO: 'Ångrade registrering', PASSWORD_CHANGED: 'Bytte lösenord', TOTP_ENROLLED: 'Aktiverade authenticator',
   KITS_ASSIGNED: 'Tilldelade kit', KIT_RECALLED: 'Tog tillbaka kit', USER_CREATED: 'Skapade användare', PASSWORD_RESET: 'Återställde lösenord',
-  USER_ENABLED: 'Aktiverade användare', CLINIC_UPDATED: 'Ändrade klinikuppgifter', CLINIC_ENABLED: 'Aktiverade kliniken', CLINIC_DISABLED: 'Avaktiverade kliniken', CLINIC_DELETED: 'Raderade kliniken', USER_DELETED: 'Raderade användare', MOBILE_CHANGED: 'Bytte mobilnummer', CLINIC_CREATED: 'Skapade kliniken', USER_DISABLED: 'Stängde av användare',
+  USER_ENABLED: 'Aktiverade användare', CLINIC_UPDATED: 'Ändrade klinikuppgifter', CLINIC_ENABLED: 'Aktiverade kliniken', CLINIC_DISABLED: 'Avaktiverade kliniken', CLINIC_DELETED: 'Raderade kliniken', USER_DELETED: 'Raderade användare', MOBILE_CHANGED: 'Bytte mobilnummer', CLINIC_CREATED: 'Skapade kliniken', USER_DISABLED: 'Stängde av användare', BOOKING_SET: 'Satte bokad tid', BOOKING_CLEARED: 'Tog bort bokad tid',
 }
 const when = (s: string) => s.slice(0, 16).replace('T', ' ')
 
@@ -462,6 +462,48 @@ export function OrderClinicCard({ order }: { order: Order }) {
           {msg && <span role="status" style={{ fontSize: 13, color: 'var(--ink-soft)' }}>{msg}</span>}
         </div>
       )}
+      {current > 0 && !sampled && <OrderBooking order={order} />}
     </Card>
+  )
+}
+
+const WEEKDAYS = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag']
+/** "2027-01-04 10:30" -> "måndag 4 jan 2027 kl. 10.30" */
+function bookedText(at: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(at)
+  if (!m) return at
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+  const mon = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'][Number(m[2]) - 1]
+  return `${WEEKDAYS[d.getUTCDay()]} ${Number(m[3])} ${mon} ${m[1]} kl. ${m[4]}.${m[5]}`
+}
+
+/** Bokad tid hos kliniken: personalen anger tiden när den bokats (hos kliniken eller av patienten). Visas för sjuksköterskan. */
+function OrderBooking({ order }: { order: Order }) {
+  const qc = useQueryClient()
+  const cur = order.clinicBookedAt ?? ''
+  const [date, setDate] = useState(cur.slice(0, 10)); const [time, setTime] = useState(cur.slice(11, 16))
+  const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
+  useEffect(() => { setDate(cur.slice(0, 10)); setTime(cur.slice(11, 16)) }, [cur])
+  const today = new Date().toISOString().slice(0, 10)
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    setBusy(true); setMsg('')
+    try { await fn(); setMsg(ok); qc.invalidateQueries({ queryKey: ['orders'] }) } catch (e) { setMsg((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
+      <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>Bokad tid hos kliniken</h3>
+      <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginBottom: 10, lineHeight: 1.55 }}>
+        Ange tiden när den är bokad, av dig eller av patienten. Den syns för sjuksköterskan i klinikportalen och sorterar listan. Provtagning sker bara på mandagar.
+      </div>
+      {cur && <div style={{ fontSize: 14, marginBottom: 10 }}><strong>{bookedText(cur)}</strong>{order.clinicBookedBy ? <span style={{ color: 'var(--ink-faint)' }}> · satt av {order.clinicBookedBy}</span> : null}</div>}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <input type="date" style={{ ...inp, width: 170 }} aria-label="Datum" min={today} value={date} onChange={e => setDate(e.target.value)} />
+        <input type="time" style={{ ...inp, width: 120 }} aria-label="Klockslag" value={time} onChange={e => setTime(e.target.value)} />
+        <Button variant="primary" size="sm" disabled={busy || !date || !time || `${date} ${time}` === cur} onClick={() => run(() => clinicsApi.setBooking(order.id, { date, time }), 'Tiden är sparad.')}>{cur ? 'Ändra tid' : 'Spara tid'}</Button>
+        {cur && <Button variant="secondary" size="sm" disabled={busy} onClick={() => { if (window.confirm('Ta bort den bokade tiden?')) run(() => clinicsApi.setBooking(order.id, { clear: true }), 'Tiden är borttagen.') }}>Ta bort tid</Button>}
+        {msg && <span role="status" style={{ fontSize: 13, color: 'var(--ink-soft)' }}>{msg}</span>}
+      </div>
+      {date && new Date(date + 'T12:00:00Z').getUTCDay() !== 1 && <div style={{ fontSize: 12.5, color: 'var(--amber-fg)', marginTop: 6 }}>Obs: {date} är inte en måndag.</div>}
+    </div>
   )
 }

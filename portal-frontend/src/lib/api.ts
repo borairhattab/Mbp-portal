@@ -693,4 +693,7 @@ export const clinicsApi = {
   setMobile:  (userId: number, mobile: string) => post<{ ok: true }>(`/clinic-users/${userId}/mobile`, { mobile }),
   setStatus:  (userId: number, status: 'active' | 'inactive') => post<{ ok: true }>(`/clinic-users/${userId}/status`, { status }),
   setOrderClinic: (orderId: number, clinicId: number | null) => post<{ clinicId: number | null }>(`/orders/${orderId}/clinic`, { clinicId }),
+  /** Sätter eller tar bort bokad tid hos kliniken (visas i klinikportalen). */
+  setBooking: (orderId: number, b: { date: string; time: string } | { clear: true }) =>
+    post<{ bookedAt: string | null; bookedBy: string | null }>(`/orders/${orderId}/clinic-booking`, b),
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { clinicApi, type HdStatus, type PatientRow } from './api'
+import { clinicApi, fmtBooked, type HdStatus, type PatientRow } from './api'
 
 export const HD_CHIP: Record<HdStatus | 'done', { label: string; bg: string; fg: string }> = {
   submitted: { label: 'Ifylld', bg: 'var(--green-bg)', fg: 'var(--green-fg)' },
@@ -27,7 +27,7 @@ export function PatientsScreen({ onOpen }: { onOpen: (id: number) => void }) {
         <button className={`kl-seg${seg === 'done' ? ' on' : ''}`} onClick={() => setSeg('done')}>Prov taget ({data?.counts.done ?? 0})</button>
       </div>
       <div className="kl-card" style={{ overflow: 'hidden' }}>
-        <div className="kl-row kl-thead"><span>Patient</span><span>Personnummer</span><span>Vecka</span><span>Hälsodekl.</span></div>
+        <div className="kl-row kl-thead"><span>Patient</span><span>Bokad tid</span><span>Personnummer</span><span>Vecka</span><span>Hälsodekl.</span></div>
         {rows.map(p => {
           const chip = HD_CHIP[seg === 'done' ? 'done' : p.hd]
           return (
@@ -36,9 +36,10 @@ export function PatientsScreen({ onOpen }: { onOpen: (id: number) => void }) {
                 <span className="kl-ava" aria-hidden>{initials(p.name)}</span>
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: 'block', fontWeight: 700 }}>{p.name}</span>
-                  <span className="kl-sub mono">{p.pnrMasked}{p.week ? ` · v. ${p.week}` : ''}</span>
+                  <span className="kl-sub mono">{p.bookedAt ? `${fmtBooked(p.bookedAt)} · ` : ''}{p.pnrMasked}{p.week ? ` · v. ${p.week}` : ''}</span>
                 </span>
               </span>
+              <span className="kl-col" style={{ fontSize: 13, fontWeight: p.bookedAt ? 650 : 400 }}>{p.bookedAt ? fmtBooked(p.bookedAt) : '–'}</span>
               <span className="kl-col mono" style={{ fontSize: 13 }}>{p.pnrMasked}</span>
               <span className="kl-col">{p.week ?? '–'}</span>
               <span><span className="kl-chip" style={{ background: chip.bg, color: chip.fg }}>{chip.label}</span></span>

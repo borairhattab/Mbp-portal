@@ -362,6 +362,31 @@ function mbp_clinic_order_hd_status( WC_Order $order ): string {
 }
 
 /** Radformat för listan: ingen känslig data utöver det kliniken behöver. $full lägger till fullt nummer och mobil. */
+/** Bokad tid hos kliniken ("Y-m-d H:i", lokal tid), satt av personalen i portalen. Null om ingen tid är bokad. */
+function mbp_clinic_booking_at( WC_Order $order ): ?string {
+    $v = (string) $order->get_meta( '_mbp_clinic_booked_at' );
+    return preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', $v ) ? $v : null;
+}
+
+/**
+ * Tolkar datum + klockslag för en bokad tid. Datumet får inte vara före idag och högst ett år fram, klockslaget 06:00-21:59.
+ * Returnerar "Y-m-d H:i" eller WP_Error med klartext. $now är lokal tid som tidsstämpel.
+ */
+function mbp_clinic_parse_booking( string $date, string $time, int $now ) {
+    $date = trim( $date ); $time = trim( $time );
+    if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $date, $d ) || ! checkdate( (int) $d[2], (int) $d[3], (int) $d[1] ) ) {
+        return new WP_Error( 'mbp_clinic_bad_request', 'Ange ett giltigt datum (ÅÅÅÅ-MM-DD).', [ 'status' => 400 ] );
+    }
+    if ( ! preg_match( '/^([01]\d|2[0-3]):([0-5]\d)$/', $time, $t ) ) {
+        return new WP_Error( 'mbp_clinic_bad_request', 'Ange klockslag som TT:MM.', [ 'status' => 400 ] );
+    }
+    if ( (int) $t[1] < 6 || (int) $t[1] > 21 ) return new WP_Error( 'mbp_clinic_bad_request', 'Klockslaget måste vara mellan 06:00 och 21:59.', [ 'status' => 400 ] );
+    $today = gmdate( 'Y-m-d', $now );
+    if ( $date < $today ) return new WP_Error( 'mbp_clinic_bad_request', 'Datumet har redan varit.', [ 'status' => 400 ] );
+    if ( $date > gmdate( 'Y-m-d', $now + 366 * 86400 ) ) return new WP_Error( 'mbp_clinic_bad_request', 'Datumet ligger för långt fram.', [ 'status' => 400 ] );
+    return $date . ' ' . $time;
+}
+
 function mbp_clinic_format_order( WC_Order $order, bool $full = false ): array {
     $pnr = mbp_clinic_order_pnr( $order );
     $row = [
@@ -373,6 +398,7 @@ function mbp_clinic_format_order( WC_Order $order, bool $full = false ): array {
         'hd'          => mbp_clinic_order_hd_status( $order ),
         'kit'         => (string) $order->get_meta( '_mbp_clinic_kit_id' ) ?: null,
         'sampledAt'   => (string) $order->get_meta( '_mbp_clinic_sampled_at' ) ?: null,
+        'bookedAt'    => mbp_clinic_booking_at( $order ),
         'hdSentAt'    => (string) $order->get_meta( '_mbp_hd_sent_at' ) ?: null,
     ];
     if ( $full ) {

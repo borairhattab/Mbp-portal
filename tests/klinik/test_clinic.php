@@ -28,6 +28,7 @@ function wp_strip_all_tags( $s ) { return strip_tags( (string) $s ); }
 function esc_html( $s ) { return htmlspecialchars( (string) $s ); }
 function is_wp_error( $v ) { return $v instanceof WP_Error; }
 function rest_ensure_response( $v ) { return $v; }
+function rest_sanitize_boolean( $v ) { return filter_var( $v, FILTER_VALIDATE_BOOLEAN ); }
 function is_ssl() { return true; }
 function parse_url_stub() {}
 function wc_get_order( $id ) { return $GLOBALS['orders'][ $id ] ?? false; }
@@ -423,6 +424,41 @@ $o->m['_mbp_clinic_id'] = 1; $o->m['_mbp_clinic_sampled_at'] = '2026-12-21 10:00
 t( 'klinik går inte att byta efter registrerad provtagning', code_of( staff( 'mbp_clinic_staff_order_clinic', [ 'id' => 30, 'clinicId' => 2 ] ) ), 'mbp_clinic_sampled' );
 mk_order( 31, [ '_mbp_brand' => 'provitalia' ] );
 t( 'bara niptonline-ordrar kan få klinik', code_of( staff( 'mbp_clinic_staff_order_clinic', [ 'id' => 31, 'clinicId' => 1 ] ) ), 'mbp_clinic_not_found' );
+
+// Bokad tid hos kliniken (personalen anger, sjuksköterskan ser)
+$today = gmdate( 'Y-m-d', $GLOBALS['now'] ); $in10 = gmdate( 'Y-m-d', $GLOBALS['now'] + 10 * DAY_IN_SECONDS ); $yday = gmdate( 'Y-m-d', $GLOBALS['now'] - DAY_IN_SECONDS );
+t( 'tid tolkas till datum + klockslag', mbp_clinic_parse_booking( $in10, '10:30', $GLOBALS['now'] ), $in10 . ' 10:30' );
+t( 'dagens datum går', mbp_clinic_parse_booking( $today, '08:00', $GLOBALS['now'] ), $today . ' 08:00' );
+foreach ( [ [ $yday, '10:00', 'datum som varit' ], [ gmdate( 'Y-m-d', $GLOBALS['now'] + 400 * DAY_IN_SECONDS ), '10:00', 'för långt fram' ], [ '2026-02-30', '10:00', 'omöjligt datum' ], [ 'imorgon', '10:00', 'text som datum' ], [ $in10, '25:00', 'klockslag utanför dygnet' ], [ $in10, '5:30', 'klockslag utan nolla' ], [ $in10, '03:00', 'klockslag mitt i natten' ], [ $in10, '22:00', 'klockslag sent på kvällen' ] ] as [ $d, $tm, $why ] ) {
+    t( 'ogiltig tid avvisas: ' . $why, is_wp_error( mbp_clinic_parse_booking( $d, $tm, $GLOBALS['now'] ) ), true );
+}
+$GLOBALS['orders'] = []; $ob = mk_order( 40, [ '_mbp_clinic_id' => 1 ] );
+t( 'ingen tid från början', [ mbp_clinic_booking_at( $ob ), mbp_clinic_format_order( $ob )['bookedAt'] ], [ null, null ] );
+t( 'personalen sätter tid', [ code_of( staff( 'mbp_clinic_staff_order_booking', [ 'id' => 40, 'date' => $in10, 'time' => '10:30' ] ) ), $ob->get_meta( '_mbp_clinic_booked_at' ), $ob->get_meta( '_mbp_clinic_booked_by' ) ], [ 'ok', $in10 . ' 10:30', 'Personal' ] );
+t( 'tiden syns hos kliniken (lista och patient)', [ mbp_clinic_format_order( $ob )['bookedAt'], mbp_clinic_format_order( $ob, true )['bookedAt'] ], [ $in10 . ' 10:30', $in10 . ' 10:30' ] );
+t( 'ordern får anteckning och klinikloggen en rad', [ str_contains( end( $ob->notes ), 'Bokad tid hos kliniken satt av' ), end( $db->audit )['action'], end( $db->audit )['order_id'], str_starts_with( end( $db->audit )['actor'], 'staff:' ) ], [ true, 'BOOKING_SET', 40, true ] );
+$saves = $ob->saves; staff( 'mbp_clinic_staff_order_booking', [ 'id' => 40, 'date' => $in10, 'time' => '10:30' ] );
+t( 'samma tid igen ändrar inget', $ob->saves, $saves );
+staff( 'mbp_clinic_staff_order_booking', [ 'id' => 40, 'date' => $in10, 'time' => '11:00' ] );
+t( 'ändrad tid ersätter den förra och loggar den gamla', [ $ob->get_meta( '_mbp_clinic_booked_at' ), str_contains( end( $ob->notes ), 'var ' . $in10 . ' 10:30' ) ], [ $in10 . ' 11:00', true ] );
+t( 'ogiltig tid rör inte ordern', [ code_of( staff( 'mbp_clinic_staff_order_booking', [ 'id' => 40, 'date' => $yday, 'time' => '10:00' ] ) ), $ob->get_meta( '_mbp_clinic_booked_at' ) ], [ 'mbp_clinic_bad_request', $in10 . ' 11:00' ] );
+t( 'ta bort tiden', [ code_of( staff( 'mbp_clinic_staff_order_booking', [ 'id' => 40, 'clear' => true ] ) ), mbp_clinic_booking_at( $ob ), $ob->get_meta( '_mbp_clinic_booked_by' ), end( $db->audit )['action'] ], [ 'ok', null, '', 'BOOKING_CLEARED' ] );
+t( 'ta bort när ingen tid finns är ofarligt', code_of( staff( 'mbp_clinic_staff_order_booking', [ 'id' => 40, 'clear' => true ] ) ), 'ok' );
+$o2 = mk_order( 41, [ '_mbp_clinic_id' => '' ] );
+t( 'order utan vald klinik kan inte få tid', code_of( staff( 'mbp_clinic_staff_order_booking', [ 'id' => 41, 'date' => $in10, 'time' => '10:00' ] ) ), 'mbp_clinic_no_clinic' );
+$o3 = mk_order( 42, [ '_mbp_clinic_sampled_at' => '2026-12-21 10:00:00' ] );
+t( 'provtagning redan gjord: ingen ny tid', code_of( staff( 'mbp_clinic_staff_order_booking', [ 'id' => 42, 'date' => $in10, 'time' => '10:00' ] ) ), 'mbp_clinic_sampled' );
+$o4 = mk_order( 43, [], 'refunded' );
+t( 'återbetald order: ingen tid', code_of( staff( 'mbp_clinic_staff_order_booking', [ 'id' => 43, 'date' => $in10, 'time' => '10:00' ] ) ), 'mbp_clinic_closed' );
+mk_order( 44, [ '_mbp_brand' => 'provitalia' ] );
+t( 'bara niptonline-ordrar kan få tid', code_of( staff( 'mbp_clinic_staff_order_booking', [ 'id' => 44, 'date' => $in10, 'time' => '10:00' ] ) ), 'mbp_clinic_not_found' );
+t( 'rutten för bokad tid kräver personalinloggning, inte klinikinloggning', array_values( array_map( fn( $r ) => $r[2]['permission_callback'], array_filter( $GLOBALS['routes'], fn( $r ) => $r[1] === '/orders/(?P<id>\d+)/clinic-booking' ) ) )[0] ?? null, 'mbp_portal_auth_required' );
+// Listan: bokade tider först i tidsordning, övriga därefter
+$GLOBALS['orders'] = [];
+$mk = function ( int $id, ?string $at ) { $m = [ '_mbp_clinic_id' => 1 ]; if ( $at ) $m['_mbp_clinic_booked_at'] = $at; return mk_order( $id, $m ); };
+$a = $mk( 50, $in10 . ' 13:00' ); $b = $mk( 51, null ); $c = $mk( 52, $in10 . ' 09:00' ); $d = $mk( 53, null ); $e = $mk( 54, $today . ' 15:00' );
+$sorted = mbp_clinic_sort_waiting( array_map( fn( $o ) => mbp_clinic_format_order( $o ), [ $b, $a, $d, $c, $e ] ) );   // ordning som wc_get_orders ger (nyast först)
+t( 'klinikens väntelista sorteras: tidigast bokad först, obokade sist (nyast först bland dem)', array_column( $sorted, 'id' ), [ 54, 52, 50, 51, 53 ] );
 
 // Fakturaunderlag per månad
 $db->kits['R-1'] = [ 'kit_id' => 'R-1', 'clinic_id' => 1, 'status' => 'used', 'order_id' => 30, 'used_at' => '2026-11-30 23:59:59' ];
