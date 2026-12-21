@@ -355,6 +355,8 @@ function mbp_portal_nipt_process_get_status( WP_REST_Request $req ): WP_REST_Res
         'valid'         => true,
         'closed'        => false,
         'orderNumber'   => $order->get_order_number(),
+        // 'NO' för norska ordrar: patientsidan visar då norsk text (assets/nipt-nb.js). Svenska ordrar: oförändrat.
+        'market'        => function_exists( 'mbp_portal_order_market' ) ? mbp_portal_order_market( $order ) : 'SE',
         'orderCreated'  => mbp_portal_wc_datetime_to_iso( $order->get_date_created() ),
         'firstName'     => $order->get_billing_first_name(),
         // Patientens eget postnummer (5 siffror) – används av patientsidan för "provtagningsställen nära dig".

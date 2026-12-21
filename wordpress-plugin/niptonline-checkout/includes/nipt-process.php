@@ -90,6 +90,9 @@ function mbp_nipt_render_shortcode( $atts ): string {
 function mbp_nipt_render_assets(): void {
     $api_base = esc_js( home_url( '/wp-json/niptco/v1/nipt' ) );
     $near_api = esc_js( home_url( '/wp-json/niptco/v1/clinics-near' ) );
+    // Norsk text (bokmål) laddas bara för norska ordrar eller på niptonline.no; svenska besökare hämtar den aldrig.
+    $nb_file = dirname( __DIR__ ) . '/assets/nipt-nb.js';
+    $nb_src  = NIPTCO_URL . 'assets/nipt-nb.js?v=' . NIPTCO_VER . '.' . (int) @filemtime( $nb_file );
     ?>
     <style>
         .mbp-nipt {
@@ -563,6 +566,31 @@ function mbp_nipt_render_assets(): void {
     (function () {
         const API = <?php echo wp_json_encode( $api_base ); ?>;
         const NEAR_API = <?php echo wp_json_encode( $near_api ); ?>;
+        const NB_SRC = <?php echo wp_json_encode( $nb_src ); ?>;
+        const NB_HOST = /(^|\.)niptonline\.no$/i.test( window.location.hostname );
+        let NB = null;          // norsk översättare (assets/nipt-nb.js), bara för norska ordrar
+        let LOC = 'sv-SE';      // språk för datumformat
+
+        function loadNb() {
+            if ( NB ) return Promise.resolve();
+            return new Promise( resolve => {
+                const s = document.createElement( 'script' );
+                s.src = NB_SRC;
+                s.async = true;
+                s.onload = () => {
+                    if ( window.MBP_NB ) {
+                        NB = window.MBP_NB;
+                        LOC = NB.locale;
+                        PK_DAYS.splice( 0, PK_DAYS.length, ...NB.days );
+                        PK_MONTHS.splice( 0, PK_MONTHS.length, ...NB.months );
+                        NB.start( document.body );
+                    }
+                    resolve();
+                };
+                s.onerror = () => resolve(); // faller tillbaka på svenska i stället för att stoppa sidan
+                document.head.appendChild( s );
+            } );
+        }
 
         function qs( name ) {
             return new URLSearchParams( window.location.search ).get( name );
@@ -584,15 +612,15 @@ function mbp_nipt_render_assets(): void {
             if ( ! iso ) return '';
             const d = new Date( iso );
             if ( isNaN( d.getTime() ) ) return iso;
-            return d.toLocaleDateString( 'sv-SE', { day: 'numeric', month: 'long', year: 'numeric' } );
+            return d.toLocaleDateString( LOC, { day: 'numeric', month: 'long', year: 'numeric' } );
         }
 
         function fmtDateTime( iso ) {
             if ( ! iso ) return '';
             const d = new Date( iso );
             if ( isNaN( d.getTime() ) ) return iso;
-            return d.toLocaleDateString( 'sv-SE', { day: 'numeric', month: 'long', year: 'numeric' } )
-                + ' kl. ' + d.toLocaleTimeString( 'sv-SE', { hour: '2-digit', minute: '2-digit' } );
+            return d.toLocaleDateString( LOC, { day: 'numeric', month: 'long', year: 'numeric' } )
+                + ' kl. ' + d.toLocaleTimeString( LOC, { hour: '2-digit', minute: '2-digit' } );
         }
 
         /* =========================================================
@@ -1109,7 +1137,7 @@ function mbp_nipt_render_assets(): void {
             function download() {
                 msg.className = ''; msg.textContent = '';
                 const pnr = input.value.replace( /[\s-]/g, '' );
-                if ( ! /^(\d{10}|\d{12})$/.test( pnr ) ) { showMsg( 'error', 'Ange ditt personnummer med 10 siffror, utan bindestreck.' ); input.focus(); return; }
+                if ( ! ( NB ? NB.pnrRe : /^(\d{10}|\d{12})$/ ).test( pnr ) ) { showMsg( 'error', 'Ange ditt personnummer med 10 siffror, utan bindestreck.' ); input.focus(); return; }
                 btn.disabled = true; btn.textContent = 'Hämtar…';
                 fetch( cfg.endpoint, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
@@ -1468,7 +1496,7 @@ function mbp_nipt_render_assets(): void {
                     return;
                 }
 
-                const pretty = new Intl.DateTimeFormat( 'sv-SE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } ).format( new Date( ga.utc ) );
+                const pretty = new Intl.DateTimeFormat( LOC, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } ).format( new Date( ga.utc ) );
                 const q = el( 'div', {} );
                 q.appendChild( document.createTextNode( 'Med beräknat förlossningsdatum ' + pretty + ' är du i ' ) );
                 q.appendChild( el( 'strong', { text: 'graviditetsvecka ' + ga.weeks + '+' + ga.d } ) );
@@ -2067,9 +2095,11 @@ function mbp_nipt_render_assets(): void {
 
         async function loadAndRender( root, token ) {
             let res, data;
+            if ( NB_HOST ) await loadNb();
             try {
                 res = await fetch( API + '/nipt-process/status?token=' + encodeURIComponent( token ), { cache: 'no-store' } );
                 data = await res.json().catch( () => ( {} ) );
+                if ( data && data.market === 'NO' ) await loadNb();
             } catch ( err ) {
                 renderFatal( root, 'Något gick fel', 'Det gick inte att hämta dina uppgifter just nu. Försök igen om en stund.', () => loadAndRender( root, token ) );
                 return;

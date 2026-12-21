@@ -1,0 +1,34 @@
+// Test av norska översättaren för patientsidan (assets/nipt-nb.js). Kör: node tests/nb/test_nipt_nb.js
+const fs = require( 'fs' ), path = require( 'path' );
+global.window = {}; global.document = { documentElement: { setAttribute() {} }, title: '' };
+global.MutationObserver = class { observe() {} disconnect() {} };
+global.WeakMap = WeakMap;
+eval( fs.readFileSync( path.join( __dirname, '../../wordpress-plugin/niptonline-checkout/assets/nipt-nb.js' ), 'utf8' ) );
+const tr = window.MBP_NB.tr;
+let n = 0, fail = 0;
+function t( name, got, want ) { n++; if ( got !== want ) { fail++; console.log( 'FEL ' + name + '\n  fick   ' + JSON.stringify( got ) + '\n  väntade ' + JSON.stringify( want ) ); } }
+t( 'exakt träff', tr( 'Hälsodeklaration' ), 'Helseerklæring' );
+t( 'mjukt bindestreck i källan', tr( 'Hälso\u00addeklaration' ), 'Helse\u00aderklæring' );
+t( 'krav-stjärna bevaras', tr( 'Förnamn *' ), 'Fornavn *' );
+t( 'varnings-prefix bevaras', tr( '⚠ Utan ifylld hälsodeklaration kan blodprovet inte analyseras.' ), '⚠ Uten utfylt helseerklæring kan ikke blodprøven analyseres.' );
+t( 'pil bevaras', tr( 'Ladda ner ↓' ), 'Last ned ↓' );
+t( 'okänd text lämnas orörd', tr( 'Something else' ), 'Something else' );
+t( 'tomt', tr( '  ' ), '  ' );
+t( 'whitespace runt bevaras', tr( '  Nej ' ), '  Nei ' );
+t( 'hälsning', tr( 'Hej Kari.' ), 'Hei Kari.' );
+t( 'steg-rad', tr( 'Steg 2 av 4 · Hälsodeklaration' ), 'Steg 2 av 4 · Helseerklæring' );
+t( 'titel klart', tr( 'Provtagning, klart' ), 'Prøvetaking, ferdig' );
+t( 'läkare · datum', tr( 'Din läkare · 19. desember 2026 kl. 10:00' ), 'Legen din · 19. desember 2026 kl. 10:00' );
+t( 'serverfel obligatoriskt', tr( 'Fältet "Förnamn" är obligatoriskt.' ), 'Feltet «Fornavn» er obligatorisk.' );
+t( 'serverfel tal', tr( '"Vikt (kg)" måste vara ett tal.' ), '«Vekt (kg)» må være et tall.' );
+t( 'serverfel intervall', tr( '"Längd (cm)" måste vara mellan 100 och 230.' ), '«Høyde (cm)» må være mellom 100 og 230.' );
+t( 'serverfel fødselsnummer', tr( 'Ogiltigt fødselsnummer (11 siffror).' ), 'Ugyldig fødselsnummer (11 siffer).' );
+t( 'serverfel länk', tr( 'Länken är ogiltig eller har gått ut. Kontakta oss för en ny länk.' ), 'Lenken er ugyldig eller har utløpt. Ta kontakt med oss for å få en ny lenke.' );
+t( 'fras + dynamiskt datum', tr( 'Din provtagning är registrerad: 22 dec 09:30' ), 'Prøvetakingen din er registrert: 22 dec 09:30' );
+t( 'nästa steg-prefix', tr( 'Nästa steg – Fyll i hälsodeklarationen' ), 'Neste steg – Fyll ut helseerklæringen' );
+t( 'nytt meddelande', tr( '3 nya från din läkare' ), '3 nye fra legen din' );
+t( 'personnummer-ledtext', tr( 'Personnummer (10 siffror, utan bindestreck)' ), 'Fødselsnummer (11 siffer, uten bindestrek)' );
+t( 'svarsalternativ Ja/Nej', [ tr( 'Ja' ), tr( 'Nej' ), tr( 'Vet ej' ) ].join( '|' ), 'Ja|Nei|Vet ikke' );
+t( 'fødselsnummer-regex', [ window.MBP_NB.pnrRe.test( '12345678901' ), window.MBP_NB.pnrRe.test( '1234567890' ), window.MBP_NB.pnrRe.test( '123456789012' ) ].join( ',' ), 'true,false,false' );
+t( 'månader/dagar', [ window.MBP_NB.days.length, window.MBP_NB.months.length, window.MBP_NB.months[ 4 ] ].join( ',' ), '7,12,mai' );
+console.log( n + ' kontroller, ' + fail + ' fel' ); process.exit( fail ? 1 : 0 );
