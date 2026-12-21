@@ -149,7 +149,7 @@ flush
 sleep 2; check_same "efter patientsidan"; ok "sajt, portal, niptonline och patientsidans svar oförändrade"
 SH=""; for i in 1 2 3; do SH="$(page_shell)"; [ "$SH" = "$SHELL_BEFORE" ] && break; sleep 5; done
 [ "$SH" = "$SHELL_BEFORE" ] && ok "patientsidans skal (utan script) är identiskt" || die "patientsidans skal ändrades: före $SHELL_BEFORE, efter '$SH'"
-NEWTXT=""; for i in 1 2 3 4; do h="$(page_html)"; if echo "$h" | grep -q "Ditt provsvar finns här som en PDF-fil" && ! echo "$h" | grep -q "anpassats efter dina önskemål"; then NEWTXT=1; break; fi; flush; sleep 5; done
+NEWTXT=""; for i in 1 2 3 4; do h="$(page_html)"; if echo "$h" | grep -q "Skriv in ditt personnummer, 10 siffror utan bindestreck, för att ladda ner den" && ! echo "$h" | grep -q "anpassats efter dina önskemål"; then NEWTXT=1; break; fi; flush; sleep 5; done
 [ "$NEWTXT" = "1" ] && ok "patientsidan har nya texten och inte den gamla" || die "patientsidan visar fortfarande den gamla texten (cache?)"
 [ "$(curl -s -m 20 $NIPT/wp-content/plugins/niptonline-checkout/assets/nipt-nb.js | md5s)" = "$(md5s < $LN/assets/nipt-nb.js)" ] && ok "nipt-nb.js serveras oförändrad" || die "nipt-nb.js serveras förvanskad"
 

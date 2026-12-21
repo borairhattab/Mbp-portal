@@ -1103,7 +1103,7 @@ function mbp_nipt_render_assets(): void {
             const cfg = isRemiss
                 ? { title: 'Din remiss', intro: 'Skriv in ditt personnummer och tryck på knappen för att ladda ner din remiss.', btn: 'Tryck här för att ladda ner din remiss',
                     endpoint: <?php echo wp_json_encode( home_url( '/wp-json/niptco/v1/nipt-remiss' ) ); ?>, file: 'remiss.pdf', done: 'Din remiss har laddats ner. Hittar du den inte, kolla mappen Hämtade filer.', id: 'mbp-nipt-dl-pnr-remiss' }
-                : { title: 'Hämta ditt provsvar', intro: 'Ditt provsvar finns här som en PDF-fil. Skriv in ditt personnummer för att ladda ner den.', btn: 'Ladda ner provsvar',
+                : { title: 'Hämta ditt provsvar', intro: 'Ditt provsvar finns här som en PDF-fil. Skriv in ditt personnummer, 10 siffror utan bindestreck, för att ladda ner den.', btn: 'Ladda ner provsvar',
                     endpoint: <?php echo wp_json_encode( home_url( '/wp-json/niptco/v1/nipt-pdf' ) ); ?>, file: 'provsvar.pdf', done: 'Ditt provsvar har laddats ner. Hittar du det inte, kolla mappen Hämtade filer.', id: 'mbp-nipt-dl-pnr' };
             const card = el( 'section', { class: 'mbp-nipt-next-action', 'aria-live': 'polite' } );
             card.appendChild( el( 'div', { class: 'mbp-nipt-next-icon' }, [ nextActionIcon( 'hd' ) ] ) );

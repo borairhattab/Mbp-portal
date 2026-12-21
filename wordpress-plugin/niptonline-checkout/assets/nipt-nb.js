@@ -101,7 +101,7 @@
  "Tryck här för att ladda ner din remiss": "Trykk her for å laste ned henvisningen din",
  "Din remiss har laddats ner. Hittar du den inte, kolla mappen Hämtade filer.": "Henvisningen din er lastet ned. Finner du den ikke, sjekk nedlastingsmappen.",
  "Hämta ditt provsvar": "Hent prøvesvaret ditt",
- "Ditt provsvar finns här som en PDF-fil. Skriv in ditt personnummer för att ladda ner den.": "Prøvesvaret ditt finnes her som en PDF-fil. Skriv inn fødselsnummeret ditt for å laste den ned.",
+ "Ditt provsvar finns här som en PDF-fil. Skriv in ditt personnummer, 10 siffror utan bindestreck, för att ladda ner den.": "Prøvesvaret ditt finnes her som en PDF-fil. Skriv inn fødselsnummeret ditt, 11 siffer uten bindestrek, for å laste den ned.",
  "Ladda ner provsvar": "Last ned prøvesvar",
  "Ditt provsvar har laddats ner. Hittar du det inte, kolla mappen Hämtade filer.": "Prøvesvaret ditt er lastet ned. Finner du det ikke, sjekk nedlastingsmappen.",
  "Nedladdningen är spärrad efter flera felaktiga försök. Kontakta oss så hjälper vi dig.": "Nedlastingen er sperret etter flere gale forsøk. Ta kontakt med oss, så hjelper vi deg.",
