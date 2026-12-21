@@ -139,8 +139,9 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
           <?php if ( $niptco_fixed ) : ?>
           <h2 class="niptco-h2-sm">Klinikk og time</h2>
           <div class="niptco-warn" role="note">
-            <strong>Klinikken i Strömstad (Sverige)</strong>
+            <strong>Salong Inside Out i Strömstad (Sverige)</strong>
             <ul>
+              <li>Adresse: Västra Klevgatan 1, 452 30 Strömstad.</li>
               <li>Vi bestiller time for deg og tar kontakt med tidspunkt. Du trenger ikke å bestille selv.</li>
               <li>Prøven tas på klinikken. Du får ikke prøvesett hjem.</li>
               <li>Ta med gyldig legitimasjon.</li>
