@@ -7,7 +7,7 @@ export type LogAction = 'PNR-DEKRYPTERING' | 'RADERING' | 'HD-SKICKAT' | 'HD-DEK
   | 'PROVTAGNINGSTID-SKICKAT' | 'NIPT-LANK-SKICKAT' | 'NIPT-LANK-SPARRAD' | 'NIPT-SVAR-LEVERERAT' | 'NIPT-ARENDE-AVSLUTAT'
   | 'AVVIKELSE-RAPPORTERAD' | 'AVVIKELSE-OPPNAD' | 'AVVIKELSE-HANTERAD'
 export type HdStatus = 'none' | 'sent' | 'submitted' | 'deleted'
-export type OrderEventType = 'hd_submitted' | 'sampling_submitted' | 'message_received' | 'sms_received' | 'message_unread' | 'email_failed' | 'delivery_locked' | 'nipt_link_resent' | 'correction_requested'
+export type OrderEventType = 'hd_submitted' | 'sampling_submitted' | 'message_received' | 'sms_received' | 'message_unread' | 'email_failed' | 'delivery_locked' | 'nipt_link_resent' | 'correction_requested' | 'booking_help'
 export type MessageThreadStatus = 'open' | 'closed'
 /** Det automatiska läkarmeddelandet: pending = kan blockeras, blocked = spärrat, sent = skickat (knappen grå), off = inget att blockera */
 export interface AutoDoctorMsg { state: 'pending' | 'blocked' | 'sent' | 'off'; at: string | null }
@@ -45,6 +45,7 @@ export const EVENT_TYPE_LABELS: Record<OrderEventType, string> = {
   delivery_locked: 'Patientens nedladdning/reveal spärrad (fel personnummer)',
   nipt_link_resent: 'Patienten begärde sin portallänk igen',
   correction_requested: 'Provitalia begärde rättelse av provsvaret',
+  booking_help: 'Hjälp med tidbokning (norsk patient)',
 }
 
 export type DeviationSeverity = 'none' | 'lindrig' | 'mattlig' | 'allvarlig'
