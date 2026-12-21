@@ -141,6 +141,14 @@ t( 'meddelanden på norska, okända oförändrade', [ mbp_no_msg( 'Ange ett gilt
 t( 'procentkod godkänns', mbp_no_coupon_filter( [ 'ok' => true, 'coupon' => new FakeCoupon( 'percent' ), 'discount' => 10 ] )['ok'], true );
 $fixed = mbp_no_coupon_filter( [ 'ok' => true, 'coupon' => new FakeCoupon( 'fixed_cart' ), 'discount' => 100 ] );
 t( 'fast belopp nekas (svenska kronor)', [ $fixed['ok'], mbp_no_msg( $fixed['message'] ) ], [ false, 'Rabattkoden gjelder ikke for denne bestillingen.' ] );
+$GLOBALS['opt']['mbp_no_fixed_coupons'] = [ 'Norge1000' ];
+$ok1 = mbp_no_coupon_filter( [ 'ok' => true, 'coupon' => new FakeCoupon( 'fixed_cart' ), 'code' => 'norge1000', 'discount' => 1000 ] );
+$no1 = mbp_no_coupon_filter( [ 'ok' => true, 'coupon' => new FakeCoupon( 'fixed_cart' ), 'code' => 'ANNAN', 'discount' => 1000 ] );
+$no2 = mbp_no_coupon_filter( [ 'ok' => true, 'coupon' => new FakeCoupon( 'fixed_product' ), 'code' => 'norge1000', 'discount' => 1000 ] );
+t( 'godkänd fast NOK-kod (oavsett versaler) gäller, andra fasta och fixed_product nekas', [ $ok1['ok'], $no1['ok'], $no2['ok'] ], [ true, false, false ] );
+$GLOBALS['opt']['mbp_no_fixed_coupons'] = '["norge1000"]';
+t( 'listan kan ligga som json-sträng', mbp_no_coupon_filter( [ 'ok' => true, 'coupon' => new FakeCoupon( 'fixed_cart' ), 'code' => 'NORGE1000', 'discount' => 1000 ] )['ok'], true );
+unset( $GLOBALS['opt']['mbp_no_fixed_coupons'] );
 t( 'redan nekad kod rörs inte', mbp_no_coupon_filter( [ 'ok' => false, 'message' => 'Koden hittades inte.' ] ), [ 'ok' => false, 'message' => 'Koden hittades inte.' ] );
 
 /* ---- orderbekräftelsens texter ---- */

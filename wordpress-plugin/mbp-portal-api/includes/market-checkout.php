@@ -214,8 +214,13 @@ function mbp_no_msg( string $sv ): string {
  */
 function mbp_no_coupon_filter( array $result ): array {
     if ( empty( $result['ok'] ) || empty( $result['coupon'] ) ) return $result;
-    if ( $result['coupon']->get_discount_type() !== 'percent' ) {
-        return [ 'ok' => false, 'message' => 'Rabattkoden gäller inte för norska beställningar.' ];
-    }
-    return $result;
+    $type = $result['coupon']->get_discount_type();
+    if ( $type === 'percent' ) return $result;
+    // Fasta belopp är i SEK i butiken och får inte råka gälla som NOK. De koder som uttryckligen är avsedda för norska
+    // beställningar (belopp i NOK) står i optionen mbp_no_fixed_coupons (lista med koder), t.ex. wp option update mbp_no_fixed_coupons '["norge1000"]' --format=json
+    $allowed = get_option( 'mbp_no_fixed_coupons', [] );
+    if ( is_string( $allowed ) ) $allowed = json_decode( $allowed, true );
+    $allowed = is_array( $allowed ) ? array_map( static function ( $c ) { return strtolower( trim( (string) $c ) ); }, $allowed ) : [];
+    if ( $type === 'fixed_cart' && in_array( strtolower( (string) ( $result['code'] ?? '' ) ), $allowed, true ) ) return $result;
+    return [ 'ok' => false, 'message' => 'Rabattkoden gäller inte för norska beställningar.' ];
 }
