@@ -33,8 +33,8 @@ pre_ok=1; fail_pre() { bad "$*"; pre_ok=0; }
 key() { echo "$1" | tr '/' '_'; }
 
 guard() { local r i; for i in 1 2 3 4; do r="$(mbp_partner_guard)"; [ "$r" = "FEL(inget svar från servern)" ] || break; sleep 20; done; echo "$r"; }
-# Patientsidans HTML utan script-delen (skal + CSS): ska vara identisk före och efter. Tomt svar = misslyckad läsning.
-page_shell() { local h; h="$(curl -s -m 25 "$NIPT/nipt-process/?token=ogiltig")"; [ -n "$h" ] && echo "$h" | grep -q "mbp-nipt-page" && echo "$h" | sed '/<script>/,/<\/script>/d' | md5s; }
+# Patientsidans HTML utan script-delen (skal + CSS): ska vara identisk före och efter. W3 Total Cache lägger en tidsstämpelrad ("Served from") sist: den tas bort. Tomt svar = misslyckad läsning.
+page_shell() { local h; h="$(curl -s -m 25 "$NIPT/nipt-process/?token=ogiltig")"; [ -n "$h" ] && echo "$h" | grep -q "mbp-nipt-page" && echo "$h" | sed '/<script>/,/<\/script>/d' | grep -v 'Served from:' | md5s; }
 snap() {
   echo "home=$(http $SITE/)"; echo "portal=$(http $SITE/portal/)"; echo "auth_me=$(http $API/auth/me)"
   echo "packages_code=$(http $API/niptonline/packages)"; echo "nipt_home=$(http $NIPT/)"
