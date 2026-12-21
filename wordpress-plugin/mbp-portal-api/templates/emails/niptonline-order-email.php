@@ -219,6 +219,8 @@ if ( $is_no && ! $is_admin && function_exists( 'mbp_mt_order_email' ) ) {
 		'first'           => $first,
 		'process_link'    => $process_link,
 		'clinic'          => (int) $order->get_meta( '_mbp_clinic_id' ) > 0,
+		'chosen'          => function_exists( 'mbp_no_chosen_clinic_text' ) ? mbp_no_chosen_clinic_text( $order ) : '',
+		'booking_help'    => $order->get_meta( '_mbp_booking_help' ) === '1',
 		'amt_txt'         => isset( $amt_txt ) ? $amt_txt : '',
 		'order_total_txt' => isset( $order_total_txt ) ? $order_total_txt : '',
 		'full_refund'     => ! empty( $full_refund ),

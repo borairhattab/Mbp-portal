@@ -202,8 +202,15 @@ function mbp_mt_order_email( string $id, array $v ): ?array {
     $clinic = ! empty( $v['clinic'] );
     $step_kit   = [ 'Prøvesettet sendes hjem', 'Sendes innen 24 timer.' ];
     $step_hd    = [ 'Fyll ut helseerklæringen', 'Et kort skjema på din personlige side – tar noen minutter.' ];
-    $step_leave = [ 'Lever prøven', 'Hos en valgfri klinikk fra kartet vårt – drop-in eller timebestilling.' ];
-    $step_visit = [ 'Ta prøven på klinikken', 'Bestill time hos klinikken. Prøvetaking skjer bare på mandager.' ];
+    // Norska kassan (etapp 3): patienten har redan valt klinik och kan ha bett om hjälp med tidbokning.
+    $chosen = trim( (string) ( $v['chosen'] ?? '' ) );
+    $help   = ! empty( $v['booking_help'] );
+    $step_leave = [ 'Lever prøven', $chosen !== ''
+        ? 'Ta med prøvesettet og gyldig legitimasjon til ' . $chosen . '.' . ( $help ? ' Vi bestiller timen for deg og tar kontakt.' : '' )
+        : 'Hos en valgfri klinikk fra kartet vårt – drop-in eller timebestilling.' ];
+    $step_visit = [ 'Ta prøven på klinikken', $help
+        ? 'Vi hjelper deg med å bestille time og tar kontakt. Prøvetaking skjer bare på mandager.'
+        : 'Bestill time hos klinikken. Prøvetaking skjer bare på mandager.' ];
     $step_post  = [ 'Send prøven med PostNord', 'Du finner veiledningen på din personlige side.' ];
     $step_res   = [ 'Svaret kommer digitalt', 'I din pasientportal, vanligvis innen 6–10 virkedager.' ];
 
