@@ -21,13 +21,11 @@ require $stage_dir . '/wp-load.php';
 $shortcodes = [
 	'kassa'        => '[niptonline_kassa]',
 	'tack'         => '[niptonline_tack]',
-	'kassa-no'     => '[niptonline_kassa]', // dolda norska kassan på .se (sidnamn kassa-no / tack-no)
-	'tack-no'      => '[niptonline_tack]',
 	'nipt-process' => '[mbp_nipt_process]',
 	'avslojande'   => '[mbp_nipt_reveal]',
 ];
 // Sidor som bara finns i databasen på live (ingen mallfil i temat).
-$db_only = [ 'nipt-process', 'avslojande', 'cookie-policy', 'kassa-no', 'tack-no' ];
+$db_only = [ 'nipt-process', 'avslojande', 'cookie-policy' ];
 
 $stage_slugs = [];
 $stage_fkl   = [];
@@ -61,6 +59,15 @@ foreach ( $stage_slugs as $slug ) {
 	if ( $id ) $stage_made[] = ( $is_child ? 'faktakollen/' : '' ) . $slug;
 }
 $stage_made[] = 'faktakollen';
+
+// Dolda norska kassan på .se: /no/ (tom förälder) med /no/kassa/ och /no/tack/ som barn (samma sidnamn som de vanliga sidorna).
+$stage_no = (int) ( get_page_by_path( 'no' )->ID ?? 0 );
+if ( ! $stage_no ) $stage_no = (int) wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => 'no', 'post_title' => 'No', 'post_content' => '' ] );
+foreach ( [ 'kassa' => '[niptonline_kassa]', 'tack' => '[niptonline_tack]' ] as $stage_slug => $stage_sc ) {
+	if ( ! get_page_by_path( 'no/' . $stage_slug ) ) wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $stage_slug, 'post_title' => ucfirst( $stage_slug ), 'post_content' => $stage_sc, 'post_parent' => $stage_no ] );
+	$stage_made[] = 'no/' . $stage_slug;
+}
+$stage_made[] = 'no';
 
 // Startsida (front-page.php i temat används oavsett, men WordPress vill ha en statisk förstasida).
 $stage_front = stage_make_page( 'startsida', '' );

@@ -16,22 +16,33 @@ function niptco_market(): string {
 }
 
 /**
- * Dold norsk kassa på niptonline.se innan niptonline.no öppnat: två olänkade sidor med sidnamnen kassa-no och tack-no
- * (innehåll: [niptonline_kassa] respektive [niptonline_tack]). På de sidorna beter sig pluginet som niptonline.no.
- * Utanför de sidorna (och i REST-anrop) ändras ingenting.
+ * Dold norsk kassa på niptonline.se innan niptonline.no öppnat: olänkade sidor /no/kassa/ och /no/tack/ (sidnamnen kassa och tack
+ * under en tom förälder med sidnamnet no; innehåll [niptonline_kassa] respektive [niptonline_tack]). Sidnamnen är samma som på de
+ * vanliga sidorna, så temat (mall page-kassa.php, utan sidhuvud/spårning osv.) behandlar dem likadant. På de sidorna beter sig
+ * pluginet som niptonline.no. Utanför de sidorna (och i REST-anrop) ändras ingenting.
  */
 function niptco_on_hidden_no_page(): bool {
 	global $wp_query;
-	if ( ! ( $wp_query instanceof WP_Query ) || ! did_action( 'wp' ) ) return false;
-	return is_page( [ 'kassa-no', 'tack-no' ] );
+	if ( ! ( $wp_query instanceof WP_Query ) || ! did_action( 'wp' ) || ! is_page( [ 'kassa', 'tack' ] ) ) return false;
+	$id     = (int) get_queried_object_id();
+	$parent = $id ? (int) wp_get_post_parent_id( $id ) : 0;
+	return $parent > 0 && get_post_field( 'post_name', $parent ) === 'no';
 }
 
-/** Adresser till kassan och tack-sidan: på riktiga niptonline.no (eller konstanten) /kassa/ och /tack/, på dolda sidan på .se /kassa-no/ och /tack-no/. */
+/** Förälderssidan /no/ (tom) ska inte heller indexeras. */
+function niptco_on_no_parent_page(): bool {
+	global $wp_query;
+	if ( ! ( $wp_query instanceof WP_Query ) || ! did_action( 'wp' ) || ! is_page( 'no' ) ) return false;
+	$id = (int) get_queried_object_id();
+	return $id > 0 && (int) wp_get_post_parent_id( $id ) === 0;
+}
+
+/** Adresser till kassan och tack-sidan: på riktiga niptonline.no (eller konstanten) /kassa/ och /tack/, på dolda sidorna på .se /no/kassa/ och /no/tack/. */
 function niptco_paths(): array {
 	$host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 	$real_no = defined( 'NIPTCO_MARKET' ) ? NIPTCO_MARKET === 'NO' : ( $host === 'niptonline.no' || substr( $host, -13 ) === '.niptonline.no' );
 	if ( $real_no || ! niptco_on_hidden_no_page() ) return [ 'kassa' => '/kassa/', 'tack' => '/tack/' ];
-	return [ 'kassa' => '/kassa-no/', 'tack' => '/tack-no/' ];
+	return [ 'kassa' => '/no/kassa/', 'tack' => '/no/tack/' ];
 }
 
 /** Marknaden för ett REST-anrop: sajten själv (norsk sajt) eller att den norska kassans JS uttryckligen ber om NO. Annars SE. */
@@ -42,7 +53,7 @@ function niptco_market_for_request( array $p ): string {
 
 /* De dolda sidorna ska inte indexeras. */
 add_filter( 'wp_robots', function ( $robots ) {
-	if ( niptco_on_hidden_no_page() ) { $robots['noindex'] = true; $robots['nofollow'] = true; unset( $robots['max-image-preview'] ); }
+	if ( niptco_on_hidden_no_page() || niptco_on_no_parent_page() ) { $robots['noindex'] = true; $robots['nofollow'] = true; unset( $robots['max-image-preview'] ); }
 	return $robots;
 } );
 
