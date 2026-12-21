@@ -7,6 +7,9 @@
 #  - MBP-plugin mbp-portal-api: ny fil includes/postnord-clinic-return.php (rutten /orders/<id>/postnord/clinic-return, GET = läge, POST = boka),
 #    standardavsändaren i includes/postnord.php, och mbp-portal-api.php som hämtar in den nya filen.
 #  - Personalportalens frontend (brickan "PostNord retur" i orderremsan). Klinikportalen och kassan berörs inte.
+# Samma deploy: "Reservetiketter" i Paket på väg: flera returetiketter i ett svep (Galenius Health AB som avsändare, unika försändelsenummer) till en kartong
+# med provkit; markerade som reserv (varnar aldrig för sen retur, visar giltighet 2 månader), utskriftsark med två per A4.
+#  - includes/postnord-shipments.php: parametern reserve i den manuella bokningen, markering, giltighet, varningsundantag.
 # Ingen försändelse bokas av driftsättningen. Inga ordrar, användare eller inställningar ändras.
 #
 #   tools/deploy-klinik-retur-galenius.sh check | deploy | rollback <backupmapp>
@@ -19,7 +22,7 @@ MKEY="$HOME/.ssh/mbp_portal"; MH="minablodprover.se@ssh.simply.com"
 MPLUG="public_html/wp-content/plugins/mbp-portal-api"; LM="wordpress-plugin/mbp-portal-api"; PORTAL="public_html/portal"
 # Ordningen spelar roll: de nya filerna först, sedan mbp-portal-api.php som hämtar in dem.
 NEW="includes/postnord-clinic-return.php"
-CHANGED="includes/postnord.php mbp-portal-api.php"
+CHANGED="includes/postnord.php includes/postnord-shipments.php mbp-portal-api.php"
 MFILES="$NEW $CHANGED"
 SITE="https://minablodprover.se"; API="$SITE/wp-json/mbp/v1"
 mk()  { ssh -i "$MKEY" -o BatchMode=yes -o ConnectTimeout=30 "$MH" "$@"; }
@@ -70,6 +73,7 @@ CSS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.css' portal-frontend/dist/index.htm
 [ -n "$JS" ] && [ -f "portal-frontend/dist/$JS" ] && ok "bundle $JS finns" || fail_pre "dist saknar bundle (kör npm run build)"
 [ -n "$CSS" ] && [ -f "portal-frontend/dist/$CSS" ] && ok "css $CSS finns" || fail_pre "dist saknar css"
 grep -q "Skapa returetikett" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "clinic-return" "portal-frontend/dist/$JS" 2>/dev/null && ok "bundlen innehåller returbrickan" || fail_pre "bundlen är byggd före ändringen"
+grep -q "Skapa reservetiketter" "portal-frontend/dist/$JS" 2>/dev/null && ok "bundlen innehåller reservetiketterna" || fail_pre "bundlen saknar reservetiketterna"
 grep -q "Öppna klinikportalen" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "Hjälp med tidbokning (norsk patient)" "portal-frontend/dist/$JS" 2>/dev/null && ok "bundlen innehåller också det som redan är live (klinikländen, portaletiketten)" || fail_pre "bundlen saknar tidigare live-ändringar – bygg om från aktuell main"
 grep -q "https://minablodprover.se" "portal-frontend/dist/$JS" 2>/dev/null && ok "API-adressen är inbyggd" || fail_pre "API-adressen saknas i bundlen"
 grep -q "Galenius Health AB" "$LM/includes/postnord.php" && grep -q "Gamla vägen 1" "$LM/includes/postnord.php" && ok "standardavsändaren Galenius Health AB finns i koden" || fail_pre "standardavsändaren saknas"
@@ -133,4 +137,4 @@ echo "== Slutkontroll"; check_same "slutkontroll"; ok "sajt, portal och niptonli
 [ "$(route_state)" = "retur_get=401 retur_post=401 pn_state=401" ] && ok "rutterna fortfarande på plats" || die "rutterna svarar inte som väntat efter frontend"
 junk="$(mk "find $MPLUG $PORTAL -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
 echo; echo "KLART. Backup: $BK   (återställ med: tools/deploy-klinik-retur-galenius.sh rollback $BK)"
-echo "Ingen försändelse har bokats. Nästa: öppna en norsk order med vald klinik och använd brickan PostNord retur."
+echo "Ingen försändelse har bokats. Nästa: öppna en norsk order med vald klinik och använd brickan PostNord retur, eller Paket på väg > Reservetiketter."

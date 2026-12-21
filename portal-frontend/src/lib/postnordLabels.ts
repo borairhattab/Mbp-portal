@@ -79,3 +79,55 @@ async function openLabelSheetWith(fetchLabels: () => Promise<{ out: string | nul
     throw e
   }
 }
+
+/**
+ * Flera returetiketter (reserv) på A4-sidor: två per sida, vänster och höger halva, samma placering och streckade skärlinjer
+ * som i resten av portalen. Etiketterna är oberoende (egna försändelsenummer).
+ */
+export async function composeReturnSheets(retB64s: string[]): Promise<Blob> {
+  const { PDFDocument, rgb } = await import('pdf-lib')
+  const doc = await PDFDocument.create()
+  const half = A4[0] / 2
+  for (let i = 0; i < retB64s.length; i += 2) {
+    const page = doc.addPage(A4)
+    let height = 0
+    const pair = retB64s.slice(i, i + 2)
+    for (let j = 0; j < pair.length; j++) {
+      const src = await PDFDocument.load(b64ToBytes(pair[j]))
+      const [emb] = await doc.embedPdf(src, [0])
+      page.drawPage(emb, { x: j * half, y: A4[1] - TOP - emb.height, width: emb.width, height: emb.height })
+      height = Math.max(height, emb.height)
+    }
+    for (let j = 0; j < pair.length; j++) {
+      page.drawRectangle({
+        x: j * half, y: A4[1] - TOP - height, width: half, height,
+        borderColor: rgb(0.6, 0.6, 0.6), borderWidth: 0.5, borderDashArray: [3, 3],
+      })
+    }
+  }
+  const bytes = await doc.save()
+  return new Blob([bytes as BlobPart], { type: 'application/pdf' })
+}
+
+/** Hämtar returetiketterna för flera försändelser och öppnar (eller laddar ner) dem som ett utskriftsark. */
+export async function openReturnSheets(shipmentIds: number[], mode: 'open' | 'download' = 'open'): Promise<void> {
+  const w = mode === 'open' ? window.open('', '_blank') : null
+  try {
+    const pdfs: string[] = []
+    for (const id of shipmentIds) {
+      const l = await shipmentsApi.labels(id)
+      if (l.ret) pdfs.push(l.ret)
+    }
+    if (!pdfs.length) throw new Error('Det finns inga etiketter att skriva ut.')
+    const url = URL.createObjectURL(await composeReturnSheets(pdfs))
+    if (mode === 'open' && w) { w.location.href = url } else {
+      const a = document.createElement('a')
+      a.href = url; a.download = `PostNord-returetiketter-${pdfs.length}-st.pdf`
+      document.body.appendChild(a); a.click(); a.remove()
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000)
+  } catch (e) {
+    if (w) w.close()
+    throw e
+  }
+}

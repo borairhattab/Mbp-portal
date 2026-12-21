@@ -368,6 +368,8 @@ export interface Shipment {
   id: number; dir: 'out' | 'in'; trackingId: string; trackUrl: string
   source: 'order' | 'manual'; kind: 'label' | 'qr'
   orderId: number | null; orderNumber: string | null; name: string; purged: boolean; note: string
+  /** Reservetikett: Galenius Health AB som avsändare, bokad i förväg till en kartong med kit. Varnar aldrig för sen retur. */
+  reserve?: boolean; expiresAt?: string | null
   bookedAt: string; bookedBy: string
   status: string; statusHeader: string
   lastEventAt: string | null; lastEventPlace: string; lastEventText: string
@@ -382,7 +384,7 @@ export interface ShipmentSummary { out: number; in: number; flagged: number; fla
 export interface ManualShipmentInput {
   mode: 'pair' | 'return'; delivery?: 'label' | 'qr'
   name: string; address1: string; address2: string; postcode: string; city: string; phone: string; email: string
-  note: string; orderNumber: string; requestId: string
+  note: string; orderNumber: string; requestId: string; reserve?: boolean
 }
 export interface ManualShipmentResult { rows: Shipment[]; mode: 'pair' | 'return'; delivery: 'label' | 'qr'; qr: { png: string; code: string } | null; env: string }
 export interface ShipmentLabels { out: string | null; ret: string | null; qr: { png: string; code: string } | null; orderNumber: string }
@@ -399,6 +401,10 @@ export const shipmentsApi = {
   refresh: (id?: number) => post<{ skipped: boolean; updated: number; errors: number }>('/shipments/refresh', id ? { id } : {}),
   /** Skapar manuell fraktsedel. confirm krävs av servern. */
   book:    (b: ManualShipmentInput) => post<ManualShipmentResult>('/shipments/manual', { ...b, confirm: true }),
+  /** En reservetikett (retur, avsändare Galenius Health AB ur inställningarna). Skapa flera genom att anropa flera gånger med olika requestId. */
+  bookReserve: (note: string, requestId: string) => post<ManualShipmentResult>('/shipments/manual', {
+    mode: 'return', delivery: 'label', reserve: true, name: '', address1: '', address2: '', postcode: '', city: '', phone: '', email: '', orderNumber: '', note, requestId, confirm: true,
+  }),
   link:    (id: number, orderNumber: string | null) => patch<Shipment>(`/shipments/${id}`, { orderNumber: orderNumber ?? '' }),
   labels:  (id: number) => get<ShipmentLabels>(`/shipments/${id}/labels`),
 }

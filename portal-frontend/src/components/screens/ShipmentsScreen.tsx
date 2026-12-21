@@ -9,6 +9,7 @@ import { shipmentsApi, Shipment, ShipFlag } from '../../lib/api'
 import { openShipmentLabels } from '../../lib/postnordLabels'
 import { fmtDateTime, parseTs } from '../../lib/utils'
 import { NewShipmentModal } from './NewShipmentModal'
+import { ReserveLabelsModal } from './ReserveLabelsModal'
 
 /**
  * Paket på väg: alla PostNord-försändelser (kit ut till patienter, retur in till Life Genomics),
@@ -98,6 +99,7 @@ export function ShipmentsScreen({ flash, onOpenOrder }: { flash: (m: string) => 
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'booked', desc: true })
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [newOpen, setNewOpen] = useState(false)
+  const [reserveOpen, setReserveOpen] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
   const { data: summary } = useQuery({ queryKey: ['shipSummary'], queryFn: shipmentsApi.summary, refetchInterval: 60_000 })
@@ -186,6 +188,7 @@ export function ShipmentsScreen({ flash, onOpenOrder }: { flash: (m: string) => 
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button variant="secondary" icon="refund" loading={refreshing} onClick={refreshAll}>Uppdatera</Button>
+          <Button variant="secondary" icon="package" onClick={() => setReserveOpen(true)}>Reservetiketter</Button>
           <Button variant="primary" icon="plus" onClick={() => setNewOpen(true)}>Ny fraktsedel</Button>
         </div>
       </div>
@@ -241,7 +244,7 @@ export function ShipmentsScreen({ flash, onOpenOrder }: { flash: (m: string) => 
                       <td style={{ padding: '12px', verticalAlign: 'top', minWidth: 180 }}>
                         <div style={{ fontWeight: 650 }}>{whoLine(r)}</div>
                         <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 2 }}>
-                          {r.orderNumber ? `Order #${r.orderNumber}` : 'Utan order'}{r.source === 'manual' ? ' · manuell' : ''}{r.kind === 'qr' ? ' · QR' : ''}
+                          {r.orderNumber ? `Order #${r.orderNumber}` : 'Utan order'}{r.source === 'manual' ? ' · manuell' : ''}{r.kind === 'qr' ? ' · QR' : ''}{r.reserve ? ' · reserv' : ''}{r.reserve && r.expiresAt ? ` (giltig till ${r.expiresAt})` : ''}
                         </div>
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: r.flags.length ? 6 : 0 }}><FlagPills r={r} th={th} /></div>
                       </td>
@@ -271,7 +274,7 @@ export function ShipmentsScreen({ flash, onOpenOrder }: { flash: (m: string) => 
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 700, fontSize: 15.5, overflowWrap: 'anywhere' }}>{whoLine(r)}</div>
                     <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 2 }}>
-                      {r.orderNumber ? `Order #${r.orderNumber}` : 'Utan order'}{r.source === 'manual' ? ' · manuell' : ''}{r.kind === 'qr' ? ' · QR' : ''}
+                      {r.orderNumber ? `Order #${r.orderNumber}` : 'Utan order'}{r.source === 'manual' ? ' · manuell' : ''}{r.kind === 'qr' ? ' · QR' : ''}{r.reserve ? ' · reserv' : ''}{r.reserve && r.expiresAt ? ` (giltig till ${r.expiresAt})` : ''}
                     </div>
                   </div>
                   <StatusChip r={r} />
@@ -292,6 +295,10 @@ export function ShipmentsScreen({ flash, onOpenOrder }: { flash: (m: string) => 
         row={sel} onClose={() => setSelectedId(null)} flash={flash} th={th}
         onOpenOrder={(id) => { setSelectedId(null); onOpenOrder(id) }}
         onChanged={() => { qc.invalidateQueries({ queryKey: ['shipments'] }); qc.invalidateQueries({ queryKey: ['shipSummary'] }); qc.invalidateQueries({ queryKey: ['shipment', selectedId] }) }}
+      />
+      <ReserveLabelsModal
+        open={reserveOpen} onClose={() => setReserveOpen(false)} flash={flash}
+        onCreated={() => { qc.invalidateQueries({ queryKey: ['shipments'] }); qc.invalidateQueries({ queryKey: ['shipSummary'] }); setScope('active'); setDir('in') }}
       />
       <NewShipmentModal
         open={newOpen} onClose={() => setNewOpen(false)} flash={flash}
