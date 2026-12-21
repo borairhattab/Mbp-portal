@@ -30,6 +30,13 @@ function mbp_pn_defaults(): array {
 			'country'  => 'SE',
 			'email'    => 'info@lifegenomics.se',
 		],
+		// Avsändare på returetiketter för norska patienter hos klinik (Strömstad): Galenius Health AB, fakturerat Life Genomics.
+		'returnSender'   => [
+			'name'     => 'Galenius Health AB',
+			'street'   => 'Gamla vägen 1',
+			'postcode' => '42677',
+			'city'     => 'Västra Frölunda',
+		],
 		'reference'      => 'Niptonline.se',
 		'serviceOut'     => '86',              // PostNord Home Small Prio (Varubrev 1:a klass)
 		'serviceRet'     => '24',              // PostNord Return

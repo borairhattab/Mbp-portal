@@ -22,7 +22,7 @@ import giddirLogo from '../../assets/giddir-logo.svg'
 import geneplanetIcon from '../../assets/geneplanet-icon.svg'
 import { NearestClinicsCard } from './NearestClinicsCard'
 import { OrderClinicCard } from './KlinikerTab'
-import { PostNordApiButton, PostNordCard } from './PostNordApi'
+import { PostNordApiButton, PostNordCard, ClinicReturnTile } from './PostNordApi'
 import { PackageChangeModal } from './PackageChangeModal'
 import { LinkedShipments } from './ShipmentsScreen'
 import { StatusTile, StatusStrip, TileMenuButton, EditIconButton } from './StatusTile'
@@ -1381,6 +1381,12 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     queryKey: ['pnState', order?.id], queryFn: () => postnordApi.state(order!.id),
     enabled: pnApiEligible, staleTime: 60 * 1000, refetchOnWindowFocus: false,
   })
+  // Norsk order med vald egen klinik (Strömstad): returetikett med Galenius som avsändare (ingen utgående, kitet ligger hos kliniken).
+  const { data: pnClinicReturn, refetch: refetchPnClinicReturn } = useQuery({
+    queryKey: ['pnClinicReturn', order?.id], queryFn: () => postnordApi.clinicReturnState(order!.id),
+    enabled: !!order && order.brand === 'niptonline' && order.market === 'NO' && !!order.clinicId && !order.redacted,
+    staleTime: 60 * 1000, refetchOnWindowFocus: false,
+  })
   // Vivi Care (journalföring): knappen visas bara om det är påslaget och användaren får journalföra. Hooken före `if (!order)`.
   const { data: viviStatus } = useQuery({
     queryKey: ['viviStatus'], queryFn: viviApi.status,
@@ -1507,7 +1513,15 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 />
               )}
 
-              {isNiptBrand && !order.giddir && !order.redacted && order.customer.shipTo && (() => {
+              {isNiptBrand && !order.giddir && !order.redacted && pnClinicReturn?.eligible && (
+                <ClinicReturnTile
+                  orderId={order.id} state={pnClinicReturn}
+                  onChanged={() => { refetchPnClinicReturn(); qc.invalidateQueries({ queryKey: ['shipments'] }) }}
+                  flash={flash}
+                />
+              )}
+
+              {isNiptBrand && !order.giddir && !order.redacted && order.customer.shipTo && !pnClinicReturn?.eligible && (() => {
                 const legacyBtn = (
                   <PostNordButton
                     shipTo={order.customer.shipTo!}

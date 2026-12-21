@@ -6,8 +6,8 @@ import { Icon } from '../ui/Icon'
 import { Modal } from '../ui/Modal'
 import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { StatusTile, TileMenuButton, TileKind } from './StatusTile'
-import { postnordApi, PnState, PnTrack } from '../../lib/api'
-import { openLabelSheet } from '../../lib/postnordLabels'
+import { postnordApi, PnState, PnTrack, PnClinicReturn } from '../../lib/api'
+import { openLabelSheet, openShipmentLabels } from '../../lib/postnordLabels'
 import { fmtDateTime } from '../../lib/utils'
 import type { Order } from '../../types'
 
@@ -242,5 +242,102 @@ export function PostNordCard({ orderId, state }: { orderId: number; state: PnSta
         </div>
       )}
     </NvSection>
+  )
+}
+
+/* ------------------------------------------------------- returetikett, norsk patient hos klinik */
+
+/**
+ * Norska ordrar med vald egen klinik (Strömstad): kitet ligger på lager hos kliniken, så det behövs ingen utgående
+ * försändelse. Knappen bokar en PostNord Return med Galenius Health AB som avsändare och Life Genomics som mottagare,
+ * fakturerad Life Genomics, och öppnar etiketten för utskrift. Inga patientuppgifter skickas till PostNord.
+ */
+export function ClinicReturnTile({ orderId, state, onChanged, flash }: {
+  orderId: number
+  state: PnClinicReturn
+  onChanged: () => void
+  flash: (m: string) => void
+}) {
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [again, setAgain] = useState(false)
+  const [booking, setBooking] = useState(false)
+  const [printing, setPrinting] = useState(false)
+  const last = state.last
+
+  const print = async (mode: 'open' | 'download') => {
+    if (!last) return
+    setPrinting(true)
+    try { await openShipmentLabels(last.shipmentId, mode) } catch (e: any) { flash(e.message ?? 'Kunde inte hämta etiketten') } finally { setPrinting(false) }
+  }
+  const book = async () => {
+    setBooking(true)
+    try {
+      const s = await postnordApi.clinicReturnBook(orderId, again)
+      setConfirmOpen(false); onChanged()
+      flash('Returetikett skapad. Etiketten öppnas för utskrift.')
+      if (s.last) { try { await openShipmentLabels(s.last.shipmentId, 'open') } catch (e: any) { flash(e.message ?? 'Etiketten skapades men kunde inte öppnas. Öppna den under Paket på väg.') } }
+    } catch (e: any) {
+      onChanged(); setConfirmOpen(false)
+      flash(e.message ?? 'Kunde inte skapa returetiketten')
+    } finally { setBooking(false) }
+  }
+  const askNew = (extra: boolean) => { setAgain(extra); setConfirmOpen(true) }
+
+  const done = state.count > 0
+  const kind: TileKind = done ? 'done' : 'todo'
+  const text = done ? (state.count > 1 ? `Returetikett skapad (${state.count} st)` : 'Returetikett skapad') : 'Ingen returetikett'
+  const hint = done ? 'Klicka för att skriva ut etiketten' : (state.canBook ? 'Klicka för att skapa returetikett (Galenius Health AB till Life Genomics)' : (state.reason ?? undefined))
+  const main = () => (done ? print('open') : state.canBook ? askNew(false) : flash(state.reason ?? 'Returetikett kan inte skapas'))
+
+  return (
+    <>
+      <StatusTile
+        brand={<>
+          <Icon name="package" size={16} style={{ color: '#0E5A8A' }} />
+          <span style={{ color: '#0E5A8A', fontWeight: 700, letterSpacing: '-.01em', fontSize: 15 }}>PostNord retur</span>
+          {state.env === 'sandbox' && (
+            <span style={{ fontSize: 10.5, fontWeight: 700, padding: '1px 7px', borderRadius: 999, background: 'var(--amber-bg)', color: 'var(--amber-fg)' }}>TEST</span>
+          )}
+        </>}
+        kind={kind} text={text} hint={hint} loading={booking || printing}
+        title={done ? 'Skriv ut returetiketten' : 'Skapa returetikett via PostNord'}
+        ariaLabel={done ? 'PostNord retur: skriv ut etiketten' : 'PostNord retur: skapa returetikett'}
+        onMain={main}
+        chevron={
+          <Menu width={300} trigger={<TileMenuButton label="PostNord retur – fler val" />}>
+            {done && <MenuItem icon="printer" onClick={() => print('open')}>Skriv ut etiketten</MenuItem>}
+            {done && <MenuItem icon="download" onClick={() => print('download')}>Ladda ner PDF</MenuItem>}
+            <MenuItem icon="package" disabled={!state.canBook} onClick={() => askNew(done)}>{done ? 'Skapa en ny returetikett' : 'Skapa returetikett'}</MenuItem>
+          </Menu>
+        }
+      />
+      <Modal
+        open={confirmOpen} onClose={() => !booking && setConfirmOpen(false)} title="Skapa returetikett via PostNord"
+        footer={
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+            <Button variant="secondary" onClick={() => setConfirmOpen(false)} disabled={booking}>Avbryt</Button>
+            <Button variant="primary" icon="package" loading={booking} onClick={book}>Skapa returetikett</Button>
+          </div>
+        }
+      >
+        <div style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--ink-soft)' }}>
+          {state.env === 'sandbox' && (
+            <div style={{ padding: '8px 12px', borderRadius: 10, background: 'var(--amber-bg)', color: 'var(--amber-fg)', fontWeight: 600, marginBottom: 12 }}>
+              TESTLÄGE: ingen riktig försändelse skapas.
+            </div>
+          )}
+          <ul style={{ margin: '0 0 12px', paddingLeft: 20 }}>
+            <li><strong style={{ color: 'var(--ink)' }}>Retur:</strong> PostNord Return från {state.sender || 'Galenius Health AB'} till Life Genomics AB.</li>
+            <li>Kostnaden faktureras Life Genomics. Inga patientuppgifter skickas till PostNord.</li>
+            <li>Etiketten kopplas till ordern och syns även under Paket på väg.</li>
+          </ul>
+          {again && last && (
+            <div style={{ padding: '8px 12px', borderRadius: 10, background: 'var(--amber-bg)', color: 'var(--amber-fg)', fontWeight: 600 }}>
+              Det finns redan en returetikett för ordern ({last.trackingId}, skapad {fmtDateTime(last.bookedAt)}). Skapa en ny bara om den första behövs ersättas.
+            </div>
+          )}
+        </div>
+      </Modal>
+    </>
   )
 }
