@@ -1,5 +1,6 @@
 #!/bin/bash
-# Driftsättning: personalportalens klinikfliken (kortet "Administrera kliniker och användare" blir infällbart, infällt som standard).
+# Driftsättning: personalportalen. (1) Klinikfliken: kortet "Administrera kliniker och användare" blir infällbart, infällt som standard.
+# (2) Översikt: flikarna niptonline.se och niptonline.no (som under Beställningar).
 # Bara frontend: assets laddas upp additivt och portalens index.html byts sist (gamla sparas i backupen). Pluginet och databasen rörs inte;
 # klinikdatabasens antal och orderkontrollsummor jämförs före och efter.
 #
