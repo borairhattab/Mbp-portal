@@ -151,7 +151,7 @@
               <input type="radio" name="clinic_mode" value="stromstad">
               <span class="niptco-clinic-body">
                 <span class="niptco-clinic-title">Klinikken i Strömstad <span class="niptco-dist" id="niptco-dist-stromstad"></span></span>
-                <span class="niptco-clinic-sub">Prøven tas på klinikken, bare på mandager. Du trenger ikke prøvesett hjem, og det er ingen fraktkostnad.</span>
+                <span class="niptco-clinic-sub">Prøven tas på klinikken, bare på mandager. Du trenger ikke prøvesett hjem.</span>
               </span>
             </label>
             <div class="niptco-clinic-detail" id="niptco-stromstad-card" hidden></div>
@@ -251,10 +251,10 @@
               <span class="v" id="niptco-fee-amount">–</span>
             </div>
             <div class="niptco-sum-row free" id="niptco-nofee-row" hidden>
-              <span>Ingen frakt: prøven tas i Strömstad</span>
+              <span>Prøven tas i Strömstad, du trenger ikke prøvesett hjem</span>
             </div>
             <div class="niptco-sum-row free" id="niptco-lab-row">
-              <span>Frakt av prøven til laboratoriet er inkludert</span>
+              <span>Alt er inkludert: prøvetaking, frakt av prøvesett og prøve, legevurdering og oppfølging</span>
             </div>
           </div>
 

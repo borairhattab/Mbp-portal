@@ -5,13 +5,13 @@
  * Svenska beställningar går aldrig genom något här: create-payment, packages och validate-coupon anropar
  * de här funktionerna bara när anropet är markerat market=NO. Inget i den svenska vägen ändras.
  *
- *  - Priser i NOK och fast avgift för provkit hem (standard 200 NOK, ingen avgift för kliniken i Strömstad).
+ *  - Priser i NOK, allt inkluderat (provtagning, frakt av provkit hem och retur till labb, läkarbedömning, uppföljning). Ingen fraktavgift: mbp_no_kit_fee är 0 och kan sättas om det skulle ändras.
  *  - Fødselsnummer (11 siffror) och norskt mobilnummer.
  *  - Klinikval: Strömstad (ordern kopplas till klinikportalen) eller annan svensk klinik (kit hem).
  *  - "Hjälp med tidbokning": personalen bokar åt patienten. Ordern flaggas och en händelse läggs i klockan när den är betald.
  *
  * Priser och avgift kan ändras utan kodändring: wp option update mbp_no_prices '{"basic":5290,...}' --format=json
- * och wp option update mbp_no_kit_fee 200.
+ * och (bara om en avgift för kit hem skulle införas) wp option update mbp_no_kit_fee <belopp>.
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
@@ -23,7 +23,7 @@ function mbp_no_requested( array $p ): bool {
 
 /** Paketpriser i NOK (preliminära, tvillingpaketen antas kosta som Basic och Pro). */
 function mbp_no_prices(): array {
-    $defaults = [ 'basic' => 5290, 'standard' => 6290, 'pro' => 7490, 'twins-basic' => 5290, 'twins-pro' => 7490 ];
+    $defaults = [ 'basic' => 5290, 'standard' => 5990, 'pro' => 7490, 'twins-basic' => 5290, 'twins-pro' => 7490 ];
     $saved = get_option( 'mbp_no_prices' );
     if ( is_string( $saved ) ) $saved = json_decode( $saved, true );
     if ( is_array( $saved ) ) {
@@ -41,8 +41,8 @@ function mbp_no_price( string $slug ): ?float {
 
 /** Fast avgift i NOK för provkit hem till Norge (frakt + tullhantering). */
 function mbp_no_kit_fee(): float {
-    $v = get_option( 'mbp_no_kit_fee', 200 );
-    return ( is_numeric( $v ) && (float) $v >= 0 ) ? (float) $v : 200.0;
+    $v = get_option( 'mbp_no_kit_fee', 0 );
+    return ( is_numeric( $v ) && (float) $v > 0 ) ? (float) $v : 0.0;
 }
 
 /** Klinikportalens klinik i Strömstad: sparad inställning, annars första aktiva kliniken med Strömstad i namnet. */
@@ -100,7 +100,7 @@ function mbp_no_booking_help( array $p ): array {
     return [ 'help' => true, 'wishes' => $w ];
 }
 
-/** Avgift för kit hem. Kliniken i Strömstad har kit på plats, så ingen avgift. */
+/** Avgift för kit hem. Standard 0 (frakten ingår i priset); ingen avgift för kliniken i Strömstad i något fall. */
 function mbp_no_fee_for_mode( string $mode ): float {
     return $mode === 'other' ? mbp_no_kit_fee() : 0.0;
 }

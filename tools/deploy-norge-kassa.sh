@@ -1,8 +1,7 @@
 #!/bin/bash
 # Driftsättning: norska kassan (docs/norge-kassa-plan.md, etapp 3). Allt är avstängt för svenska kunder: nya koden körs bara när
 # anropet har market=NO (MBP) eller sajten är niptonline.no / konstanten NIPTCO_MARKET=NO (niptonline-pluginet).
-#  - MBP-plugin mbp-portal-api (minablodprover.se): ny includes/market-checkout.php (NOK-priser, fødselsnummer, klinikval, avgift för
-#    prøvesett, hjälp med tidbokning), samt ändringar i niptonline-shop.php, market-texts.php, orderbekräftelsemallen och mbp-portal-api.php.
+#  - MBP-plugin mbp-portal-api (minablodprover.se): ny includes/market-checkout.php (NOK-priser, fødselsnummer, klinikval, hjälp med tidbokning), samt ändringar i niptonline-shop.php, market-texts.php, orderbekräftelsemallen och mbp-portal-api.php.
 #  - Plugin niptonline-checkout (niptonline.se): norsk kassa- och tack-mall, checkout-no.js/css, tack-no.js, market.php, clinic-list.php
 #    (ny publik rutt niptco/v1/clinic-list med kliniklistan) samt ändringar i niptonline-checkout.php och rest-checkout.php.
 # Här kontrolleras att svenska kunder inte märker något: paketsvaret (kropp, byte för byte), svenska kassan och tack-sidan (HTML utan
@@ -143,7 +142,7 @@ check_pkg "efter MBP-backend"; ok "svenska paketsvaret är identiskt byte för b
 A=""; for i in 1 2 3; do A="$(data_sum)"; [ "$A" = "$DATA_BEFORE" ] && break; sleep 5; done
 [ "$A" = "$DATA_BEFORE" ] && ok "befintliga ordrar och ekonomiunderlag är identiska" || die "orderdata skiljer sig: före $DATA_BEFORE, efter '$A'"
 NOP=""; for i in 1 2 3; do NOP="$(curl -s -m 25 "$API/niptonline/packages?market=NO")"; [ -n "$NOP" ] && break; sleep 4; done
-echo "$NOP" | grep -q '"currency":"NOK"' && echo "$NOP" | grep -q '"price":5290' && echo "$NOP" | grep -q '"price":7490' && echo "$NOP" | grep -q '"kit_fee":200' && ok "market=NO ger NOK-priser och avgiften 200" || die "market=NO-svaret är fel: $(echo "$NOP" | head -c 300)"
+echo "$NOP" | grep -q '"currency":"NOK"' && echo "$NOP" | grep -q '"price":5290' && echo "$NOP" | grep -q '"price":5990' && echo "$NOP" | grep -q '"price":7490' && echo "$NOP" | grep -q '"kit_fee":0' && ok "market=NO ger NOK-priser (5290/5990/7490) och ingen fraktavgift" || die "market=NO-svaret är fel: $(echo "$NOP" | head -c 300)"
 
 echo "== niptonline (nya filer först, ändrade sist)"
 for f in $NNEW; do

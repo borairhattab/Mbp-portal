@@ -44,19 +44,20 @@ require_once $plugin_dir . '/includes/market-checkout.php';
 t( 'bara market=NO räknas', [ mbp_no_requested( [ 'market' => 'NO' ] ), mbp_no_requested( [ 'market' => 'no' ] ), mbp_no_requested( [] ), mbp_no_requested( [ 'market' => 'SE' ] ), mbp_no_requested( [ 'market' => 'DK' ] ) ], [ true, true, false, false, false ] );
 
 /* ---- priser och avgift ---- */
-t( 'standardpriser i NOK', [ mbp_no_price( 'basic' ), mbp_no_price( 'standard' ), mbp_no_price( 'pro' ), mbp_no_price( 'twins-basic' ), mbp_no_price( 'twins-pro' ), mbp_no_price( 'okand' ) ], [ 5290.0, 6290.0, 7490.0, 5290.0, 7490.0, null ] );
+t( 'standardpriser i NOK', [ mbp_no_price( 'basic' ), mbp_no_price( 'standard' ), mbp_no_price( 'pro' ), mbp_no_price( 'twins-basic' ), mbp_no_price( 'twins-pro' ), mbp_no_price( 'okand' ) ], [ 5290.0, 5990.0, 7490.0, 5290.0, 7490.0, null ] );
 $GLOBALS['opt']['mbp_no_prices'] = '{"basic":5490,"pro":"abc","finns-inte":1}';
 t( 'sparade priser skriver över bara giltiga paket', [ mbp_no_price( 'basic' ), mbp_no_price( 'pro' ), mbp_no_price( 'finns-inte' ) ], [ 5490.0, 7490.0, null ] );
 $GLOBALS['opt']['mbp_no_prices'] = [ 'standard' => 6000 ];
 t( 'sparade priser som array', mbp_no_price( 'standard' ), 6000.0 );
 $GLOBALS['opt']['mbp_no_prices'] = [];
-t( 'avgift för kit hem är 200 NOK som standard', mbp_no_kit_fee(), 200.0 );
+t( 'ingen avgift för kit hem som standard (frakt ingår)', mbp_no_kit_fee(), 0.0 );
 $GLOBALS['opt']['mbp_no_kit_fee'] = '250';
 t( 'avgiften går att ändra', mbp_no_kit_fee(), 250.0 );
 $GLOBALS['opt']['mbp_no_kit_fee'] = 'x';
-t( 'ogiltig avgift faller tillbaka på 200', mbp_no_kit_fee(), 200.0 );
+t( 'ogiltig avgift ger ingen avgift', mbp_no_kit_fee(), 0.0 );
+t( 'ingen avgift i något läge som standard', [ mbp_no_fee_for_mode( 'stromstad' ), mbp_no_fee_for_mode( 'other' ) ], [ 0.0, 0.0 ] );
 $GLOBALS['opt']['mbp_no_kit_fee'] = 200;
-t( 'ingen avgift i Strömstad, avgift annars', [ mbp_no_fee_for_mode( 'stromstad' ), mbp_no_fee_for_mode( 'other' ) ], [ 0.0, 200.0 ] );
+t( 'om en avgift införs tas den bara för annan klinik, aldrig Strömstad', [ mbp_no_fee_for_mode( 'stromstad' ), mbp_no_fee_for_mode( 'other' ) ], [ 0.0, 200.0 ] );
 
 /* ---- mobilnummer och postnummer ---- */
 t( 'norska mobilnummer normaliseras', [
@@ -111,6 +112,11 @@ $o2 = new WC_Order(); $o2->m = [ '_mbp_brand' => 'niptonline' ];
 mbp_no_apply_to_order( $o2, $ot, $h1 );
 t( 'annan klinik: avgift 200, ingen klinikkoppling, hjälp sparad', [ $o2->items[0]->d['total'], $o2->items[0]->d['tax'], $o2->items[0]->d['name'], isset( $o2->m['_mbp_clinic_id'] ), $o2->m['_mbp_booking_help'], $o2->m['_mbp_booking_wishes'] ],
     [ 200.0, 'none', 'Frakt av prøvesett til Norge', false, '1', 'måndagar' ] );
+$GLOBALS['opt']['mbp_no_kit_fee'] = 0;
+$o2b = new WC_Order(); $o2b->m = [ '_mbp_brand' => 'niptonline' ];
+mbp_no_apply_to_order( $o2b, $ot, $h1 );
+t( 'annan klinik utan avgift (frakt ingår): ingen avgiftsrad, valet sparat', [ count( $o2b->items ), $o2b->m['_mbp_booking_help'] ], [ 0, '1' ] );
+$GLOBALS['opt']['mbp_no_kit_fee'] = 200;
 t( 'valet sparas som json', json_decode( $o2->m['_mbp_no_clinic_choice'], true ), [ 'mode' => 'other', 'id' => $uuid, 'name' => 'SYNLAB Göteborg', 'ort' => 'Göteborg' ] );
 t( 'text för kundmejlet', [ mbp_no_chosen_clinic_text( $o2 ), mbp_no_chosen_clinic_text( $o1 ), mbp_no_chosen_clinic_text( new WC_Order() ) ], [ 'SYNLAB Göteborg, Göteborg', '', '' ] );
 

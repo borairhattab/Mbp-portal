@@ -182,7 +182,7 @@
     els.sumTotal.textContent = kr(due);
     els.payLabel.textContent = "Betal " + kr(due);
     var fee = feeAmount();
-    els.feeRow.hidden = state.mode !== "other";
+    els.feeRow.hidden = !(state.mode === "other" && fee > 0);
     els.feeAmount.textContent = kr(fee);
     els.noFeeRow.hidden = state.mode !== "stromstad";
     mountKlarnaMessaging(due);
