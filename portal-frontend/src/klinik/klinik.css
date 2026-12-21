@@ -127,3 +127,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .kl-tb-pill-day.on { background: var(--teal); border-color: var(--teal); color: #fff; }
 .kl-tb-pill-day.on small { color: #fff; }
 @media (max-width: 760px) { .kl-tb-week { min-width: 0; flex: 1; font-size: 14.5px; } }
+.kl-tb-open { flex: 1; min-width: 0; min-height: 44px; border: none; background: none; padding: 0; color: var(--ink); font-size: 14.5px; text-align: left; }
+.kl-book { display: flex; flex-direction: column; gap: 10px; }
+.kl-book-in { height: 46px; padding: 0 12px; font-size: 16px; border: 1.5px solid var(--line); border-radius: 11px; background: #fff; color: var(--ink); }

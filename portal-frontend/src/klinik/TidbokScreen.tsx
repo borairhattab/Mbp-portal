@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { clinicApi, type PatientRow } from './api'
+import { BookingEditor } from './BookingEditor'
 
 /** Tidbok: veckokalender (Mån–Fre, helg visas bara om något är bokat där). På mobil: en dag i taget som lista. */
 
@@ -72,6 +73,7 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()))
   const [selDay, setSelDay] = useState<string | null>(null)
   const [openUnbooked, setOpenUnbooked] = useState(false)
+  const [editId, setEditId] = useState<number | null>(null)
   const wait = useQuery({ queryKey: ['patients', 'wait', ''], queryFn: () => clinicApi.patients('wait', ''), refetchInterval: 30000 })
   const done = useQuery({ queryKey: ['patients', 'done', ''], queryFn: () => clinicApi.patients('done', ''), refetchInterval: 30000 })
 
@@ -201,11 +203,16 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
     </div>
   )
 
-  const patientLink = (r: PatientRow, extra?: string) => (
-    <button key={r.id} className="kl-tb-li" onClick={() => onOpen(r.id)}>
-      <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block' }}>{r.name}</b><span className="kl-sub mono" style={{ display: 'block' }}>{r.pnrMasked}{r.week ? ` · v. ${r.week}` : ''}{extra ? ` · ${extra}` : ''}</span></span>
-      <span style={{ color: 'var(--ink-soft)' }} aria-hidden><ChevronRight size={18} /></span>
-    </button>
+  const patientLink = (r: PatientRow, extra?: string, btn = 'Boka tid') => (
+    <div key={r.id} style={{ borderBottom: '1px solid var(--line)' }}>
+      <div className="kl-tb-li" style={{ borderBottom: 'none' }}>
+        <button className="kl-tb-open" onClick={() => onOpen(r.id)}>
+          <b style={{ display: 'block' }}>{r.name}</b><span className="kl-sub mono" style={{ display: 'block' }}>{r.pnrMasked}{r.week ? ` · v. ${r.week}` : ''}{extra ? ` · ${extra}` : ''}</span>
+        </button>
+        <button className="kl-sec" style={{ minHeight: 44 }} aria-expanded={editId === r.id} onClick={() => setEditId(editId === r.id ? null : r.id)}>{btn}</button>
+      </div>
+      {editId === r.id && <div style={{ padding: '0 18px 14px' }}><BookingEditor id={r.id} current={r.bookedAt} onDone={() => setEditId(null)} /></div>}
+    </div>
   )
 
   const attention = (unbooked.length > 0 || overdue.length > 0) && (
@@ -221,7 +228,7 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
       {overdue.length > 0 && (
         <section className="kl-card" style={{ overflow: 'hidden' }}>
           <div className="kl-tb-toggle" style={{ cursor: 'default' }}><span>Bokad tid har passerat, inget prov taget ({overdue.length})</span></div>
-          {overdue.map(b => patientLink(b.row, `${parseIso(b.date).getDate()} ${MONTHS[parseIso(b.date).getMonth()]} kl. ${b.time}`))}
+          {overdue.map(b => patientLink(b.row, `${parseIso(b.date).getDate()} ${MONTHS[parseIso(b.date).getMonth()]} kl. ${b.time}`, 'Ny tid'))}
         </section>
       )}
     </div>
