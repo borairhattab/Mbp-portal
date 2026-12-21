@@ -39,5 +39,12 @@ Git täcker kod (plugins, tema, mu-plugins, portalens frontend, utvalda filer). 
 - **Sida utanför git:** `public_html/klinik/index.html` (= `portal-frontend/dist-klinik/klinik.html`, jämförs av `tools/live-sync.sh`). Delar bundles i `/portal/assets/`.
 - **Order-meta:** `_mbp_clinic_id` (klinikval), `_mbp_clinic_kit_id`, `_mbp_clinic_sampled_at/by`.
 
+## Dold norsk kassa på niptonline.se (driftsatt 2026-12-21, kvällen)
+- **Sidor i databasen (niptonline.se):** tom förälder `no` (id 109) med barnen `kassa` (id 111, `[niptonline_kassa]`) och `tack` (id 110, `[niptonline_tack]`), alltså `/no/kassa/` och `/no/tack/`. Inte länkade, noindex, utanför sitemapen. Klinik är fast (Salong Inside Out, Västra Klevgatan 1, 452 30 Strömstad enligt salongens hemsida; kataloger anger Östra Klevgatan 7, ej bekräftat) och tidbokningshjälp alltid på. Backa: `tools/deploy-norge-kassa.sh rollback <backupmapp> <backupmapp>` med mappen `mbp-backups/norge-kassa-*` från taggen ovan (sidorna hamnar i papperskorgen); se `git tag --list 'live-20261221*'` och serverns `mbp-backups/`.
+- **Rabattkod:** WooCommerce-kupong `norge1000` (id 3943, minablodprover.se): fast 1 000 kr, engångs (användningsgräns 1), bara Pro (produkt 2718). Skapad 2026-12-21 på ägarens begäran för den första norska patienten. Backa: ta bort kupongen i WooCommerce.
+- **Option `mbp_no_fixed_coupons`** (minablodprover.se): `["norge1000"]`. Godkännandelista för fasta NOK-rabattkoder i norska kassan (procentkoder är alltid tillåtna). Utan listan avvisas fasta kuponger för norska ordrar.
+- **Norskt fødselsnummer i svenska kassan:** dold flagga `?fnr=1` på niptonline.se/kassa/ (deploy-skript `tools/deploy-norskt-fnr.sh`). Utan flaggan avvisas 11-siffriga nummer som förut. Backa med skriptets rollback och mappen `mbp-backups/norskt-fnr-*` på båda servrarna.
+- **Portalen:** etikett för notistypen `booking_help` (`tools/deploy-portal-notisetikett.sh`, backup `mbp-backups/portal-notisetikett-*`).
+
 ## Så uppdaterar du
 Ändra du en brytare, ett pris eller något annat som bara finns i databasen: skriv det här (vad, när, varför, hur man backar) och committa i samma gren.
