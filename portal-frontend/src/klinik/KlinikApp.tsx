@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Users, Package, ShieldCheck } from 'lucide-react'
+import { Users, Package, ShieldCheck, CalendarDays } from 'lucide-react'
 import { clinicApi, setUnauthorizedHandler, type Me } from './api'
 import { LoginScreen, ChangePasswordScreen } from './LoginScreen'
 import { PatientsScreen } from './PatientsScreen'
 import { PatientScreen } from './PatientScreen'
+import { TidbokScreen } from './TidbokScreen'
 import { KitsScreen } from './KitsScreen'
 import { AccountScreen } from './AccountScreen'
 
 const LOGO = `${import.meta.env.BASE_URL}logo-niptonline.png`
-type Tab = 'patients' | 'kits' | 'account'
+type Tab = 'patients' | 'tidbok' | 'kits' | 'account'
 
 export function KlinikApp() {
   const qc = useQueryClient()
@@ -38,6 +39,7 @@ export function KlinikApp() {
   )
   const items = (extra = '') => (<>
     {nav('patients', 'Patienter', <Users size={19} aria-hidden />, extra)}
+    {nav('tidbok', 'Tidbok', <CalendarDays size={19} aria-hidden />, extra)}
     {nav('kits', 'Provkit', <Package size={19} aria-hidden />, extra)}
     {nav('account', 'Konto', <ShieldCheck size={19} aria-hidden />, extra)}
   </>)
@@ -51,9 +53,12 @@ export function KlinikApp() {
       </nav>
       <div className="kl-main">
         <header className="kl-top"><img src={LOGO} alt="Nipt Online" /><button className="kl-sec" onClick={logout}>Logga ut</button></header>
-        <main className="kl-page">
+        <main className="kl-page" style={tab === 'tidbok' ? { maxWidth: 1180 } : undefined}>
           {tab === 'patients' && (patientId === null
             ? <PatientsScreen onOpen={setPatientId} />
+            : <PatientScreen id={patientId} onBack={() => setPatientId(null)} />)}
+          {tab === 'tidbok' && (patientId === null
+            ? <TidbokScreen onOpen={setPatientId} />
             : <PatientScreen id={patientId} onBack={() => setPatientId(null)} />)}
           {tab === 'kits' && <KitsScreen />}
           {tab === 'account' && <AccountScreen me={me} onChanged={() => clinicApi.me().then(setMe)} />}
