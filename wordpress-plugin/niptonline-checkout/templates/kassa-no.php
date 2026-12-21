@@ -141,7 +141,7 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
           <div class="niptco-warn" role="note">
             <strong>Salong Inside Out i Strömstad (Sverige)</strong>
             <ul>
-              <li>Adresse: Västra Klevgatan 1, 452 30 Strömstad.</li>
+              <li>Adresse: Östra Klevgatan 7, 452 30 Strömstad.</li>
               <li>Vi bestiller time for deg og tar kontakt med tidspunkt. Du trenger ikke å bestille selv.</li>
               <li>Prøven tas på klinikken. Du får ikke prøvesett hjem.</li>
               <li>Ta med gyldig legitimasjon.</li>
