@@ -67,15 +67,22 @@ export function KlinikerTab({ currentUser, flash }: { currentUser: PortalUser; f
 
 /** Överblick över alla kliniker och alla användare, plus "Ny klinik". Klick på en rad öppnar kliniken i rullistan nedanför. */
 function OverviewCard({ clinics, flash, onOpen, onCreated }: { clinics: ClinicInfo[]; flash: (m: string) => void; onOpen: (id: number) => void; onCreated: (id: number) => void }) {
+  const [expanded, setExpanded] = useState(false) // infälld som standard
   const [adding, setAdding] = useState(false)
   const users = clinics.flatMap(c => c.users.map(u => ({ u, c })))
   const open = (id: number) => { onOpen(id); document.getElementById('klinik-val')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
   return (
     <Card>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 4 }}>
-        <h2 style={{ margin: 0 }}>Administrera kliniker och användare</h2>
-        <Button variant={adding ? 'secondary' : 'primary'} onClick={() => setAdding(!adding)}>{adding ? 'Stäng' : '+ Ny klinik'}</Button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} aria-controls="klinik-admin-innehall"
+          style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 auto', minWidth: 0 }}>
+          <span aria-hidden="true" style={{ display: 'inline-block', transition: 'transform .15s', transform: expanded ? 'rotate(90deg)' : 'none', fontSize: 14, color: 'var(--ink-soft)' }}>▶</span>
+          <h2 style={{ margin: 0 }}>Administrera kliniker och användare</h2>
+          <span style={{ fontSize: 13, color: 'var(--ink-soft)' }}>{clinics.length} {clinics.length === 1 ? 'klinik' : 'kliniker'} · {users.length} {users.length === 1 ? 'användare' : 'användare'}</span>
+        </button>
+        {expanded && <Button variant={adding ? 'secondary' : 'primary'} onClick={() => setAdding(!adding)}>{adding ? 'Stäng' : '+ Ny klinik'}</Button>}
       </div>
+      {expanded && <div id="klinik-admin-innehall" style={{ marginTop: 10 }}>
       <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginBottom: 14, maxWidth: 700 }}>
         Alla kliniker och användare på ett ställe. Välj en klinik för att ändra dess uppgifter, tilldela provkit, se fakturaunderlag och hantera dess användare.
       </div>
@@ -119,6 +126,7 @@ function OverviewCard({ clinics, flash, onOpen, onCreated }: { clinics: ClinicIn
             </table>
           </div>
         )}
+      </div>}
     </Card>
   )
 }
