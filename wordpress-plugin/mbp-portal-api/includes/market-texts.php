@@ -206,7 +206,6 @@ function mbp_mt_order_email( string $id, array $v ): ?array {
     $step_visit = [ 'Ta prøven på klinikken', 'Bestill time hos klinikken. Prøvetaking skjer bare på mandager.' ];
     $step_post  = [ 'Send prøven med PostNord', 'Du finner veiledningen på din personlige side.' ];
     $step_res   = [ 'Svaret kommer digitalt', 'I din pasientportal, vanligvis innen 6–10 virkedager.' ];
-    $step_link  = [ 'Du får lenken til din personlige side', 'Du får den i en egen e-post så snart ordren er bekreftet.' ];
 
     switch ( $id ) {
         case 'customer_completed_order':
@@ -257,11 +256,15 @@ function mbp_mt_order_email( string $id, array $v ): ?array {
                     'cta_label' => ! empty( $v['process_link'] ) ? 'Til min NIPT-undersøkelse' : 'Se våre klinikker',
                 ];
             }
+            // Kit hjem: portallänken finns redan i det här mejlet (norska ordrar får den vid orderbekräftelsen).
+            $has_link = ! empty( $v['process_link'] );
             return [
                 'badge' => 'Ordrebekreftelse', 'h1' => $takk,
-                'intro' => 'Vi har mottatt bestillingen din og forbereder prøvesettet ditt. Så snart det er sendt til deg, får du en ny e-post med en lenke der du følger hele undersøkelsen steg for steg.',
-                'steps' => [ $step_kit, $step_link, $step_leave, $step_res ],
-                'notice' => '', 'cta_label' => 'Se våre klinikker',
+                'intro' => 'Vi har mottatt bestillingen din og forbereder prøvesettet ditt. '
+                    . ( $has_link ? 'Her er din personlige side – ta vare på lenken, du bruker den gjennom hele undersøkelsen.' : 'Du får din personlige lenke til undersøkelsen i en egen e-post.' ),
+                'steps' => [ $step_kit, $step_hd, $step_leave, $step_res ],
+                'notice' => $has_link ? 'Uten utfylt helseerklæring kan ikke blodprøven analyseres. Fyll den ut så snart du kan – det tar bare noen minutter.' : '',
+                'cta_label' => $has_link ? 'Til min NIPT-undersøkelse' : 'Se våre klinikker',
             ];
     }
 }

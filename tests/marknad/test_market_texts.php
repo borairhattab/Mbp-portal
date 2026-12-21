@@ -141,6 +141,9 @@ $c = mbp_mt_order_email( 'customer_processing_order', [ 'first' => 'Kari', 'clin
 $h = mbp_mt_order_email( 'customer_processing_order', [ 'first' => 'Kari', 'clinic' => false, 'process_link' => null ] );
 t( 'klinikval: inget prøvesett hem, 4 steg', [ count( $c['steps'] ), has( $c['intro'], 'trenger ikke vente' ) ], [ 4, true ] );
 t( 'hemskickat kit: första steget är prøvesettet', [ $h['steps'][0][0], count( $h['steps'] ) ], [ 'Prøvesettet sendes hjem', 4 ] );
+$hl = mbp_mt_order_email( 'customer_processing_order', [ 'first' => 'Kari', 'clinic' => false, 'process_link' => 'https://x' ] );
+t( 'kit hem med länk: knapp till portalen, inget "senare mejl"', [ $hl['cta_label'], has( $hl['intro'], 'Her er din personlige side' ), has( $hl['intro'], 'egen e-post' ) ], [ 'Til min NIPT-undersøkelse', true, false ] );
+t( 'kit hem utan länk: ingen falsk knapp', [ $h['cta_label'], has( $h['intro'], 'egen e-post' ) ], [ 'Se våre klinikker', true ] );
 t( 'refusjon hel', has( mbp_mt_order_email( 'customer_refunded_order', [ 'amt_txt' => '5 290 NOK', 'full_refund' => true ] )['intro'], 'refundert hele bestillingen din, 5 290 NOK' ), true );
 t( 'refusjon delvis', has( mbp_mt_order_email( 'customer_partially_refunded_order', [ 'amt_txt' => '500 NOK' ] )['intro'], 'refundert 500 NOK av bestillingen' ), true );
 t( 'refusjon: resten', has( mbp_mt_order_email( 'customer_refunded_order', [ 'amt_txt' => '100 NOK', 'order_total_txt' => '5 290 NOK', 'full_refund' => true, 'partial_rest' => true ] )['intro'], 'resterende 100 NOK' ), true );
