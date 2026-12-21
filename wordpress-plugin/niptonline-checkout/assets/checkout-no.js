@@ -509,7 +509,7 @@
     els.stromCard.hidden = state.mode !== "stromstad";
     els.otherCard.hidden = state.mode !== "other";
     var chosen = state.mode === "stromstad" || (state.mode === "other" && !!state.clinic);
-    els.bh.hidden = !chosen;
+    els.bh.hidden = !chosen || !!CFG.fixedClinic; // skjult kasse: ingen önskemålsruta, tiden är redan avstämd med patienten
     els.bwWrap.hidden = !(chosen && els.bhCheck.checked);
     render();
   }
