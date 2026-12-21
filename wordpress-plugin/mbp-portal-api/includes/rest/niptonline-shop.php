@@ -278,8 +278,10 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
         && ! preg_match( '/^\+[1-9]\d{7,14}$/', $phone_norm ) ) {
         return $err( 'Ange ett giltigt mobilnummer.' );
     }
-    if ( ! preg_match( '/^\d{12}$/', mbp_portal_niptonline_pnr_normalize12( $pnr ) )
-        || ! mbp_portal_niptonline_pnr_luhn_ok( substr( mbp_portal_niptonline_pnr_normalize12( $pnr ), 2 ) ) ) {
+    // Svenskt personnummer. Undantag: en dold länk (?fnr=1) släpper igenom norskt fødselsnummer (11 siffror) på den svenska kassan
+    // för norska patienter innan niptonline.no öppnat. Utan flaggan är beteendet oförändrat.
+    $pnr_stored = mbp_portal_niptonline_pnr_accept( $pnr, $g( 'allow_fnr' ) === '1' );
+    if ( $pnr_stored === null ) {
         return $err( 'Ogiltigt personnummer. Formatet är ÅÅÅÅMMDD-XXXX.' );
     }
 
@@ -373,11 +375,11 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
     $order->calculate_totals();
 
     // personnummer krypterat
-    $pnr12  = mbp_portal_niptonline_pnr_normalize12( $pnr );
+    $pnr12  = $pnr_stored;
     $cipher = mbp_portal_niptonline_pnr_encrypt( $pnr12 );
     if ( $cipher !== false ) {
         $order->update_meta_data( '_mbp_pnr_enc', $cipher );
-        $order->update_meta_data( '_mbp_pnr_masked', substr( $pnr12, 0, 8 ) . '-****' );
+        $order->update_meta_data( '_mbp_pnr_masked', strlen( $pnr12 ) === 11 ? mbp_portal_mask_pnr( $pnr12 ) : substr( $pnr12, 0, 8 ) . '-****' );
     }
     $order->save();
 
@@ -844,6 +846,21 @@ function mbp_portal_niptonline_ga_confirm( WP_REST_Request $req ) {
 
 /* ---------------- attach-pnr ---------------- */
 /* Samma normalisering/validering/kryptering som MBP_PNR_Secure_Fixed. */
+
+/**
+ * Personnumret som ska sparas, eller null om det inte godtas. Normalt 12 siffror (svenskt, Luhn-kontrollerat).
+ * Med $allow_fnr (dold länk ?fnr=1 på svenska kassan) godtas även ett norskt fødselsnummer på 11 siffror, sparat som 11 siffror
+ * (samma format som norska ordrar; portalens maskning och nedladdningskontrollen hanterar det).
+ */
+function mbp_portal_niptonline_pnr_accept( string $pnr, bool $allow_fnr = false ): ?string {
+    $p12 = mbp_portal_niptonline_pnr_normalize12( $pnr );
+    if ( preg_match( '/^\d{12}$/', $p12 ) && mbp_portal_niptonline_pnr_luhn_ok( substr( $p12, 2 ) ) ) return $p12;
+    if ( $allow_fnr ) {
+        $fnr = mbp_fnr_normalize( $pnr );
+        if ( $fnr !== null ) return $fnr;
+    }
+    return null;
+}
 
 function mbp_portal_niptonline_pnr_normalize12( string $pnr ): string {
     $digits = preg_replace( '/\D+/', '', $pnr );

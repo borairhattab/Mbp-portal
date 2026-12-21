@@ -172,8 +172,19 @@
     }
     return sum % 10 === 0;
   }
+  // Dold länk (?fnr=1): släpper igenom norskt fødselsnummer (11 siffror) för norska patienter innan niptonline.no öppnat.
+  // Utan flaggan är valideringen exakt som förut.
+  var ALLOW_FNR = /[?&]fnr=1(&|$)/.test(window.location.search);
+  function fnrDateOk(d) {
+    if (!/^\d{11}$/.test(d)) return false;
+    var day = parseInt(d.slice(0, 2), 10), month = parseInt(d.slice(2, 4), 10), year = 2000 + parseInt(d.slice(4, 6), 10);
+    if (day > 40) day -= 40;
+    var dt = new Date(year, month - 1, day);
+    return dt.getFullYear() === year && dt.getMonth() === month - 1 && dt.getDate() === day;
+  }
   function pnrValid(v) {
     var p = normalizePnr(v);
+    if (ALLOW_FNR && fnrDateOk(p)) return true;
     return /^\d{12}$/.test(p) && luhnOk10(p.slice(2));
   }
   function phoneValid(v) {
@@ -502,6 +513,7 @@
         address_1: vals.address_1, address_2: vals.address_2,
         postcode: vals.postcode, city: vals.city,
         personnummer: vals.personnummer,
+        allow_fnr: ALLOW_FNR ? "1" : "",
         reveal_sex: (els.form.elements.reveal_sex && els.form.elements.reveal_sex.value) || "no",
         extra_info: (els.form.elements.extra_info && els.form.elements.extra_info.value.trim()) || "",
         // Servern validerar koden på nytt och räknar om beloppet – siffran
