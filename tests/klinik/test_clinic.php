@@ -24,6 +24,7 @@ function set_transient( $k, $v, $ttl = 0 ) { $GLOBALS['transients'][ $k ] = $v; 
 function delete_transient( $k ) { unset( $GLOBALS['transients'][ $k ] ); return true; }
 function wp_salt( $s = 'auth' ) { return 'salt-' . $s; }
 function sanitize_text_field( $s ) { return trim( (string) $s ); }
+function wp_strip_all_tags( $s ) { return strip_tags( (string) $s ); }
 function esc_html( $s ) { return htmlspecialchars( (string) $s ); }
 function is_wp_error( $v ) { return $v instanceof WP_Error; }
 function rest_ensure_response( $v ) { return $v; }
@@ -376,27 +377,27 @@ $GLOBALS['dupes'] = [ 55 ];
 t( 'klinik med order kan inte raderas', code_of( staff( 'mbp_clinic_staff_delete', [ 'id' => 3 ] ) ), 'mbp_clinic_in_use' );
 $GLOBALS['dupes'] = [];
 $mk = staff( 'mbp_clinic_staff_create', [ 'name' => 'Testklinik att radera' ] );
-$tu = staff( 'mbp_clinic_staff_user_create', [ 'id' => $mk['id'], 'username' => 'rader.mig', 'name' => 'Radera', 'mobile' => '070 000 00 07' ] );
+$tu = staff( 'mbp_clinic_staff_user_create', [ 'id' => $mk['id'], 'username' => 'rader.mig', 'title' => 'Sjuksköterska', 'name' => 'Radera', 'mobile' => '070 000 00 07' ] );
 t( 'ny klinik med oanvänd användare är raderbar', array_values( array_filter( staff( 'mbp_clinic_staff_list', [] )['clinics'], fn( $c ) => $c['id'] === $mk['id'] ) )[0]['deletable'], true );
 $db->users[ $tu['id'] ]['last_login_at'] = '2026-12-21 09:00:00';
 t( 'klinik med en användare som loggat in kan inte raderas', code_of( staff( 'mbp_clinic_staff_delete', [ 'id' => $mk['id'] ] ) ), 'mbp_clinic_in_use' );
 $db->users[ $tu['id'] ]['last_login_at'] = null;
 $r = staff( 'mbp_clinic_staff_delete', [ 'id' => $mk['id'] ] );
 t( 'oanvänd klinik raderas med sina användare och loggas', [ code_of( $r ), isset( $db->clinics[ $mk['id'] ] ), isset( $db->users[ $tu['id'] ] ), end( $db->audit )['action'] ], [ 'ok', false, false, 'CLINIC_DELETED' ] );
-$tu2 = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'rader.mig2', 'name' => 'Radera2', 'mobile' => '070 000 00 08' ] );
+$tu2 = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'rader.mig2', 'title' => 'Sjuksköterska', 'name' => 'Radera2', 'mobile' => '070 000 00 08' ] );
 t( 'användare som aldrig loggat in kan raderas', [ code_of( staff( 'mbp_clinic_staff_user_delete', [ 'id' => $tu2['id'] ] ) ), isset( $db->users[ $tu2['id'] ] ), end( $db->audit )['action'] ], [ 'ok', false, 'USER_DELETED' ] );
 t( 'användare med loggad aktivitet kan inte raderas', code_of( staff( 'mbp_clinic_staff_user_delete', [ 'id' => 10 ] ) ), 'mbp_clinic_in_use' );
-$tu3 = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'rader.mig3', 'name' => 'Radera3', 'mobile' => '070 000 00 08' ] );
+$tu3 = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'rader.mig3', 'title' => 'Sjuksköterska', 'name' => 'Radera3', 'mobile' => '070 000 00 08' ] );
 $db->users[ $tu3['id'] ]['last_login_at'] = '2026-12-21 09:00:00';
 t( 'användare som loggat in kan inte raderas', code_of( staff( 'mbp_clinic_staff_user_delete', [ 'id' => $tu3['id'] ] ) ), 'mbp_clinic_in_use' );
 unset( $db->users[ $tu3['id'] ] );
 t( 'okänd användare vid radering', code_of( staff( 'mbp_clinic_staff_user_delete', [ 'id' => 999 ] ) ), 'mbp_clinic_not_found' );
 $new_perm = []; foreach ( $GLOBALS['routes'] ?? [] as $rt ) $new_perm[ $rt[1] ] = $rt[2]['permission_callback'];
-$r = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'Lisa.K', 'name' => 'Lisa K', 'mobile' => '070 000 00 05' ] );
+$r = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'Lisa.K', 'title' => 'Sjuksköterska', 'name' => 'Lisa K', 'mobile' => '070 000 00 05' ] );
 t( 'användare skapas med tillfälligt lösenord', [ code_of( $r ), $r['username'], strlen( $r['password'] ) ], [ 'ok', 'lisa.k', 14 ] );
 $u = end( $db->users );
 t( 'lösenordet lagras bara hashat, kräver byte och mobilen normaliseras', [ password_verify( $r['password'], $u['password_hash'] ), $u['password_hash'] !== $r['password'], (int) $u['must_change'], $u['mobile'], $u['clinic_id'] ], [ true, true, 1, '+46700000005', 1 ] );
-t( 'upptaget användarnamn', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'ancis', 'name' => 'X', 'mobile' => '070 000 00 06' ] ) ), 'mbp_clinic_taken' );
+t( 'upptaget användarnamn', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'ancis', 'title' => 'Sjuksköterska', 'name' => 'X', 'mobile' => '070 000 00 06' ] ) ), 'mbp_clinic_taken' );
 t( 'ogiltigt användarnamn', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'a b', 'name' => 'X' ] ) ), 'mbp_clinic_bad_request' );
 t( 'mobilnummer krävs (första inloggningen sker med SMS)', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'pelle', 'name' => 'X' ] ) ), 'mbp_clinic_bad_request' );
 t( 'ogiltigt mobilnummer', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'pelle', 'name' => 'X', 'mobile' => 'abc' ] ) ), 'mbp_clinic_bad_request' );
@@ -435,6 +436,26 @@ t( 'rapport: november och tom månad', [ staff( 'mbp_clinic_staff_report', [ 'id
 t( 'rapport: årsskifte (januari)', staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2027-01' ] )['count'], 1 );
 t( 'rapport: ogiltig månad', code_of( staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2026-13' ] ) ), 'mbp_clinic_bad_request' );
 t( 'rapport: okänd klinik', code_of( staff( 'mbp_clinic_staff_report', [ 'id' => 9, 'month' => '2026-12' ] ) ), 'mbp_clinic_not_found' );
+
+/* ---------- Titel på klinikanvändare ---------- */
+t( 'titel krävs vid skapande', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'utan.titel', 'name' => 'Utan', 'mobile' => '070 000 00 11' ] ) ), 'mbp_clinic_bad_request' );
+t( 'bara blanksteg räknas som tom titel', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'utan.titel', 'name' => 'Utan', 'title' => '   ', 'mobile' => '070 000 00 11' ] ) ), 'mbp_clinic_bad_request' );
+$rt = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'med.titel', 'name' => 'Med Titel', 'title' => "  Barnmorska \n på  kliniken <b>x</b> ", 'mobile' => '070 000 00 12' ] );
+t( 'titel städas (blanksteg, taggar) och sparas', [ code_of( $rt ), $db->users[ $rt['id'] ]['title'] ], [ 'ok', 'Barnmorska på kliniken x' ] );
+$long = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'lang.titel', 'name' => 'Lång', 'title' => str_repeat( 'å', 120 ), 'mobile' => '070 000 00 13' ] );
+t( 'titel kapas vid 80 tecken', mb_strlen( $db->users[ $long['id'] ]['title'] ), 80 );
+$lst = staff( 'mbp_clinic_staff_list', [] );
+$found = null; foreach ( $lst['clinics'] as $c ) foreach ( $c['users'] as $u ) if ( $u['id'] === $rt['id'] ) $found = $u;
+t( 'personallistan visar titeln', $found['title'] ?? null, 'Barnmorska på kliniken x' );
+$rb = staff( 'mbp_clinic_staff_user_title', [ 'id' => $rt['id'], 'title' => 'Läkare' ] );
+t( 'byte av titel sparas och loggas', [ code_of( $rb ), $db->users[ $rt['id'] ]['title'], end( $db->audit )['action'] ], [ 'ok', 'Läkare', 'TITLE_CHANGED' ] );
+t( 'tom titel vid byte avvisas', code_of( staff( 'mbp_clinic_staff_user_title', [ 'id' => $rt['id'], 'title' => ' ' ] ) ), 'mbp_clinic_bad_request' );
+t( 'okänd användare vid titelbyte', code_of( staff( 'mbp_clinic_staff_user_title', [ 'id' => 999, 'title' => 'X' ] ) ), 'mbp_clinic_not_found' );
+t( 'titelbyte kräver ägare', array_values( array_map( fn( $r ) => $r[2]['permission_callback'], array_filter( $GLOBALS['routes'], fn( $r ) => $r[1] === '/clinic-users/(?P<id>\d+)/title' ) ) )[0] ?? null, 'mbp_portal_agare_required' );
+t( 'etikett med titel', mbp_clinic_user_label( [ 'name' => 'Anna Svensson', 'title' => 'Sjuksköterska' ] ), 'Anna Svensson, Sjuksköterska' );
+t( 'etikett utan titel (äldre användare)', mbp_clinic_user_label( [ 'name' => 'Anna Svensson' ] ), 'Anna Svensson' );
+t( 'me-svaret har titel', mbp_clinic_me_payload( [ 'clinic_id' => 1, 'name' => 'Anna', 'title' => 'Läkare', 'username' => 'a', 'must_change' => 0, 'mobile' => '+4700000002' ] )['title'], 'Läkare' );
+t( 'me-svaret utan titel ger tom sträng', mbp_clinic_me_payload( [ 'clinic_id' => 1, 'name' => 'Anna', 'username' => 'a', 'must_change' => 0, 'mobile' => '' ] )['title'], '' );
 
 echo "\n$n kontroller, $fel fel\n";
 $out = ob_get_clean(); fwrite( STDOUT, $out );

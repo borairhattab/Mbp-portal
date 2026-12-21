@@ -26,7 +26,7 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
 }
 
 export interface Me {
-  name: string; username: string
+  name: string; title: string; username: string
   clinic: { id: number; name: string }
   mustChange: boolean; totpEnrolled: boolean; hasMobile: boolean
 }

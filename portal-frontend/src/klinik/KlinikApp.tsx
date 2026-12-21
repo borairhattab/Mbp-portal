@@ -47,7 +47,7 @@ export function KlinikApp() {
       <nav className="kl-side" aria-label="Meny">
         <img src={LOGO} alt="Nipt Online" />
         {items()}
-        <div className="kl-who"><b>{me.clinic.name}</b>{me.name}<br /><button onClick={logout}>Logga ut</button></div>
+        <div className="kl-who"><b>{me.clinic.name}</b>{me.name}{me.title ? `, ${me.title}` : ''}<br /><button onClick={logout}>Logga ut</button></div>
       </nav>
       <div className="kl-main">
         <header className="kl-top"><img src={LOGO} alt="Nipt Online" /><button className="kl-sec" onClick={logout}>Logga ut</button></header>

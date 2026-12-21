@@ -28,7 +28,7 @@ export function AccountScreen({ me, onChanged }: { me: Me; onChanged: () => void
   return (
     <>
       <h1 className="kl-h1">Konto</h1>
-      <div className="kl-card kl-pad"><div className="kl-kv"><span>Inloggad som</span><span style={{ fontWeight: 700 }}>{me.name} ({me.username})</span></div>
+      <div className="kl-card kl-pad"><div className="kl-kv"><span>Inloggad som</span><span style={{ fontWeight: 700 }}>{me.name}{me.title ? `, ${me.title}` : ''} ({me.username})</span></div>
         <div className="kl-kv"><span>Klinik</span><span>{me.clinic.name}</span></div></div>
 
       <div className="kl-card kl-pad">

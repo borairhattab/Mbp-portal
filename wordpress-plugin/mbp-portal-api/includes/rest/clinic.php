@@ -41,6 +41,7 @@ function mbp_portal_register_clinic_routes(): void {
     $r( '/clinic-users/(?P<id>\d+)/reset-password', 'POST', 'mbp_clinic_staff_user_reset',   'mbp_portal_agare_required' );
     $r( '/clinic-users/(?P<id>\d+)/status',       'POST', 'mbp_clinic_staff_user_status',    'mbp_portal_agare_required' );
     $r( '/clinic-users/(?P<id>\d+)/mobile',          'POST', 'mbp_clinic_staff_user_mobile',   'mbp_portal_agare_required' );
+    $r( '/clinic-users/(?P<id>\d+)/title',           'POST', 'mbp_clinic_staff_user_title',    'mbp_portal_agare_required' );
     $r( '/orders/(?P<id>\d+)/clinic',             'POST', 'mbp_clinic_staff_order_clinic',   'mbp_portal_auth_required' );
 }
 
@@ -60,6 +61,7 @@ function mbp_clinic_me_payload( array $user ): array {
     $clinic = mbp_clinic_get( (int) $user['clinic_id'] );
     return [
         'name'         => $user['name'],
+        'title'        => (string) ( $user['title'] ?? '' ),
         'username'     => $user['username'],
         'clinic'       => [ 'id' => (int) $user['clinic_id'], 'name' => $clinic ? $clinic['name'] : '' ],
         'mustChange'   => (bool) (int) $user['must_change'],
@@ -301,7 +303,7 @@ function mbp_clinic_route_hd_send( WP_REST_Request $req ) {
 
     set_transient( $rkey, $cnt + 1, HOUR_IN_SECONDS );
     $clinic = mbp_clinic_get( (int) $user['clinic_id'] );
-    $order->add_order_note( sprintf( 'Hälsodeklaration skickad till patienten från %s (%s)%s%s.', $clinic ? $clinic['name'] : 'kliniken', $user['name'], $sms_ok ? ', SMS' : '', $mail_ok ? ', mejl' : '' ), false );
+    $order->add_order_note( sprintf( 'Hälsodeklaration skickad till patienten från %s (%s)%s%s.', $clinic ? $clinic['name'] : 'kliniken', mbp_clinic_user_label( $user ), $sms_ok ? ', SMS' : '', $mail_ok ? ', mejl' : '' ), false );
     $order->save();
     mbp_clinic_audit( $user, 'HD_SENT', $order->get_id(), ( $sms_ok ? 'sms ' : '' ) . ( $mail_ok ? 'mejl' : '' ) );
     return rest_ensure_response( [ 'ok' => true, 'sentAt' => $sent_at, 'sms' => $sms_ok, 'mail' => $mail_ok ] );
@@ -347,7 +349,7 @@ function mbp_clinic_route_sample( WP_REST_Request $req ) {
     $order->update_meta_data( '_mbp_sampling_submitted_at', $now );
     $order->update_meta_data( '_mbp_clinic_sampled_at', $now );
     $order->update_meta_data( '_mbp_clinic_sampled_by', (int) $user['id'] );
-    $order->add_order_note( sprintf( 'Provtagning registrerad av %s (%s): provkit %s, %s %s.', $cname, $user['name'], $kit_id, wp_date( 'Y-m-d' ), wp_date( 'H:i' ) ), false );
+    $order->add_order_note( sprintf( 'Provtagning registrerad av %s (%s): provkit %s, %s %s.', $cname, mbp_clinic_user_label( $user ), $kit_id, wp_date( 'Y-m-d' ), wp_date( 'H:i' ) ), false );
     $order->save();
 
     mbp_portal_insert_order_event( $order->get_id(), 'sampling_submitted' );
@@ -385,7 +387,7 @@ function mbp_clinic_route_undo( WP_REST_Request $req ) {
     foreach ( [ '_mbp_clinic_kit_id', '_mbp_clinic_sampled_at', '_mbp_clinic_sampled_by', '_mbp_sampling_date', '_mbp_sampling_time', '_mbp_sampling_comment', '_mbp_sampling_submitted_at', '_mbp_sampling_status' ] as $k ) {
         $order->delete_meta_data( $k );
     }
-    $order->add_order_note( sprintf( 'Klinikens provtagningsregistrering ångrad av %s (kit %s frigjort).', $user['name'], $kit ), false );
+    $order->add_order_note( sprintf( 'Klinikens provtagningsregistrering ångrad av %s (kit %s frigjort).', mbp_clinic_user_label( $user ), $kit ), false );
     $order->save();
     mbp_clinic_audit( $user, 'UNDO', $order->get_id(), 'kit ' . $kit );
     return rest_ensure_response( mbp_clinic_format_order( $order, true ) );
@@ -418,14 +420,14 @@ function mbp_clinic_staff_list( WP_REST_Request $req ) {
     foreach ( mbp_clinic_all() as $c ) {
         $id = (int) $c['id'];
         $kits = $wpdb->get_results( $wpdb->prepare( "SELECT kit_id, status, used_at, order_id FROM {$p}mbp_clinic_kits WHERE clinic_id = %d AND status <> 'recalled' ORDER BY kit_id ASC LIMIT 1000", $id ), ARRAY_A ) ?: [];
-        $users = $wpdb->get_results( $wpdb->prepare( "SELECT id, username, name, mobile, status, must_change, totp_enrolled_at, last_login_at, locked_until FROM {$p}mbp_clinic_users WHERE clinic_id = %d ORDER BY id ASC", $id ), ARRAY_A ) ?: [];
+        $users = $wpdb->get_results( $wpdb->prepare( "SELECT id, username, name, title, mobile, status, must_change, totp_enrolled_at, last_login_at, locked_until FROM {$p}mbp_clinic_users WHERE clinic_id = %d ORDER BY id ASC", $id ), ARRAY_A ) ?: [];
         $out[] = [
             'id' => $id, 'name' => $c['name'], 'country' => $c['country'], 'type' => $c['type'] ?? 'own', 'active' => (bool) (int) $c['active'],
             'address' => $c['address'] ?? '', 'phone' => $c['phone'] ?? '', 'email' => $c['email'] ?? '', 'notes' => $c['notes'] ?? '',
             'deletable' => mbp_clinic_deletable( $id ),
             'kits' => array_map( fn( $k ) => [ 'kitId' => $k['kit_id'], 'status' => $k['status'], 'usedAt' => $k['used_at'], 'orderId' => $k['order_id'] ? (int) $k['order_id'] : null ], $kits ),
             'users' => array_map( fn( $u ) => [
-                'id' => (int) $u['id'], 'username' => $u['username'], 'name' => $u['name'], 'mobile' => $u['mobile'], 'status' => $u['status'],
+                'id' => (int) $u['id'], 'username' => $u['username'], 'name' => $u['name'], 'title' => (string) ( $u['title'] ?? '' ), 'mobile' => $u['mobile'], 'status' => $u['status'],
                 'mustChange' => (bool) (int) $u['must_change'], 'totp' => ! empty( $u['totp_enrolled_at'] ), 'lastLoginAt' => $u['last_login_at'],
                 'locked' => $u['locked_until'] && strtotime( $u['locked_until'] ) > current_time( 'timestamp' ),
                 'deletable' => mbp_clinic_user_deletable( $u ),
@@ -619,9 +621,11 @@ function mbp_clinic_staff_user_create( WP_REST_Request $req ) {
     if ( ! $clinic ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte.', 404 );
     $username = strtolower( trim( (string) $req->get_param( 'username' ) ) );
     $name     = trim( (string) $req->get_param( 'name' ) );
+    $title    = mbp_clinic_clean_title( $req->get_param( 'title' ) );
     $mobile_raw = trim( (string) $req->get_param( 'mobile' ) );
     if ( ! preg_match( '/^[a-z0-9._-]{3,40}$/', $username ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Användarnamnet får bara ha små bokstäver, siffror, punkt, understreck och bindestreck (3–40 tecken).' );
     if ( $name === '' ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange namn.' );
+    if ( $title === '' ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange titel, till exempel Sjuksköterska.' );
     // Mobilnumret krävs: första inloggningen sker alltid med SMS-kod (authenticator kan aktiveras först efter inloggning).
     if ( $mobile_raw === '' ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange mobilnummer. Första inloggningen sker med SMS-kod.' );
     $mobile = mbp_tel_normalize( $mobile_raw, true );
@@ -630,7 +634,7 @@ function mbp_clinic_staff_user_create( WP_REST_Request $req ) {
 
     $password = mbp_clinic_generate_password();
     $wpdb->insert( "{$wpdb->prefix}mbp_clinic_users", [
-        'clinic_id' => (int) $clinic['id'], 'username' => $username, 'name' => mb_substr( $name, 0, 160 ), 'mobile' => $mobile,
+        'clinic_id' => (int) $clinic['id'], 'username' => $username, 'name' => mb_substr( $name, 0, 160 ), 'title' => $title, 'mobile' => $mobile,
         'password_hash' => password_hash( $password, PASSWORD_DEFAULT ), 'must_change' => 1, 'status' => 'active', 'created_at' => current_time( 'mysql' ),
     ] );
     $new_id = (int) $wpdb->insert_id; // före revisionsloggen: den skriver också en rad och ändrar insert_id
@@ -659,6 +663,18 @@ function mbp_clinic_staff_user_mobile( WP_REST_Request $req ) {
     $operator = mbp_portal_get_current_user();
     mbp_clinic_audit( null, 'MOBILE_CHANGED', null, $u['username'], (int) $u['clinic_id'], 'staff:' . $operator['name'] );
     return rest_ensure_response( [ 'ok' => true ] );
+}
+
+/** Sätter eller byter titel på en klinikanvändare (obligatorisk, fritext). */
+function mbp_clinic_staff_user_title( WP_REST_Request $req ) {
+    $u = mbp_clinic_user_get( (int) $req['id'] );
+    if ( ! $u ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Användaren finns inte.', 404 );
+    $title = mbp_clinic_clean_title( $req->get_param( 'title' ) );
+    if ( $title === '' ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange titel, till exempel Sjuksköterska.' );
+    mbp_clinic_user_update( (int) $u['id'], [ 'title' => $title ] );
+    $operator = mbp_portal_get_current_user();
+    mbp_clinic_audit( null, 'TITLE_CHANGED', null, $u['username'] . ': ' . $title, (int) $u['clinic_id'], 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'ok' => true, 'title' => $title ] );
 }
 
 function mbp_clinic_staff_user_status( WP_REST_Request $req ) {

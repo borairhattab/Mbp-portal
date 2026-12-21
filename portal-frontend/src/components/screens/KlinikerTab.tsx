@@ -114,7 +114,7 @@ function OverviewCard({ clinics, flash, onOpen, onCreated }: { clinics: ClinicIn
               <tbody>
                 {users.map(({ u, c }) => (
                   <tr key={u.id}>
-                    <td style={{ ...td, fontWeight: 700 }}>{u.name}<div className="mono" style={{ fontWeight: 400, fontSize: 12.5, color: 'var(--ink-soft)' }}>{u.username}</div></td>
+                    <td style={{ ...td, fontWeight: 700 }}>{u.name}<div style={{ fontWeight: 400, fontSize: 12.5, color: u.title ? 'var(--ink-soft)' : '#B4362F' }}>{u.title || 'titel saknas'}</div><div className="mono" style={{ fontWeight: 400, fontSize: 12.5, color: 'var(--ink-soft)' }}>{u.username}</div></td>
                     <td style={td}>{c.name}</td>
                     <td style={td}>{u.mobile || <span style={{ color: '#B4362F' }}>saknas</span>}</td>
                     <td style={td}>{u.status === 'inactive' ? badge('Avstängd', true) : u.locked ? badge('Låst', true) : badge('Aktiv')}{u.totp ? ' ' : ''}{u.totp && <span style={{ fontSize: 12, color: 'var(--ink-soft)' }}> authenticator</span>}</td>
@@ -323,18 +323,23 @@ function KitsCard({ clinic, flash }: { clinic: ClinicInfo; flash: (m: string) =>
 function UsersCard({ clinic, flash }: { clinic: ClinicInfo; flash: (m: string) => void }) {
   const qc = useQueryClient()
   const refresh = () => qc.invalidateQueries({ queryKey: ['clinics'] })
-  const [username, setUsername] = useState(''); const [name, setName] = useState(''); const [mobile, setMobile] = useState('')
+  const [username, setUsername] = useState(''); const [name, setName] = useState(''); const [title, setTitle] = useState(''); const [mobile, setMobile] = useState('')
   const [secret, setSecret] = useState<{ username: string; password: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
   const create = async () => {
     setBusy(true)
-    try { const r = await clinicsApi.createUser(clinic.id, { username, name, mobile }); setSecret({ username: r.username, password: r.password }); setUsername(''); setName(''); setMobile(''); refresh() }
+    try { const r = await clinicsApi.createUser(clinic.id, { username, name, title, mobile }); setSecret({ username: r.username, password: r.password }); setUsername(''); setName(''); setTitle(''); setMobile(''); refresh() }
     catch (e) { flash((e as Error).message) } finally { setBusy(false) }
   }
   const reset = async (u: ClinicUser) => {
     if (!window.confirm(`Återställa lösenordet för ${u.username}? Hen måste välja ett nytt vid nästa inloggning.`)) return
     try { const r = await clinicsApi.resetPw(u.id); setSecret(r); refresh() } catch (e) { flash((e as Error).message) }
+  }
+  const changeTitle = async (u: ClinicUser) => {
+    const t = window.prompt(`Titel för ${u.name} (t.ex. Sjuksköterska):`, u.title || '')
+    if (!t || !t.trim()) return
+    try { await clinicsApi.setTitle(u.id, t.trim()); flash('Titeln är uppdaterad'); refresh() } catch (e) { flash((e as Error).message) }
   }
   const changeMobile = async (u: ClinicUser) => {
     const m = window.prompt(`Nytt mobilnummer för ${u.username} (med landskod, t.ex. +46…):`, u.mobile || '')
@@ -366,13 +371,14 @@ function UsersCard({ clinic, flash }: { clinic: ClinicInfo; flash: (m: string) =
       {clinic.users.map(u => (
         <div key={u.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '10px 0', borderTop: '1px solid var(--line)' }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 700 }}>{u.name} <span className="mono" style={{ fontWeight: 500, color: 'var(--ink-soft)', fontSize: 12.5 }}>({u.username})</span></div>
+            <div style={{ fontWeight: 700 }}>{u.name}{u.title ? <span style={{ fontWeight: 500, color: 'var(--ink-soft)' }}>, {u.title}</span> : <span style={{ fontWeight: 500, color: '#B4362F', fontSize: 12.5 }}> · titel saknas</span>} <span className="mono" style={{ fontWeight: 500, color: 'var(--ink-soft)', fontSize: 12.5 }}>({u.username})</span></div>
             <div style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>
               {u.status === 'inactive' ? 'Avstängd · ' : ''}{u.locked ? 'Låst efter felförsök · ' : ''}{u.mustChange ? 'Har inte valt eget lösenord · ' : ''}
               {u.mobile || 'inget mobilnummer'} · {u.totp ? 'authenticator aktiv' : 'SMS-kod'}{u.lastLoginAt ? ` · senast inne ${when(u.lastLoginAt)}` : ' · aldrig inloggad'}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
+            <Button variant="secondary" size="sm" onClick={() => changeTitle(u)}>Ändra titel</Button>
             <Button variant="secondary" size="sm" onClick={() => changeMobile(u)}>Ändra mobil</Button>
             <Button variant="secondary" size="sm" onClick={() => reset(u)}>Återställ lösenord</Button>
             <Button variant="secondary" size="sm" onClick={() => toggle(u)}>{u.status === 'active' ? 'Stäng av' : 'Aktivera'}</Button>
@@ -385,9 +391,11 @@ function UsersCard({ clinic, flash }: { clinic: ClinicInfo; flash: (m: string) =
           <input style={{ ...inp, width: 150 }} value={username} onChange={e => setUsername(e.target.value.toLowerCase())} autoCapitalize="none" /></label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)' }}>Namn
           <input style={{ ...inp, width: 170 }} value={name} onChange={e => setName(e.target.value)} /></label>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)' }}>Titel (krävs)
+          <input style={{ ...inp, width: 170 }} value={title} onChange={e => setTitle(e.target.value)} placeholder="Sjuksköterska" maxLength={80} /></label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)' }}>Mobil (krävs, SMS-kod)
           <input style={{ ...inp, width: 170 }} value={mobile} onChange={e => setMobile(e.target.value)} placeholder="+46…" inputMode="tel" /></label>
-        <Button variant="primary" disabled={busy || !username || !name || !mobile.trim()} onClick={create}>Skapa användare</Button>
+        <Button variant="primary" disabled={busy || !username || !name || !title.trim() || !mobile.trim()} onClick={create}>Skapa användare</Button>
       </div>
     </Card>
   )

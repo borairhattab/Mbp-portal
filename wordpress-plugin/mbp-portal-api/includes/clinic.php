@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
    En order syns hos kliniken bara om ordern har metafältet _mbp_clinic_id = kliniken (patienten valde kliniken i kassan).
    ============================================================= */
 
-define( 'MBP_CLINIC_DB_VERSION', '2' );
+define( 'MBP_CLINIC_DB_VERSION', '3' );
 define( 'MBP_CLINIC_SESSION_COOKIE', 'mbp_clinic_session' );
 define( 'MBP_CLINIC_SESSION_TTL', 10 * HOUR_IN_SECONDS );
 define( 'MBP_CLINIC_MAX_FAILS', 5 );
@@ -52,6 +52,7 @@ function mbp_clinic_maybe_create_tables(): void {
         clinic_id        BIGINT UNSIGNED NOT NULL,
         username         VARCHAR(64) NOT NULL,
         name             VARCHAR(160) NOT NULL,
+        title            VARCHAR(80) NOT NULL DEFAULT '',
         mobile           VARCHAR(24) NOT NULL DEFAULT '',
         password_hash    VARCHAR(255) NOT NULL DEFAULT '',
         must_change      TINYINT(1) NOT NULL DEFAULT 1,
@@ -117,6 +118,17 @@ function mbp_clinic_get( int $id ): ?array {
 function mbp_clinic_all(): array {
     global $wpdb;
     return $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}mbp_clinics ORDER BY id ASC", ARRAY_A ) ?: [];
+}
+
+/** Titel som fritext (t.ex. Sjuksköterska), högst 80 tecken, blanksteg hopdragna. Tom sträng = ingen. */
+function mbp_clinic_clean_title( $raw ): string {
+    return mb_substr( trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( (string) $raw ) ) ), 0, 80 );
+}
+
+/** "Anna Svensson, Sjuksköterska" (bara namnet om titel saknas). Används i orderanteckningar och loggar. */
+function mbp_clinic_user_label( array $user ): string {
+    $t = trim( (string) ( $user['title'] ?? '' ) );
+    return $t !== '' ? $user['name'] . ', ' . $t : (string) $user['name'];
 }
 
 function mbp_clinic_user_get( int $id ): ?array {
