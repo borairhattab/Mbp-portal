@@ -26,7 +26,7 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
 }
 
 export interface Me {
-  name: string; title: string; username: string
+  name: string; title: string; staff?: boolean; username: string
   clinic: { id: number; name: string }
   mustChange: boolean; totpEnrolled: boolean; hasMobile: boolean
 }
@@ -45,6 +45,8 @@ export const clinicApi = {
   verify: (stepToken: string, code: string) => req<Me>('POST', '/verify', { stepToken, code }),
   logout: () => req<{ ok: true }>('POST', '/logout'),
   me:     () => req<Me>('GET', '/me'),
+  staffClinics: () => req<{ name: string; clinics: { id: number; name: string }[] }>('GET', '/staff-clinics'),
+  staffLogin:   (clinicId: number) => req<Me>('POST', '/staff-login', { clinicId }),
   changePassword: (current: string, next: string) => req<{ ok: true }>('POST', '/change-password', { current, new: next }),
   totpSetup:   () => req<{ secret: string; uri: string }>('GET', '/totp-setup'),
   totpConfirm: (code: string) => req<{ ok: true }>('POST', '/totp-setup/confirm', { code }),

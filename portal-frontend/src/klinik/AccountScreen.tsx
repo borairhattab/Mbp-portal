@@ -31,6 +31,8 @@ export function AccountScreen({ me, onChanged }: { me: Me; onChanged: () => void
       <div className="kl-card kl-pad"><div className="kl-kv"><span>Inloggad som</span><span style={{ fontWeight: 700 }}>{me.name}{me.title ? `, ${me.title}` : ''} ({me.username})</span></div>
         <div className="kl-kv"><span>Klinik</span><span>{me.clinic.name}</span></div></div>
 
+      {me.staff && <div className="kl-card kl-pad"><div className="kl-msg">Du är inne som personal med personalportalens inloggning. Lösenord och tvåstegsinloggning hanteras där.</div></div>}
+      {!me.staff && <>
       <div className="kl-card kl-pad">
         <h2>Authenticator-app</h2>
         {me.totpEnrolled
@@ -60,6 +62,7 @@ export function AccountScreen({ me, onChanged }: { me: Me; onChanged: () => void
           <button className="kl-pri" type="submit" disabled={!cur || pw.length < 10}>Spara lösenord</button>
         </form>
       </div>
+      </>}
     </>
   )
 }

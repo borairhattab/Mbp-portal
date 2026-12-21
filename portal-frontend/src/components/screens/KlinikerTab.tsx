@@ -80,7 +80,10 @@ function OverviewCard({ clinics, flash, onOpen, onCreated }: { clinics: ClinicIn
           <h2 style={{ margin: 0 }}>Administrera kliniker och användare</h2>
           <span style={{ fontSize: 13, color: 'var(--ink-soft)' }}>{clinics.length} {clinics.length === 1 ? 'klinik' : 'kliniker'} · {users.length} {users.length === 1 ? 'användare' : 'användare'}</span>
         </button>
-        {expanded && <Button variant={adding ? 'secondary' : 'primary'} onClick={() => setAdding(!adding)}>{adding ? 'Stäng' : '+ Ny klinik'}</Button>}
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <a href="/klinik/" target="_blank" rel="noopener" style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--ink)', textDecoration: 'underline' }}>Öppna klinikportalen</a>
+          {expanded && <Button variant={adding ? 'secondary' : 'primary'} onClick={() => setAdding(!adding)}>{adding ? 'Stäng' : '+ Ny klinik'}</Button>}
+        </div>
       </div>
       {expanded && <div id="klinik-admin-innehall" style={{ marginTop: 10 }}>
       <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginBottom: 14, maxWidth: 700 }}>

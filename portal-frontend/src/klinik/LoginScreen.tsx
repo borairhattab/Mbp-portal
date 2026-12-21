@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { clinicApi, type Me, type Method } from './api'
 
 /** Inloggning i två steg: användarnamn + lösenord + val av bekräftelse, sedan sexsiffrig kod. */
@@ -10,6 +10,13 @@ export function LoginScreen({ logo, onLoggedIn }: { logo: string; onLoggedIn: (m
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Ägare som redan är inloggad i personalportalen kan gå in direkt för en klinik, utan eget klinikkonto.
+  const [staff, setStaff] = useState<{ name: string; clinics: { id: number; name: string }[] } | null>(null)
+  useEffect(() => { clinicApi.staffClinics().then(setStaff).catch(() => setStaff(null)) }, [])
+  const enterAsStaff = async (id: number) => {
+    setBusy(true); setError('')
+    try { onLoggedIn(await clinicApi.staffLogin(id)) } catch (err) { setError((err as Error).message) } finally { setBusy(false) }
+  }
 
   const submitCred = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -36,6 +43,13 @@ export function LoginScreen({ logo, onLoggedIn }: { logo: string; onLoggedIn: (m
           {!step ? (
             <form onSubmit={submitCred} style={{ display: 'contents' }}>
               <div><h1>Klinikportalen</h1><p>Registrera provtagningar.</p></div>
+              {staff && staff.clinics.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 14, borderBottom: '1px solid rgba(255,255,255,.18)' }}>
+                  <div style={{ fontSize: 14, color: 'rgba(255,255,255,.85)' }}>Du är inloggad i personalportalen som <strong>{staff.name}</strong>. Gå in direkt som personal:</div>
+                  {staff.clinics.map(c => <button key={c.id} type="button" className="kl-pri" disabled={busy} onClick={() => enterAsStaff(c.id)}>{c.name}</button>)}
+                  <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.65)' }}>Allt du gör loggas som personal. Eller logga in med ett klinikkonto nedan.</div>
+                </div>
+              )}
               <label className="kl-lbl">Användarnamn
                 <input className="kl-field" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} />
               </label>

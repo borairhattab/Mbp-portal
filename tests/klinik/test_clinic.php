@@ -261,8 +261,10 @@ $GLOBALS['routes'] = []; mbp_portal_register_clinic_routes();
 $perm = []; foreach ( $GLOBALS['routes'] as $r ) $perm[ $r[1] ] = $r[2]['permission_callback'];
 $open = array_keys( array_filter( $perm, fn( $p ) => $p === '__return_true' ) );
 sort( $open ); t( 'bara inloggningsstegen är öppna', $open, [ '/clinic/login', '/clinic/logout', '/clinic/verify' ] );
-$clinic_routes_staff_perm = array_filter( $perm, fn( $p, $route ) => str_starts_with( $route, '/clinic/' ) && str_starts_with( $p, 'mbp_portal_' ), ARRAY_FILTER_USE_BOTH );
-t( 'klinikens rutter använder aldrig personalens behörighet', $clinic_routes_staff_perm, [] );
+// Undantag: de två rutterna där ägaren går in från personalportalen (kräver ägarbehörighet, testas separat längre ned).
+$STAFF_ENTRY = [ '/clinic/staff-clinics', '/clinic/staff-login' ];
+$clinic_routes_staff_perm = array_filter( $perm, fn( $p, $route ) => str_starts_with( $route, '/clinic/' ) && ! in_array( $route, $STAFF_ENTRY, true ) && str_starts_with( $p, 'mbp_portal_' ), ARRAY_FILTER_USE_BOTH );
+t( 'klinikens rutter använder aldrig personalens behörighet (utom ägarens ingång)', $clinic_routes_staff_perm, [] );
 $staff_with_clinic_perm = array_filter( $perm, fn( $p, $route ) => ! str_starts_with( $route, '/clinic/' ) && str_starts_with( $p, 'mbp_clinic_' ), ARRAY_FILTER_USE_BOTH );
 t( 'personalens rutter använder aldrig klinikens behörighet', $staff_with_clinic_perm, [] );
 foreach ( [ '/clinics/(?P<id>\d+)', '/clinics/(?P<id>\d+)/active', '/clinics/(?P<id>\d+)/delete', '/clinic-users/(?P<id>\d+)/delete', '/clinic-users/(?P<id>\d+)/mobile' ] as $rt ) t( "ägare krävs: $rt", $perm[ $rt ] ?? null, 'mbp_portal_agare_required' );
@@ -456,6 +458,43 @@ t( 'etikett med titel', mbp_clinic_user_label( [ 'name' => 'Anna Svensson', 'tit
 t( 'etikett utan titel (äldre användare)', mbp_clinic_user_label( [ 'name' => 'Anna Svensson' ] ), 'Anna Svensson' );
 t( 'me-svaret har titel', mbp_clinic_me_payload( [ 'clinic_id' => 1, 'name' => 'Anna', 'title' => 'Läkare', 'username' => 'a', 'must_change' => 0, 'mobile' => '+4700000002' ] )['title'], 'Läkare' );
 t( 'me-svaret utan titel ger tom sträng', mbp_clinic_me_payload( [ 'clinic_id' => 1, 'name' => 'Anna', 'username' => 'a', 'must_change' => 0, 'mobile' => '' ] )['title'], '' );
+
+/* ---------- Personal (ägare) går in i klinikportalen med personalportalens inloggning ---------- */
+$_COOKIE['mbp_session'] = str_repeat( 'b', 64 ); $GLOBALS['transients'][ 'mbp_sess_' . hash( 'sha256', $_COOKIE['mbp_session'] ) ] = [ 'user_id' => 1 ];
+unset( $_COOKIE[ MBP_CLINIC_SESSION_COOKIE ] );
+$sc = mbp_clinic_route_staff_clinics( new WP_REST_Request( [] ) );
+t( 'ägaren ser aktiva kliniker att öppna', [ $sc['name'], count( $sc['clinics'] ) > 0, array_key_exists( 'id', $sc['clinics'][0] ) ], [ 'Personal', true, true ] );
+t( 'okänd klinik vid personalinloggning', code_of( mbp_clinic_route_staff_login( new WP_REST_Request( [ 'clinicId' => 999 ] ) ) ), 'mbp_clinic_not_found' );
+$db->clinics[2]['active'] = 0;
+t( 'avstängd klinik kan inte öppnas av personal', code_of( mbp_clinic_route_staff_login( new WP_REST_Request( [ 'clinicId' => 2 ] ) ) ), 'mbp_clinic_not_found' );
+$db->clinics[2]['active'] = 1;
+$before_keys = array_keys( $GLOBALS['transients'] );
+$me = mbp_clinic_route_staff_login( new WP_REST_Request( [ 'clinicId' => 1 ] ) );
+t( 'personalinloggning ger me-svar med staff och vald klinik', [ code_of( $me ), $me['staff'], $me['clinic']['id'], $me['mustChange'], $me['title'] ], [ 'ok', true, 1, false, 'Personal' ] );
+$new = array_values( array_diff( array_keys( $GLOBALS['transients'] ), $before_keys ) );
+$sess = $GLOBALS['transients'][ $new[0] ] ?? [];
+t( 'personalsessionen lagrar bara personal-id och klinik (inget lösenord)', [ count( $new ), array_keys( $sess ) === [ 'staff_id', 'clinic_id', 'created_at' ], $sess['staff_id'] ?? null, $sess['clinic_id'] ?? null ], [ 1, true, 1, 1 ] );
+t( 'personalloggning loggas som staff, utan användar-id', [ end( $db->audit )['action'], end( $db->audit )['actor'], end( $db->audit )['user_id'] ], [ 'STAFF_LOGIN', 'staff:Personal', null ] );
+$GLOBALS['staff_token'] = str_repeat( 'c', 64 ); $GLOBALS['transients'][ 'mbp_csess_' . hash( 'sha256', $GLOBALS['staff_token'] ) ] = $sess;
+$_COOKIE[ MBP_CLINIC_SESSION_COOKIE ] = $GLOBALS['staff_token'];
+$cu = mbp_clinic_current_user();
+t( 'klinikkoden ser personalen som virtuell användare', [ $cu['id'], $cu['staff_id'], $cu['clinic_id'], $cu['name'] ], [ 0, 1, 1, 'Personal' ] );
+t( 'virtuell användare släpps in utan lösenordsbyte', mbp_clinic_auth_required( new WP_REST_Request( [] ) ), true );
+t( 'personal kan inte byta lösenord i klinikportalen', code_of( mbp_clinic_route_change_password( new WP_REST_Request( [ 'current' => 'x', 'new' => 'ett-langt-nytt-losenord' ] ) ) ), 'mbp_clinic_staff' );
+t( 'personal kan inte aktivera authenticator i klinikportalen', code_of( mbp_clinic_route_totp_setup( new WP_REST_Request( [] ) ) ), 'mbp_clinic_staff' );
+t( 'personal får patientlistan för vald klinik', isset( mbp_clinic_route_patients( new WP_REST_Request( [ 'seg' => 'wait' ] ) )['patients'] ), true );
+mbp_clinic_audit( $cu, 'PATIENT_VIEW', 1 );
+t( 'handlingar som personal loggas med staff-namn, aldrig som klinikanvändare', [ end( $db->audit )['actor'], end( $db->audit )['user_id'], end( $db->audit )['clinic_id'] ], [ 'staff:Personal', null, 1 ] );
+t( 'etikett i orderanteckningar för personal', mbp_clinic_user_label( $cu ), 'Personal, Personal' );
+unset( $_COOKIE['mbp_session'] );
+t( 'utloggning ur personalportalen stänger även klinikportalen', mbp_clinic_current_user(), null );
+$_COOKIE['mbp_session'] = str_repeat( 'b', 64 );
+t( 'personalsessionen lever igen när personalen är inloggad', mbp_clinic_current_user() !== null, true );
+$GLOBALS['transients'][ 'mbp_csess_' . hash( 'sha256', $GLOBALS['staff_token'] ) ]['clinic_id'] = 999;
+t( 'personalsession mot borttagen/okänd klinik fungerar inte', mbp_clinic_current_user(), null );
+unset( $_COOKIE[ MBP_CLINIC_SESSION_COOKIE ] );
+$perm_ok = true; foreach ( [ '/clinic/staff-clinics', '/clinic/staff-login' ] as $rt ) { $f = array_values( array_filter( $GLOBALS['routes'], fn( $r ) => $r[1] === $rt ) ); $perm_ok = $perm_ok && ( $f[0][2]['permission_callback'] ?? '' ) === 'mbp_portal_agare_required'; }
+t( 'personalrutterna kräver ägare', $perm_ok, true );
 
 echo "\n$n kontroller, $fel fel\n";
 $out = ob_get_clean(); fwrite( STDOUT, $out );

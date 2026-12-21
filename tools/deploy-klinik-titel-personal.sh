@@ -1,5 +1,9 @@
 #!/bin/bash
-# Driftsättning: titel på klinikanvändare (t.ex. Sjuksköterska). Fritext, obligatorisk när man skapar en användare, kan bytas i
+# Driftsättning: (1) personal (ägare) går in i klinikportalen med personalportalens inloggning, och (2) titel på klinikanvändare (t.ex. Sjuksköterska).
+# (1) Ägare som är inloggad i personalportalen ser knappar per klinik på klinikportalens inloggningssida och går direkt in som personal
+#     (ingen ny SMS-kod; sessionen dör när personalsessionen dör; allt loggas som staff:<namn>; lösenord/authenticator hanteras i personalportalen).
+#     Nya rutter /clinic/staff-clinics och /clinic/staff-login kräver ägarbehörighet. Länk "Öppna klinikportalen" under Inställningar > Kliniker.
+# (2) Titel:  Fritext, obligatorisk när man skapar en användare, kan bytas i
 # Inställningar > Kliniker. Visas i personalens användarlista, under namnet i klinikportalen och i orderanteckningarna
 # ("Provtagning registrerad av kliniken (Anna Svensson, Sjuksköterska)...").
 #  - MBP-plugin mbp-portal-api: includes/clinic.php (kolumnen title på mbp_clinic_users, skapas av dbDelta när MBP_CLINIC_DB_VERSION
@@ -7,7 +11,7 @@
 #  - Personalportalens frontend (användarlistan/formuläret) och klinikportalens frontend (rubrik + Konto). Assets additivt, sidorna sist.
 # Inga användare, ordrar eller kit ändras; befintliga användare visas med "titel saknas" tills någon sätter den.
 #
-#   tools/deploy-klinik-titel.sh check | deploy | rollback <backupmapp>
+#   tools/deploy-klinik-titel-personal.sh check | deploy | rollback <backupmapp>
 # Kör via tools/ship.sh.
 set -u
 cd "$(cd "$(dirname "$0")/.." && pwd)" || exit 2
@@ -79,7 +83,8 @@ KCSS="$(grep -o 'assets/klinik-[A-Za-z0-9_-]*\.css' portal-frontend/dist-klinik/
 [ -n "$CSS" ] && [ -f "portal-frontend/dist/$CSS" ] && ok "css $CSS finns" || fail_pre "dist saknar css"
 [ -n "$KJS" ] && [ -f "portal-frontend/dist-klinik/$KJS" ] && ok "klinikbundle $KJS finns" || fail_pre "dist-klinik saknar bundle (kör npm run build:klinik)"
 [ -n "$KCSS" ] && [ -f "portal-frontend/dist-klinik/$KCSS" ] && ok "klinik-css $KCSS finns" || fail_pre "dist-klinik saknar css"
-grep -q "Ändra titel" "portal-frontend/dist/$JS" 2>/dev/null && ok "personalportalens bundle innehåller titelfunktionen" || fail_pre "personalportalens bundle är byggd före ändringen"
+grep -q "Ändra titel" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "Öppna klinikportalen" "portal-frontend/dist/$JS" 2>/dev/null && ok "personalportalens bundle innehåller titelfunktionen och länken till klinikportalen" || fail_pre "personalportalens bundle är byggd före ändringen"
+grep -q "Gå in direkt som personal" "portal-frontend/dist-klinik/$KJS" 2>/dev/null && ok "klinikbundlen innehåller personalinloggningen" || fail_pre "klinikbundlen saknar personalinloggningen"
 grep -q "Hjälp med tidbokning (norsk patient)" "portal-frontend/dist/$JS" 2>/dev/null && ok "bundlen innehåller också portaletiketten (redan live)" || fail_pre "bundlen saknar portaletiketten – bygg om från aktuell main"
 grep -q "https://minablodprover.se" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "https://minablodprover.se" "portal-frontend/dist-klinik/$KJS" 2>/dev/null && ok "API-adressen är inbyggd i båda" || fail_pre "API-adressen saknas i en bundle"
 [ "$(http $SITE/portal/logo-niptonline.png)" = "200" ] && ok "logotypen finns på servern" || fail_pre "logotypen /portal/logo-niptonline.png saknas på servern"
@@ -99,7 +104,7 @@ TC_BEFORE="$(title_col)"; [ "$TC_BEFORE" = "COL:0:COL" ] && ok "kolumnen title f
 if [ "$pre_ok" -ne 1 ]; then echo; echo "FÖRKONTROLLERNA MISSLYCKADES – inget har laddats upp."; exit 1; fi
 if [ "$MODE" = "check" ]; then echo; echo "Allt klart för driftsättning (läsläge, inget uppladdat)."; exit 0; fi
 
-TS="$(date +%Y%m%d-%H%M%S)"; BK="mbp-backups/klinik-titel-$TS"
+TS="$(date +%Y%m%d-%H%M%S)"; BK="mbp-backups/klinik-titel-personal-$TS"
 rollback() {
   local b="$1" f cmd=""
   echo "== ÅTERSTÄLLER från $b"
@@ -139,6 +144,8 @@ curl -s -o /dev/null -m 20 $SITE/ ; TC=""; for i in 1 2 3 4; do TC="$(title_col)
 DB=""; for i in 1 2 3; do DB="$(db_state)"; [ -n "$DB" ] && break; sleep 5; done; echo "  databas: $DB"
 [ "$DB" = "$DB_BEFORE" ] && ok "klinikdata oförändrad (kliniker, användare, kit)" || die "klinikdata ändrades: före $DB_BEFORE, efter $DB"
 TR="$(http_post_code $API/clinic-users/1/title)"; [ "$TR" = "401" ] && ok "titelrutten finns och kräver inloggning" || die "titelrutten svarar $TR (väntade 401)"
+SC="$(http $API/clinic/staff-clinics)"; SL="$(http_post_code $API/clinic/staff-login)"
+[ "$SC" = "401" ] && [ "$SL" = "401" ] && ok "personalrutterna finns och kräver personalinloggning (401 utan session)" || die "personalrutterna svarar $SC/$SL (väntade 401/401)"
 
 echo "== Frontend (assets additivt, sidorna sist)"
 for f in portal-frontend/dist/assets/* portal-frontend/dist-klinik/assets/*; do
@@ -155,5 +162,5 @@ rm -f /tmp/mbp_klinik_page_$$.html
 echo "== Slutkontroll"; check_same "slutkontroll"; ok "sajt, portal och niptonline oförändrade"
 [ "$(routes_state)" = "$(printf 'clinic_me=401\nclinic_patients=401\nstaff_clinics=401')" ] && ok "klinikrutterna fortfarande på plats" || die "klinikrutterna svarar inte som väntat efter frontend"
 junk="$(mk "find $MPLUG $PORTAL $KLINIK -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
-echo; echo "KLART. Backup: $BK   (återställ med: tools/deploy-klinik-titel.sh rollback $BK)"
+echo; echo "KLART. Backup: $BK   (återställ med: tools/deploy-klinik-titel-personal.sh rollback $BK)"
 echo "Nästa: sätt titel på befintliga klinikanvändare i Inställningar > Kliniker (knappen Ändra titel)."

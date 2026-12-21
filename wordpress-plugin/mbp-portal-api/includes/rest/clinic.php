@@ -17,6 +17,8 @@ function mbp_portal_register_clinic_routes(): void {
     $r( '/clinic/verify',                         'POST', 'mbp_clinic_route_verify',         '__return_true' );
     $r( '/clinic/logout',                         'POST', 'mbp_clinic_route_logout',         '__return_true' );
     $r( '/clinic/me',                             'GET',  'mbp_clinic_route_me',             'mbp_clinic_session_required' );
+    $r( '/clinic/staff-clinics',                  'GET',  'mbp_clinic_route_staff_clinics',  'mbp_portal_agare_required' );
+    $r( '/clinic/staff-login',                    'POST', 'mbp_clinic_route_staff_login',    'mbp_portal_agare_required' );
     $r( '/clinic/change-password',                'POST', 'mbp_clinic_route_change_password', 'mbp_clinic_session_required' );
     $r( '/clinic/totp-setup',                     'GET',  'mbp_clinic_route_totp_setup',     'mbp_clinic_auth_required' );
     $r( '/clinic/totp-setup/confirm',             'POST', 'mbp_clinic_route_totp_confirm',   'mbp_clinic_auth_required' );
@@ -61,6 +63,7 @@ function mbp_clinic_me_payload( array $user ): array {
     $clinic = mbp_clinic_get( (int) $user['clinic_id'] );
     return [
         'name'         => $user['name'],
+        'staff'        => ! empty( $user['staff_id'] ),
         'title'        => (string) ( $user['title'] ?? '' ),
         'username'     => $user['username'],
         'clinic'       => [ 'id' => (int) $user['clinic_id'], 'name' => $clinic ? $clinic['name'] : '' ],
@@ -174,12 +177,32 @@ function mbp_clinic_route_logout( WP_REST_Request $req ) {
     return rest_ensure_response( [ 'ok' => true ] );
 }
 
+/** Klinikerna ägaren kan öppna klinikportalen för (kräver giltig personalsession som ägare). */
+function mbp_clinic_route_staff_clinics( WP_REST_Request $req ) {
+    $staff = mbp_portal_get_current_user();
+    $out = [];
+    foreach ( mbp_clinic_all() as $c ) if ( (int) $c['active'] ) $out[] = [ 'id' => (int) $c['id'], 'name' => $c['name'] ];
+    return rest_ensure_response( [ 'name' => $staff['name'], 'clinics' => $out ] );
+}
+
+/** Ägare som redan är inloggad i personalportalen (med sin tvåstegsinloggning) går in i klinikportalen för vald klinik, utan eget klinikkonto. */
+function mbp_clinic_route_staff_login( WP_REST_Request $req ) {
+    $staff  = mbp_portal_get_current_user();
+    $clinic = mbp_clinic_get( (int) $req->get_param( 'clinicId' ) );
+    if ( ! $clinic || ! (int) $clinic['active'] ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte.', 404 );
+    mbp_clinic_set_cookie( mbp_clinic_create_staff_session( (int) $staff['id'], (int) $clinic['id'] ) );
+    $user = mbp_clinic_staff_virtual_user( $staff, (int) $clinic['id'] );
+    mbp_clinic_audit( $user, 'STAFF_LOGIN', null, $clinic['name'] );
+    return rest_ensure_response( mbp_clinic_me_payload( $user ) );
+}
+
 function mbp_clinic_route_me( WP_REST_Request $req ) {
     return rest_ensure_response( mbp_clinic_me_payload( mbp_clinic_current_user() ) );
 }
 
 function mbp_clinic_route_change_password( WP_REST_Request $req ) {
     $user = mbp_clinic_current_user();
+    if ( ! empty( $user['staff_id'] ) ) return mbp_clinic_err( 'mbp_clinic_staff', 'Personal byter lösenord i personalportalen.', 403 );
     $cur  = (string) $req->get_param( 'current' );
     $new  = (string) $req->get_param( 'new' );
     if ( ! password_verify( $cur, $user['password_hash'] ) ) return mbp_clinic_err( 'mbp_clinic_bad_password', 'Nuvarande lösenord stämmer inte.', 403 );
@@ -192,6 +215,7 @@ function mbp_clinic_route_change_password( WP_REST_Request $req ) {
 
 function mbp_clinic_route_totp_setup( WP_REST_Request $req ) {
     $user   = mbp_clinic_current_user();
+    if ( ! empty( $user['staff_id'] ) ) return mbp_clinic_err( 'mbp_clinic_staff', 'Personal använder personalportalens inloggning.', 403 );
     $secret = mbp_totp_generate_secret();
     mbp_clinic_user_update( (int) $user['id'], [ 'totp_pending' => $secret ] );
     return rest_ensure_response( [ 'secret' => $secret, 'uri' => mbp_totp_get_uri( $secret, $user['username'] ) ] );
@@ -199,6 +223,7 @@ function mbp_clinic_route_totp_setup( WP_REST_Request $req ) {
 
 function mbp_clinic_route_totp_confirm( WP_REST_Request $req ) {
     $user = mbp_clinic_current_user();
+    if ( ! empty( $user['staff_id'] ) ) return mbp_clinic_err( 'mbp_clinic_staff', 'Personal använder personalportalens inloggning.', 403 );
     $code = preg_replace( '/\D/', '', (string) $req->get_param( 'code' ) );
     if ( empty( $user['totp_pending'] ) || ! mbp_totp_verify( (string) $user['totp_pending'], $code ) ) {
         return mbp_clinic_err( 'mbp_clinic_bad_code', 'Felaktig kod. Försök igen.', 401 );
@@ -246,7 +271,7 @@ function mbp_clinic_route_patient( WP_REST_Request $req ) {
     $order = mbp_clinic_get_order( (int) $req['id'], (int) $user['clinic_id'] );
     if ( ! $order ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Patienten hittades inte.', 404 );
     // Loggar att personnumret visats, men inte varje tio sekunders uppdatering.
-    $seen = 'mbp_clinic_seen_' . $user['id'] . '_' . $order->get_id();
+    $seen = 'mbp_clinic_seen_' . ( $user['id'] ?: 's' . (int) ( $user['staff_id'] ?? 0 ) ) . '_' . $order->get_id();
     if ( ! get_transient( $seen ) ) {
         set_transient( $seen, 1, 10 * MINUTE_IN_SECONDS );
         mbp_clinic_audit( $user, 'PATIENT_VIEW', $order->get_id() );

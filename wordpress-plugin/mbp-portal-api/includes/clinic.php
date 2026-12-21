@@ -210,7 +210,7 @@ function mbp_clinic_audit( ?array $user, string $action, ?int $order_id = null, 
     global $wpdb;
     $wpdb->insert( "{$wpdb->prefix}mbp_clinic_audit", [
         'clinic_id'  => $user ? (int) $user['clinic_id'] : $clinic_id,
-        'user_id'    => $user ? (int) $user['id'] : null,
+        'user_id'    => ( $user && empty( $user['staff_id'] ) ) ? (int) $user['id'] : null,
         'actor'      => $user ? (string) $user['username'] : $actor,
         'action'     => $action,
         'order_id'   => $order_id,
@@ -226,6 +226,22 @@ function mbp_clinic_create_session( int $user_id ): string {
     $token = bin2hex( random_bytes( 32 ) );
     set_transient( 'mbp_csess_' . hash( 'sha256', $token ), [ 'user_id' => $user_id, 'created_at' => time() ], MBP_CLINIC_SESSION_TTL );
     return $token;
+}
+
+/** Session för personal (ägare) som öppnat klinikportalen från personalportalen: ingen klinikanvändare, bara personalens id + vald klinik. */
+function mbp_clinic_create_staff_session( int $staff_id, int $clinic_id ): string {
+    $token = bin2hex( random_bytes( 32 ) );
+    set_transient( 'mbp_csess_' . hash( 'sha256', $token ), [ 'staff_id' => $staff_id, 'clinic_id' => $clinic_id, 'created_at' => time() ], MBP_CLINIC_SESSION_TTL );
+    return $token;
+}
+
+/** Den "användare" klinikkoden arbetar med när personal är inne: id 0, markerad med staff_id. Allt loggas som staff:<namn>. */
+function mbp_clinic_staff_virtual_user( array $staff, int $clinic_id ): array {
+    return [
+        'id' => 0, 'staff_id' => (int) $staff['id'], 'clinic_id' => $clinic_id, 'username' => 'staff:' . $staff['name'],
+        'name' => (string) $staff['name'], 'title' => 'Personal', 'mobile' => '', 'password_hash' => '', 'must_change' => 0,
+        'status' => 'active', 'totp_enrolled_at' => null, 'totp_pending' => null,
+    ];
 }
 
 function mbp_clinic_destroy_session( string $token ): void {
@@ -251,6 +267,14 @@ function mbp_clinic_current_user(): ?array {
     $token = $_COOKIE[ MBP_CLINIC_SESSION_COOKIE ] ?? '';
     if ( ! is_string( $token ) || strlen( $token ) < 32 ) return null;
     $data = get_transient( 'mbp_csess_' . hash( 'sha256', $token ) );
+    if ( $data && ! empty( $data['staff_id'] ) ) {
+        // Personalsession: gäller bara så länge ägaren fortfarande är inloggad i personalportalen (utloggning där stänger även här).
+        $staff = function_exists( 'mbp_portal_get_current_user' ) ? mbp_portal_get_current_user() : null;
+        if ( ! $staff || (int) $staff['id'] !== (int) $data['staff_id'] || $staff['status'] !== 'active' || $staff['role'] !== 'agare' ) return null;
+        $clinic = mbp_clinic_get( (int) ( $data['clinic_id'] ?? 0 ) );
+        if ( ! $clinic || ! (int) $clinic['active'] ) return null;
+        return mbp_clinic_staff_virtual_user( $staff, (int) $clinic['id'] );
+    }
     if ( ! $data || empty( $data['user_id'] ) ) return null;
     $user = mbp_clinic_user_get( (int) $data['user_id'] );
     if ( ! $user || $user['status'] !== 'active' ) return null;
