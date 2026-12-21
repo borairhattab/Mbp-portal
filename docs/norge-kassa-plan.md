@@ -1,6 +1,6 @@
 # niptonline.no: plan för kassan och flödet efter köpet
 
-Status: **etapp 1 (grunden) utlagd 2026-12-20, etapp 2 (klinikportalen) utlagd 2026-12-21, etapp 4a (mejl, SMS, orderbekräftelse på norska) utlagd 2026-12-21. Etapp 4b (patientsidan + hälsodeklarationen på norska) byggd 2026-12-21 på grenen feat/norge-efterkop, ej utlagd. Etapp 3 och 5 inte påbörjade.** Kvar i etapp 1: Vivi Care-journalen tar fortfarande inte emot 11 siffror (brytaren är av; fråga Vivi vad de vill ha). Skriven 2026-12-20. Bygger på `norge-klinik-plan.md` (klinikportalen) och besluten därefter. Där de skiljer sig gäller den här.
+Status: **etapp 1 (grunden) utlagd 2026-12-20, etapp 2 (klinikportalen) utlagd 2026-12-21, etapp 4a (mejl, SMS, orderbekräftelse på norska) utlagd 2026-12-21. Etapp 4b (patientsidan + hälsodeklarationen på norska) utlagd 2026-12-21. Etapp 3 (kassan) byggd 2026-12-21 på grenen feat/norge-kassa, ej utlagd. Etapp 5 inte påbörjad.** Kvar i etapp 1: Vivi Care-journalen tar fortfarande inte emot 11 siffror (brytaren är av; fråga Vivi vad de vill ha). Skriven 2026-12-20. Bygger på `norge-klinik-plan.md` (klinikportalen) och besluten därefter. Där de skiljer sig gäller den här.
 
 ## 1. Det här behöver du bestämma
 
@@ -131,3 +131,23 @@ Allt ligger i `includes/market-texts.php`; svenska ordrar går aldrig genom den 
 **Servern:** `rest/nipt-process.php` skickar med `market` i statussvaret. Deploy: `tools/deploy-norge-patientsida.sh` (både minablodprover.se och niptonline.se, backup och rollback på båda).
 
 **Inte med i 4b:** enkätmejlet, `/avslojande/` (Det stora ögonblicket) och tack-sidan, personalens SMS-mallar, avsändar-/svarsadress `info@niptonline.no` (patientsidans kontaktadress är fortfarande info@niptonline.se), patientsidans "kliniker nära dig" (bara svenska postnummer), norskspråkig granskning av alla texter (skrivna av Claude).
+
+## 11. Etapp 3: kassan på niptonline.no (byggd 2026-12-21, ej utlagd)
+
+Beslut (ägaren, 2026-12-21):
+- Norska patienter väljer bara bland svenska kliniker (ingen provtagning i Norge) eller kliniken i Strömstad. Ingen norsk klinikslista.
+- Ortordning i listan: Strömstad (egen radio), därefter Karlstad, Östersund, Hede, Kiruna, Stockholm, Göteborg, sedan resten alfabetiskt.
+- Varningsruta före klinikvalet (provet tas hos vald klinik i Sverige, ta med legitimation, vecka 10+0, vissa kliniker kräver tid). Texten är skriven av Claude och ska granskas av ägaren/läkaren och en norsktalande.
+- Kryssrutan "Jeg vil ha hjelp med timebestilling hos valgt klinikk" (+ valfritt önskemål). Vid betald order flaggas ordern i portalen med anledningen och en klockhändelse skapas. Nämn aldrig BankID i norska texter.
+- Provio-kartan bäddas inte in i kassan: knappen öppnar `/har-finns-vi/?klinik=<id>#provio-map` i ny flik. "Veibeskrivelse" öppnar Google Maps med kundens fulla adress som start (texten säger att adressen skickas). Avstånd (luftlinje) visas när norskt postnummer är angivet, via en postnummertabell i webbläsaren (data/no-postcodes.json; saknas än, då visas inga avstånd).
+- Priser (NOK): Basic 5 290, Standard 6 290, Pro 7 490, Twins Basic 5 290, Twins Pro 7 490 (kan åsidosättas med option `mbp_no_prices`). Ingen moms på provet (WooCommerce-skatten gäller bara SE, kontrollerat: norsk order får ingen moms).
+- Avgift för provkit hem: fast 200 NOK (option `mbp_no_kit_fee`), bara när kunden väljer annan klinik än Strömstad. Frakt-/tullfrågor (PostNord ~208 SEK exkl moms, Posten Norge expeditionsavgift 46 NOK, VOEC/DDP) utreds av ägaren.
+
+Byggt:
+- MBP-pluginet: `includes/market-checkout.php` (priser, avgift, klinikval, tidbokningshjälp, fødselsnummer, felmeddelanden på norska), NO-gren i `niptonline-shop.php` (packages/validate-coupon/create-payment med `market=NO`; svensk väg orörd), orderbekräftelsen nämner vald klinik. Test: `tests/marknad/test_market_checkout.php` (42 kontroller).
+- niptonline-pluginet: `market.php` (marknad = konstanten `NIPTCO_MARKET` eller värdnamn niptonline.no), `clinic-list.php` (publik rutt `niptco/v1/clinic-list`), `templates/kassa-no.php`, `tack-no.php`, `assets/checkout-no.js/css`, `tack-no.js`. Svenska kassan använder fortfarande `kassa.php`/`checkout.js` oförändrade.
+- Konstanter att sätta på niptonline.no när uppgifterna finns: `NIPTCO_STROMSTAD_ADDRESS`, `NIPTCO_STROMSTAD_BOOKING_URL`, `NIPTCO_CONTACT_EMAIL`, ev. `NIPTCO_MAP_PATH`.
+- Staging: `tools/stage-local.sh start no` (svenska temat + `NIPTCO_MARKET=NO`, NOK-paket i låtsas-backenden).
+- Deploy: `tools/deploy-norge-kassa.sh` (kontrollerar bl.a. att svenska paketsvaret och svenska kassan/tack-sidan är identiska byte för byte).
+
+Kvar (etapp 3b och före lansering): personalportalen (klockhändelsetypen `booking_help`, visa vald klinik/önskemål i orderdetaljen, knapp "Tid bokad"), norska postnummertabellen (kräver nedladdning, t.ex. GeoNames NO.zip), Stripe NOK + Klarna i testläge, språkgranskning, Strömstads adress och bokningslänk, Provio-embed på niptonline.no, 24-timmarslöftet, fraktbeslut.
