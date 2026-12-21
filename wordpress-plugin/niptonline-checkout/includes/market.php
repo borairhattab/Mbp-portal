@@ -76,6 +76,7 @@ function niptco_config_no(): array {
 	$pc_file = NIPTCO_DIR . 'data/no-postcodes.json';
 	return [
 		'market'        => 'NO',
+		'fixedClinic'   => niptco_on_hidden_no_page() ? 'stromstad' : '',
 		'currency'      => 'NOK',
 		'clinics'       => niptco_get_clinic_list(),
 		// Orterna närmast gränsen först (ägarens ordning 2026-12-21), sedan resten i bokstavsordning. Strömstad är kliniken i klinikportalen.

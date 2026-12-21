@@ -762,6 +762,16 @@
   buildSwitcher();
   mountPaymentElement();
   bindClinic();
+  // Skjult kasse (/no/kassa/): klinikken er fast, Strömstad, og vi bestiller tiden. Valget og kryssruten er skjult men fylles i,
+  // så serveren får samme data som ved vanlig valg (klinikk Strömstad + hjelp med timebestilling).
+  if (CFG.fixedClinic === "stromstad") {
+    var fr = els.form.querySelector('input[name="clinic_mode"][value="stromstad"]');
+    if (fr) fr.checked = true;
+    state.mode = "stromstad";
+    els.bhCheck.checked = true;
+    ["niptco-bh-consent", "niptco-bh-hint"].forEach(function (id) { var e = document.getElementById(id); if (e) e.hidden = true; });
+    updateClinicVisibility();
+  }
   render();
 
   niptcoStat("begin_checkout", state.current.slug);

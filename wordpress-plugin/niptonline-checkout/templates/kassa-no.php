@@ -1,12 +1,16 @@
 <?php if ( ! defined( 'ABSPATH' ) ) exit; ?>
 <?php /* Norsk kasse for niptonline.no (etappe 3). Samme ider og klasser som kassa.php, så checkout-no.js ligner den svenske.
         Tekstene er skrevet av Claude og skal språkgranskes av en norskspråklig før lansering. */ ?>
+<?php /* Skjult norsk kasse på niptonline.se (/no/kassa/): klinikken er fast (Strömstad) och vi bestiller tiden. Ingen klinikkvalg. */
+$niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidden_no_page(); ?>
 <div class="niptco niptco-no" id="niptco-kassa" lang="nb">
 
   <div class="niptco-head">
     <p class="niptco-eyebrow">Kasse</p>
     <h1>Fullfør bestillingen</h1>
-    <p class="niptco-lede">Du velger en klinikk i Sverige der du tar blodprøven. Svaret får du digitalt i din personlige pasientportal.</p>
+    <p class="niptco-lede"><?php echo $niptco_fixed
+      ? 'Vi bestiller time for deg hos klinikken i Strömstad i Sverige. Svaret får du digitalt i din personlige pasientportal.'
+      : 'Du velger en klinikk i Sverige der du tar blodprøven. Svaret får du digitalt i din personlige pasientportal.'; ?></p>
   </div>
 
   <nav class="niptco-progress" aria-label="Fremdrift i kassen">
@@ -105,7 +109,7 @@
           <div class="niptco-divider"></div>
 
           <h2 class="niptco-h2-sm">Adresse</h2>
-          <p class="niptco-hint">Hit sender vi prøvesettet hvis du velger en annen klinikk enn den i Strömstad.</p>
+          <p class="niptco-hint"><?php echo $niptco_fixed ? 'Din adresse i Norge.' : 'Hit sender vi prøvesettet hvis du velger en annen klinikk enn den i Strömstad.'; ?></p>
           <div class="niptco-fields">
             <div class="niptco-field">
               <label for="niptco-addr">Gateadresse</label>
@@ -132,6 +136,19 @@
 
           <div class="niptco-divider"></div>
 
+          <?php if ( $niptco_fixed ) : ?>
+          <h2 class="niptco-h2-sm">Klinikk og time</h2>
+          <div class="niptco-warn" role="note">
+            <strong>Klinikken i Strömstad (Sverige)</strong>
+            <ul>
+              <li>Vi bestiller time for deg og tar kontakt med tidspunkt. Du trenger ikke å bestille selv.</li>
+              <li>Prøven tas på klinikken. Du får ikke prøvesett hjem.</li>
+              <li>Ta med gyldig legitimasjon.</li>
+              <li>Du må være minst i svangerskapsuke 10+0 når prøven tas.</li>
+            </ul>
+          </div>
+          <?php endif; ?>
+          <div id="niptco-clinic-section"<?php echo $niptco_fixed ? ' hidden' : ''; ?>>
           <!-- klinikkvalg -->
           <h2 class="niptco-h2-sm" id="niptco-clinic-h">Velg klinikk</h2>
           <p class="niptco-hint">Blodprøven tas hos en klinikk i Sverige. Vi har ikke prøvetaking i Norge.</p>
@@ -177,13 +194,14 @@
             </div>
             <p class="niptco-msg" data-msg="clinic"></p>
           </fieldset>
+          </div>
 
           <div class="niptco-bh" id="niptco-bh" hidden>
-            <label class="niptco-consent">
+            <label class="niptco-consent" id="niptco-bh-consent">
               <input type="checkbox" id="niptco-bh-check" name="booking_help" value="1">
               <span>Jeg vil ha hjelp med timebestilling hos valgt klinikk.</span>
             </label>
-            <p class="niptco-hint">Noen klinikker har ikke enkel timebestilling på nett. Da bestiller vi timen for deg og tar kontakt.</p>
+            <p class="niptco-hint" id="niptco-bh-hint">Noen klinikker har ikke enkel timebestilling på nett. Da bestiller vi timen for deg og tar kontakt.</p>
             <div class="niptco-field" id="niptco-bw-wrap" hidden>
               <label for="niptco-bw">Ønskede dager og tidspunkt <span class="niptco-optional">(valgfritt)</span></label>
               <textarea id="niptco-bw" name="booking_wishes" rows="2" maxlength="300" placeholder="For eksempel: mandag formiddag"></textarea>

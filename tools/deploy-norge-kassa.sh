@@ -173,7 +173,7 @@ check_pkg "efter niptonline"
 KA=""; for i in 1 2 3; do KA="$(fresh_kassa)"; [ "$KA" = "$KASSA_BEFORE" ] && break; sleep 5; done
 [ "$KA" = "$KASSA_BEFORE" ] && ok "svenska kassan och tack-sidan är identiska (HTML)" || die "kassa/tack ändrades: före $KASSA_BEFORE, efter '$KA'"
 NK_HTML="$(curl -s -m 25 $NIPT/no/kassa/)"; NK_HDR="$(curl -s -o /dev/null -m 25 -w '%{http_code} %{url_effective}' -L $NIPT/no/kassa/)"
-echo "$NK_HTML" | grep -q '"currency":"NOK"' && echo "$NK_HTML" | grep -q 'niptco-clinic' && echo "$NK_HTML" | grep -q 'noindex' && echo "$NK_HTML" | grep -q '/no/tack/' && [ "$NK_HDR" = "200 $NIPT/no/kassa/" ] \
+echo "$NK_HTML" | grep -q '"currency":"NOK"' && echo "$NK_HTML" | grep -q 'niptco-clinic' && echo "$NK_HTML" | grep -q 'noindex' && echo "$NK_HTML" | grep -q 'fixedClinic.:.stromstad' && echo "$NK_HTML" | grep -q '/no/tack/' && [ "$NK_HDR" = "200 $NIPT/no/kassa/" ] \
   && ok "/no/kassa/ svarar 200 med norsk kassa (NOK, kliniker, noindex, tack-länk /no/tack/)" || die "/no/kassa/ är fel ($NK_HDR): $(echo "$NK_HTML" | head -c 200)"
 [ "$(curl -s -o /dev/null -m 25 -w '%{http_code}' $NIPT/no/tack/)" = "200" ] && ok "/no/tack/ svarar 200" || die "/no/tack/ svarar inte 200"
 [ "$(curl -s -m 25 $NIPT/wp-sitemap-posts-page-1.xml | grep -c '/no/')" = "0" ] && ok "sidorna ligger inte i sitemapen" || die "de dolda sidorna ligger i sitemapen"

@@ -69,6 +69,7 @@
 /* Hjelp med timebestilling */
 .niptco-bh{ margin-top:16px; padding:16px; background:var(--cream); border:1px solid var(--line); border-radius:var(--r-sm); }
 .niptco-bh[hidden]{ display:none; }
+.niptco-bh [hidden]{ display:none; }
 .niptco-bh .niptco-field{ margin-top:12px; }
 
 /* Mykt varsel (stopper ikke bestillingen) */
