@@ -1,6 +1,6 @@
 # niptonline.no: plan för kassan och flödet efter köpet
 
-Status: **etapp 1 (grunden) utlagd 2026-12-20 kl. 20. Övriga etapper inte påbörjade.** Kvar i etapp 1: Vivi Care-journalen tar fortfarande inte emot 11 siffror (brytaren är av; fråga Vivi vad de vill ha). Skriven 2026-12-20. Bygger på `norge-klinik-plan.md` (klinikportalen) och besluten därefter. Där de skiljer sig gäller den här.
+Status: **etapp 1 (grunden) utlagd 2026-12-20, etapp 2 (klinikportalen) utlagd 2026-12-21. Etapp 4a (mejl, SMS och orderbekräftelse på norska) byggd 2026-12-21 på grenen feat/norge-efterkop, ej utlagd. Etapp 3 och 5 inte påbörjade.** Kvar i etapp 1: Vivi Care-journalen tar fortfarande inte emot 11 siffror (brytaren är av; fråga Vivi vad de vill ha). Skriven 2026-12-20. Bygger på `norge-klinik-plan.md` (klinikportalen) och besluten därefter. Där de skiljer sig gäller den här.
 
 ## 1. Det här behöver du bestämma
 
@@ -106,3 +106,14 @@ Varje etapp godkänns och deployas för sig.
 | Frakt | `postnord.php`, `postnord-shipments.php` |
 | Ordernamn | `brand.php` |
 | Kliniklista | `wordpress-theme/niptonline/niptonline-clinics.php` |
+
+## 9. Etapp 4a: norska mejl och SMS (byggd 2026-12-21, ej utlagd)
+
+Allt ligger i `includes/market-texts.php`; svenska ordrar går aldrig genom den (orderbekräftelsens HTML och mejlramen är verifierade byte för byte mot de gamla).
+
+- **Mejl till patienten** (nyckel i sista parametern till `mbp_portal_send_patient_mail`): hälsodeklaration, rättelse av hälsodeklaration, påminnelse om provtagning, personlig sida/processlänk (även "skicka länken igen"), notis om nytt läkarmeddelande, remiss, provsvar, Det stora ögonblicket. Mejl till personalen är kvar på svenska.
+- **Orderbekräftelsen** (WooCommerce-mallen): norska texter, ämnesrader, etiketter och sidfot. Skiljer på klinikval (`_mbp_clinic_id` satt = provtagning på kliniken, inget kit hem) och kit hem.
+- **Portallänk och hälsodeklaration-SMS direkt vid orderbekräftelsen** för norska ordrar (beslut 2026-12-20), i stället för när kitet skickas. Även de automatiska utskicken (läkarmeddelande, påminnelse-SMS) startar då.
+- **SMS:** kit/hälsodeklaration, påminnelserna och läkarmeddelandet har fasta norska texter (de svenska inställningstexterna i Automatiska utskick gäller bara svenska ordrar).
+- **Kontaktadress** i norska mejl är info@niptonline.se tills niptonline.no har egen brevlåda; sätt `MBP_NIPTONLINE_NO_EMAIL` i wp-config.php då (etapp 5).
+- **Inte gjort än (etapp 4b):** patientsidan och hälsodeklarationsformuläret på norska, enkätmejlet, personalens SMS-mallar, mejl om paketbyte (stängt för norska ordrar), avsändarnamn/brevlåda niptonline.no. Texterna är skrivna av Claude och ska språkgranskas av en norskspråkig.
