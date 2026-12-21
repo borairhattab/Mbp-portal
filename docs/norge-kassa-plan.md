@@ -1,6 +1,6 @@
 # niptonline.no: plan för kassan och flödet efter köpet
 
-Status: **etapp 1 (grunden) utlagd 2026-12-20, etapp 2 (klinikportalen) utlagd 2026-12-21. Etapp 4a (mejl, SMS och orderbekräftelse på norska) byggd 2026-12-21 på grenen feat/norge-efterkop, ej utlagd. Etapp 3 och 5 inte påbörjade.** Kvar i etapp 1: Vivi Care-journalen tar fortfarande inte emot 11 siffror (brytaren är av; fråga Vivi vad de vill ha). Skriven 2026-12-20. Bygger på `norge-klinik-plan.md` (klinikportalen) och besluten därefter. Där de skiljer sig gäller den här.
+Status: **etapp 1 (grunden) utlagd 2026-12-20, etapp 2 (klinikportalen) utlagd 2026-12-21, etapp 4a (mejl, SMS, orderbekräftelse på norska) utlagd 2026-12-21. Etapp 4b (patientsidan + hälsodeklarationen på norska) byggd 2026-12-21 på grenen feat/norge-efterkop, ej utlagd. Etapp 3 och 5 inte påbörjade.** Kvar i etapp 1: Vivi Care-journalen tar fortfarande inte emot 11 siffror (brytaren är av; fråga Vivi vad de vill ha). Skriven 2026-12-20. Bygger på `norge-klinik-plan.md` (klinikportalen) och besluten därefter. Där de skiljer sig gäller den här.
 
 ## 1. Det här behöver du bestämma
 
@@ -107,7 +107,7 @@ Varje etapp godkänns och deployas för sig.
 | Ordernamn | `brand.php` |
 | Kliniklista | `wordpress-theme/niptonline/niptonline-clinics.php` |
 
-## 9. Etapp 4a: norska mejl och SMS (byggd 2026-12-21, ej utlagd)
+## 9. Etapp 4a: norska mejl och SMS (utlagd 2026-12-21)
 
 Allt ligger i `includes/market-texts.php`; svenska ordrar går aldrig genom den (orderbekräftelsens HTML och mejlramen är verifierade byte för byte mot de gamla).
 
@@ -117,3 +117,17 @@ Allt ligger i `includes/market-texts.php`; svenska ordrar går aldrig genom den 
 - **SMS:** kit/hälsodeklaration, påminnelserna och läkarmeddelandet har fasta norska texter (de svenska inställningstexterna i Automatiska utskick gäller bara svenska ordrar).
 - **Kontaktadress** i norska mejl är info@niptonline.se tills niptonline.no har egen brevlåda; sätt `MBP_NIPTONLINE_NO_EMAIL` i wp-config.php då (etapp 5).
 - **Inte gjort än (etapp 4b):** patientsidan och hälsodeklarationsformuläret på norska, enkätmejlet, personalens SMS-mallar, mejl om paketbyte (stängt för norska ordrar), avsändarnamn/brevlåda niptonline.no. Texterna är skrivna av Claude och ska språkgranskas av en norskspråkig.
+
+## 10. Etapp 4b: patientsidan och hälsodeklarationen på norska (byggd 2026-12-21, ej utlagd)
+
+**Hur:** patientsidan (`[mbp_nipt_process]`, körs på niptonline.se:s server) och hälsodeklarationsformuläret har kvar sin svenska kod. En ny fil `niptonline-checkout/assets/nipt-nb.js` översätter den synliga texten i webbläsaren (text, placeholder, title, aria-label) med en ordlista, där nyckeln är den exakta svenska texten. Filen laddas **bara** när statussvaret har `market: "NO"` eller sidan körs på niptonline.no. Svenska patienter laddar den aldrig, och deras sida är oförändrad (jämförd byte för byte mot gamla koden, 5 lägen x 3 vyer).
+
+**Visningsöversättning enbart.** Det som lagras är oförändrat: hälsodeklarationens svarsalternativ (t.ex. "Ja", "Nej", "Friskförklarad") är fortfarande de svenska strängarna som värde, bara den synliga texten är norsk. Patientens och läkarens egna meddelanden i chatten översätts aldrig (de skyddas av `.mbp-nipt-msg-bubble`). Läkarens meddelanden är svenska tills chattöversättning byggs (se todo).
+
+**Norskt läge ändrar också:** datumformat (nb-NO, norska veckodagar/månader i paketkortet), fødselsnummer med 11 siffror i nedladdningsrutorna för remiss och provsvar (servern godtog redan 11 siffror), `<html lang="nb">`.
+
+**Underhåll:** ordlistan ligger i `tools/i18n-nb/dict_app.py` (patientsidans JS-texter) och `dict_hd.py` (hälsodeklarationens fält, serverfel, mönster med dynamiska delar). Efter ändring: `python3 tools/i18n-nb/gen.py`, sedan `node tests/nb/test_nipt_nb.js`. Ny svensk text på patientsidan som saknas i ordlistan visas på svenska i norskt läge (ingen krasch). Hälsodeklarationens schema (`mbp_hd_schema()`) är genomgånget mot ordlistan; ny fältetikett där kräver en ny rad.
+
+**Servern:** `rest/nipt-process.php` skickar med `market` i statussvaret. Deploy: `tools/deploy-norge-patientsida.sh` (både minablodprover.se och niptonline.se, backup och rollback på båda).
+
+**Inte med i 4b:** enkätmejlet, `/avslojande/` (Det stora ögonblicket) och tack-sidan, personalens SMS-mallar, avsändar-/svarsadress `info@niptonline.no` (patientsidans kontaktadress är fortfarande info@niptonline.se), patientsidans "kliniker nära dig" (bara svenska postnummer), norskspråkig granskning av alla texter (skrivna av Claude).
