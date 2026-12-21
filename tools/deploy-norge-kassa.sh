@@ -7,7 +7,10 @@
 # Här kontrolleras att svenska kunder inte märker något: paketsvaret (kropp, byte för byte), svenska kassan och tack-sidan (HTML utan
 # tidsstämpel), portalens orderdata (kontrollsummor, 60 ordrar + ekonomi), sajtens, portalens och partner-API:ts svar. Därefter att
 # paketsvaret för market=NO ger NOK-priser och att den nya kliniklistan svarar. Inget i databasen ändras.
-# Rollback återställer filerna och flyttar undan de nya.
+# Dessutom skapas tre sidor på niptonline.se (ändring i databasen): en tom föräldersida "no" (noindex, inte länkad) och under den
+# "kassa" ([niptonline_kassa]) och "tack" ([niptonline_tack]), alltså /no/kassa/ och /no/tack/. Det är den dolda norska kassan som
+# används tills niptonline.no finns. Id:na sparas i backupmappen.
+# Rollback återställer filerna, flyttar undan de nya och lägger de tre sidorna i papperskorgen (raderas inte).
 #
 #   tools/deploy-norge-kassa.sh check | deploy | rollback <backupmapp-mbp> <backupmapp-niptonline>
 # Kör via tools/ship.sh.
@@ -74,7 +77,7 @@ echo "CHK:" . count( $rows ) . ":" . md5( serialize( $rows ) ) . ":" . count( $f
 tax_info() { wp_marker TAX 'echo "TAX:enabled=" . ( wc_tax_enabled() ? "ja" : "nej" ) . ",satser=" . count( WC_Tax::get_rates_for_tax_class( "" ) ) . ",priser_inkl_moms=" . get_option( "woocommerce_prices_include_tax" ) . ":TAX";'; }
 
 WPCLI='$_SERVER["HTTP_HOST"]="niptonline.se"; $_SERVER["REQUEST_URI"]="/"; define("DISABLE_WP_CRON",true); require "wp-load.php"; if(!function_exists("w3tc_flush_url")) exit(3);'
-flush() { nk "cd public_html && php -r '$WPCLI w3tc_flush_url(home_url(\"/kassa/\")); w3tc_flush_url(home_url(\"/tack/\"));'" >/dev/null 2>&1; }
+flush() { nk "cd public_html && php -r '$WPCLI foreach([\"/kassa/\",\"/tack/\",\"/no/\",\"/no/kassa/\",\"/no/tack/\"] as \$u) w3tc_flush_url(home_url(\$u));'" >/dev/null 2>&1; }
 fresh_kassa() { local v i; flush; for i in 1 2 3; do v="$(kassa_sum)"; case "$v" in *"kassa= "*|*"tack="|*"tack= "*) sleep 4;; *) echo "$v"; return;; esac; done; echo "$v"; }
 
 ALLNEW_M="$MNEW"; ALLCH_M="$MCHANGED"
@@ -102,6 +105,7 @@ echo "  skatteläge på live (bara läsning): $(retry tax_info)"
 for f in $MNEW; do [ "$(mk "[ -e $MPLUG/$f ] && echo finns || echo saknas")" = "saknas" ] && ok "$f finns inte på minablodprover (skapas)" || fail_pre "$f finns redan på minablodprover"; done
 for f in $NNEW; do [ "$(nk "[ -e $NPLUG/$f ] && echo finns || echo saknas")" = "saknas" ] && ok "$f finns inte på niptonline (skapas)" || fail_pre "$f finns redan på niptonline"; done
 [ "$(http $NIPT/wp-json/niptco/v1/clinic-list)" = "404" ] && ok "kliniklistans rutt finns inte sedan förut" || fail_pre "kliniklistans rutt finns redan"
+[ "$(nk "cd public_html && wp post list --post_type=page --name=no --post_status=any --field=ID 2>/dev/null | wc -l | tr -d ' '")" = "0" ] && ok "sidan 'no' finns inte sedan förut (skapas)" || fail_pre "sidan 'no' finns redan på niptonline.se"
 if [ "$pre_ok" -ne 1 ]; then echo; echo "FÖRKONTROLLERNA MISSLYCKADES – inget har laddats upp."; exit 1; fi
 if [ "$MODE" = "check" ]; then echo; echo "Allt klart för driftsättning (läsläge, inget uppladdat)."; exit 0; fi
 
@@ -109,6 +113,9 @@ TS="$(date +%Y%m%d-%H%M%S)"; BKM="mbp-backups/norge-kassa-$TS"; BKN="mbp-backups
 rollback() {
   local bm="$1" bn="$2" f cmd=""
   echo "== ÅTERSTÄLLER från $bm (minablodprover) och $bn (niptonline)"
+  # De dolda sidorna först i papperskorgen (barn före förälder; inget raderas för gott).
+  local ids; ids="$(nk "cat $bn/skapade-sidor.txt 2>/dev/null" | tr '\n' ' ' | sed 's/ *$//')"
+  if [ -n "$ids" ]; then nk "cd public_html && wp post delete $ids >/dev/null 2>&1" && echo "  sidorna ($ids) ligger i papperskorgen" || echo "  KUNDE INTE FLYTTA SIDORNA ($ids) TILL PAPPERSKORGEN – gör det för hand"; fi
   # Ändrade filer först (så att inget längre pekar på de nya), därefter de nya filerna undan.
   for f in $NCHANGED; do nk "cp -p $bn/n-$(key $f) $NPLUG/$f" && echo "  återställt (niptonline): $f" || echo "  ÅTERSTÄLLNINGEN AV $f MISSLYCKADES – backup: $bn"; done
   for f in $NNEW; do nk "[ ! -f $NPLUG/$f ] || mv $NPLUG/$f $bn/$(key $f).borttagen" && echo "  borttagen (flyttad till backupen): $f" || echo "  KUNDE INTE FLYTTA $f – backup: $bn"; done
@@ -158,10 +165,18 @@ for f in $NNEW; do case "$f" in *.php) nk "php -l $NPLUG/$f >/dev/null" || die "
 NMV=""; for f in $NCHANGED; do NMV="$NMV mv $NPLUG/$f.ny $NPLUG/$f &&"; done
 nk "$NMV true" || die "filbytet (niptonline)"
 ok "ändrade filer bytta"
+# Dolda norska sidor: förälder 'no', barn 'kassa' och 'tack'. Id:na skrivs till backupmappen direkt (rollback läser dem där).
+PG="$(nk "cd public_html && P=\$(wp post create --post_type=page --post_status=publish --post_title='Norge' --post_name=no --porcelain) && echo \$P > $BKN/skapade-sidor.txt && T=\$(wp post create --post_type=page --post_status=publish --post_title='Tack' --post_name=tack --post_parent=\$P --post_content='[niptonline_tack]' --porcelain) && echo \$T >> $BKN/skapade-sidor.txt && K=\$(wp post create --post_type=page --post_status=publish --post_title='Kassa' --post_name=kassa --post_parent=\$P --post_content='[niptonline_kassa]' --porcelain) && echo \$K >> $BKN/skapade-sidor.txt && tr '\\n' ' ' < $BKN/skapade-sidor.txt")"
+[ -n "$PG" ] && ok "dolda sidor skapade (id: $PG)" || die "kunde inte skapa de dolda sidorna"
 flush; sleep 3; check_same "efter niptonline"; ok "sajt, portal, niptonline, svenska kassan och partner-API oförändrade (status)"
 check_pkg "efter niptonline"
 KA=""; for i in 1 2 3; do KA="$(fresh_kassa)"; [ "$KA" = "$KASSA_BEFORE" ] && break; sleep 5; done
 [ "$KA" = "$KASSA_BEFORE" ] && ok "svenska kassan och tack-sidan är identiska (HTML)" || die "kassa/tack ändrades: före $KASSA_BEFORE, efter '$KA'"
+NK_HTML="$(curl -s -m 25 $NIPT/no/kassa/)"; NK_HDR="$(curl -s -o /dev/null -m 25 -w '%{http_code} %{url_effective}' -L $NIPT/no/kassa/)"
+echo "$NK_HTML" | grep -q '"currency":"NOK"' && echo "$NK_HTML" | grep -q 'niptco-clinic' && echo "$NK_HTML" | grep -q 'noindex' && echo "$NK_HTML" | grep -q '/no/tack/' && [ "$NK_HDR" = "200 $NIPT/no/kassa/" ] \
+  && ok "/no/kassa/ svarar 200 med norsk kassa (NOK, kliniker, noindex, tack-länk /no/tack/)" || die "/no/kassa/ är fel ($NK_HDR): $(echo "$NK_HTML" | head -c 200)"
+[ "$(curl -s -o /dev/null -m 25 -w '%{http_code}' $NIPT/no/tack/)" = "200" ] && ok "/no/tack/ svarar 200" || die "/no/tack/ svarar inte 200"
+[ "$(curl -s -m 25 $NIPT/wp-sitemap-posts-page-1.xml | grep -c '/no/')" = "0" ] && ok "sidorna ligger inte i sitemapen" || die "de dolda sidorna ligger i sitemapen"
 CL="$(curl -s -m 25 $NIPT/wp-json/niptco/v1/clinic-list)"
 echo "$CL" | grep -q '"clinics"' && echo "$CL" | grep -q 'Strömstad\|Stockholm\|St\\u00f6ckholm\|Stockholm' && ok "kliniklistan svarar ($(echo "$CL" | grep -o '"id"' | wc -l | tr -d ' ') kliniker)" || die "kliniklistan svarar inte rätt: $(echo "$CL" | head -c 200)"
 for f in assets/checkout-no.js assets/checkout-no.css assets/tack-no.js data/no-postcodes.json; do [ "$(http $NIPT/wp-content/plugins/niptonline-checkout/$f)" = "200" ] && true || die "$f nås inte utifrån"; done
@@ -170,4 +185,4 @@ echo "== Slutkontroll"; check_same "slutkontroll"; ok "sajt, portal och niptonli
 junk="$(mk "find $MPLUG -newer $BKM -name '._*' 2>/dev/null | head -3")$(nk "find $NPLUG -newer $BKN -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
 echo; echo "KLART. Backuper: $BKM (minablodprover), $BKN (niptonline)"
 echo "Återställ med: tools/deploy-norge-kassa.sh rollback $BKM $BKN"
-echo "Den norska kassan är inte nåbar för någon än (ingen niptonline.no). Svenska kunder är oförändrade."
+echo "Den norska kassan nås bara via den dolda länken $NIPT/no/kassa/ (inte länkad, noindex). Svenska kunder är oförändrade."

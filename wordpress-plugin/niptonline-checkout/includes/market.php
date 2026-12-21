@@ -57,6 +57,17 @@ add_filter( 'wp_robots', function ( $robots ) {
 	return $robots;
 } );
 
+/* ...och inte heller stå i sitemapen (föräldersidan "no" och dess barn). */
+add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
+	if ( 'page' !== $post_type ) return $args;
+	$no = get_page_by_path( 'no' );
+	if ( $no && (int) $no->post_parent === 0 ) {
+		$ids = get_posts( [ 'post_type' => 'page', 'post_parent' => $no->ID, 'fields' => 'ids', 'numberposts' => 20, 'post_status' => 'any' ] );
+		$args['post__not_in'] = array_merge( $args['post__not_in'] ?? [], [ $no->ID ], $ids );
+	}
+	return $args;
+}, 10, 2 );
+
 /**
  * Det norska kassan behöver utöver niptco_config(): kliniklistan, ordningen på orterna, kartsidan, avgiften för kit hem
  * och uppgifter om kliniken i Strömstad (adress och bokningslänk läggs in när de är klara: NIPTCO_STROMSTAD_ADDRESS / _BOOKING_URL).
