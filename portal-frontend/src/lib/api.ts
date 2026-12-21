@@ -343,14 +343,7 @@ export interface PnSettings {
   warnOutDays: number; warnInDays: number; retentionDays: number
   hasKeyProd: boolean; hasKeySandbox: boolean
 }
-/** Norsk order med vald egen klinik (Strömstad): returetikett med Galenius Health AB som avsändare, fakturerad Life Genomics. */
-export interface PnClinicReturn {
-  eligible: boolean; canBook: boolean; reason: string | null; env: 'prod' | 'sandbox'; sender: string; count: number
-  last: { trackingId: string; shipmentId: number; bookedAt: string; bookedBy: string } | null
-}
 export const postnordApi = {
-  clinicReturnState: (id: number) => get<PnClinicReturn>(`/orders/${id}/postnord/clinic-return`),
-  clinicReturnBook:  (id: number, again = false) => post<PnClinicReturn>(`/orders/${id}/postnord/clinic-return`, { confirm: true, again }),
   state:    (id: number) => get<PnState>(`/orders/${id}/postnord/state`),
   /** Bokar utgående kit + retur. Klienten måste bekräfta (confirm) eftersom bokningen kostar. */
   book:     (id: number) => post<PnState>(`/orders/${id}/postnord/book`, { confirm: true }),
