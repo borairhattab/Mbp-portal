@@ -21,7 +21,7 @@ MPLUG="public_html/wp-content/plugins/mbp-portal-api"; LM="wordpress-plugin/mbp-
 NPLUG="public_html/wp-content/plugins/niptonline-checkout"; LN="wordpress-plugin/niptonline-checkout"
 MNEW="includes/market-checkout.php"
 MCHANGED="mbp-portal-api.php includes/market-texts.php includes/rest/niptonline-shop.php templates/emails/niptonline-order-email.php"
-NNEW="assets/checkout-no.js assets/checkout-no.css assets/tack-no.js includes/market.php includes/clinic-list.php templates/kassa-no.php templates/tack-no.php"
+NNEW="assets/checkout-no.js assets/checkout-no.css assets/tack-no.js data/no-postcodes.json includes/market.php includes/clinic-list.php templates/kassa-no.php templates/tack-no.php"
 NCHANGED="niptonline-checkout.php includes/rest-checkout.php"
 SITE="https://minablodprover.se"; NIPT="https://niptonline.se"; API="$SITE/wp-json/mbp/v1"
 mk()  { ssh -i "$MKEY" -o BatchMode=yes -o ConnectTimeout=30 "$MH" "$@"; }
@@ -164,7 +164,7 @@ KA=""; for i in 1 2 3; do KA="$(fresh_kassa)"; [ "$KA" = "$KASSA_BEFORE" ] && br
 [ "$KA" = "$KASSA_BEFORE" ] && ok "svenska kassan och tack-sidan är identiska (HTML)" || die "kassa/tack ändrades: före $KASSA_BEFORE, efter '$KA'"
 CL="$(curl -s -m 25 $NIPT/wp-json/niptco/v1/clinic-list)"
 echo "$CL" | grep -q '"clinics"' && echo "$CL" | grep -q 'Strömstad\|Stockholm\|St\\u00f6ckholm\|Stockholm' && ok "kliniklistan svarar ($(echo "$CL" | grep -o '"id"' | wc -l | tr -d ' ') kliniker)" || die "kliniklistan svarar inte rätt: $(echo "$CL" | head -c 200)"
-for f in assets/checkout-no.js assets/checkout-no.css assets/tack-no.js; do [ "$(http $NIPT/wp-content/plugins/niptonline-checkout/$f)" = "200" ] && true || die "$f nås inte utifrån"; done
+for f in assets/checkout-no.js assets/checkout-no.css assets/tack-no.js data/no-postcodes.json; do [ "$(http $NIPT/wp-content/plugins/niptonline-checkout/$f)" = "200" ] && true || die "$f nås inte utifrån"; done
 ok "norska kassans filer serveras (200)"
 echo "== Slutkontroll"; check_same "slutkontroll"; ok "sajt, portal och niptonline oförändrade"
 junk="$(mk "find $MPLUG -newer $BKM -name '._*' 2>/dev/null | head -3")$(nk "find $NPLUG -newer $BKN -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
