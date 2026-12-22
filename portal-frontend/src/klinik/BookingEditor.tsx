@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { clinicApi, fmtBooked } from './api'
+import { conflictMessage, conflictsFor, useBookedSlots } from './bookedSlots'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
@@ -17,6 +18,7 @@ export function BookingEditor({ id, current, onDone }: { id: number; current: st
   const clear = useMutation({ mutationFn: () => clinicApi.setBooking(id, { clear: true }), onSuccess: saved, onError: (e: Error) => setErr(e.message) })
   const busy = save.isPending || clear.isPending
   const notMonday = date !== '' && new Date(date + 'T12:00:00Z').getUTCDay() !== 1
+  const clash = conflictsFor(useBookedSlots(), date, time, id)
   return (
     <div className="kl-book">
       {current && <div style={{ fontSize: 14 }}>Bokad: <strong>{fmtBooked(current)}</strong></div>}
@@ -28,6 +30,7 @@ export function BookingEditor({ id, current, onDone }: { id: number; current: st
         {onDone && <button className="kl-link" onClick={onDone}>Stäng</button>}
       </div>
       {notMonday && <div style={{ fontSize: 12.5, color: '#7A520B' }}>Obs: {date} är inte en måndag. Provtagning sker normalt bara på måndagar.</div>}
+      {clash.length > 0 && <div style={{ fontSize: 12.5, color: '#7A520B' }} role="status">Obs: {conflictMessage(clash)} Du kan ändå spara om ni tar emot flera samtidigt.</div>}
       {err && <div className="kl-err" role="alert">{err}</div>}
     </div>
   )

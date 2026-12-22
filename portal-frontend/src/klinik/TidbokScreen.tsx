@@ -3,14 +3,15 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { clinicApi, type PatientRow } from './api'
 import { BookingEditor } from './BookingEditor'
+import { SlotBooker } from './SlotBooker'
+import { SLOT_MIN } from './bookedSlots'
 
-/** Tidbok: veckokalender (Mån–Fre, helg visas bara om något är bokat där). På mobil: en dag i taget som lista. */
+/** Tidbok: veckokalender mån–sön. Klick på en ledig tid bokar en patient dit. På mobil: en dag i taget som lista. */
 
 const DAYS = ['Mån', 'Tis', 'Ons', 'Tors', 'Fre', 'Lör', 'Sön']
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
 const MONTHS_LONG = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
 const DAYS_LONG = ['Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag', 'Söndag']
-const SLOT_MIN = 30
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -74,6 +75,7 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
   const [selDay, setSelDay] = useState<string | null>(null)
   const [openUnbooked, setOpenUnbooked] = useState(false)
   const [editId, setEditId] = useState<number | null>(null)
+  const [slot, setSlot] = useState<{ date: string; time: string } | null>(null)
   const wait = useQuery({ queryKey: ['patients', 'wait', ''], queryFn: () => clinicApi.patients('wait', ''), refetchInterval: 30000 })
   const done = useQuery({ queryKey: ['patients', 'done', ''], queryFn: () => clinicApi.patients('done', ''), refetchInterval: 30000 })
 
@@ -134,6 +136,15 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
   const loading = wait.isLoading || done.isLoading
   const error = (wait.error ?? done.error) as Error | null
 
+  /** Klick på en tom plats i en dags kolumn: avrundar nedåt till närmaste halvtimme och öppnar bokningsrutan. Bokningsblock hanterar sina egna klick. */
+  const clickEmpty = (key: string) => (e: React.MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('.kl-tb-block')) return
+    const r = e.currentTarget.getBoundingClientRect()
+    const frac = Math.min(0.999, Math.max(0, (e.clientY - r.top) / r.height))
+    const m = startH * 60 + Math.floor((frac * hours * 60) / SLOT_MIN) * SLOT_MIN
+    setSlot({ date: key, time: `${pad(Math.floor(m / 60))}:${pad(m % 60)}` })
+  }
+
   const blockContent = (b: Booking) => (<><b className="mono">{b.time}</b>{' '}<span style={{ fontWeight: 700 }}>{b.row.name}</span></>)
 
   const grid = (
@@ -153,14 +164,14 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
           return (
             <div key={key} className={`kl-tb-day${isWeekend(d) ? ' we' : ''}`}>
               <div className={`kl-tb-head${isToday ? ' today' : ''}${isWeekend(d) ? ' we' : ''}`}><b>{DAYS[(d.getDay() + 6) % 7]}</b><span>{d.getDate()} {MONTHS[d.getMonth()]}</span></div>
-              <div className="kl-tb-body" style={{ ['--kl-hours' as string]: hours }}>
+              <div className={`kl-tb-body${key >= todayIso ? ' free' : ''}`} style={{ ['--kl-hours' as string]: hours }} onClick={key >= todayIso ? clickEmpty(key) : undefined} title={key >= todayIso ? 'Klicka på en ledig tid för att boka en patient' : undefined}>
                 {Array.from({ length: hours + 1 }, (_, i) => <div key={i} className="kl-tb-line" style={{ top: `${(i / hours) * 100}%` }} />)}
                 {isToday && nowMin >= startH * 60 && nowMin <= endH * 60 && <div className="kl-tb-now" style={{ top: pos(nowMin) }} aria-hidden />}
                 {dayList.map(({ b, col, cols }) => {
                   const k = kindOf(b)
                   return (
-                    <button key={b.row.id} className="kl-tb-block" onClick={() => onOpen(b.row.id)}
-                      title={`${b.time} ${b.row.name} (${k.label})`}
+                    <button key={b.row.id} className={`kl-tb-block${cols > 1 ? ' dbl' : ''}`} onClick={() => onOpen(b.row.id)}
+                      title={`${b.time} ${b.row.name} (${k.label})${cols > 1 ? ', flera patienter samtidigt' : ''}`}
                       style={{ top: pos(b.minutes), height: `calc(${(SLOT_MIN / (hours * 60)) * 100}% - 3px)`, left: `calc(${(col / cols) * 100}% + 3px)`, width: `calc(${100 / cols}% - 6px)`, background: k.bg, borderLeftColor: k.bd, color: k.fg }}>
                       {blockContent(b)}
                     </button>
@@ -187,6 +198,7 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
               <span className="kl-chip" style={{ background: k.bg, color: k.fg }}>{b.done ? 'Prov taget' : b.row.hd === 'submitted' ? 'Ifylld' : 'Saknas'}</span>
             </button>) })}
           {list.length === 0 && <div className="kl-empty">Inga bokade tider den här dagen.</div>}
+          {activeDay >= todayIso && <div style={{ padding: '12px 18px' }}><button className="kl-sec" style={{ width: '100%' }} onClick={() => setSlot({ date: activeDay, time: '10:00' })}>Boka en patient den här dagen</button></div>}
         </>)
       })()}
     </section>
@@ -241,12 +253,14 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
       {nav}
       {loading && <div className="kl-empty">Laddar…</div>}
       {error && <div className="kl-empty" role="alert">Kunde inte hämta tiderna. {error.message}</div>}
+      {slot && <SlotBooker date={slot.date} time={slot.time} candidates={[...unbooked, ...overdue.map(o => o.row)]} onClose={() => setSlot(null)} />}
       {!loading && !error && (<>
         {mobile ? <>{strip}{dayList}</> : grid}
         {!mobile && (
           <div className="kl-tb-legend">
             {[KIND.ok, KIND.no, KIND.done].map(k => <span key={k.label}><i style={{ background: k.bg, borderLeftColor: k.bd }} />{k.label}</span>)}
-            <span>Klicka på en tid för att öppna patienten</span>
+            <span><i className="dbl-key" />Flera samtidigt</span>
+            <span>Klicka på en tid för att öppna patienten, på en ledig tid för att boka</span>
           </div>
         )}
         {attention}

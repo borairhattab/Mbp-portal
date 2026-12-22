@@ -133,6 +133,19 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .kl-tb-pill-day.we span, .kl-tb-pill-day.we b { color: #C23B2E; }
 .kl-tb-pill-day.we.on span, .kl-tb-pill-day.we.on b { color: #fff; }
 @media (max-width: 760px) { .kl-tb-week { min-width: 0; flex: 1; font-size: 14.5px; } }
+.kl-tb-body.free { cursor: copy; }
+.kl-tb-body.free:hover { background: rgba(20,138,154,.045); }
+.kl-tb-block { cursor: pointer; }
+.kl-tb-block.dbl { box-shadow: inset 0 0 0 1.5px #C23B2E; }
+.kl-tb-legend .dbl-key { background: #fff; border-left: 0; box-shadow: inset 0 0 0 1.5px #C23B2E; }
+.kl-modal-bg { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(20,40,45,.45); }
+.kl-modal { width: 100%; max-width: 460px; max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 16px; background: #fff; box-shadow: 0 12px 40px rgba(20,40,45,.28); outline: none; }
+.kl-modal h2 { margin: 0; font-size: 18px; }
+.kl-modal-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; max-height: 260px; overflow-y: auto; }
+.kl-modal-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14.5px; }
+.kl-modal-row:last-child { border-bottom: none; }
+.kl-modal-row.on { background: var(--teal-50); }
+.kl-modal-row input { width: 18px; height: 18px; flex: none; }
 .kl-tb-open { flex: 1; min-width: 0; min-height: 44px; border: none; background: none; padding: 0; color: var(--ink); font-size: 14.5px; text-align: left; }
 .kl-book { display: flex; flex-direction: column; gap: 10px; }
 .kl-book-in { height: 46px; padding: 0 12px; font-size: 16px; border: 1.5px solid var(--line); border-radius: 11px; background: #fff; color: var(--ink); }
