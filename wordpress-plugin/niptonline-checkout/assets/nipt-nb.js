@@ -210,7 +210,6 @@
  "1 nytt från din läkare": "1 ny fra legen din",
  " nya från din läkare": " nye fra legen din",
  "Du har 1 nytt meddelande från din läkare": "Du har 1 ny melding fra legen din",
- "Läs meddelandet och svara om något är oklart.": "Les meldingen og svar hvis noe er uklart.",
  "Öppna meddelandet": "Åpne meldingen",
  "Länken saknar en giltig kod. Kontakta oss för en ny säker länk.": "Lenken mangler en gyldig kode. Ta kontakt med oss for å få en ny sikker lenke.",
  "Process": "Prosess",

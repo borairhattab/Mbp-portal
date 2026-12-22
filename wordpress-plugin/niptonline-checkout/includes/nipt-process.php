@@ -562,8 +562,7 @@ function mbp_nipt_render_assets(): void {
         /* Rött kort högst upp på processidan när personalen skrivit och patienten inte öppnat Meddelanden. */
         .mbp-nipt-unread-card { display: none; margin: 0 0 18px; padding: 16px 18px; border: 1px solid #e6a3ac; border-left: 6px solid var(--nipt-error); border-radius: 14px; background: var(--nipt-error-soft); box-shadow: var(--nipt-shadow); }
         .mbp-nipt-unread-card.show { display: block; }
-        .mbp-nipt-unread-card h2 { margin: 0 0 4px; color: var(--nipt-error); font-size: 18px; line-height: 1.3; font-weight: 700; }
-        .mbp-nipt-unread-card p { margin: 0 0 12px; color: #6e2a35; font-size: 14px; line-height: 1.5; }
+        .mbp-nipt-unread-card h2 { margin: 0 0 12px; color: var(--nipt-error); font-size: 18px; line-height: 1.3; font-weight: 700; }
         .mbp-nipt-unread-card button { appearance: none; border: 0; border-radius: 10px; background: var(--nipt-error); color: #fff; font: inherit; font-weight: 700; font-size: 15px; padding: 11px 20px; cursor: pointer; }
         .mbp-nipt-unread-card button:hover, .mbp-nipt-unread-card button:focus-visible { background: #962f40; }
         @media (max-width: 560px) { .mbp-nipt-unread-card button { width: 100%; } }
@@ -2227,7 +2226,6 @@ function mbp_nipt_render_assets(): void {
             const unreadOpen  = el( 'button', { type: 'button', text: 'Öppna meddelandet' } );
             const unreadCard  = el( 'section', { class: 'mbp-nipt-unread-card', role: 'status', 'aria-live': 'polite' }, [
                 unreadTitle,
-                el( 'p', { text: 'Läs meddelandet och svara om något är oklart.' } ),
                 unreadOpen,
             ] );
             panelProcess.appendChild( unreadCard );
