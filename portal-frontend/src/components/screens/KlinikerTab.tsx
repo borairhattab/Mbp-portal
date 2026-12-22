@@ -161,7 +161,7 @@ function ClinicFields({ f, set }: { f: ClinicDetails; set: <K extends keyof Clin
       <label style={lbl}>Typ
         <select style={inp} value={f.type} onChange={e => set('type', e.target.value as 'own' | 'partner')}><option value="partner">Partnerklinik</option><option value="own">Egen klinik</option></select></label>
       <label style={{ ...lbl, flex: '2 1 300px' }}>Adress<input style={inp} value={f.address} onChange={e => set('address', e.target.value)} maxLength={255} placeholder="Gata, postnummer, ort" /></label>
-      <label style={lbl}>Telefon<input style={{ ...inp, width: 170 }} value={f.phone} onChange={e => set('phone', e.target.value)} inputMode="tel" placeholder="+47 …" /></label>
+      <label style={lbl}>Telefon<input style={{ ...inp, width: 170 }} value={f.phone} onChange={e => set('phone', e.target.value)} inputMode="tel" placeholder="+46 …" /></label>
       <label style={{ ...lbl, flex: '1 1 220px' }}>E-post<input style={inp} value={f.email} onChange={e => set('email', e.target.value)} inputMode="email" autoCapitalize="none" /></label>
       <label style={{ ...lbl, flex: '1 1 100%' }}>Anteckning (intern)<input style={inp} value={f.notes} onChange={e => set('notes', e.target.value)} maxLength={500} placeholder="T.ex. kontaktperson, öppettider" /></label>
     </div>
