@@ -337,7 +337,7 @@ function UsersCard({ clinic, flash }: { clinic: ClinicInfo; flash: (m: string) =
     catch (e) { flash((e as Error).message) } finally { setBusy(false) }
   }
   const reset = async (u: ClinicUser) => {
-    const own = window.prompt(`Återställa lösenordet för ${u.username}? Hen måste välja ett nytt vid nästa inloggning.\n\nSkriv ett eget tillfälligt lösenord (minst 6 tecken), eller lämna tomt för ett slumpat. Tryck Avbryt för att inte återställa.`, '')
+    const own = window.prompt(`Återställa lösenordet för ${u.username}? Hen måste välja ett nytt vid nästa inloggning.\n\nSkriv ett eget tillfälligt lösenord (minst 8 tecken), eller lämna tomt för ett slumpat. Tryck Avbryt för att inte återställa.`, '')
     if (own === null) return
     try { const r = await clinicsApi.resetPw(u.id, own.trim() || undefined); setSecret(r); refresh() } catch (e) { flash((e as Error).message) }
   }

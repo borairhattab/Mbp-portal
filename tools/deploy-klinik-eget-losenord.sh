@@ -1,6 +1,6 @@
 #!/bin/bash
 # Driftsättning: eget tillfälligt lösenord när personalen skapar eller återställer en klinikanvändare (Inställningar > Kliniker > Användare).
-# Valfritt fält "Eget tillfälligt lösenord" (minst 6 tecken, inte lika med användarnamnet); tomt = slumpat som förut. Användaren måste ändå välja ett
+# Valfritt fält "Eget tillfälligt lösenord" (minst 8 tecken, inte lika med användarnamnet); tomt = slumpat som förut. Användaren måste ändå välja ett
 # eget lösenord (minst 10 tecken) vid första inloggningen, och loggar in med SMS-kod eller authenticator. Det egna lösenordet visas/loggas aldrig.
 #  - MBP-plugin mbp-portal-api: includes/rest/clinic.php (parametern password på skapa-användare och återställ-lösenord).
 #  - Personalportalens frontend (klinikportalen rörs inte). Assets additivt, sidan sist. Ingen databasändring.

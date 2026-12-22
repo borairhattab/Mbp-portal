@@ -694,14 +694,14 @@ function mbp_clinic_staff_user_delete( WP_REST_Request $req ) {
 }
 
 /**
- * Tillfälligt lösenord vid skapande/återställning: personalen kan ange ett eget (minst 6 tecken, inte samma som användarnamnet) eller lämna tomt för ett slumpat.
+ * Tillfälligt lösenord vid skapande/återställning: personalen kan ange ett eget (minst 8 tecken, inte samma som användarnamnet) eller lämna tomt för ett slumpat.
  * Användaren måste ändå välja ett eget, starkare lösenord (minst 10 tecken) vid första inloggningen, och loggar in med SMS-kod eller authenticator.
  * Returnerar [ lösenord, genererat? ] eller WP_Error.
  */
 function mbp_clinic_temp_password( $given, string $username ) {
     $given = (string) $given;
     if ( $given === '' ) return [ mbp_clinic_generate_password(), true ];
-    if ( strlen( $given ) < 6 || strlen( $given ) > 100 ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Det tillfälliga lösenordet måste vara 6–100 tecken (eller lämna fältet tomt för ett slumpat).' );
+    if ( strlen( $given ) < 8 || strlen( $given ) > 100 ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Det tillfälliga lösenordet måste vara 8–100 tecken (eller lämna fältet tomt för ett slumpat).' );
     if ( strtolower( $given ) === strtolower( $username ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Det tillfälliga lösenordet får inte vara samma som användarnamnet.' );
     return [ $given, false ];
 }
