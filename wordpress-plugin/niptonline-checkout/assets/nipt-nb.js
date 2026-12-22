@@ -209,6 +209,9 @@
  "Tack för att du valde Nipt Online! Vi önskar dig lycka till i ditt framtida föräldraskap. Tveka inte att höra av dig om du har några funderingar!": "Takk for at du valgte Nipt Online! Vi ønsker deg lykke til som kommende forelder. Ta gjerne kontakt hvis du har noen spørsmål!",
  "1 nytt från din läkare": "1 ny fra legen din",
  " nya från din läkare": " nye fra legen din",
+ "Du har 1 nytt meddelande från din läkare": "Du har 1 ny melding fra legen din",
+ "Läs meddelandet och svara om något är oklart.": "Les meldingen og svar hvis noe er uklart.",
+ "Öppna meddelandet": "Åpne meldingen",
  "Länken saknar en giltig kod. Kontakta oss för en ny säker länk.": "Lenken mangler en gyldig kode. Ta kontakt med oss for å få en ny sikker lenke.",
  "Process": "Prosess",
  "Meddelanden": "Meldinger",
@@ -344,6 +347,10 @@
  [
   "^Steg (\\d+) av (\\d+) · (.+)$",
   "Steg $1 av $2 · $t3"
+ ],
+ [
+  "^Du har (\\d+) nya meddelanden från din läkare$",
+  "Du har $1 nye meldinger fra legen din"
  ]
 ];
 

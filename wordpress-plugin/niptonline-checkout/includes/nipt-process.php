@@ -559,6 +559,14 @@ function mbp_nipt_render_assets(): void {
         .mbp-nipt-alert-info { border: 1px solid #b9dde5; background: #f1fafc; color: #155f70; }
         .mbp-nipt-alert-warning { border: 1px solid #f0d18a; background: var(--nipt-warning-soft); color: #805d16; }
         .mbp-nipt-alert-error { border: 1px solid #f0b4ae; background: var(--nipt-error-soft); color: #9f2d24; }
+        /* Rött kort högst upp på processidan när personalen skrivit och patienten inte öppnat Meddelanden. */
+        .mbp-nipt-unread-card { display: none; margin: 0 0 18px; padding: 16px 18px; border: 1px solid #e6a3ac; border-left: 6px solid var(--nipt-error); border-radius: 14px; background: var(--nipt-error-soft); box-shadow: var(--nipt-shadow); }
+        .mbp-nipt-unread-card.show { display: block; }
+        .mbp-nipt-unread-card h2 { margin: 0 0 4px; color: var(--nipt-error); font-size: 18px; line-height: 1.3; font-weight: 700; }
+        .mbp-nipt-unread-card p { margin: 0 0 12px; color: #6e2a35; font-size: 14px; line-height: 1.5; }
+        .mbp-nipt-unread-card button { appearance: none; border: 0; border-radius: 10px; background: var(--nipt-error); color: #fff; font: inherit; font-weight: 700; font-size: 15px; padding: 11px 20px; cursor: pointer; }
+        .mbp-nipt-unread-card button:hover, .mbp-nipt-unread-card button:focus-visible { background: #962f40; }
+        @media (max-width: 560px) { .mbp-nipt-unread-card button { width: 100%; } }
 
         /* Hjälp & footer */
         .mbp-nipt-footnote { margin: 22px 0 0; text-align: center; font-size: 11px; line-height: 1.4; color: var(--nipt-text-muted); opacity: .8; }
@@ -2213,6 +2221,21 @@ function mbp_nipt_render_assets(): void {
             const panelProcess  = el( 'div', { class: 'mbp-nipt-panel active' } );
             const panelMessages = el( 'div', { class: 'mbp-nipt-panel' } );
 
+            // Rött varningskort överst på processidan när det finns oläst meddelande från läkaren.
+            // Visas/döljs av applyUnread() längre ner (samma räknare som den röda siffran på fliken).
+            const unreadTitle = el( 'h2', { text: '' } );
+            const unreadOpen  = el( 'button', { type: 'button', text: 'Öppna meddelandet' } );
+            const unreadCard  = el( 'section', { class: 'mbp-nipt-unread-card', role: 'status', 'aria-live': 'polite' }, [
+                unreadTitle,
+                el( 'p', { text: 'Läs meddelandet och svara om något är oklart.' } ),
+                unreadOpen,
+            ] );
+            panelProcess.appendChild( unreadCard );
+            unreadOpen.addEventListener( 'click', () => {
+                selectTab( 'messages' );
+                tabBar.scrollIntoView( { behavior: 'smooth', block: 'start' } );
+            } );
+
             function selectTab( which ) {
                 const toProcess = which === 'process';
                 tabProcessBtn.classList.toggle( 'active', toProcess );
@@ -2223,6 +2246,7 @@ function mbp_nipt_render_assets(): void {
                 panelMessages.classList.toggle( 'active', ! toProcess );
 
                 if ( ! toProcess ) {
+                    unreadCard.classList.remove( 'show' );
                     tabBadge.style.display = 'none';
                     tabMessagesBtn.classList.remove( 'has-unread' );
                     tabMsgSub.textContent = 'Skriv till din läkare';
@@ -2376,11 +2400,14 @@ function mbp_nipt_render_assets(): void {
             /* ---------- Meddelanden-panel ---------- */
             function applyUnread( n ) {
                 if ( n > 0 && ! panelMessages.classList.contains( 'active' ) ) {
+                    unreadTitle.textContent = n === 1 ? 'Du har 1 nytt meddelande från din läkare' : 'Du har ' + n + ' nya meddelanden från din läkare';
+                    unreadCard.classList.add( 'show' );
                     tabBadge.textContent = n > 9 ? '9+' : String( n );
                     tabBadge.style.display = 'inline-flex';
                     tabMessagesBtn.classList.add( 'has-unread' );
                     tabMsgSub.textContent = n === 1 ? '1 nytt från din läkare' : n + ' nya från din läkare';
                 } else {
+                    unreadCard.classList.remove( 'show' );
                     tabBadge.style.display = 'none';
                     tabMessagesBtn.classList.remove( 'has-unread' );
                     tabMsgSub.textContent = 'Skriv till din läkare';

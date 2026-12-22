@@ -85,4 +85,5 @@ PATTERNS = [
  (r'^(.+), klart$', '{t:1}, ferdig'),
  (r'^(Din läkare|Du) · (.+)$', '{t:1} · {2}'),
  (r'^Steg (\d+) av (\d+) · (.+)$', 'Steg {1} av {2} · {t:3}'),
+ (r'^Du har (\d+) nya meddelanden från din läkare$', 'Du har {1} nye meldinger fra legen din'),
 ]
