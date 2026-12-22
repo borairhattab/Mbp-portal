@@ -435,6 +435,18 @@ function mbp_nipt_render_assets(): void {
             .mbp-nipt-msg-send { width: 100%; padding: 14px 16px; }
         }
 
+        /* Min bokade tid (klinikbokning) */
+        .mbp-nipt-book { margin-top: 18px; }
+        .mbp-nipt-book h3 { margin: 0 0 12px; }
+        .mbp-nipt-book-when { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 0 0 2px; }
+        .mbp-nipt-book-time { font-size: 15px; font-weight: 600; color: var(--nipt-primary-dark); margin: 0 0 14px; font-variant-numeric: tabular-nums; }
+        .mbp-nipt-book-row { padding: 12px 0; border-top: 1px solid var(--nipt-border); }
+        .mbp-nipt-book-lbl { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--nipt-text-muted); margin-bottom: 2px; }
+        .mbp-nipt-book-name { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+        .mbp-nipt-book-sub { color: var(--nipt-text-muted); font-size: 14px; overflow-wrap: anywhere; }
+        .mbp-nipt-book-route { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin-top: 6px; border: 1.5px solid var(--nipt-primary); border-radius: 12px; color: var(--nipt-primary-dark); font-weight: 600; font-size: 15px; text-decoration: none; }
+        .mbp-nipt-book-route:focus-visible { outline: 2px solid var(--nipt-primary); outline-offset: 2px; }
+
         /* Provtagningsställen nära dig */
         .mbp-nipt-near { margin-top: 18px; }
         .mbp-nipt-near h3 { margin: 0 0 6px; }
@@ -933,6 +945,48 @@ function mbp_nipt_render_assets(): void {
             }
 
             if ( /^\d{5}$/.test( postcode || '' ) ) load( 'postcode' );
+            return card;
+        }
+
+        /* =========================================================
+           Min bokade tid: tid hos kliniken (satt av personalen eller kliniken), kliniknamn, adress, vårdgivare och vägbeskrivning.
+           Vägbeskrivningen är en vanlig Google Maps-länk med bara klinikens adress: patientens adress skickas inte.
+           ========================================================= */
+        function renderBookingCard( b ) {
+            const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec( b.at || '' );
+            if ( ! m ) return null;
+            const card = el( 'section', { class: 'mbp-nipt-card mbp-nipt-book', 'aria-label': 'Min bokade tid' } );
+            card.appendChild( el( 'h3', { text: 'Min bokade tid' } ) );
+            const day = new Date( Date.UTC( +m[1], +m[2] - 1, +m[3] ) );
+            let when = day.toLocaleDateString( LOC, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } );
+            when = when.charAt( 0 ).toUpperCase() + when.slice( 1 );
+            card.appendChild( el( 'p', { class: 'mbp-nipt-book-when', text: when } ) );
+            card.appendChild( el( 'p', { class: 'mbp-nipt-book-time', text: 'kl. ' + m[4] + '.' + m[5] } ) );
+
+            const place = el( 'div', { class: 'mbp-nipt-book-row' } );
+            place.appendChild( el( 'span', { class: 'mbp-nipt-book-lbl', text: 'Klinik' } ) );
+            place.appendChild( el( 'div', { class: 'mbp-nipt-book-name', text: b.clinic } ) );
+            if ( b.address ) place.appendChild( el( 'div', { class: 'mbp-nipt-book-sub', text: b.address } ) );
+            card.appendChild( place );
+
+            if ( b.providers && b.providers.length ) {
+                const prov = el( 'div', { class: 'mbp-nipt-book-row' } );
+                prov.appendChild( el( 'span', { class: 'mbp-nipt-book-lbl', text: 'Vårdgivare' } ) );
+                b.providers.forEach( p => {
+                    const line = el( 'div', { class: 'mbp-nipt-book-name' } );
+                    line.appendChild( document.createTextNode( p.name + ' ' ) );
+                    line.appendChild( el( 'span', { class: 'mbp-nipt-book-sub', text: p.title } ) );
+                    prov.appendChild( line );
+                } );
+                card.appendChild( prov );
+            }
+
+            const dest = b.address ? b.address + ', ' + ( b.country === 'NO' ? 'Norge' : 'Sverige' ) : b.clinic;
+            const a = el( 'a', { class: 'mbp-nipt-book-route', href: 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent( dest ), target: '_blank', rel: 'noopener noreferrer' } );
+            a.appendChild( document.createTextNode( 'Vägbeskrivning ' ) );
+            a.appendChild( el( 'span', { text: '↗', 'aria-hidden': 'true' } ) );
+            card.appendChild( a );
+            card.appendChild( el( 'p', { class: 'mbp-nipt-near-fine', text: 'Vägbeskrivningen öppnas i Google Maps i en ny flik.' } ) );
             return card;
         }
 
@@ -2282,6 +2336,11 @@ function mbp_nipt_render_assets(): void {
             }
             // Formuläret öppnas direkt under kortet det hör till (hälsodeklaration/provtagning), före kortet med provtagningsställen.
             panelProcess.appendChild( formHost );
+            // Bokad tid hos kliniken (bara när en tid är satt och provet inte är taget).
+            if ( data.booking ) {
+                const bookCard = renderBookingCard( data.booking );
+                if ( bookCard ) panelProcess.appendChild( bookCard );
+            }
             // Inskickad hälsodeklaration: läsläge (inte när den är öppnad för rättelse, då är formuläret nästa åtgärd).
             // Personalen väljer per order om patienten ser svaren (data.hd.access: none/view/edit). Standard: ingenting.
             if ( data.hd.status === 'submitted' && ! data.hd.reopened && ( data.hd.access === 'view' || data.hd.access === 'edit' ) ) {

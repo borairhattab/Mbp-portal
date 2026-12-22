@@ -392,6 +392,8 @@ function mbp_portal_nipt_process_get_status( WP_REST_Request $req ): WP_REST_Res
         'delivery'      => mbp_dl_patient_status( $order ),
         // Paketkort (PostNord): sparad status från bakgrundsjobbet, patientens besök anropar aldrig PostNord.
         'package'       => ( ! $cancelled && function_exists( 'mbp_pnp_for_order' ) ) ? mbp_pnp_for_order( $order ) : null,
+        // Bokad tid hos kliniken (kortet "Min bokade tid"): bara när personalen eller kliniken har angett en tid och provet inte är taget.
+        'booking'       => ( ! $cancelled && function_exists( 'mbp_clinic_patient_booking' ) ) ? mbp_clinic_patient_booking( $order ) : null,
     ] );
 }
 

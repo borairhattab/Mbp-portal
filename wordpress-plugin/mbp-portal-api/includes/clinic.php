@@ -387,6 +387,34 @@ function mbp_clinic_parse_booking( string $date, string $time, int $now ) {
     return $date . ' ' . $time;
 }
 
+/**
+ * "Min bokade tid" på patientens egen sida: bokad tid, klinikens namn och adress samt vårdgivare (klinikens aktiva användare som har en titel,
+ * t.ex. "Ann-Cathrine Erlandsson, leg. sjuksköterska"). Null när ingen tid är bokad, provtagningen redan är gjord eller kliniken är avstängd.
+ * Skickas bara till den som har patientens personliga länk. Ingen annan personuppgift än vårdgivarens namn och titel.
+ */
+function mbp_clinic_patient_booking( WC_Order $order ): ?array {
+    $at  = mbp_clinic_booking_at( $order );
+    $cid = (int) $order->get_meta( '_mbp_clinic_id' );
+    if ( $at === null || $cid <= 0 || (string) $order->get_meta( '_mbp_clinic_sampled_at' ) !== '' ) return null;
+    $clinic = mbp_clinic_get( $cid );
+    if ( ! $clinic || ! (int) $clinic['active'] ) return null;
+    global $wpdb;
+    $users = $wpdb->get_results( $wpdb->prepare( "SELECT name, title, status FROM {$wpdb->prefix}mbp_clinic_users WHERE clinic_id = %d ORDER BY id ASC", $cid ), ARRAY_A ) ?: [];
+    $providers = [];
+    foreach ( $users as $u ) {
+        $title = trim( (string) ( $u['title'] ?? '' ) );
+        if ( $title === '' || ( $u['status'] ?? 'active' ) !== 'active' ) continue;
+        $providers[] = [ 'name' => trim( (string) $u['name'] ), 'title' => $title ];
+    }
+    return [
+        'at'        => $at,
+        'clinic'    => (string) $clinic['name'],
+        'address'   => (string) $clinic['address'],
+        'country'   => (string) $clinic['country'],
+        'providers' => $providers,
+    ];
+}
+
 function mbp_clinic_format_order( WC_Order $order, bool $full = false ): array {
     $pnr = mbp_clinic_order_pnr( $order );
     $row = [

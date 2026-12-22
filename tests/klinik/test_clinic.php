@@ -473,6 +473,27 @@ t( 'provtagning gjord: tiden går inte att ändra', code_of( cbook( 47, [ 'date'
 mk_order( 48, [ '_mbp_brand' => 'provitalia' ] );
 t( 'bara niptonline-ordrar', code_of( cbook( 48, [ 'date' => $in10, 'time' => '10:00' ] ) ), 'mbp_clinic_not_found' );
 t( 'klinikens bokningsrutt kräver klinikinloggning', array_values( array_map( fn( $r ) => $r[2]['permission_callback'], array_filter( $GLOBALS['routes'], fn( $r ) => $r[1] === '/clinic/patients/(?P<id>\d+)/booking' ) ) )[0] ?? null, 'mbp_clinic_auth_required' );
+// "Min bokade tid" på patientens egen sida
+$GLOBALS['orders'] = []; $pb = mk_order( 60, [ '_mbp_clinic_id' => 1 ] );
+$saved_users = $db->users; $saved_clinic = $db->clinics[1];
+$db->users = array_filter( $db->users, fn( $u ) => $u['username'] !== 'lisa.k' );   // användare som tidigare test skapat
+$db->clinics[1] += [ 'address' => 'Östra Klevgatan 7, 452 30 Strömstad' ];
+t( 'ingen tid: inget kort', mbp_clinic_patient_booking( $pb ), null );
+$pb->m['_mbp_clinic_booked_at'] = $in10 . ' 10:30';
+$pbk = mbp_clinic_patient_booking( $pb );
+t( 'kort med tid, kliniknamn och adress', [ $pbk['at'], $pbk['clinic'], $pbk['address'], $pbk['country'] ], [ $in10 . ' 10:30', 'Kliniken i Strömstad', 'Östra Klevgatan 7, 452 30 Strömstad', 'SE' ] );
+t( 'ingen vårdgivare utan titel på någon användare', $pbk['providers'], [] );
+$db->users[10]['title'] = 'leg. sjuksköterska'; $db->users[10]['name'] = 'Ann-Cathrine Erlandsson';
+t( 'vårdgivare = klinikens användare med titel (inte kontot utan titel, inte andra kliniker)', mbp_clinic_patient_booking( $pb )['providers'], [ [ 'name' => 'Ann-Cathrine Erlandsson', 'title' => 'leg. sjuksköterska' ] ] );
+$db->users[11]['title'] = 'Läkare'; $db->users[12]['title'] = 'Sjuksköterska'; $db->users[12]['status'] = 'inactive';
+t( 'avstängd användare och annan klinik räknas inte', array_column( mbp_clinic_patient_booking( $pb )['providers'], 'name' ), [ 'Ann-Cathrine Erlandsson' ] );
+$pb->m['_mbp_clinic_sampled_at'] = '2026-12-21 10:00:00';
+t( 'provtagning gjord: kortet försvinner', mbp_clinic_patient_booking( $pb ), null );
+unset( $pb->m['_mbp_clinic_sampled_at'] ); $db->clinics[1]['active'] = 0;
+t( 'avstängd klinik: inget kort', mbp_clinic_patient_booking( $pb ), null );
+$db->clinics[1]['active'] = 1; $pb->m['_mbp_clinic_id'] = '';
+t( 'ingen klinik vald: inget kort', mbp_clinic_patient_booking( $pb ), null );
+$db->users = $saved_users; $db->clinics[1] = $saved_clinic;
 // Listan: bokade tider först i tidsordning, övriga därefter
 $GLOBALS['orders'] = [];
 $mk = function ( int $id, ?string $at ) { $m = [ '_mbp_clinic_id' => 1 ]; if ( $at ) $m['_mbp_clinic_booked_at'] = $at; return mk_order( $id, $m ); };
