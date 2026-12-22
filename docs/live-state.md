@@ -59,3 +59,6 @@ Git täcker kod (plugins, tema, mu-plugins, portalens frontend, utvalda filer). 
 
 ## 2026-12-22: Mobilnummer med landskod i kassan (niptonline-checkout 0.11.4)
 Svenska kassan kräver nu +46 (eller 0046) och visar "+46 70 123 45 67" som platshållare, norska kassan kräver +47 (eller 0047) och visar "+47 412 34 567". Nummer utan landskod (07… / 412 34 567) ger felmeddelande i webbläsaren. Servern är oförändrad och normaliserar som förut. Deploy: tools/deploy-kassa-landskod.sh (backup i mbp-backups/kassa-landskod-<tid> på niptonline, rollback: `tools/deploy-kassa-landskod.sh rollback <backupmapp>`).
+
+## 2026-12-22: Tidbok visar hela veckan (klinikportalen)
+Tidbok visar alltid mån–sön. Lör och sön har röda dagsnamn och svagt rödtonad kolumn, men bokas som vanliga dagar (backend tillåter redan alla dagar). Bara klinikportalens frontend. Deploy: tools/deploy-klinik-helg.sh (backup av klinikportalens index.html, rollback: `tools/deploy-klinik-helg.sh rollback <backupmapp>`).

@@ -101,8 +101,9 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
     for (const b of bookings) { if (!m.has(b.date)) m.set(b.date, []); m.get(b.date)!.push(b) }
     return m
   }, [bookings])
-  const weekend = [5, 6].some(i => (byDay.get(iso(weekDates[i]))?.length ?? 0) > 0)
-  const days = weekDates.slice(0, weekend ? 7 : 5)
+  // Hela veckan, mån–sön. Lör och sön är röda men lika bokningsbara som vardagar.
+  const days = weekDates
+  const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6
 
   const weekBookings = days.flatMap(d => byDay.get(iso(d)) ?? [])
   const startH = Math.min(8, ...weekBookings.map(b => Math.floor(b.minutes / 60)))
@@ -150,8 +151,8 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
           const key = iso(d); const isToday = key === todayIso
           const dayList = layoutDay(byDay.get(key) ?? [])
           return (
-            <div key={key} className="kl-tb-day">
-              <div className={`kl-tb-head${isToday ? ' today' : ''}`}><b>{DAYS[(d.getDay() + 6) % 7]}</b><span>{d.getDate()} {MONTHS[d.getMonth()]}</span></div>
+            <div key={key} className={`kl-tb-day${isWeekend(d) ? ' we' : ''}`}>
+              <div className={`kl-tb-head${isToday ? ' today' : ''}${isWeekend(d) ? ' we' : ''}`}><b>{DAYS[(d.getDay() + 6) % 7]}</b><span>{d.getDate()} {MONTHS[d.getMonth()]}</span></div>
               <div className="kl-tb-body" style={{ ['--kl-hours' as string]: hours }}>
                 {Array.from({ length: hours + 1 }, (_, i) => <div key={i} className="kl-tb-line" style={{ top: `${(i / hours) * 100}%` }} />)}
                 {isToday && nowMin >= startH * 60 && nowMin <= endH * 60 && <div className="kl-tb-now" style={{ top: pos(nowMin) }} aria-hidden />}
@@ -178,7 +179,7 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
       {(() => {
         const d = parseIso(activeDay); const list = [...(byDay.get(activeDay) ?? [])].sort((a, b) => a.minutes - b.minutes)
         return (<>
-          <div className="kl-tb-dayhead"><h2>{DAYS_LONG[(d.getDay() + 6) % 7]} {d.getDate()} {MONTHS_LONG[d.getMonth()]}</h2><span>{list.length} {list.length === 1 ? 'patient' : 'patienter'}</span></div>
+          <div className={`kl-tb-dayhead${isWeekend(d) ? ' we' : ''}`}><h2>{DAYS_LONG[(d.getDay() + 6) % 7]} {d.getDate()} {MONTHS_LONG[d.getMonth()]}</h2><span>{list.length} {list.length === 1 ? 'patient' : 'patienter'}</span></div>
           {list.map(b => { const k = kindOf(b); return (
             <button key={b.row.id} className="kl-tb-li" onClick={() => onOpen(b.row.id)}>
               <span className="mono" style={{ flex: '0 0 48px', fontWeight: 700 }}>{b.time}</span>
@@ -196,7 +197,7 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
       {days.map(d => {
         const key = iso(d); const n = byDay.get(key)?.length ?? 0; const on = key === activeDay
         return (
-          <button key={key} role="tab" aria-selected={on} className={`kl-tb-pill-day${on ? ' on' : ''}`} onClick={() => setSelDay(key)}>
+          <button key={key} role="tab" aria-selected={on} className={`kl-tb-pill-day${on ? ' on' : ''}${isWeekend(d) ? ' we' : ''}`} onClick={() => setSelDay(key)}>
             <span>{DAYS[(d.getDay() + 6) % 7]}</span><b>{d.getDate()}</b><small>{n ? `${n} st` : '–'}</small>
           </button>)
       })}

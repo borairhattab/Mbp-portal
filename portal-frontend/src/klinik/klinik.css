@@ -126,6 +126,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .kl-tb-pill-day small { font-size: 11px; font-weight: 700; color: var(--teal-700); }
 .kl-tb-pill-day.on { background: var(--teal); border-color: var(--teal); color: #fff; }
 .kl-tb-pill-day.on small { color: #fff; }
+/* Helg: röda dagsnamn och svagt rödtonad kolumn, men fullt bokningsbara */
+.kl-tb-head.we b, .kl-tb-head.we span { color: #C23B2E; }
+.kl-tb-day.we { background: #FDF6F5; }
+.kl-tb-dayhead.we h2 { color: #C23B2E; }
+.kl-tb-pill-day.we span, .kl-tb-pill-day.we b { color: #C23B2E; }
+.kl-tb-pill-day.we.on span, .kl-tb-pill-day.we.on b { color: #fff; }
 @media (max-width: 760px) { .kl-tb-week { min-width: 0; flex: 1; font-size: 14.5px; } }
 .kl-tb-open { flex: 1; min-width: 0; min-height: 44px; border: none; background: none; padding: 0; color: var(--ink); font-size: 14.5px; text-align: left; }
 .kl-book { display: flex; flex-direction: column; gap: 10px; }
