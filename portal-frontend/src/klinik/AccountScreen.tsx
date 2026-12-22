@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { clinicApi, type Me } from './api'
+import { PasswordInput } from './PasswordInput'
 
 /** Konto: byt lösenord och aktivera authenticator-app (som alternativ till SMS-kod vid inloggning). */
 export function AccountScreen({ me, onChanged }: { me: Me; onChanged: () => void }) {
@@ -54,9 +55,9 @@ export function AccountScreen({ me, onChanged }: { me: Me; onChanged: () => void
       <div className="kl-card kl-pad">
         <h2>Byt lösenord</h2>
         <form className="kl-form" onSubmit={changePw}>
-          <label>Nuvarande lösenord<input type="password" value={cur} onChange={e => setCur(e.target.value)} autoComplete="current-password" /></label>
-          <label>Nytt lösenord (minst 8 tecken)<input type="password" value={pw} onChange={e => setPw(e.target.value)} autoComplete="new-password" /></label>
-          <label>Upprepa nytt lösenord<input type="password" value={pw2} onChange={e => setPw2(e.target.value)} autoComplete="new-password" /></label>
+          <label>Nuvarande lösenord<PasswordInput value={cur} onChange={e => setCur(e.target.value)} autoComplete="current-password" /></label>
+          <label>Nytt lösenord (minst 8 tecken)<PasswordInput value={pw} onChange={e => setPw(e.target.value)} autoComplete="new-password" /></label>
+          <label>Upprepa nytt lösenord<PasswordInput value={pw2} onChange={e => setPw2(e.target.value)} autoComplete="new-password" /></label>
           {pwErr && <div className="kl-err" role="alert">{pwErr}</div>}
           {pwMsg && <div className="kl-msg" role="status">{pwMsg}</div>}
           <button className="kl-pri" type="submit" disabled={!cur || pw.length < 8}>Spara lösenord</button>

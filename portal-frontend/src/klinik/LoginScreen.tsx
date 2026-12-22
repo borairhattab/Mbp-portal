@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { clinicApi, type Me, type Method } from './api'
+import { PasswordInput } from './PasswordInput'
 
 /** Inloggning i två steg: användarnamn + lösenord + val av bekräftelse, sedan sexsiffrig kod. */
 export function LoginScreen({ logo, onLoggedIn }: { logo: string; onLoggedIn: (me: Me) => void }) {
@@ -54,7 +55,7 @@ export function LoginScreen({ logo, onLoggedIn }: { logo: string; onLoggedIn: (m
                 <input className="kl-field" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} />
               </label>
               <label className="kl-lbl">Lösenord
-                <input className="kl-field" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" />
+                <PasswordInput className="kl-field" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" />
               </label>
               <div style={{ fontSize: 13.5, color: 'rgba(255,255,255,.78)' }}>Välj hur du vill bekräfta:</div>
               <div className="kl-meth" role="group" aria-label="Bekräftelsemetod">
@@ -102,9 +103,9 @@ export function ChangePasswordScreen({ logo, forced, onDone, onLogout }: { logo:
         <div className="kl-logo-pill"><img src={logo} alt="Nipt Online" /></div>
         <form className="kl-login-card" onSubmit={submit}>
           <div><h1>Välj ett eget lösenord</h1><p>{forced ? 'Första gången (eller efter återställning) väljer du ett eget lösenord, minst 8 tecken.' : ''}</p></div>
-          <label className="kl-lbl">Nuvarande lösenord<input className="kl-field" type="password" value={cur} onChange={e => setCur(e.target.value)} autoComplete="current-password" /></label>
-          <label className="kl-lbl">Nytt lösenord<input className="kl-field" type="password" value={pw} onChange={e => setPw(e.target.value)} autoComplete="new-password" /></label>
-          <label className="kl-lbl">Upprepa nytt lösenord<input className="kl-field" type="password" value={pw2} onChange={e => setPw2(e.target.value)} autoComplete="new-password" /></label>
+          <label className="kl-lbl">Nuvarande lösenord<PasswordInput className="kl-field" value={cur} onChange={e => setCur(e.target.value)} autoComplete="current-password" /></label>
+          <label className="kl-lbl">Nytt lösenord<PasswordInput className="kl-field" value={pw} onChange={e => setPw(e.target.value)} autoComplete="new-password" /></label>
+          <label className="kl-lbl">Upprepa nytt lösenord<PasswordInput className="kl-field" value={pw2} onChange={e => setPw2(e.target.value)} autoComplete="new-password" /></label>
           {error && <div className="kl-err" role="alert">{error}</div>}
           <button className="kl-pri" type="submit" disabled={busy || !cur || pw.length < 8}>{busy ? 'Sparar…' : 'Spara lösenord'}</button>
           <button type="button" className="kl-back" onClick={onLogout}>Logga ut</button>

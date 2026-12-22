@@ -149,3 +149,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .kl-tb-open { flex: 1; min-width: 0; min-height: 44px; border: none; background: none; padding: 0; color: var(--ink); font-size: 14.5px; text-align: left; }
 .kl-book { display: flex; flex-direction: column; gap: 10px; }
 .kl-book-in { height: 46px; padding: 0 12px; font-size: 16px; border: 1.5px solid var(--line); border-radius: 11px; background: #fff; color: var(--ink); }
+
+/* Lösenordsfält med öga (PasswordInput) */
+.kl-pw { position: relative; display: block; }
+.kl-pw input { width: 100%; box-sizing: border-box; padding-right: 50px; }
+.kl-eye { position: absolute; top: 0; right: 0; bottom: 0; width: 48px; display: inline-flex; align-items: center; justify-content: center; border: none; background: none; border-radius: 0 13px 13px 0; color: var(--ink-soft); cursor: pointer; }
+.kl-login .kl-eye { color: rgba(255,255,255,.8); }
+.kl-eye:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
