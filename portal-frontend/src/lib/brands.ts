@@ -81,9 +81,12 @@ export const provStageKey = (pv: import('../types').ProvitaliaInfo | null | unde
  * "Ny beställning": väntar på första åtgärden (räknaren på Beställningar, "Nya beställningar" på översikten).
  * Provitalia har varken fraktsedel, status-ändring eller journalflytt, så deras order blir aldrig annat än
  * "Behandlas" i WooCommerce. De räknas därför som nya bara tills "Remisser skickade" är satt (steget är då längre fram).
+ * Klinikordrar (norska, provtagning hos Strömstad-kliniken) skickar inget kit hemåt och blir därför aldrig "Provkit skickat". De räknas
+ * som nya bara tills en tid är bokad hos kliniken (eller provtagningen är registrerad), eftersom den bokade tiden är deras första åtgärd.
  */
 export const isNewOrder = (o: import('../types').Order): boolean =>
   o.status === 'behandlas' && !o.giddir && !(o.provitalia && o.provitalia.stage !== 'ny')
+  && !(o.clinicId && (o.clinicBookedAt || o.clinicSampledAt))
 
 /** Provitalia har begärt rättelse av provsvaret och begäran är obesvarad. Räknas på Beställningar som något som väntar på åtgärd. */
 export const hasOpenCorrection = (o: import('../types').Order): boolean => o.provitalia?.correction?.state === 'open'
