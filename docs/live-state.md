@@ -83,4 +83,4 @@ Deployat med `tools/deploy-klinik-tidbok-pnr.sh` (tagg: `git tag --list 'live-20
 - Månadsrapporten (Fakturaunderlag, Inställningar > Kliniker) fanns redan sedan tidigare.
 
 ## 2026-12-22: Testordern NOR3947 återbetald
-Ägaren återbetalade testordern NOR3947 (14,98 NOK, status Återbetald, återbetalningsmejl skickat till ägaren). Kupongen `norgetest` (id 3946) ligger kvar tills ägaren säger att den ska tas bort; den är förbrukad (en användning) och utgår 24 dec 2026. Ordern är inte raderad.
+Ägaren återbetalade testordern NOR3947 (14,98 NOK, status Återbetald, återbetalningsmejl skickat till ägaren). Kupongen `norgetest` (id 3946) flyttades till papperskorgen i WooCommerce på ägarens uppdrag samma dag (en användning, inte raderad för gott; återställ via WooCommerce > Marknadsföring > Kuponger > Papperskorgen). Ordern NOR3947 är inte raderad och behåller sin kupongrad.
