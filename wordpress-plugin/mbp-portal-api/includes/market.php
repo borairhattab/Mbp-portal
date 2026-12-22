@@ -86,7 +86,9 @@ function mbp_market_sek_ratio( WC_Order $order ): ?float {
     $saved = (float) $order->get_meta( '_mbp_sek_ratio' );
     if ( $saved > 0 ) return $saved;
 
-    $pi_id = (string) $order->get_transaction_id();
+    // Betalningens id (pi_…) ligger i _stripe_intent_id. Orderns transaktions-id är oftast laddningens id (ch_…) och duger inte här.
+    $pi_id = (string) $order->get_meta( '_stripe_intent_id' );
+    if ( strpos( $pi_id, 'pi_' ) !== 0 ) $pi_id = (string) $order->get_transaction_id();
     if ( strpos( $pi_id, 'pi_' ) !== 0 || ! function_exists( 'mbp_portal_niptonline_stripe_get' ) ) return null;
 
     $pi = mbp_portal_niptonline_stripe_get( 'payment_intents/' . rawurlencode( $pi_id ) . '?expand[]=latest_charge.balance_transaction' );

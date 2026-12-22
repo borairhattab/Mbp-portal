@@ -24,7 +24,7 @@ class WC_Order {
     function get_order_number() { return '2831'; } function save() { $this->saves++; }
 }
 $GLOBALS['stripe'] = null; $GLOBALS['stripe_calls'] = 0;
-function mbp_portal_niptonline_stripe_get( string $path ) { $GLOBALS['stripe_calls']++; return $GLOBALS['stripe']; }
+function mbp_portal_niptonline_stripe_get( string $path ) { $GLOBALS['stripe_calls']++; $GLOBALS['stripe_path'] = $path; return $GLOBALS['stripe']; }
 
 $n = 0; $fel = 0;
 function t( string $name, $got, $want ): void {
@@ -98,6 +98,14 @@ $GLOBALS['stripe'] = [ 'amount_received' => 529000, 'latest_charge' => [ 'balanc
 t( 'kursen hämtas och sparas', [ mbp_market_sek_ratio( $o ), mbp_market_sek_ratio_saved( $o ), $o->saves ], [ 0.95, 0.95, 1 ] );
 $calls = $GLOBALS['stripe_calls']; mbp_market_sek_ratio( $o );
 t( 'sparad kurs frågar inte Stripe igen', $GLOBALS['stripe_calls'], $calls );
+
+/* Verklig order: transaktions-id är laddningens id (ch_…), betalningens id ligger i _stripe_intent_id. */
+$o2 = ord_( $no->m + [ '_stripe_intent_id' => 'pi_real' ] ); $o2->currency = 'NOK'; $o2->tx = 'ch_real';
+$GLOBALS['stripe_calls'] = 0; $GLOBALS['stripe_path'] = '';
+t( 'kursen hämtas via _stripe_intent_id när transaktions-id är ch_', [ mbp_market_sek_ratio( $o2 ), $GLOBALS['stripe_calls'], strpos( $GLOBALS['stripe_path'], 'payment_intents/pi_real' ) === 0 ], [ 0.95, 1, true ] );
+$o3 = ord_( $no->m ); $o3->currency = 'NOK'; $o3->tx = 'ch_utan_pi';
+$GLOBALS['stripe_calls'] = 0;
+t( 'bara ch_ och ingen betalnings-id: inget anrop, ingen kurs', [ mbp_market_sek_ratio( $o3 ), $GLOBALS['stripe_calls'] ], [ null, 0 ] );
 
 echo $fel ? "\n$fel av $n fel\n" : "alla $n gröna\n";
 exit( $fel ? 1 : 0 );
