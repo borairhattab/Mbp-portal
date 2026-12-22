@@ -68,3 +68,6 @@ Klinikportalen (minablodprover.se/klinik/) använder samma favikon som niptonlin
 
 ## 2026-12-22: Engångsändring (på ägarens uppdrag): titel borttagen från klinikanvändaren borha1
 Titeln "Specialistläkare" på klinikanvändaren `borha1` (Strömstad-kliniken) togs bort direkt i databasen, så att bara Ann-Cathrine Erlandsson (leg. sjuksköterska) visas som vårdgivare på kortet "Min bokade tid" på patientsidan. Loggad i klinikens logg (USER_UPDATED). Backa: sätt titeln igen i Inställningar > Kliniker > Användare (Titel). Orderanteckningar som borha1 skriver visar nu bara namnet.
+
+## 2026-12-22: Testkupong NORGETEST (på ägarens uppdrag)
+WooCommerce-kupong `norgetest` (id 3946, minablodprover.se): procent 99,8 %, bara Pro (2718), en användning, utgår 24 dec 2026. Pro 7 490 NOK blir 14,98 NOK. Skapad för en skarp testorder i norska kassan (kort). Procentkoder behöver inte stå i `mbp_no_fixed_coupons`. Backa: ta bort kupongen i WooCommerce (Marknadsföring > Kuponger) efter testet.
