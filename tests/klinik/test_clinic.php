@@ -404,6 +404,16 @@ t( 'upptaget användarnamn', code_of( staff( 'mbp_clinic_staff_user_create', [ '
 t( 'ogiltigt användarnamn', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'a b', 'name' => 'X' ] ) ), 'mbp_clinic_bad_request' );
 t( 'mobilnummer krävs (första inloggningen sker med SMS)', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'pelle', 'name' => 'X' ] ) ), 'mbp_clinic_bad_request' );
 t( 'ogiltigt mobilnummer', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'pelle', 'name' => 'X', 'mobile' => 'abc' ] ) ), 'mbp_clinic_bad_request' );
+$rown = staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'eget.pw', 'title' => 'leg. sjuksköterska', 'name' => 'Eget Pw', 'mobile' => '070 000 00 07', 'password' => 'enkelt1' ] );
+$uo = end( $db->users );
+t( 'eget tillfälligt lösenord: sätts, visas inte tillbaka, kräver byte', [ code_of( $rown ), $rown['password'], password_verify( 'enkelt1', $uo['password_hash'] ), (int) $uo['must_change'] ], [ 'ok', null, true, 1 ] );
+t( 'för kort eget lösenord avvisas', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'kort.pw', 'title' => 'S', 'name' => 'X', 'mobile' => '070 000 00 08', 'password' => 'abc' ] ) ), 'mbp_clinic_bad_request' );
+t( 'eget lösenord lika med användarnamnet avvisas', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'samma.pw', 'title' => 'S', 'name' => 'X', 'mobile' => '070 000 00 08', 'password' => 'Samma.PW' ] ) ), 'mbp_clinic_bad_request' );
+t( 'avvisat eget lösenord skapar ingen användare', array_values( array_filter( array_column( $db->users, 'username' ), fn( $n ) => in_array( $n, [ 'kort.pw', 'samma.pw' ], true ) ) ), [] );
+$rr = staff( 'mbp_clinic_staff_user_reset', [ 'id' => 10, 'password' => 'nytt-enkelt' ] );
+t( 'återställning med eget lösenord', [ code_of( $rr ), $rr['password'], password_verify( 'nytt-enkelt', $db->users[10]['password_hash'] ), (int) $db->users[10]['must_change'] ], [ 'ok', null, true, 1 ] );
+t( 'återställning med för kort eget lösenord ändrar inget', [ code_of( staff( 'mbp_clinic_staff_user_reset', [ 'id' => 10, 'password' => '12' ] ) ), password_verify( 'nytt-enkelt', $db->users[10]['password_hash'] ) ], [ 'mbp_clinic_bad_request', true ] );
+t( 'eget lösenord skrivs aldrig i revisionsloggen', array_filter( $db->audit, fn( $a ) => str_contains( $a['detail'], 'enkelt' ) ), [] );
 $old = $db->users[10]['password_hash']; $r = staff( 'mbp_clinic_staff_user_reset', [ 'id' => 10 ] );
 t( 'återställning ger nytt lösenord och kräver byte', [ $db->users[10]['password_hash'] !== $old, (int) $db->users[10]['must_change'], strlen( $r['password'] ) ], [ true, 1, 14 ] );
 t( 'stäng av användare', [ code_of( staff( 'mbp_clinic_staff_user_status', [ 'id' => 10, 'status' => 'inactive' ] ) ), $db->users[10]['status'] ], [ 'ok', 'inactive' ] );
@@ -476,7 +486,7 @@ t( 'klinikens bokningsrutt kräver klinikinloggning', array_values( array_map( f
 // "Min bokade tid" på patientens egen sida
 $GLOBALS['orders'] = []; $pb = mk_order( 60, [ '_mbp_clinic_id' => 1 ] );
 $saved_users = $db->users; $saved_clinic = $db->clinics[1];
-$db->users = array_filter( $db->users, fn( $u ) => $u['username'] !== 'lisa.k' );   // användare som tidigare test skapat
+$db->users = array_filter( $db->users, fn( $u ) => ! in_array( $u['username'], [ 'lisa.k', 'eget.pw' ], true ) );   // användare som tidigare test skapat
 $db->clinics[1] += [ 'address' => 'Östra Klevgatan 7, 452 30 Strömstad' ];
 t( 'ingen tid: inget kort', mbp_clinic_patient_booking( $pb ), null );
 $pb->m['_mbp_clinic_booked_at'] = $in10 . ' 10:30';

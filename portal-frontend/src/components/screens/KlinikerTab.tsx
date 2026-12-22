@@ -327,17 +327,19 @@ function UsersCard({ clinic, flash }: { clinic: ClinicInfo; flash: (m: string) =
   const qc = useQueryClient()
   const refresh = () => qc.invalidateQueries({ queryKey: ['clinics'] })
   const [username, setUsername] = useState(''); const [name, setName] = useState(''); const [title, setTitle] = useState(''); const [mobile, setMobile] = useState('')
-  const [secret, setSecret] = useState<{ username: string; password: string } | null>(null)
+  const [pw, setPw] = useState('')
+  const [secret, setSecret] = useState<{ username: string; password: string | null } | null>(null)
   const [busy, setBusy] = useState(false)
 
   const create = async () => {
     setBusy(true)
-    try { const r = await clinicsApi.createUser(clinic.id, { username, name, title, mobile }); setSecret({ username: r.username, password: r.password }); setUsername(''); setName(''); setTitle(''); setMobile(''); refresh() }
+    try { const r = await clinicsApi.createUser(clinic.id, { username, name, title, mobile, password: pw.trim() || undefined }); setSecret({ username: r.username, password: r.password }); setUsername(''); setName(''); setTitle(''); setMobile(''); setPw(''); refresh() }
     catch (e) { flash((e as Error).message) } finally { setBusy(false) }
   }
   const reset = async (u: ClinicUser) => {
-    if (!window.confirm(`Återställa lösenordet för ${u.username}? Hen måste välja ett nytt vid nästa inloggning.`)) return
-    try { const r = await clinicsApi.resetPw(u.id); setSecret(r); refresh() } catch (e) { flash((e as Error).message) }
+    const own = window.prompt(`Återställa lösenordet för ${u.username}? Hen måste välja ett nytt vid nästa inloggning.\n\nSkriv ett eget tillfälligt lösenord (minst 6 tecken), eller lämna tomt för ett slumpat. Tryck Avbryt för att inte återställa.`, '')
+    if (own === null) return
+    try { const r = await clinicsApi.resetPw(u.id, own.trim() || undefined); setSecret(r); refresh() } catch (e) { flash((e as Error).message) }
   }
   const changeTitle = async (u: ClinicUser) => {
     const t = window.prompt(`Titel för ${u.name} (t.ex. Sjuksköterska):`, u.title || '')
@@ -365,8 +367,11 @@ function UsersCard({ clinic, flash }: { clinic: ClinicInfo; flash: (m: string) =
       </div>
       {secret && (
         <div role="status" style={{ background: 'var(--green-bg)', color: '#155C39', borderRadius: 12, padding: '12px 14px', marginBottom: 14, fontSize: 14 }}>
-          <strong>Tillfälligt lösenord för {secret.username}:</strong> <span className="mono" style={{ fontWeight: 700, userSelect: 'all' }}>{secret.password}</span>
-          <div style={{ fontSize: 12.5, marginTop: 4 }}>Visas bara nu. Skicka det på ett säkert sätt (inte i vanligt mejl tillsammans med användarnamnet). Hen byter det vid första inloggningen.</div>
+          {secret.password
+            ? <><strong>Tillfälligt lösenord för {secret.username}:</strong> <span className="mono" style={{ fontWeight: 700, userSelect: 'all' }}>{secret.password}</span>
+              <div style={{ fontSize: 12.5, marginTop: 4 }}>Visas bara nu. Skicka det på ett säkert sätt (inte i vanligt mejl tillsammans med användarnamnet). Hen byter det vid första inloggningen.</div></>
+            : <><strong>Lösenordet för {secret.username} är satt till det du skrev.</strong>
+              <div style={{ fontSize: 12.5, marginTop: 4 }}>Det visas inte igen. Hen byter det vid första inloggningen.</div></>}
           <Button variant="secondary" size="sm" onClick={() => setSecret(null)} style={{ marginTop: 8 }}>Dölj</Button>
         </div>
       )}
@@ -398,6 +403,8 @@ function UsersCard({ clinic, flash }: { clinic: ClinicInfo; flash: (m: string) =
           <input style={{ ...inp, width: 170 }} value={title} onChange={e => setTitle(e.target.value)} placeholder="Sjuksköterska" maxLength={80} /></label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)' }}>Mobil (krävs, SMS-kod)
           <input style={{ ...inp, width: 170 }} value={mobile} onChange={e => setMobile(e.target.value)} placeholder="+46…" inputMode="tel" /></label>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)' }}>Eget tillfälligt lösenord (valfritt)
+          <input style={{ ...inp, width: 190 }} value={pw} onChange={e => setPw(e.target.value)} placeholder="tomt = slumpat" autoComplete="off" /></label>
         <Button variant="primary" disabled={busy || !username || !name || !title.trim() || !mobile.trim()} onClick={create}>Skapa användare</Button>
       </div>
     </Card>

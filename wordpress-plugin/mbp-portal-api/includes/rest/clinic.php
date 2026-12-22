@@ -693,6 +693,19 @@ function mbp_clinic_staff_user_delete( WP_REST_Request $req ) {
     return rest_ensure_response( [ 'ok' => true ] );
 }
 
+/**
+ * Tillfälligt lösenord vid skapande/återställning: personalen kan ange ett eget (minst 6 tecken, inte samma som användarnamnet) eller lämna tomt för ett slumpat.
+ * Användaren måste ändå välja ett eget, starkare lösenord (minst 10 tecken) vid första inloggningen, och loggar in med SMS-kod eller authenticator.
+ * Returnerar [ lösenord, genererat? ] eller WP_Error.
+ */
+function mbp_clinic_temp_password( $given, string $username ) {
+    $given = (string) $given;
+    if ( $given === '' ) return [ mbp_clinic_generate_password(), true ];
+    if ( strlen( $given ) < 6 || strlen( $given ) > 100 ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Det tillfälliga lösenordet måste vara 6–100 tecken (eller lämna fältet tomt för ett slumpat).' );
+    if ( strtolower( $given ) === strtolower( $username ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Det tillfälliga lösenordet får inte vara samma som användarnamnet.' );
+    return [ $given, false ];
+}
+
 function mbp_clinic_staff_user_create( WP_REST_Request $req ) {
     global $wpdb;
     $clinic = mbp_clinic_get( (int) $req['id'] );
@@ -710,7 +723,9 @@ function mbp_clinic_staff_user_create( WP_REST_Request $req ) {
     if ( ! $mobile ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Mobilnumret går inte att tolka. Skriv det med landskod, till exempel +46…' );
     if ( mbp_clinic_user_by_username( $username ) ) return mbp_clinic_err( 'mbp_clinic_taken', 'Användarnamnet är upptaget.', 409 );
 
-    $password = mbp_clinic_generate_password();
+    $pw = mbp_clinic_temp_password( $req->get_param( 'password' ), $username );
+    if ( is_wp_error( $pw ) ) return $pw;
+    [ $password, $generated ] = $pw;
     $wpdb->insert( "{$wpdb->prefix}mbp_clinic_users", [
         'clinic_id' => (int) $clinic['id'], 'username' => $username, 'name' => mb_substr( $name, 0, 160 ), 'title' => $title, 'mobile' => $mobile,
         'password_hash' => password_hash( $password, PASSWORD_DEFAULT ), 'must_change' => 1, 'status' => 'active', 'created_at' => current_time( 'mysql' ),
@@ -718,17 +733,19 @@ function mbp_clinic_staff_user_create( WP_REST_Request $req ) {
     $new_id = (int) $wpdb->insert_id; // före revisionsloggen: den skriver också en rad och ändrar insert_id
     $operator = mbp_portal_get_current_user();
     mbp_clinic_audit( null, 'USER_CREATED', null, $username, (int) $clinic['id'], 'staff:' . $operator['name'] );
-    return rest_ensure_response( [ 'id' => $new_id, 'username' => $username, 'password' => $password ] );
+    return rest_ensure_response( [ 'id' => $new_id, 'username' => $username, 'password' => $generated ? $password : null ] );
 }
 
 function mbp_clinic_staff_user_reset( WP_REST_Request $req ) {
     $u = mbp_clinic_user_get( (int) $req['id'] );
     if ( ! $u ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Användaren finns inte.', 404 );
-    $password = mbp_clinic_generate_password();
+    $pw = mbp_clinic_temp_password( $req->get_param( 'password' ), (string) $u['username'] );
+    if ( is_wp_error( $pw ) ) return $pw;
+    [ $password, $generated ] = $pw;
     mbp_clinic_user_update( (int) $u['id'], [ 'password_hash' => password_hash( $password, PASSWORD_DEFAULT ), 'must_change' => 1, 'failed_attempts' => 0, 'locked_until' => null ] );
     $operator = mbp_portal_get_current_user();
     mbp_clinic_audit( null, 'PASSWORD_RESET', null, $u['username'], (int) $u['clinic_id'], 'staff:' . $operator['name'] );
-    return rest_ensure_response( [ 'username' => $u['username'], 'password' => $password ] );
+    return rest_ensure_response( [ 'username' => $u['username'], 'password' => $generated ? $password : null ] );
 }
 
 /** Byter mobilnummer på en klinikanvändare (SMS-koden går dit). */
