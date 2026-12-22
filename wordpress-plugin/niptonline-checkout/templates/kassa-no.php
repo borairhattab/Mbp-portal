@@ -77,7 +77,7 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
             </div>
             <div class="niptco-field">
               <label for="niptco-tel">Mobilnummer</label>
-              <input id="niptco-tel" name="phone" type="tel" autocomplete="tel" placeholder="412 34 567" required>
+              <input id="niptco-tel" name="phone" type="tel" autocomplete="tel" placeholder="+47 412 34 567" required>
               <p class="niptco-msg" data-msg="phone"></p>
             </div>
           </div>

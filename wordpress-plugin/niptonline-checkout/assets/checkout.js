@@ -189,8 +189,9 @@
   }
   function phoneValid(v) {
     var s = String(v || "").replace(/[^\d+]/g, "");
-    if (/^07\d{8}$/.test(s)) return true;               // 07XXXXXXXX (svensk mobil)
-    if (/^(\+46|0046)7\d{8}$/.test(s)) return true;      // +46 7XXXXXXXX / 0046 7XXXXXXXX
+    // Landskod krävs (2026-12-22): +46 70 123 45 67 eller 0046 70 123 45 67. Nummer utan landskod (07…) godkänns inte.
+    s = s.replace(/^00/, "+");
+    if (/^\+467\d{8}$/.test(s)) return true;            // svensk mobil
     if (/^\+[1-9]\d{7,14}$/.test(s)) return true;        // annat land: + och rimlig längd
     return false;
   }
@@ -419,7 +420,7 @@
       errs.email = "Kontrollera e-postadressen";
     }
     if (!errs.phone && !phoneValid(f.phone.value)) {
-      errs.phone = "Ange ett giltigt mobilnummer, t.ex. 070-123 45 67";
+      errs.phone = "Ange mobilnumret med landskod, t.ex. +46 70 123 45 67";
     }
     if (!errs.pnr && !pnrValid(f.pnr.value)) {
       errs.pnr = "Ogiltigt personnummer – ange som ÅÅÅÅMMDD-XXXX";

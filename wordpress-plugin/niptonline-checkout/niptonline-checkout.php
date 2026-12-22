@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 define( 'NIPTCO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'NIPTCO_URL', plugin_dir_url( __FILE__ ) );
-define( 'NIPTCO_VER', '0.11.3' );
+define( 'NIPTCO_VER', '0.11.4' );
 
 require_once NIPTCO_DIR . 'includes/market.php';
 require_once NIPTCO_DIR . 'includes/rest-checkout.php';

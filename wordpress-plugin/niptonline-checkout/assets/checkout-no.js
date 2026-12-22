@@ -147,7 +147,9 @@
   }
   function phoneValid(v) {
     var s = String(v || "").replace(/[^\d+]/g, "");
-    if (/^(\+47|0047)?[2-9]\d{7}$/.test(s)) return true;   // norsk mobil/telefon
+    // Landkode kreves (2026-12-22): +47 412 34 567 eller 0047 412 34 567. Nummer uten landkode godkjennes ikke.
+    s = s.replace(/^00/, "+");
+    if (/^\+47[2-9]\d{7}$/.test(s)) return true;         // norsk mobil/telefon
     if (/^\+[1-9]\d{7,14}$/.test(s)) return true;          // utenlandsk nummer med landkode
     return false;
   }
@@ -580,7 +582,7 @@
       if (!f[name] || !String(f[name].value).trim()) errs[name] = REQUIRED_LABEL[name];
     });
     if (!errs.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value.trim())) errs.email = "Kontroller e-postadressen";
-    if (!errs.phone && !phoneValid(f.phone.value)) errs.phone = "Oppgi et gyldig mobilnummer, for eksempel 412 34 567";
+    if (!errs.phone && !phoneValid(f.phone.value)) errs.phone = "Oppgi mobilnummeret med landkode, for eksempel +47 412 34 567";
     if (!errs.postcode && !postcodeValid(f.postcode.value)) errs.postcode = "Postnummeret har 4 siffer";
     if (!errs.pnr && !fnrValid(f.pnr.value)) errs.pnr = "Ugyldig fødselsnummer. Oppgi 11 siffer (DDMMÅÅXXXXX).";
     if (!errs.pnr && !errs.pnr_repeat && fnrDigits(f.pnr.value) !== fnrDigits(f.pnr_repeat.value)) errs.pnr_repeat = "Fødselsnumrene er ikke like";

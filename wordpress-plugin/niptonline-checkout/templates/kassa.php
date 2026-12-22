@@ -71,7 +71,7 @@
             </div>
             <div class="niptco-field">
               <label for="niptco-tel">Mobilnummer</label>
-              <input id="niptco-tel" name="phone" type="tel" autocomplete="tel" required>
+              <input id="niptco-tel" name="phone" type="tel" autocomplete="tel" placeholder="+46 70 123 45 67" required>
               <p class="niptco-msg" data-msg="phone"></p>
             </div>
           </div>
