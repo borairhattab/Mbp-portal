@@ -208,7 +208,7 @@ function mbp_clinic_route_change_password( WP_REST_Request $req ) {
     $cur  = (string) $req->get_param( 'current' );
     $new  = (string) $req->get_param( 'new' );
     if ( ! password_verify( $cur, $user['password_hash'] ) ) return mbp_clinic_err( 'mbp_clinic_bad_password', 'Nuvarande lösenord stämmer inte.', 403 );
-    if ( strlen( $new ) < 10 ) return mbp_clinic_err( 'mbp_clinic_weak', 'Lösenordet måste vara minst 10 tecken.' );
+    if ( strlen( $new ) < 8 ) return mbp_clinic_err( 'mbp_clinic_weak', 'Lösenordet måste vara minst 8 tecken.' );
     if ( $new === $cur || strtolower( $new ) === $user['username'] ) return mbp_clinic_err( 'mbp_clinic_weak', 'Välj ett nytt lösenord som skiljer sig från det gamla.' );
     mbp_clinic_user_update( (int) $user['id'], [ 'password_hash' => password_hash( $new, PASSWORD_DEFAULT ), 'must_change' => 0 ] );
     mbp_clinic_audit( $user, 'PASSWORD_CHANGED' );
@@ -695,7 +695,7 @@ function mbp_clinic_staff_user_delete( WP_REST_Request $req ) {
 
 /**
  * Tillfälligt lösenord vid skapande/återställning: personalen kan ange ett eget (minst 8 tecken, inte samma som användarnamnet) eller lämna tomt för ett slumpat.
- * Användaren måste ändå välja ett eget, starkare lösenord (minst 10 tecken) vid första inloggningen, och loggar in med SMS-kod eller authenticator.
+ * Användaren måste ändå välja ett eget, starkare lösenord (minst 8 tecken) vid första inloggningen, och loggar in med SMS-kod eller authenticator.
  * Returnerar [ lösenord, genererat? ] eller WP_Error.
  */
 function mbp_clinic_temp_password( $given, string $username ) {

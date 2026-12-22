@@ -325,6 +325,7 @@ t( 'authenticator: rätt kod loggar in', code_of( mbp_clinic_route_verify( new W
 login_as( 12 ); $db->users[12]['password_hash'] = password_hash( 'tillfalligt-pw-1', PASSWORD_DEFAULT );
 t( 'byte kräver rätt nuvarande lösenord', code_of( mbp_clinic_route_change_password( new WP_REST_Request( [ 'current' => 'fel', 'new' => 'ett-langt-nytt-pw' ] ) ) ), 'mbp_clinic_bad_password' );
 t( 'för kort nytt lösenord', code_of( mbp_clinic_route_change_password( new WP_REST_Request( [ 'current' => 'tillfalligt-pw-1', 'new' => 'kort' ] ) ) ), 'mbp_clinic_weak' );
+t( 'nytt lösenord på 7 tecken avvisas', code_of( mbp_clinic_route_change_password( new WP_REST_Request( [ 'current' => 'tillfalligt-pw-1', 'new' => 'abcdefg' ] ) ) ), 'mbp_clinic_weak' );
 t( 'samma lösenord igen avvisas', code_of( mbp_clinic_route_change_password( new WP_REST_Request( [ 'current' => 'tillfalligt-pw-1', 'new' => 'tillfalligt-pw-1' ] ) ) ), 'mbp_clinic_weak' );
 
 /* ---------- Personalens rutter ---------- */

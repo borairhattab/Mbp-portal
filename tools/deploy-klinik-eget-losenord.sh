@@ -1,9 +1,10 @@
 #!/bin/bash
-# Driftsättning: eget tillfälligt lösenord när personalen skapar eller återställer en klinikanvändare (Inställningar > Kliniker > Användare).
-# Valfritt fält "Eget tillfälligt lösenord" (minst 8 tecken, inte lika med användarnamnet); tomt = slumpat som förut. Användaren måste ändå välja ett
-# eget lösenord (minst 10 tecken) vid första inloggningen, och loggar in med SMS-kod eller authenticator. Det egna lösenordet visas/loggas aldrig.
-#  - MBP-plugin mbp-portal-api: includes/rest/clinic.php (parametern password på skapa-användare och återställ-lösenord).
-#  - Personalportalens frontend (klinikportalen rörs inte). Assets additivt, sidan sist. Ingen databasändring.
+# Driftsättning: (1) eget tillfälligt lösenord när personalen skapar eller återställer en klinikanvändare (Inställningar > Kliniker > Användare):
+# valfritt fält "Eget tillfälligt lösenord" (minst 8 tecken, inte lika med användarnamnet), tomt = slumpat som förut. (2) Klinikanvändarens eget
+# lösenord (det hen väljer vid första inloggningen och i Konto) behöver bara vara minst 8 tecken (var 10); inloggningen har även SMS-kod/authenticator.
+# Det egna tillfälliga lösenordet visas och loggas aldrig.
+#  - MBP-plugin mbp-portal-api: includes/rest/clinic.php.
+#  - Personalportalens och klinikportalens frontend. Assets additivt, sidorna sist. Ingen databasändring.
 #
 #   tools/deploy-klinik-eget-losenord.sh check | deploy | rollback <backupmapp>
 # Kör via tools/ship.sh.
@@ -70,11 +71,17 @@ LIST="$(printf '%s\n' $MFILES | sort | tr '\n' ' ')"
 if [ -z "$DIFF" ] || [ "$DIFF" = "$LIST" ]; then ok "fillistan stämmer med vad grenen ändrat"; else fail_pre "fillistan skiljer från grenen: $DIFF"; fi
 JS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' portal-frontend/dist/index.html | head -1)"
 CSS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.css' portal-frontend/dist/index.html | head -1)"
+KJS="$(grep -o 'assets/klinik-[A-Za-z0-9_-]*\.js' portal-frontend/dist-klinik/klinik.html | head -1)"
+KCSS="$(grep -o 'assets/klinik-[A-Za-z0-9_-]*\.css' portal-frontend/dist-klinik/klinik.html | head -1)"
 [ -n "$JS" ] && [ -f "portal-frontend/dist/$JS" ] && ok "bundle $JS finns" || fail_pre "dist saknar bundle (kör npm run build)"
 [ -n "$CSS" ] && [ -f "portal-frontend/dist/$CSS" ] && ok "css $CSS finns" || fail_pre "dist saknar css"
-grep -q "Eget tillfälligt lösenord" "portal-frontend/dist/$JS" 2>/dev/null && ok "personalportalens bundle innehåller fältet för eget lösenord" || fail_pre "bundlen är byggd före ändringen"
-grep -q "Öppna klinikportalen" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "Hjälp med tidbokning (norsk patient)" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "Skapa reservetiketter" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "Bokad tid hos kliniken" "portal-frontend/dist/$JS" 2>/dev/null && ok "bundlen innehåller också det som redan är live" || fail_pre "bundlen saknar tidigare live-ändringar – bygg om från aktuell main"
-grep -q "https://minablodprover.se" "portal-frontend/dist/$JS" 2>/dev/null && ok "API-adressen är inbyggd" || fail_pre "API-adressen saknas i bundlen"
+[ -n "$KJS" ] && [ -f "portal-frontend/dist-klinik/$KJS" ] && ok "klinikbundle $KJS finns" || fail_pre "dist-klinik saknar bundle (kör npm run build:klinik)"
+[ -n "$KCSS" ] && [ -f "portal-frontend/dist-klinik/$KCSS" ] && ok "klinik-css $KCSS finns" || fail_pre "dist-klinik saknar css"
+grep -q "Eget tillfälligt lösenord" "portal-frontend/dist/$JS" 2>/dev/null && ok "personalportalens bundle innehåller fältet för eget lösenord" || fail_pre "personalportalens bundle är byggd före ändringen"
+grep -q "Bokad tid hos kliniken" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "Öppna klinikportalen" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "Hjälp med tidbokning (norsk patient)" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "Skapa reservetiketter" "portal-frontend/dist/$JS" 2>/dev/null && ok "bundlen innehåller också det som redan är live" || fail_pre "bundlen saknar tidigare live-ändringar – bygg om från aktuell main"
+grep -q "Ta bort den bokade tiden" "portal-frontend/dist-klinik/$KJS" 2>/dev/null && grep -q "Saknar bokad tid" "portal-frontend/dist-klinik/$KJS" 2>/dev/null && grep -q "Gå in direkt som personal" "portal-frontend/dist-klinik/$KJS" 2>/dev/null && ok "klinikbundlen innehåller Tidbok, egen tidsbokning och personalinloggningen" || fail_pre "klinikbundlen saknar tidigare live-ändringar"
+[ "$(grep -c "minst 8 tecken" "portal-frontend/dist-klinik/$KJS")" -ge 1 ] && ! grep -q "minst 10 tecken" "portal-frontend/dist-klinik/$KJS" && ok "klinikbundlen har lösenordskravet 8 tecken" || fail_pre "klinikbundlen har fortfarande kravet 10 tecken"
+grep -q "https://minablodprover.se" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "https://minablodprover.se" "portal-frontend/dist-klinik/$KJS" 2>/dev/null && ok "API-adressen är inbyggd i båda" || fail_pre "API-adressen saknas i en bundle"
 [ "$(http $SITE/portal/logo-niptonline.png)" = "200" ] && ok "logotypen finns på servern" || fail_pre "logotypen /portal/logo-niptonline.png saknas på servern"
 R=0; for i in 1 2 3; do tools/run-php-tests.sh >/tmp/mbp_klinik_tests_$$.log 2>&1 && { R=1; break; }; sleep 4; done
 [ "$R" = 1 ] && ok "PHP-testerna är gröna" || { fail_pre "PHP-testerna är inte gröna (tre försök)"; tail -15 /tmp/mbp_klinik_tests_$$.log; }
@@ -85,6 +92,8 @@ echo "$BEFORE" | grep -q "home=200" && echo "$BEFORE" | grep -q "portal=200" && 
 data_sum_retry() { local v i; for i in 1 2 3; do v="$(data_sum)"; [ -n "$v" ] && { echo "$v"; return; }; sleep 5; done; }
 DATA_BEFORE="$(data_sum_retry)"; DATA_AGAIN="$(data_sum_retry)"
 [ -n "$DATA_BEFORE" ] && [ "$DATA_BEFORE" = "$DATA_AGAIN" ] && ok "kontrollsummor för befintliga ordrar: $DATA_BEFORE" || fail_pre "kontrollsummorna går inte att läsa stabilt: '$DATA_BEFORE' / '$DATA_AGAIN'"
+KEXIST="$(mk "[ -f $KLINIK/index.html ] && echo finns || echo saknas")"
+[ "$KEXIST" = "finns" ] && ok "klinikportalens sida finns (byts)" || fail_pre "public_html/klinik/index.html saknas"
 DB_BEFORE="$(retry_db)"; [ -n "$DB_BEFORE" ] && ok "klinikdata före: $DB_BEFORE" || fail_pre "kunde inte läsa klinikdata"
 if [ "$pre_ok" -ne 1 ]; then echo; echo "FÖRKONTROLLERNA MISSLYCKADES – inget har laddats upp."; exit 1; fi
 if [ "$MODE" = "check" ]; then echo; echo "Allt klart för driftsättning (läsläge, inget uppladdat)."; exit 0; fi
@@ -94,6 +103,7 @@ rollback() {
   local b="$1" f cmd=""
   echo "== ÅTERSTÄLLER från $b"
   mk "cp -p $b/portal-index.html $PORTAL/index.html" && echo "  återställt: portalens index.html" || echo "  ÅTERSTÄLLNINGEN AV index.html MISSLYCKADES – backup: $b"
+  mk "cp -p $b/klinik-index.html $KLINIK/index.html" && echo "  återställt: klinikportalens index.html" || echo "  ÅTERSTÄLLNINGEN AV KLINIKSIDAN MISSLYCKADES – backup: $b"
   for f in $CHANGED; do cmd="$cmd cp -p $b/m-$(key $f) $MPLUG/$f &&"; done
   local mv=""
   mk "$cmd true $mv" && echo "  återställt: pluginfilerna" || echo "  ÅTERSTÄLLNINGEN AV PLUGINET MISSLYCKADES – backup: $b"
@@ -104,7 +114,7 @@ if [ "$MODE" = "rollback" ]; then rollback "${2:?ange backupmapp}"; exit 0; fi
 
 echo "== Backup ($BK)"
 CP=""; for f in $CHANGED; do CP="$CP && cp -p $MPLUG/$f $BK/m-$(key $f)"; done
-mk "mkdir -p $BK && cp -p $PORTAL/index.html $BK/portal-index.html && $CP && ls $BK | wc -l" || { echo "BACKUP MISSLYCKADES – avbryter"; exit 1; }
+mk "mkdir -p $BK && cp -p $PORTAL/index.html $BK/portal-index.html && cp -p $KLINIK/index.html $BK/klinik-index.html $CP && ls $BK | wc -l" || { echo "BACKUP MISSLYCKADES – avbryter"; exit 1; }
 die() { bad "$*"; rollback "$BK"; echo; echo "DRIFTSÄTTNINGEN AVBRÖTS OCH ÅTERSTÄLLDES."; exit 1; }
 check_same() { local a i; for i in 1 2 3; do a="$(snap)"; [ "$a" = "$BEFORE" ] && return 0; echo "  (försök $i avvek, väntar och provar igen)"; sleep 6; done; echo "$a" | sed 's/^/  efter: /'; die "$1: svaren skiljer från utgångsläget"; }
 
@@ -123,19 +133,23 @@ RS="$(routes_state)"; echo "$RS" | sed 's/^/  /'
 [ "$RS" = "$(printf 'clinic_me=401\nclinic_patients=401\nstaff_clinics=401\nclinic_booking=401')" ] && ok "klinikrutterna finns och kräver inloggning" || die "klinikrutterna svarar inte som väntat (401 överallt)"
 DB=""; for i in 1 2 3; do DB="$(db_state)"; [ -n "$DB" ] && break; sleep 5; done; echo "  databas: $DB"
 [ "$DB" = "$DB_BEFORE" ] && ok "klinikdata oförändrad (kliniker, användare, kit)" || die "klinikdata ändrades: före $DB_BEFORE, efter $DB"
-BR="$(http_post_code $API/orders/1/clinic-booking)"; [ "$BR" = "401" ] && ok "rutten för bokad tid finns och kräver personalinloggning" || die "rutten för bokad tid svarar $BR (väntade 401)"
 UR="$(http_post_code $API/clinics/1/users)"; [ "$UR" = "401" ] && ok "rutten för att skapa användare kräver personalinloggning" || die "rutten för användare svarar $UR (väntade 401)"
+BR="$(http_post_code $API/orders/1/clinic-booking)"; [ "$BR" = "401" ] && ok "rutten för bokad tid finns och kräver personalinloggning" || die "rutten för bokad tid svarar $BR (väntade 401)"
 
 echo "== Frontend (assets additivt, sidorna sist)"
-for f in portal-frontend/dist/assets/*; do
+for f in portal-frontend/dist/assets/* portal-frontend/dist-klinik/assets/*; do
   b="$(basename "$f")"
   if [ "$(mk "ls $PORTAL/assets/$b 2>/dev/null | wc -l" | tr -d ' ')" = "0" ]; then mup "$f" "$PORTAL/assets/$b" || die "uppladdning $b"; echo "  uppladdad: assets/$b"; fi
 done
-for f in $JS $CSS; do c="$(http $SITE/portal/$f)"; [ "$c" = "200" ] || die "$f svarar $c"; done; ok "bundlarna svarar 200"
+for f in $JS $CSS $KJS $KCSS; do c="$(http $SITE/portal/$f)"; [ "$c" = "200" ] || die "$f svarar $c"; done; ok "bundlarna svarar 200"
 mup "portal-frontend/dist/index.html" "$PORTAL/index.html" || die "uppladdning index.html"
 curl -s -m 20 "$SITE/portal/" | grep -q "$JS" && ok "personalportalen pekar på den nya bundlen" || die "personalportalen pekar inte på $JS"
+mup "portal-frontend/dist-klinik/klinik.html" "$KLINIK/index.html" || die "uppladdning klinikportalens sida"
+KC="$(curl -s -m 20 -o /tmp/mbp_klinik_page_$$.html -w '%{http_code}' $SITE/klinik/)"
+[ "$KC" = "200" ] && grep -q "$KJS" /tmp/mbp_klinik_page_$$.html && ok "$SITE/klinik/ svarar 200 och pekar på $KJS" || { rm -f /tmp/mbp_klinik_page_$$.html; die "klinikportalens sida svarar $KC eller pekar fel"; }
+rm -f /tmp/mbp_klinik_page_$$.html
 echo "== Slutkontroll"; check_same "slutkontroll"; ok "sajt, portal och niptonline oförändrade"
 [ "$(routes_state)" = "$(printf 'clinic_me=401\nclinic_patients=401\nstaff_clinics=401\nclinic_booking=401')" ] && ok "klinikrutterna fortfarande på plats" || die "klinikrutterna svarar inte som väntat efter frontend"
 junk="$(mk "find $MPLUG $PORTAL $KLINIK -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
 echo; echo "KLART. Backup: $BK   (återställ med: tools/deploy-klinik-eget-losenord.sh rollback $BK)"
-echo "Nästa: Inställningar > Kliniker > Användare: fältet Eget tillfälligt lösenord, och Återställ lösenord frågar nu efter ett eget."
+echo "Nästa: Inställningar > Kliniker > Användare: Återställ lösenord frågar efter ett eget tillfälligt lösenord."
