@@ -74,3 +74,13 @@ WooCommerce-kupong `norgetest` (id 3946, minablodprover.se): procent 99,8 %, bar
 
 ## 2026-12-22: Patientlänkar för norska ordrar går till niptonline.se
 `MBP_NIPTONLINE_NO_ORIGIN` (includes/market.php) var `https://niptonline.no`, en domän som inte är uppsatt än, så länkarna i mejl och SMS till norska patienter gav fel (hittades på den första skarpa testordern NOR3947). Nu `https://niptonline.se`; patientsidan väljer norska av ordern, inte av domänen. Byt tillbaka till niptonline.no när sajten är live (etapp 5). Redan skickade länkar måste skickas om. Deploy: tools/deploy-patientlank-no.sh (backup mbp-backups/patientlank-no-<tid>, rollback i skriptet).
+
+## 2026-12-22: Klinikportalen: boka via klick i Tidbok, varning vid dubbelbokning, sköterskan rättar personnummer
+Deployat med `tools/deploy-klinik-tidbok-pnr.sh` (tagg: `git tag --list 'live-20261222*'`, den sista för klinik-deployen; backup `mbp-backups/klinik-tidbok-20261222-152417` på minablodprover.se; backa: `tools/deploy-klinik-tidbok-pnr.sh rollback mbp-backups/klinik-tidbok-20261222-152417`).
+- **Tidbok:** klick på en ledig tid i veckokalendern öppnar en bokningsruta (välj patient som saknar tid eller vars tid har passerat); mobilen har knappen "Boka en patient den här dagen". Varning, ingen spärr, om någon annan har en tid inom 30 minuter (i rutan och i bokningsformuläret på patientsidan); samtidiga bokningar får röd kant. Bara frontend, samma bokningsrutt som förut.
+- **Personnummer:** ny rutt `POST /clinic/patients/<id>/pnr` (klinikinloggning). Knapp Rätta/Ange bredvid personnumret på patientsidan, bara före registrerad provtagning. Samma validering som kassan (svenskt Luhn-kontrollerat, sparas som 12 siffror; norska ordrar och ordrar som redan har fødselsnummer godtar även 11 siffror). Uppdaterar `_mbp_pnr_enc` och `_mbp_pnr_masked`, skriver en ordernotering och `PNR_CORRECTED` i klinikens logg med maskade nummer (aldrig fullt nummer). Historiken i Inställningar > Kliniker visar råkoden `PNR_CORRECTED` tills etiketten läggs till i personalportalen.
+- Ingen databasändring och inga ordrar ändrades av driftsättningen. Klinikbundle `klinik-CfFGSISY.js`, css `klinik-Bkl7bPKn.css`.
+- Månadsrapporten (Fakturaunderlag, Inställningar > Kliniker) fanns redan sedan tidigare.
+
+## 2026-12-22: Testordern NOR3947 återbetald
+Ägaren återbetalade testordern NOR3947 (14,98 NOK, status Återbetald, återbetalningsmejl skickat till ägaren). Kupongen `norgetest` (id 3946) ligger kvar tills ägaren säger att den ska tas bort; den är förbrukad (en användning) och utgår 24 dec 2026. Ordern är inte raderad.
