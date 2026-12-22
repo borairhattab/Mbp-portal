@@ -58,6 +58,8 @@ export const clinicApi = {
   hdSend:  (id: number) => req<{ ok: true; sentAt: string; sms: boolean; mail: boolean }>('POST', `/patients/${id}/hd-send`),
   sample:  (id: number, kitId: string, idChecked: boolean) => req<Patient>('POST', `/patients/${id}/sample`, { kitId, idChecked }),
   undo:    (id: number) => req<Patient>('POST', `/patients/${id}/undo`),
+  /** Rättar patientens personnummer (bara före registrerad provtagning). Svaret är den uppdaterade patienten. */
+  setPnr:  (id: number, pnr: string) => req<Patient>('POST', `/patients/${id}/pnr`, { pnr }),
   setBooking: (id: number, body: { date: string; time: string } | { clear: true }) => req<{ bookedAt: string | null }>('POST', `/patients/${id}/booking`, body),
   kits:    () => req<{ kits: KitRow[]; inStock: number }>('GET', '/kits'),
 }

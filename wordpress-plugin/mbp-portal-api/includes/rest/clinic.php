@@ -25,6 +25,7 @@ function mbp_portal_register_clinic_routes(): void {
     $r( '/clinic/patients',                       'GET',  'mbp_clinic_route_patients',       'mbp_clinic_auth_required' );
     $r( '/clinic/patients/(?P<id>\d+)',           'GET',  'mbp_clinic_route_patient',        'mbp_clinic_auth_required' );
     $r( '/clinic/patients/(?P<id>\d+)/booking',   'POST', 'mbp_clinic_route_booking',        'mbp_clinic_auth_required' );
+    $r( '/clinic/patients/(?P<id>\d+)/pnr',       'POST', 'mbp_clinic_route_pnr',            'mbp_clinic_auth_required' );
     $r( '/clinic/patients/(?P<id>\d+)/hd-send',   'POST', 'mbp_clinic_route_hd_send',        'mbp_clinic_auth_required' );
     $r( '/clinic/patients/(?P<id>\d+)/sample',    'POST', 'mbp_clinic_route_sample',         'mbp_clinic_auth_required' );
     $r( '/clinic/patients/(?P<id>\d+)/undo',      'POST', 'mbp_clinic_route_undo',           'mbp_clinic_auth_required' );
@@ -385,6 +386,45 @@ function mbp_clinic_route_booking( WP_REST_Request $req ) {
     $order->save();
     mbp_clinic_audit( $user, 'BOOKING_SET', $order->get_id(), $at . ( $old ? ' (var ' . $old . ')' : '' ) );
     return rest_ensure_response( [ 'bookedAt' => $at ] );
+}
+
+/* ---------- Personnummer: sköterskan rättar ett felskrivet nummer ---------- */
+
+/**
+ * Sköterskan jämför personnumret med patientens legitimation. Stämmer det inte (felskrivet i kassan) rättar hon det här, innan provet tas.
+ * Samma regler som i kassan: svenskt personnummer (10 eller 12 siffror, Luhn-kontrollerat) sparas som 12 siffror; norska ordrar (och
+ * ordrar som redan har ett fødselsnummer) godtar även 11 siffror med rimligt datum. Efter registrerad provtagning går det inte att ändra här.
+ * Loggas på ordern och i klinikens logg med maskade nummer (aldrig det fulla numret). Param: pnr.
+ */
+function mbp_clinic_route_pnr( WP_REST_Request $req ) {
+    $user  = mbp_clinic_current_user();
+    $order = mbp_clinic_get_order( (int) $req['id'], (int) $user['clinic_id'] );
+    if ( ! $order ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Patienten hittades inte.', 404 );
+    if ( (string) $order->get_meta( '_mbp_clinic_sampled_at' ) !== '' ) return mbp_clinic_err( 'mbp_clinic_sampled', 'Provtagningen är redan registrerad, personnumret går inte att ändra här. Kontakta Nipt Online.', 409 );
+
+    $old       = mbp_clinic_order_pnr( $order );
+    $allow_fnr = mbp_portal_order_market( $order ) === 'NO' || ( $old !== null && strlen( $old ) === 11 );
+    $new       = mbp_portal_niptonline_pnr_accept( (string) $req->get_param( 'pnr' ), $allow_fnr );
+    if ( $new === null ) {
+        return mbp_clinic_err( 'mbp_clinic_bad_request', $allow_fnr
+            ? 'Personnumret stämmer inte. Ange svenskt personnummer (ÅÅÅÅMMDD-XXXX) eller norskt fødselsnummer (11 siffror).'
+            : 'Personnumret stämmer inte. Ange ÅÅÅÅMMDD-XXXX (12 siffror) eller ÅÅMMDD-XXXX.' );
+    }
+    if ( $new === $old ) return rest_ensure_response( mbp_clinic_format_order( $order, true ) );
+
+    $cipher = mbp_portal_niptonline_pnr_encrypt( $new );
+    if ( ! is_string( $cipher ) || $cipher === '' ) return mbp_clinic_err( 'mbp_clinic_failed', 'Personnumret kunde inte sparas. Försök igen eller kontakta Nipt Online.', 500 );
+
+    $clinic = mbp_clinic_get( (int) $user['clinic_id'] );
+    $cname  = $clinic ? $clinic['name'] : 'kliniken';
+    $from   = $old !== null ? mbp_portal_mask_pnr( $old ) : 'saknades';
+    $to     = mbp_portal_mask_pnr( $new );
+    $order->update_meta_data( '_mbp_pnr_enc', $cipher );
+    $order->update_meta_data( '_mbp_pnr_masked', $to );
+    $order->add_order_note( sprintf( 'Personnummer rättat av %s (%s): %s → %s.', $cname, mbp_clinic_user_label( $user ), $from, $to ), false );
+    $order->save();
+    mbp_clinic_audit( $user, 'PNR_CORRECTED', $order->get_id(), $from . ' → ' . $to );
+    return rest_ensure_response( mbp_clinic_format_order( $order, true ) );
 }
 
 /* ---------- Provtagningen registreras ---------- */

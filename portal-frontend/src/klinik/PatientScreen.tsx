@@ -21,6 +21,8 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
   const [scanOpen, setScanOpen] = useState(false)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
+  const [pnrEdit, setPnrEdit] = useState<string | null>(null)   // null = visar numret, text = rättar
+  const [pnrErr, setPnrErr] = useState('')
 
   const refresh = (next: Patient) => {
     qc.setQueryData(['patient', id], next)
@@ -35,6 +37,11 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
     mutationFn: () => clinicApi.sample(id, kit, idOk),
     onSuccess: next => { setConfirming(false); setErr(''); setKit(''); refresh(next) },
     onError: e => { setConfirming(false); setErr((e as Error).message); void qc.invalidateQueries({ queryKey: ['kits'] }) },
+  })
+  const fixPnr = useMutation({
+    mutationFn: (v: string) => clinicApi.setPnr(id, v),
+    onSuccess: next => { setPnrEdit(null); setPnrErr(''); setIdOk(false); refresh(next) },
+    onError: e => setPnrErr((e as Error).message),
   })
   const undo = useMutation({
     mutationFn: () => clinicApi.undo(id),
@@ -59,7 +66,18 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
 
       <div className="kl-card kl-pad">
         <h2>Kontrollera legitimationen</h2>
-        <div className="kl-kv"><span>Personnummer</span><span className="mono" style={{ fontWeight: 700 }}>{p.pnr || 'saknas'}</span></div>
+        <div className="kl-kv"><span>Personnummer</span><span className="mono" style={{ fontWeight: 700 }}>{p.pnr || 'saknas'}{!sampled && pnrEdit === null && <button className="kl-link" style={{ marginLeft: 12, minHeight: 32, fontWeight: 600 }} onClick={() => { setPnrEdit(''); setPnrErr('') }}>{p.pnr ? 'Rätta' : 'Ange'}</button>}</span></div>
+        {pnrEdit !== null && (
+          <div className="kl-book" style={{ marginTop: 6 }}>
+            <div style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>Skriv det personnummer som står på patientens legitimation. Ändringen loggas.</div>
+            <form style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }} onSubmit={e => { e.preventDefault(); if (pnrEdit.trim()) fixPnr.mutate(pnrEdit) }}>
+              <input className="kl-book-in mono" style={{ flex: '1 1 200px', minWidth: 0 }} inputMode="numeric" autoComplete="off" autoFocus aria-label="Rättat personnummer" placeholder="ÅÅÅÅMMDD-XXXX" value={pnrEdit} onChange={e => { setPnrEdit(e.target.value); setPnrErr('') }} />
+              <button className="kl-pri" type="submit" disabled={fixPnr.isPending || !pnrEdit.trim()}>{fixPnr.isPending ? 'Sparar…' : 'Spara'}</button>
+              <button className="kl-sec" type="button" disabled={fixPnr.isPending} onClick={() => { setPnrEdit(null); setPnrErr('') }}>Avbryt</button>
+            </form>
+            {pnrErr && <div className="kl-err" role="alert">{pnrErr}</div>}
+          </div>
+        )}
         <div className="kl-kv"><span>Mobil</span><span className="mono">{p.phone || '–'}</span></div>
         {sampled && <div className="kl-kv"><span>Bokad tid</span><span style={{ fontWeight: p.bookedAt ? 700 : 400 }}>{p.bookedAt ? fmtBooked(p.bookedAt) : 'ingen tid angiven'}</span></div>}
         <div className="kl-kv"><span>Graviditetsvecka</span><span style={{ fontWeight: 700 }}>{p.week ?? '–'}</span></div>

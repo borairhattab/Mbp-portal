@@ -141,6 +141,7 @@ require $plugin_dir . '/includes/brand.php';
 require_once $plugin_dir . '/includes/market.php';
 require $plugin_dir . '/includes/hd-schema.php';
 require $plugin_dir . '/includes/rest/pnr.php';
+require_once $plugin_dir . '/includes/rest/niptonline-shop.php';
 require $plugin_dir . '/includes/auth.php';
 require $plugin_dir . '/includes/clinic.php';
 require $plugin_dir . '/includes/rest/clinic.php';
@@ -526,6 +527,31 @@ t( 'rapport: november och tom månad', [ staff( 'mbp_clinic_staff_report', [ 'id
 t( 'rapport: årsskifte (januari)', staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2027-01' ] )['count'], 1 );
 t( 'rapport: ogiltig månad', code_of( staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2026-13' ] ) ), 'mbp_clinic_bad_request' );
 t( 'rapport: okänd klinik', code_of( staff( 'mbp_clinic_staff_report', [ 'id' => 9, 'month' => '2026-12' ] ) ), 'mbp_clinic_not_found' );
+
+/* ---------- Sköterskan rättar personnummer (allt påhittat; Luhn-giltiga testnummer) ---------- */
+$GLOBALS['orders'] = []; login_as( 10 );
+function cpnr( int $oid, string $pnr ) { return mbp_clinic_route_pnr( new WP_REST_Request( [ 'id' => $oid, 'pnr' => $pnr ] ) ); }
+$on = mk_order( 60, [ '_mbp_clinic_id' => 1 ] );                                         // norsk order, fødselsnummer 01019000000
+$r = cpnr( 60, '020291 00000' );
+t( 'NO: nytt fødselsnummer sparas (blanksteg ok), krypterat och maskat', [ code_of( $r ), mbp_clinic_order_pnr( $on ), $on->get_meta( '_mbp_pnr_masked' ), $r['pnr'], $r['pnrMasked'] ], [ 'ok', '02029100000', '020291-*****', '020291 00000', '020291-*****' ] );
+t( 'NO: ordern får anteckning och klinikloggen en rad utan fullt nummer', [ str_contains( end( $on->notes ), 'Personnummer rättat av' ), str_contains( end( $on->notes ), '02029100000' ), end( $db->audit )['action'], end( $db->audit )['order_id'], end( $db->audit )['actor'], str_contains( end( $db->audit )['detail'], '02029100000' ) ], [ true, false, 'PNR_CORRECTED', 60, 'ancis', false ] );
+$saves = $on->saves; cpnr( 60, '02029100000' );
+t( 'samma nummer igen ändrar inget', $on->saves, $saves );
+t( 'NO: svenskt personnummer godtas också (sparas som 12 siffror)', [ code_of( cpnr( 60, '900101-0009' ) ), mbp_clinic_order_pnr( $on ), $on->get_meta( '_mbp_pnr_masked' ) ], [ 'ok', '199001010009', '19900101-****' ] );
+t( 'NO: ogiltigt nummer avvisas och rör inte ordern', [ code_of( cpnr( 60, '19900101-0000' ) ), code_of( cpnr( 60, 'abc' ) ), code_of( cpnr( 60, '' ) ), code_of( cpnr( 60, '99999999999' ) ), mbp_clinic_order_pnr( $on ) ], [ 'mbp_clinic_bad_request', 'mbp_clinic_bad_request', 'mbp_clinic_bad_request', 'mbp_clinic_bad_request', '199001010009' ] );
+$os = mk_order( 61, [ '_mbp_clinic_id' => 1, '_mbp_market' => 'SE', '_mbp_pnr_enc' => enc_pnr( '198503150008' ) ] );   // svensk order
+t( 'SE: fødselsnummer (11 siffror) godtas inte', [ code_of( cpnr( 61, '02029100000' ) ), mbp_clinic_order_pnr( $os ) ], [ 'mbp_clinic_bad_request', '198503150008' ] );
+t( 'SE: Luhn-fel avvisas', code_of( cpnr( 61, '198503150001' ) ), 'mbp_clinic_bad_request' );
+t( 'SE: tiosiffrigt nummer med bindestreck blir 12 siffror', [ code_of( cpnr( 61, '900101-0009' ) ), mbp_clinic_order_pnr( $os ) ], [ 'ok', '199001010009' ] );
+$of = mk_order( 62, [ '_mbp_clinic_id' => 1, '_mbp_market' => 'SE', '_mbp_pnr_enc' => enc_pnr( '01019000000' ) ] );      // svensk order som redan har ett fødselsnummer
+t( 'SE-order som redan har fødselsnummer: nytt fødselsnummer godtas', [ code_of( cpnr( 62, '02029100000' ) ), mbp_clinic_order_pnr( $of ) ], [ 'ok', '02029100000' ] );
+$om = mk_order( 63, [ '_mbp_clinic_id' => 1, '_mbp_pnr_enc' => '' ] );
+t( 'saknat nummer kan anges, anteckningen säger "saknades"', [ code_of( cpnr( 63, '02029100000' ) ), mbp_clinic_order_pnr( $om ), str_contains( end( $om->notes ), 'saknades' ) ], [ 'ok', '02029100000', true ] );
+mk_order( 64, [ '_mbp_clinic_id' => 1, '_mbp_clinic_sampled_at' => '2026-12-21 10:00:00' ] );
+t( 'efter registrerad provtagning går det inte att ändra', [ code_of( cpnr( 64, '02029100000' ) ), mbp_clinic_order_pnr( $GLOBALS['orders'][64] ) ], [ 'mbp_clinic_sampled', '01019000000' ] );
+mk_order( 65, [ '_mbp_clinic_id' => 2 ] );
+t( 'annan klinikens patient hittas inte', [ code_of( cpnr( 65, '02029100000' ) ), mbp_clinic_order_pnr( $GLOBALS['orders'][65] ) ], [ 'mbp_clinic_not_found', '01019000000' ] );
+t( 'rutten kräver klinikinloggning', array_values( array_map( fn( $r ) => $r[2]['permission_callback'], array_filter( $GLOBALS['routes'], fn( $r ) => $r[1] === '/clinic/patients/(?P<id>\\d+)/pnr' ) ) )[0] ?? null, 'mbp_clinic_auth_required' );
 
 /* ---------- Titel på klinikanvändare ---------- */
 t( 'titel krävs vid skapande', code_of( staff( 'mbp_clinic_staff_user_create', [ 'id' => 1, 'username' => 'utan.titel', 'name' => 'Utan', 'mobile' => '070 000 00 11' ] ) ), 'mbp_clinic_bad_request' );
