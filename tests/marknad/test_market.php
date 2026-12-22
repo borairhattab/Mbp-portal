@@ -47,7 +47,7 @@ t( 'norsk order', mbp_portal_order_market( $no ), 'NO' );
 t( 'andra varumärken blir aldrig norska', mbp_portal_order_market( $pv ), 'SE' );
 t( 'ordernamn', [ mbp_portal_order_label( $se ), mbp_portal_order_label( $no ), mbp_portal_order_label( $pv ) ], [ 'NO2831', 'NOR2831', 'PV2831' ] );
 t( 'sökning på ordernamn', [ mbp_portal_order_label_number( 'NOR2831' ), mbp_portal_order_label_number( 'nor #2831' ), mbp_portal_order_label_number( 'NO2831' ) ], [ '2831', '2831', '2831' ] );
-t( 'patientlänkar följer marknaden', [ mbp_portal_get_patient_portal_base_url( $se ), mbp_portal_get_patient_portal_base_url( $no ) ], [ 'https://niptonline.se', 'https://niptonline.no' ] );
+t( 'patientlänkar följer marknaden', [ mbp_portal_get_patient_portal_base_url( $se ), mbp_portal_get_patient_portal_base_url( $no ) ], [ 'https://niptonline.se', 'https://niptonline.se' ] ); // .no inte uppsatt än: norska patientlänkar går till niptonline.se
 
 /* Fødselsnummer: kontrollsiffrorna räknas fram så att inga riktiga nummer finns i repot. */
 function with_controls( string $nine ): ?string {

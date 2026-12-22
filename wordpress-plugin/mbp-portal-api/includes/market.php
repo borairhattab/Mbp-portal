@@ -12,7 +12,9 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 if ( ! defined( 'MBP_NIPTONLINE_NO_ORIGIN' ) ) {
-    define( 'MBP_NIPTONLINE_NO_ORIGIN', 'https://niptonline.no' );
+    // Patientsidan (länkar i mejl och SMS) för norska ordrar. Domänen niptonline.no är inte uppsatt än (etapp 5), så tills dess ligger den
+    // på niptonline.se (sidan väljer norska av ordern, inte av domänen). Byt till https://niptonline.no när sajten är live (eller sätt konstanten i wp-config).
+    define( 'MBP_NIPTONLINE_NO_ORIGIN', 'https://niptonline.se' );
 }
 
 /** 'NO' för norska niptonline-ordrar, annars 'SE'. */

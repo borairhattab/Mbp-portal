@@ -250,7 +250,7 @@ $GLOBALS['orders'] = []; mk_order( 3, [ '_mbp_hd_status' => 'none', '_mbp_hd_enc
 $h = mbp_clinic_route_hd_send( new WP_REST_Request( [ 'id' => 3 ] ) );
 t( 'HD skickas som SMS och mejl', [ code_of( $h ), $h['sms'], $h['mail'] ], [ 'ok', true, true ] );
 t( 'ordern markeras som skickad', [ $GLOBALS['orders'][3]->get_meta( '_mbp_hd_status' ), $GLOBALS['orders'][3]->get_meta( '_mbp_hd_token_hash' ) !== '' ], [ 'sent', true ] );
-t( 'norskt SMS på norsk marknad', str_contains( $GLOBALS['sms'][0]['message'], 'helseerklæringen' ) && str_contains( $GLOBALS['sms'][0]['message'], 'https://niptonline.no/halsodeklaration/?token=' ), true );
+t( 'norskt SMS på norsk marknad', str_contains( $GLOBALS['sms'][0]['message'], 'helseerklæringen' ) && str_contains( $GLOBALS['sms'][0]['message'], 'https://niptonline.se/halsodeklaration/?token=' ), true );
 t( 'SMS skickas från Nipt Online-avsändaren', $GLOBALS['sms'][0]['from'], 'NiptOnline' );
 for ( $i = 0; $i < 3; $i++ ) mbp_clinic_route_hd_send( new WP_REST_Request( [ 'id' => 3 ] ) );
 t( 'spärr efter fyra utskick per timme', code_of( mbp_clinic_route_hd_send( new WP_REST_Request( [ 'id' => 3 ] ) ) ), 'mbp_clinic_rate' );

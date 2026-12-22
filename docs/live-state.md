@@ -71,3 +71,6 @@ Titeln "Specialistläkare" på klinikanvändaren `borha1` (Strömstad-kliniken) 
 
 ## 2026-12-22: Testkupong NORGETEST (på ägarens uppdrag)
 WooCommerce-kupong `norgetest` (id 3946, minablodprover.se): procent 99,8 %, bara Pro (2718), en användning, utgår 24 dec 2026. Pro 7 490 NOK blir 14,98 NOK. Skapad för en skarp testorder i norska kassan (kort). Procentkoder behöver inte stå i `mbp_no_fixed_coupons`. Backa: ta bort kupongen i WooCommerce (Marknadsföring > Kuponger) efter testet.
+
+## 2026-12-22: Patientlänkar för norska ordrar går till niptonline.se
+`MBP_NIPTONLINE_NO_ORIGIN` (includes/market.php) var `https://niptonline.no`, en domän som inte är uppsatt än, så länkarna i mejl och SMS till norska patienter gav fel (hittades på den första skarpa testordern NOR3947). Nu `https://niptonline.se`; patientsidan väljer norska av ordern, inte av domänen. Byt tillbaka till niptonline.no när sajten är live (etapp 5). Redan skickade länkar måste skickas om. Deploy: tools/deploy-patientlank-no.sh (backup mbp-backups/patientlank-no-<tid>, rollback i skriptet).
