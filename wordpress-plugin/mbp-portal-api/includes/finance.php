@@ -1,7 +1,7 @@
 <?php
 /*
  * Ekonomi i översikten (bara ägare, kontrollerat på servern):
- *   GET    /mbp/v1/finance/summary?from=&to=&brand=&end_month=   intäkt, inköp, utgifter, resultat, per månad/verksamhet/paket
+ *   GET    /mbp/v1/finance/summary?from=&to=&brand=&end_month=   (brand: all eller kommaseparerade delar, t.ex. niptonline,niptonline_no)   intäkt, inköp, utgifter, resultat, per månad/verksamhet/paket
  *   GET    /mbp/v1/finance/products                              produkter som sålts + inköpspris + uteslutna
  *   PUT    /mbp/v1/finance/cost-price                            nytt inköpspris (gäller från datum)
  *   DELETE /mbp/v1/finance/cost-price/{id}                       tar bort en rad i prishistoriken
@@ -116,7 +116,7 @@ function mbp_fin_collect_orders( string $from_day, string $to_day ): array {
             ];
         }
         $out[] = [
-            'id' => $o->get_id(), 'day' => $day, 'brand' => mbp_portal_order_brand( $o ),
+            'id' => $o->get_id(), 'day' => $day, 'brand' => mbp_portal_order_brand( $o ), 'market' => mbp_portal_order_market( $o ),
             'net' => mbp_fin_net_cents( (float) $o->get_total() * $sek, (float) $o->get_total_tax() * $sek, (float) $o->get_total_refunded() * $sek ),
             'excluded' => $ratio === null || (bool) $o->get_meta( '_mbp_finance_exclude' ),
             'gclid' => (string) $o->get_meta( '_mbp_gclid' ) !== '',   // kom via Google-annons
@@ -164,8 +164,7 @@ function mbp_fin_route_summary( WP_REST_Request $req ) {
     $from  = mbp_fin_day_param( $req->get_param( 'from' ) );
     $to    = mbp_fin_day_param( $req->get_param( 'to' ) );
     if ( $from !== null && $to !== null && $from > $to ) { [ $from, $to ] = [ $to, $from ]; }
-    $brand = (string) $req->get_param( 'brand' );
-    if ( $brand !== 'all' && ! in_array( $brand, MBP_FIN_BRANDS, true ) ) $brand = 'all';
+    $brand = mbp_fin_parse_selection( $req->get_param( 'brand' ) );   // 'all' eller en lista delar (flerval)
     $end_month = (string) $req->get_param( 'end_month' );
     if ( ! preg_match( '/^\d{4}-(0[1-9]|1[0-2])$/', $end_month ) ) $end_month = substr( $to ?? $today, 0, 7 );
     if ( $end_month > substr( $today, 0, 7 ) ) $end_month = substr( $today, 0, 7 );
@@ -183,7 +182,7 @@ function mbp_fin_route_summary( WP_REST_Request $req ) {
     $res['ads']['configured'] = (string) get_option( 'mbp_ads_key_hash', '' ) !== '';
     $last = get_option( 'mbp_ads_last_ingest', null );
     $res['ads']['lastIngestAt'] = is_array( $last ) ? (string) ( $last['at'] ?? '' ) : '';
-    $res['range'] = [ 'from' => $from, 'to' => $to, 'brand' => $brand, 'endMonth' => $end_month ];
+    $res['range'] = [ 'from' => $from, 'to' => $to, 'brand' => is_array( $brand ) ? implode( ',', $brand ) : $brand, 'endMonth' => $end_month ];
     return rest_ensure_response( $res );
 }
 

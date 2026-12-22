@@ -1,4 +1,4 @@
-import { Brand, Order } from '../types'
+import { Brand, Order, Segment } from '../types'
 
 /** Delad varumärkeskonfig – används av både Beställningar och Översikt. */
 export const BRAND_META: Record<Brand, { label: string; accent: string; soft: string; softText: string }> = {
@@ -27,8 +27,19 @@ export const orderLabel = (number: string | number, brand?: string | null, marke
 }
 export const orderNo = (o: { number: string; brand?: string | null; market?: string | null }): string => orderLabel(o.number, o.brand, o.market)
 
+/** Delarna i översikten: som verksamheterna, men niptonline delat i svenska och norska ordrar. */
+export const SEGMENTS: { key: Segment; label: string; accent: string; soft: string; softText: string }[] = [
+  { key: 'minablodprover', ...BRAND_META.minablodprover },
+  { key: 'niptonline',     ...BRAND_META.niptonline, label: '🇸🇪 niptonline.se' },
+  { key: 'niptonline_no',  label: '🇳🇴 niptonline.no', accent: '#c08a2e', soft: '#f8efd9', softText: '#8a6419' },
+  { key: 'provitalia',     ...BRAND_META.provitalia },
+]
+
 /** Norska niptonline-ordrar har en egen flik i orderlistan. */
 export const isNoOrder = (o: Order): boolean => o.brand === 'niptonline' && o.market === 'NO'
+
+/** Delen en order hör till i översikten (norska niptonline-ordrar är en egen del). */
+export const segmentOf = (o: Order): Segment => isNoOrder(o) ? 'niptonline_no' : brandOf(o)
 
 /** Omärkta ordrar (lagda innan _mbp_brand fanns) räknas som minablodprover. */
 export const brandOf = (o: Order): Brand => (o.brand === 'niptonline' || o.brand === 'provitalia' ? o.brand : 'minablodprover')

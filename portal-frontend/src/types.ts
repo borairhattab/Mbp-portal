@@ -1,5 +1,7 @@
 export type Role   = 'agare' | 'lakare'
 export type Brand  = 'minablodprover' | 'niptonline' | 'provitalia'
+/** Delar som översikten räknar för sig: verksamheterna, men niptonline delat i svenska (niptonline) och norska ordrar (niptonline_no). */
+export type Segment = Brand | 'niptonline_no'
 export type UserStatus = 'active' | 'invited' | 'inactive'
 export type OrderStatus = 'behandlas' | 'fardighbehandlad' | 'journal' | 'aterbetald' | 'avbruten'
 export type NoteKind = 'intern' | 'kund'
@@ -623,7 +625,7 @@ export interface FinanceSummary {
   revenueCents: number; purchaseCents: number; expensesCents: number; adsCents: number; ads: FinanceAds; resultCents: number; marginPct: number | null
   orders: number; excludedOrders: number; commonExpensesCents: number
   expensesByCategory: { category: string; cents: number }[]
-  byBrand: Record<Brand, FinanceBrandRow>
+  byBrand: Record<Segment, FinanceBrandRow>
   byMonth: FinanceMonthRow[]
   byPackage: FinancePackageRow[]
   missingCost: { key: string; name: string; qty: number }[]

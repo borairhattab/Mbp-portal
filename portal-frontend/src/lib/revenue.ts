@@ -1,11 +1,11 @@
-import { Brand, Order } from '../types'
-import { brandOf } from './brands'
+import { Order, Segment } from '../types'
+import { segmentOf } from './brands'
 import { DayRange, countsAsSale, netCents, orderDay } from './period'
 
-/** Intäkter (exkl. moms, i öre) per verksamhet. */
-export type BrandCents = Record<Brand, number>
-const BRAND_KEYS: Brand[] = ['minablodprover', 'niptonline', 'provitalia']
-const zero = (): BrandCents => ({ minablodprover: 0, niptonline: 0, provitalia: 0 })
+/** Intäkter (exkl. moms, i öre, omräknade till kronor) per del (verksamhet; niptonline delat i svenska och norska ordrar). */
+export type BrandCents = Record<Segment, number>
+const BRAND_KEYS: Segment[] = ['minablodprover', 'niptonline', 'niptonline_no', 'provitalia']
+const zero = (): BrandCents => ({ minablodprover: 0, niptonline: 0, niptonline_no: 0, provitalia: 0 })
 
 export interface MonthPoint {
   month: string          // 'ÅÅÅÅ-MM'
@@ -32,7 +32,7 @@ export function monthlySeries(orders: Order[], endMonth: string, n = 12): MonthP
     const p = idx.get(orderDay(o.created).slice(0, 7))
     if (!p) continue
     const c = netCents(o)
-    p.byBrand[brandOf(o)] += c
+    p.byBrand[segmentOf(o)] += c
     p.total += c
   }
   return points
@@ -40,10 +40,10 @@ export function monthlySeries(orders: Order[], endMonth: string, n = 12): MonthP
 
 export interface BrandSales { cents: number; orders: number }
 
-/** Intäkt och antal ordrar per verksamhet för ett dagintervall. */
-export function brandSales(orders: Order[], range: DayRange): Record<Brand, BrandSales> {
-  const out: Record<Brand, BrandSales> = {
-    minablodprover: { cents: 0, orders: 0 }, niptonline: { cents: 0, orders: 0 }, provitalia: { cents: 0, orders: 0 },
+/** Intäkt och antal ordrar per del för ett dagintervall. */
+export function brandSales(orders: Order[], range: DayRange): Record<Segment, BrandSales> {
+  const out: Record<Segment, BrandSales> = {
+    minablodprover: { cents: 0, orders: 0 }, niptonline: { cents: 0, orders: 0 }, niptonline_no: { cents: 0, orders: 0 }, provitalia: { cents: 0, orders: 0 },
   }
   for (const o of orders) {
     if (!countsAsSale(o)) continue
@@ -51,7 +51,7 @@ export function brandSales(orders: Order[], range: DayRange): Record<Brand, Bran
     if (!day) continue
     if (range.from && day < range.from) continue
     if (range.to && day > range.to) continue
-    const b = out[brandOf(o)]
+    const b = out[segmentOf(o)]
     b.cents += netCents(o); b.orders += 1
   }
   return out

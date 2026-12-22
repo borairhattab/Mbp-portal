@@ -4,7 +4,7 @@
  * så att de kan testas utan sajten (tests/dashboard/test_finance.php). Allt i HELA ÖRE och EXKLUSIVE moms.
  *
  * Orderpost (platt array, byggs av finance.php från WooCommerce):
- *   id, day 'ÅÅÅÅ-MM-DD' (svensk dag), brand, net (öre, exkl. moms, efter återbetalning), excluded (bool: manuellt markerad som test),
+ *   id, day 'ÅÅÅÅ-MM-DD' (svensk dag), brand, market ('SE'|'NO', valfri, standard SE), net (öre, exkl. moms, efter återbetalning), excluded (bool: manuellt markerad som test),
  *   items: [ { key, name, qty, line (öre, exkl. moms, före rabatt) } ]
  * Prispost:    { key, from 'ÅÅÅÅ-MM-DD', cents }
  * Utgiftspost: { id, date, category, brand ('' = gemensam), cents, recurring (bool), rfrom, rto ('' = tills vidare) }
@@ -12,6 +12,27 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 const MBP_FIN_BRANDS = [ 'minablodprover', 'niptonline', 'provitalia' ];
+/**
+ * Delar som översikten kan räkna för sig (och slå ihop): verksamheterna, men niptonline delat i svenska (niptonline) och norska
+ * (niptonline_no) ordrar. Utgifter och annonser hör till verksamheten och räknas på niptonline (svenska); norska delen har inga egna tills vidare.
+ */
+const MBP_FIN_SEGMENTS = [ 'minablodprover', 'niptonline', 'niptonline_no', 'provitalia' ];
+
+/** Delen en order hör till: norska niptonline-ordrar är niptonline_no, annars verksamhetens nyckel. */
+function mbp_fin_segment( string $brand, string $market = 'SE' ): string {
+    return ( $brand === 'niptonline' && $market === 'NO' ) ? 'niptonline_no' : $brand;
+}
+
+/** Urvalet från begäran ('all' eller kommaseparerade delar) som 'all' eller en lista giltiga delar. Alla fyra = 'all'. */
+function mbp_fin_parse_selection( $raw ) {
+    $list = array_values( array_unique( array_filter( array_map( 'trim', explode( ',', (string) $raw ) ), static fn( $k ) => in_array( $k, MBP_FIN_SEGMENTS, true ) ) ) );
+    return ( ! $list || count( $list ) === count( MBP_FIN_SEGMENTS ) ) ? 'all' : $list;
+}
+
+/** Ingår delen i urvalet ('all' eller lista)? */
+function mbp_fin_selected( $sel, string $segment ): bool {
+    return $sel === 'all' || in_array( $segment, (array) $sel, true );
+}
 /** Verksamheter där inköpspriset varierar för mycket för att sättas per produkt: saknat pris är ingen varning, inköp räknas som 0. */
 const MBP_FIN_COST_FREE_BRANDS = [ 'minablodprover', 'provitalia' ];
 
@@ -107,10 +128,10 @@ function mbp_fin_expense_in_range( array $e, string $from, string $to ): int {
 }
 
 /** Utgifter i ett intervall, filtrerade på verksamhet: 'all' = alla; annars bara den verksamhetens egna (gemensamma ('') utelämnas). */
-function mbp_fin_expenses_total( array $expenses, string $from, string $to, string $brand, ?array &$by_category = null ): int {
+function mbp_fin_expenses_total( array $expenses, string $from, string $to, $brand, ?array &$by_category = null ): int {
     $sum = 0; $by_category = [];
     foreach ( $expenses as $e ) {
-        if ( $brand !== 'all' && $e['brand'] !== $brand ) continue;
+        if ( $brand !== 'all' && ! in_array( $e['brand'], (array) $brand, true ) ) continue;
         $c = mbp_fin_expense_in_range( $e, $from, $to );
         if ( $c === 0 ) continue;
         $sum += $c;
@@ -123,7 +144,7 @@ function mbp_fin_expenses_total( array $expenses, string $from, string $to, stri
 
 /**
  * Sammanställning för översikten.
- * $opts: from, to (?string, null = obegränsat), brand ('all'|verksamhet), end_month ('ÅÅÅÅ-MM', sista månaden i månadsserien),
+ * $opts: from, to (?string, null = obegränsat), brand ('all' | en lista delar, se MBP_FIN_SEGMENTS), end_month ('ÅÅÅÅ-MM', sista månaden i månadsserien),
  *        months (antal, standard 12), today ('ÅÅÅÅ-MM-DD'), excluded_products (lista nycklar som inte räknas, t.ex. testprodukter),
  *        ads (lista {day, campaignId, campaign, brand, cents, clicks, impressions, conversions} från Google Ads, redan kopplade till verksamhet).
  * Orderposter kan ha 'gclid' => true (kom via annons): ger ordrar och intäkt från annonser.
@@ -148,7 +169,7 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
     foreach ( $month_keys as $mk ) $series[ $mk ] = [ 'month' => $mk, 'revenueCents' => 0, 'purchaseCents' => 0, 'adsCents' => 0 ];
 
     $zero_b = static fn() => [ 'revenueCents' => 0, 'purchaseCents' => 0, 'orders' => 0, 'adsCents' => 0 ];
-    $by_brand = [ 'minablodprover' => $zero_b(), 'niptonline' => $zero_b(), 'provitalia' => $zero_b() ];
+    $by_brand = [ 'minablodprover' => $zero_b(), 'niptonline' => $zero_b(), 'niptonline_no' => $zero_b(), 'provitalia' => $zero_b() ];
     $tot = [ 'revenueCents' => 0, 'purchaseCents' => 0, 'orders' => 0 ];
     $pk = []; $missing = []; $excluded_orders = 0;
     $ad_orders = 0; $ad_revenue = 0;   // ordrar som kom via en Google-annons (gclid)
@@ -172,7 +193,8 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
             if ( $p === null ) { if ( ! $cost_free ) $order_missing[] = $it; continue; }
             $purchase += $p * (int) $it['qty'];
         }
-        $brand_ok = ( $brand === 'all' || $brand === $b );
+        $seg = mbp_fin_segment( $b, (string) ( $o['market'] ?? 'SE' ) );
+        $brand_ok = mbp_fin_selected( $brand, $seg );
 
         if ( $in_series && $brand_ok ) {
             $series[ $month ]['revenueCents']  += (int) $o['net'];
@@ -180,9 +202,9 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
         }
         if ( ! $in_range ) continue;
 
-        $by_brand[ $b ]['revenueCents'] += (int) $o['net'];
-        $by_brand[ $b ]['purchaseCents'] += $purchase;
-        $by_brand[ $b ]['orders']++;
+        $by_brand[ $seg ]['revenueCents'] += (int) $o['net'];
+        $by_brand[ $seg ]['purchaseCents'] += $purchase;
+        $by_brand[ $seg ]['orders']++;
         if ( ! $brand_ok ) continue;
 
         $tot['revenueCents'] += (int) $o['net'];
@@ -214,7 +236,7 @@ function mbp_fin_summarize( array $orders, array $prices, array $expenses, array
         $ab = in_array( $a['brand'] ?? '', MBP_FIN_BRANDS, true ) ? $a['brand'] : 'niptonline';
         $ab = mbp_fin_start_brand( $ab, $a['day'] );
         $am = substr( $a['day'], 0, 7 );
-        $a_ok = ( $brand === 'all' || $brand === $ab );
+        $a_ok = mbp_fin_selected( $brand, $ab );
         if ( $a_ok && isset( $series[ $am ] ) ) $series[ $am ]['adsCents'] += (int) $a['cents'];
         if ( $a['day'] < $ads_from || $a['day'] > $ads_to ) continue;
         $by_brand[ $ab ]['adsCents'] += (int) $a['cents'];

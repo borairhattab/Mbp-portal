@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Card } from '../ui/Card'
-import { Brand } from '../../types'
-import { BRANDS } from '../../lib/brands'
+import { Segment } from '../../types'
+import { SEGMENTS } from '../../lib/brands'
 import { kr } from '../../lib/utils'
 import { BrandSales, MonthPoint, niceMax } from '../../lib/revenue'
 
@@ -12,7 +12,7 @@ const money = (cents: number) => kr(cents / 100)   // hela kronor, t.ex. "118 80
 const tkr = (kronor: number) => `${new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 1 }).format(kronor / 1000)} tkr`
 
 /** Egna färger per verksamhet för diagrammen (samma som i resten av portalen). */
-const BRAND_COLOR: Record<Brand, string> = { minablodprover: '#158A9A', niptonline: '#b5677a', provitalia: '#3f6fb5' }
+const BRAND_COLOR: Record<Segment, string> = { minablodprover: '#158A9A', niptonline: '#b5677a', niptonline_no: '#c08a2e', provitalia: '#3f6fb5' }
 
 /** Liten kurva över 12 månader. Sista punkten markeras. */
 function Sparkline({ values, color }: { values: number[]; color: string }) {
@@ -32,19 +32,20 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
   )
 }
 
-/** Tre verksamhetskort: intäkt för vald period, andel, antal beställningar, snitt och 12-månaderskurva. */
+/** Ett kort per del (Mina Blodprover, niptonline.se, niptonline.no, Provitalia): intäkt för vald period, andel, antal beställningar, snitt och 12-månaderskurva. */
 export function BrandCards({ sales, series, periodText, results }: {
-  sales: Record<Brand, BrandSales>
+  sales: Record<Segment, BrandSales>
   series: MonthPoint[]
   periodText: string
   /** Bara för ägare: resultat per verksamhet (intäkt minus inköp och egna utgifter). */
-  results?: Record<Brand, { resultCents: number }>
+  results?: Partial<Record<Segment, { resultCents: number }>>
 }) {
-  const total = BRANDS.reduce((s, b) => s + sales[b.key].cents, 0)
+  const total = SEGMENTS.reduce((s, b) => s + sales[b.key].cents, 0)
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginBottom: 24 }}>
-      {BRANDS.map(b => {
+      {SEGMENTS.map(b => {
         const s = sales[b.key]
+        const res = results?.[b.key]
         const share = total > 0 ? Math.round((s.cents / total) * 100) : 0
         const avg = s.orders > 0 ? Math.round(s.cents / s.orders) : 0
         return (
@@ -63,19 +64,21 @@ export function BrandCards({ sales, series, periodText, results }: {
               </div>
               <Sparkline values={series.map(p => p.byBrand[b.key])} color={BRAND_COLOR[b.key]} />
             </div>
-            {results && (
+            {results && res && (
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line)', fontSize: 13 }}>
                 <span style={{ color: 'var(--ink-soft)' }}>
-                  Resultat{b.key !== 'niptonline' && <span style={{ fontSize: 11.5, color: 'var(--ink-faint)' }}> (före inköp)</span>}
+                  Resultat{b.key === 'niptonline_no'
+                    ? <span style={{ fontSize: 11.5, color: 'var(--ink-faint)' }}> (före utgifter och annonser)</span>
+                    : b.key !== 'niptonline' && <span style={{ fontSize: 11.5, color: 'var(--ink-faint)' }}> (före inköp)</span>}
                 </span>
-                <b style={{ color: results[b.key].resultCents < 0 ? '#B3402A' : '#1E7A4C' }}>
-                  {money(results[b.key].resultCents)}{s.cents > 0 ? ` · ${Math.round((results[b.key].resultCents / s.cents) * 100)} %` : ''}
+                <b style={{ color: res.resultCents < 0 ? '#B3402A' : '#1E7A4C' }}>
+                  {money(res.resultCents)}{s.cents > 0 ? ` · ${Math.round((res.resultCents / s.cents) * 100)} %` : ''}
                 </b>
               </div>
             )}
             <div style={{
-              display: 'flex', justifyContent: 'space-between', marginTop: results ? 6 : 12, paddingTop: results ? 0 : 12,
-              borderTop: results ? 'none' : '1px solid var(--line)', fontSize: 13,
+              display: 'flex', justifyContent: 'space-between', marginTop: res ? 6 : 12, paddingTop: res ? 0 : 12,
+              borderTop: res ? 'none' : '1px solid var(--line)', fontSize: 13,
             }}>
               <span style={{ color: 'var(--ink-soft)' }}>Beställningar</span>
               <b>{s.orders}</b>
@@ -97,9 +100,9 @@ const CHART_H = 240
  * Intäkter per månad (exkl. moms), staplad per verksamhet. Hover (mus) eller tryck (pekskärm) på en stapel visar
  * verksamhet, månad och belopp i en ruta ovanför stapeln.
  */
-export function MonthChart({ series, brand }: { series: MonthPoint[]; brand: 'all' | Brand }) {
+export function MonthChart({ series, segments }: { series: MonthPoint[]; segments: Segment[] }) {
   const [active, setActive] = useState<string | null>(null)   // `${månad}:${verksamhet}`
-  const shown = brand === 'all' ? BRANDS : BRANDS.filter(b => b.key === brand)
+  const shown = SEGMENTS.filter(b => segments.includes(b.key))
   const colTotal = (p: MonthPoint) => shown.reduce((s, b) => s + p.byBrand[b.key], 0)
   const top = niceMax(Math.max(...series.map(colTotal), 0) / 100)   // i kronor
   const ticks = [0.25, 0.5, 0.75, 1]
