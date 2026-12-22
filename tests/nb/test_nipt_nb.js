@@ -30,6 +30,7 @@ t( 'nytt meddelande', tr( '3 nya från din läkare' ), '3 nye fra legen din' );
 t( 'olästkort 1', tr( 'Du har 1 nytt meddelande från din läkare' ), 'Du har 1 ny melding fra legen din' );
 t( 'olästkort flera', tr( 'Du har 3 nya meddelanden från din läkare' ), 'Du har 3 nye meldinger fra legen din' );
 t( 'olästkort knapp', tr( 'Öppna meddelandet' ), 'Åpne meldingen' );
+t( 'olästkort knapp flera', tr( 'Öppna meddelandena' ), 'Åpne meldingene' );
 t( 'personnummer-ledtext', tr( 'Personnummer (10 siffror, utan bindestreck)' ), 'Fødselsnummer (11 siffer, uten bindestrek)' );
 t( 'svarsalternativ Ja/Nej', [ tr( 'Ja' ), tr( 'Nej' ), tr( 'Vet ej' ) ].join( '|' ), 'Ja|Nei|Vet ikke' );
 t( 'fødselsnummer-regex', [ window.MBP_NB.pnrRe.test( '12345678901' ), window.MBP_NB.pnrRe.test( '1234567890' ), window.MBP_NB.pnrRe.test( '123456789012' ) ].join( ',' ), 'true,false,false' );

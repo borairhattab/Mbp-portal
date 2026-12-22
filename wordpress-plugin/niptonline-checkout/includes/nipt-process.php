@@ -2399,6 +2399,7 @@ function mbp_nipt_render_assets(): void {
             function applyUnread( n ) {
                 if ( n > 0 && ! panelMessages.classList.contains( 'active' ) ) {
                     unreadTitle.textContent = n === 1 ? 'Du har 1 nytt meddelande från din läkare' : 'Du har ' + n + ' nya meddelanden från din läkare';
+                    unreadOpen.textContent = n === 1 ? 'Öppna meddelandet' : 'Öppna meddelandena';
                     unreadCard.classList.add( 'show' );
                     tabBadge.textContent = n > 9 ? '9+' : String( n );
                     tabBadge.style.display = 'inline-flex';
