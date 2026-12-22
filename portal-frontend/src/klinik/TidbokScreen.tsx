@@ -148,7 +148,7 @@ export function TidbokScreen({ onOpen }: { onOpen: (id: number) => void }) {
   const blockContent = (b: Booking) => (<><b className="mono">{b.time}</b>{' '}<span style={{ fontWeight: 700 }}>{b.row.name}</span></>)
 
   const grid = (
-    <section className="kl-card kl-tb-grid" aria-label="Veckokalender">
+    <section className="kl-card kl-tb-grid" aria-label="Veckokalender" style={{ ['--kl-hours' as string]: hours }}>
       <div style={{ display: 'flex' }}>
         <div style={{ flex: '0 0 48px' }}>
           <div className="kl-tb-head" />

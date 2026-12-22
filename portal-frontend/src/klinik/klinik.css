@@ -40,11 +40,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 
 /* Skal */
 .kl-app { display: flex; min-height: 100vh; }
-.kl-side { flex: 0 0 248px; background: #fff; border-right: 1px solid var(--line); padding: 22px 16px; display: flex; flex-direction: column; gap: 3px; }
-.kl-side img { height: 44px; max-width: 190px; object-fit: contain; align-self: flex-start; margin: 4px 8px 22px; }
-.kl-nav { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 11px 12px; border: none; border-radius: 11px; background: transparent; color: var(--ink-soft); font-size: 14px; font-weight: 600; text-align: left; }
+.kl-side { flex: 0 0 248px; background: #fff; border-right: 1px solid var(--line); padding: 22px 16px; display: flex; flex-direction: column; gap: 3px; box-sizing: border-box; position: sticky; top: 0; height: 100vh; align-self: flex-start; overflow-y: auto; }
+.kl-side img { flex: none; height: 44px; max-width: 190px; object-fit: contain; align-self: flex-start; margin: 4px 8px 22px; }
+.kl-nav { flex: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 11px 12px; border: none; border-radius: 11px; background: transparent; color: var(--ink-soft); font-size: 14px; font-weight: 600; text-align: left; }
 .kl-nav.on { background: var(--teal-50); color: var(--teal-700); }
-.kl-who { margin-top: auto; padding: 14px; border-radius: 14px; border: 1px solid var(--teal-100); background: var(--teal-50); font-size: 12.5px; }
+.kl-who { flex: none; margin-top: auto; padding: 14px; border-radius: 14px; border: 1px solid var(--teal-100); background: var(--teal-50); font-size: 12.5px; }
 .kl-who b { display: block; color: var(--teal-700); }
 .kl-who button { min-height: 32px; background: none; border: none; padding: 0; color: var(--ink-soft); font-size: 12.5px; font-weight: 600; }
 .kl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -94,7 +94,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .kl-tb-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 11px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); }
 .kl-tb-week { min-width: 210px; text-align: center; font-size: 15px; }
 .kl-tb-pill { margin-left: auto; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--amber-bg); color: #7A520B; font-size: 13.5px; font-weight: 700; }
-.kl-tb-grid { --kl-hh: 80px; overflow-x: auto; overflow-y: hidden; flex-shrink: 0; }
+/* Timhöjden följer fönstrets höjd (44–80 px) så att veckokalendern ryms utan att man behöver scrolla */
+.kl-tb-grid { --kl-hh: clamp(40px, calc((100vh - 270px) / var(--kl-hours, 9)), 80px); overflow-x: auto; overflow-y: hidden; flex-shrink: 0; }
 .kl-tb-head { height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-bottom: 1px solid var(--line); }
 .kl-tb-head b { font-size: 13px; }
 .kl-tb-head span { font-size: 12.5px; color: var(--ink-soft); }
@@ -156,3 +157,13 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .kl-eye { position: absolute; top: 0; right: 0; bottom: 0; width: 48px; display: inline-flex; align-items: center; justify-content: center; border: none; background: none; border-radius: 0 13px 13px 0; color: var(--ink-soft); cursor: pointer; }
 .kl-login .kl-eye { color: rgba(255,255,255,.8); }
 .kl-eye:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+
+/* Låga fönster på dator: tätare sidomeny och mindre luft i sidan så att allt ryms */
+@media (min-width: 761px) and (max-height: 760px) {
+  .kl-side { padding: 14px 12px; }
+  .kl-side img { margin: 0 8px 12px; }
+  .kl-nav { min-height: 40px; padding: 8px 12px; }
+  .kl-who { padding: 10px 12px; }
+  .kl-page { padding-top: 16px; padding-bottom: 20px; gap: 12px; }
+  .kl-h1 { font-size: 24px; }
+}
