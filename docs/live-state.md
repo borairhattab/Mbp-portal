@@ -65,3 +65,6 @@ Tidbok visar alltid mån–sön. Lör och sön har röda dagsnamn och svagt röd
 
 ## 2026-12-22: Favikon i klinikportalen
 Klinikportalen (minablodprover.se/klinik/) använder samma favikon som niptonline.se: nip-v2-ikonerna 48/96/192 px och apple-touch-icon pekar direkt på niptonline.se/wp-content/uploads/2026/09/ (referrerpolicy no-referrer). Tas ikonerna bort eller byter namn där måste klinik.html uppdateras. Deploy: tools/deploy-klinik-favikon.sh.
+
+## 2026-12-22: Engångsändring (på ägarens uppdrag): titel borttagen från klinikanvändaren borha1
+Titeln "Specialistläkare" på klinikanvändaren `borha1` (Strömstad-kliniken) togs bort direkt i databasen, så att bara Ann-Cathrine Erlandsson (leg. sjuksköterska) visas som vårdgivare på kortet "Min bokade tid" på patientsidan. Loggad i klinikens logg (USER_UPDATED). Backa: sätt titeln igen i Inställningar > Kliniker > Användare (Titel). Orderanteckningar som borha1 skriver visar nu bara namnet.
