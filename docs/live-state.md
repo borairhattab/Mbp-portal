@@ -84,3 +84,8 @@ Deployat med `tools/deploy-klinik-tidbok-pnr.sh` (tagg: `git tag --list 'live-20
 
 ## 2026-12-22: Testordern NOR3947 återbetald
 Ägaren återbetalade testordern NOR3947 (14,98 NOK, status Återbetald, återbetalningsmejl skickat till ägaren). Kupongen `norgetest` (id 3946) flyttades till papperskorgen i WooCommerce på ägarens uppdrag samma dag (en användning, inte raderad för gott; återställ via WooCommerce > Marknadsföring > Kuponger > Papperskorgen). Ordern NOR3947 är inte raderad och behåller sin kupongrad.
+
+## 2026-12-22: Klinikportalen: öga i lösenordsfälten
+Deployat med `tools/deploy-klinik-visa-losenord.sh` (tagg: `git tag --list 'live-20261222*'`, den sista; backup `mbp-backups/klinik-visa-losenord-20261222-154813` på minablodprover.se; backa: `tools/deploy-klinik-visa-losenord.sh rollback mbp-backups/klinik-visa-losenord-20261222-154813`). Komponenten `PasswordInput` (portal-frontend/src/klinik/PasswordInput.tsx) visar eller döljer lösenordet (dolt som standard) i inloggningen, första lösenordsbytet och Konto > Byt lösenord. Bara frontend: klinikbundle `klinik-CrjLAH5w.js`, css `klinik-CaVqLcvn.css`. Ingen backend- eller databasändring.
+
+Observation samma dag: klinikens patientlista visar bara ordrar med status under behandling, klar eller på hold. Återbetalda ordrar (t.ex. testordern NOR3947) syns därför inte för sköterskan. Avsiktligt beteende.
