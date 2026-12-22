@@ -62,3 +62,6 @@ Svenska kassan kräver nu +46 (eller 0046) och visar "+46 70 123 45 67" som plat
 
 ## 2026-12-22: Tidbok visar hela veckan (klinikportalen)
 Tidbok visar alltid mån–sön. Lör och sön har röda dagsnamn och svagt rödtonad kolumn, men bokas som vanliga dagar (backend tillåter redan alla dagar). Bara klinikportalens frontend. Deploy: tools/deploy-klinik-helg.sh (backup av klinikportalens index.html, rollback: `tools/deploy-klinik-helg.sh rollback <backupmapp>`).
+
+## 2026-12-22: Favikon i klinikportalen
+Klinikportalen (minablodprover.se/klinik/) använder samma favikon som niptonline.se: nip-v2-ikonerna 48/96/192 px och apple-touch-icon pekar direkt på niptonline.se/wp-content/uploads/2026/09/ (referrerpolicy no-referrer). Tas ikonerna bort eller byter namn där måste klinik.html uppdateras. Deploy: tools/deploy-klinik-favikon.sh.
