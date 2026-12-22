@@ -31,6 +31,7 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
   // Urval av delar (flerval) – nollställs till svenska niptonline varje gång Översikt öppnas. 'niptonline' = svenska ordrar
   // (niptonline.se), 'niptonline_no' = norska ordrar (niptonline.no). Tomt urval eller alla fyra = alla.
   const [picked, setPicked] = useState<Segment[]>(['niptonline'])
+  const [adding, setAdding] = useState(false)   // fäller ut de ej markerade flikarna
   const allPicked = picked.length === 0 || picked.length === SEGMENTS.length
   const chosen: Segment[] = allPicked ? SEGMENTS.map(s => s.key) : picked
   const toggle = (k: Segment) => setPicked(cur => {
@@ -52,7 +53,7 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
   const range = useMemo(() => periodRange(period, today), [period, today])
   const summary = useMemo(() => salesSummary(scoped, range), [scoped, range])
 
-  // Verksamhetskorten visar alltid alla tre verksamheterna; månadsdiagrammet följer verksamhetsfiltret.
+  // Korten och månadsdiagrammet följer de markerade verksamheterna.
   const sales = useMemo(() => brandSales(orders, range), [orders, range])
   const endMonth = chartEndMonth(range, today)
   const series = useMemo(() => monthlySeries(orders, endMonth, 12), [orders, endMonth])
@@ -99,13 +100,20 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
         background: 'var(--surface-2)', borderRadius: 'var(--r-btn)', width: 'fit-content', maxWidth: '100%',
         flexWrap: 'wrap',
       }}>
-        {([{ key: 'all', label: 'Alla', accent: 'var(--ink-faint)' }, ...SEGMENTS] as { key: 'all' | Segment; label: string; accent: string }[]).map(b => {
+        {([{ key: 'all', label: 'Alla', accent: 'var(--ink-faint)' }, ...SEGMENTS] as { key: 'all' | Segment; label: string; accent: string }[])
+          // Vid urval visas bara de markerade flikarna. "Lägg till" fäller ut de andra (och Alla).
+          .filter(b => allPicked || (b.key === 'all' ? adding : picked.includes(b.key) || adding))
+          .map(b => {
           const on = b.key === 'all' ? allPicked : !allPicked && picked.includes(b.key)
           return (
             <button
               key={b.key}
               aria-pressed={on}
-              onClick={() => b.key === 'all' ? setPicked([]) : toggle(b.key)}
+              onClick={() => {
+                if (b.key === 'all') setPicked([])
+                else toggle(b.key)
+                setAdding(false)
+              }}
               style={{
                 display: 'flex', alignItems: 'center', gap: 9,
                 padding: '9px 16px', borderRadius: 'calc(var(--r-btn) - 3px)', border: 'none',
@@ -127,6 +135,18 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
             </button>
           )
         })}
+        {!allPicked && (
+          <button
+            onClick={() => setAdding(a => !a)}
+            aria-expanded={adding}
+            style={{
+              padding: '9px 14px', borderRadius: 'calc(var(--r-btn) - 3px)', border: '1.5px dashed var(--line)',
+              background: 'transparent', color: 'var(--ink-faint)', fontSize: 13.5, fontWeight: 700, cursor: 'pointer',
+            }}
+          >
+            {adding ? 'Dölj övriga' : '+ Lägg till'}
+          </button>
+        )}
       </div>
 
       {/* Period: styr kort, diagram och försäljningstabell */}
@@ -136,7 +156,7 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
 
       {!allPicked && picked.length > 1 && (
         <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginBottom: 14 }}>
-          Räknar ihop: {SEGMENTS.filter(s => picked.includes(s.key)).map(s => s.label.replace(/^\S+ (?=niptonline)/, '')).join(' + ')}. Klicka på en markerad verksamhet för att ta bort den, eller på Alla för allt.
+          Räknar ihop: {SEGMENTS.filter(s => picked.includes(s.key)).map(s => s.label.replace(/^\S+ (?=niptonline)/, '')).join(' + ')}. Klicka på en markerad flik för att ta bort den, eller på + Lägg till för fler (och Alla).
         </div>
       )}
       {chosen.includes('niptonline_no') && (
@@ -151,8 +171,8 @@ export function DashboardScreen({ orders: allOrders, onGoOrders, isOwner, onGoEc
       )}
       {finance && <FinanceNotices s={finance} onGoEconomy={onGoEconomy} />}
 
-      {/* Intäkter per verksamhet (exkl. moms), för ägare även resultat */}
-      <BrandCards sales={sales} series={series} periodText={periodLabel(period, today)} results={finance?.byBrand} />
+      {/* Intäkter per markerad verksamhet (exkl. moms), för ägare även resultat. Andelen räknas bland de visade korten. */}
+      <BrandCards segments={chosen} sales={sales} series={series} periodText={periodLabel(period, today)} results={finance?.byBrand} />
 
       {finance && <ResultHero s={finance} periodText={periodLabel(period, today)} />}
 

@@ -32,18 +32,21 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
   )
 }
 
-/** Ett kort per del (Mina Blodprover, niptonline.se, niptonline.no, Provitalia): intäkt för vald period, andel, antal beställningar, snitt och 12-månaderskurva. */
-export function BrandCards({ sales, series, periodText, results }: {
+/** Ett kort per markerad del (Mina Blodprover, niptonline.se, niptonline.no, Provitalia): intäkt för vald period, andel, antal beställningar, snitt och 12-månaderskurva. */
+export function BrandCards({ sales, series, periodText, results, segments }: {
   sales: Record<Segment, BrandSales>
+  /** Vilka kort som visas (de markerade delarna i filtret). */
+  segments: Segment[]
   series: MonthPoint[]
   periodText: string
   /** Bara för ägare: resultat per verksamhet (intäkt minus inköp och egna utgifter). */
   results?: Partial<Record<Segment, { resultCents: number }>>
 }) {
-  const total = SEGMENTS.reduce((s, b) => s + sales[b.key].cents, 0)
+  const shown = SEGMENTS.filter(b => segments.includes(b.key))
+  const total = shown.reduce((s, b) => s + sales[b.key].cents, 0)
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginBottom: 24 }}>
-      {SEGMENTS.map(b => {
+      {shown.map(b => {
         const s = sales[b.key]
         const res = results?.[b.key]
         const share = total > 0 ? Math.round((s.cents / total) * 100) : 0
