@@ -234,65 +234,173 @@ function mbp_agr_save_counterparty( int $clinic_id, array $v ): void {
     update_option( 'mbp_agr_counterparties', wp_json_encode( $all, JSON_UNESCAPED_UNICODE ), false );
 }
 
-/** Utkast till avtalstext. Ägaren granskar och fyller i det som står inom [hakparentes] innan avtalet går att skicka. Bör läsas av jurist. */
+/** Avtalstext (utkast) för samarbete med provtagande klinik, inkl. Bilaga A (ersättning) och Bilaga B (PUB-avtal). Bör läsas av jurist innan det skickas. */
 function mbp_agr_draft_body(): string {
     return <<<'TXT'
 # Samarbetsavtal om provtagning
 
 ## Parter
-Galenius Health AB, org.nr 559522-9054, Gamla vägen 1, 426 77 Västra Frölunda ("Galenius"), som driver tjänsten Nipt Online.
+Galenius Health AB, org.nr 559522-9054, Gamla vägen 1, 426 77 Västra Frölunda ("Galenius"), som driver tjänsterna niptonline och Mina Blodprover.
 
 {{klinik_bolag}}, org.nr {{klinik_orgnr}}, {{klinik_adress}} ("Kliniken").
 
-## 1. Bakgrund
-Galenius erbjuder NIPT (icke-invasivt prenatalt test) till patienter via Nipt Online. Patienter som beställt testet kan välja att lämna blodprovet hos Kliniken. Det här avtalet reglerar hur Kliniken och Galenius samarbetar kring detta.
+## 1. Bakgrund och bilagor
+Galenius erbjuder NIPT (icke-invasivt prenatalt test) till patienter. Patienter som har beställt testet kan lämna blodprovet hos Kliniken. Det här avtalet reglerar uppdraget och hur Kliniken och Galenius samarbetar.
 
-## 2. Kliniken åtar sig att
-- ta blodprov på patienter som har beställt NIPT hos Galenius och valt Kliniken,
-- kontrollera patientens legitimation innan provet tas,
-- kontrollera att patientens hälsodeklaration är ifylld innan provet tas,
-- registrera varje provtagning i klinikportalen med rätt provkit-ID i samband med provtagningen,
-- hantera, förvara och lämna ut provet och provkitet enligt Galenius anvisningar,
-- bara använda provkit som Galenius har tilldelat Kliniken.
+Till avtalet hör Bilaga A (ersättning) och Bilaga B (personuppgiftsbiträdesavtal). Bilagorna är en del av avtalet. Vid motstridighet i frågor om personuppgifter gäller Bilaga B före övriga delar.
 
-## 3. Galenius åtar sig att
-- tillhandahålla provkit, anvisningar och tillgång till klinikportalen,
-- hantera patientens beställning, hälsodeklaration, analys och provsvar,
-- fakturera inte patienten för Klinikens provtagning, utan ersätta Kliniken enligt punkt 4.
+## 2. Uppdraget
+Kliniken tar blodprov på patienter som har beställt av Galenius. I uppdraget ingår:
+- legitimering av patienten,
+- venös blodprovtagning,
+- förpackning av blodprovet enligt Galenius instruktion,
+- registrering av provkit-ID i klinikportalen.
 
-## 4. Ersättning och fakturering
-Galenius betalar Kliniken [belopp] kr exklusive moms för varje genomförd provtagning som registrerats i klinikportalen. En provtagning som ångrats i portalen ersätts inte.
+Om patienten inte har fyllt i hälsodeklarationen före besöket ska Kliniken hjälpa patienten genom att skicka hälsodeklarationen från klinikportalen till patienten.
 
-Kliniken fakturerar Galenius en gång i månaden. Fakturaunderlaget hämtas från klinikportalen och visar antal genomförda provtagningar. Betalningsvillkor: [antal] dagar netto.
+I uppdraget ingår inte rådgivning om resultat, tolkning, medicinsk bedömning eller uppföljning. Det sköts uteslutande av Galenius.
 
-## 5. Uteblivna och avbokade besök
-[Ange vad som gäller vid uteblivna eller sent avbokade besök, till exempel om någon avgift ska utgå.]
+## 3. Ansvarsfördelning
+Kliniken ansvarar för provtagningen. Galenius och ansvarig läkare hos Galenius ansvarar för remissen, provsvaret och uppföljningen därefter.
 
-## 6. Personuppgifter
-Kliniken kommer att behandla uppgifter om patienterna, såsom namn, personnummer eller fødselsnummer och uppgifter om graviditet och hälsa. Kliniken ska:
-- bara behandla uppgifterna för att utföra provtagningen enligt det här avtalet,
-- använda sin personliga inloggning till klinikportalen och aldrig dela den med någon annan,
-- inte kopiera eller spara patientuppgifter utanför klinikportalen,
-- omedelbart underrätta Galenius om en misstänkt säkerhetsincident eller om uppgifter kommit på avvägar.
+## 4. Klinikens åtaganden
+Kliniken ska under hela avtalstiden
+- vara registrerad vårdgivare hos IVO,
+- ha ansvarsförsäkring och patientförsäkring som omfattar provtagningen,
+- säkerställa att provtagningen utförs av utbildad personal,
+- ha egenkontroll enligt patientsäkerhetsreglerna i HSLF-FS 2017:40,
+- anmäla avvikelser till Galenius utan fördröjning enligt punkt 9,
+- lagerhålla provkit som Galenius skickar, förvara dem enligt Galenius anvisningar och bara använda provkit som Galenius har tilldelat Kliniken. Provkiten tillhör Galenius. Skadade provkit, eller provkit som passerat sista användningsdag, ska inte användas.
 
-[Parternas roller enligt dataskyddsförordningen (personuppgiftsansvarig eller personuppgiftsbiträde) och vid behov ett separat personuppgiftsbiträdesavtal ska bekräftas innan avtalet skickas.]
+## 5. Galenius åtaganden
+Galenius ska
+- tillhandahålla tillgång till klinikportalen, provkit, tidbok och support,
+- tillhandahålla provtagningsinstruktion,
+- se till att patienterna är informerade och att de har fått hälsodeklarationen att fylla i,
+- göra den medicinska bedömningen av om ett test är lämpligt för patienten.
 
-## 7. Sekretess
-Parterna ska inte lämna ut information om patienter, priser eller andra förhållanden som de får del av genom avtalet till någon utomstående. Sekretessen gäller även efter att avtalet har upphört.
+Patienten ska i första hand kontakta ansvarig läkare hos Galenius eller Galenius kundtjänst. Kliniken förväntas inte erbjuda kundtjänst, förutom för bokad tid och administrationen av den, såsom ombokning och avbokning.
 
-## 8. Ansvar
-Parterna ansvarar för skada som de orsakar genom oaktsamhet i arbetet enligt avtalet. Ingen part ansvarar för indirekta skador, och ingen part är ansvarig för förseningar som beror på omständigheter utanför dess kontroll, till exempel strömavbrott, krig eller myndighetsbeslut.
+## 6. Ersättning och fakturering
+Ersättning till Kliniken per provtagning framgår av Bilaga A. Kliniken fakturerar Galenius månadsvis med betalningsvillkor 30 dagar. Belopp anges exklusive moms. Kliniken fakturerar utan moms så länge verksamheten är momsbefriad (sjukvård).
 
-## 9. Avtalstid och uppsägning
-Avtalet gäller från den dag det har signerats av båda parter och tills vidare. Vardera parten kan säga upp avtalet med [antal] månaders skriftlig uppsägningstid. Vid uppsägning ska Kliniken lämna tillbaka oanvända provkit till Galenius.
+Patienten betalar ingenting till Kliniken på plats. Patienten betalar till Galenius, och Kliniken fakturerar Galenius för provtagningarna.
 
-## 10. Ändringar
-Ändringar och tillägg till avtalet ska göras skriftligt och godkännas av båda parter.
+## 7. Uteblivna och avbokade besök
+Ett besök ska avbokas senast 24 timmar före den bokade tiden. Då utgår ingen avgift. Avbokas besöket mindre än 24 timmar före den bokade tiden, eller uteblir patienten, har Kliniken rätt till ersättning med 250 kronor enligt Bilaga A.
 
-## 11. Tillämplig lag och tvist
-Svensk lag gäller för avtalet. Tvister ska avgöras av svensk allmän domstol med [tingsrätt] som första instans.
+## 8. Personuppgifter och säkerhet
+Galenius är personuppgiftsansvarig och Kliniken är personuppgiftsbiträde. Därför ingår Bilaga B, ett personuppgiftsbiträdesavtal enligt artikel 28 i dataskyddsförordningen (GDPR).
 
-## 12. Signering
-Avtalet signeras elektroniskt. Galenius signerar när avtalet skickas från Nipt Onlines personalportal. Kliniken signerar genom {{signerare}} i klinikportalen med en SMS-kod. Båda parter får en signerad kopia på mejl.
+Så fungerar inloggning och säkerhet i klinikportalen:
+- Varje användare hos Kliniken har ett eget användarnamn. Delade inloggningar får inte förekomma.
+- Inloggning kräver användarnamn, lösenord och en engångskod, antingen som SMS till användarens mobiltelefon eller från en autentiseringsapp.
+- Galenius skapar och avaktiverar användare. Kliniken ska genast meddela Galenius när en användare slutar eller inte längre ska ha tillgång.
+- Åtgärder i klinikportalen loggas.
+
+Inga patientuppgifter lagras hos Kliniken. Allt lagras i klinikportalen och raderas enligt rutin hos den av Galenius verksamheter som ansvarar för beställningen. Kliniken får inte kopiera, fotografera, skriva ner eller på annat sätt spara patientuppgifter utanför klinikportalen, inte heller kopia av patientens legitimation.
+
+Kliniken ska anmäla en personuppgiftsincident, eller misstanke om en sådan, till Galenius inom 24 timmar från det Kliniken fick vetskap om den.
+
+När avtalet upphör upphör också Klinikens tillgång till klinikportalen.
+
+## 9. Avvikelser och kvalitet
+Fel och avvikelser, till exempel felmärkt prov, fel patient, patientskada eller saknade eller skadade provkit, ska rapporteras inom 24 timmar. Rapporteringen sker i det kvalitetsledningssystem som Galenius tillhandahåller i klinikportalen, eller på det sätt Galenius skriftligt anvisar om funktionen inte är tillgänglig.
+
+Rapporten utreds av medicinskt ansvarig läkare hos Galenius, som tar ställning till om ytterligare åtgärd behöver vidtas. Parternas egna skyldigheter enligt lag, till exempel enligt lex Maria, påverkas inte.
+
+## 10. Sekretess
+Parterna och deras personal ska hålla patientuppgifter och affärsuppgifter hemliga och inte lämna ut dem till utomstående. Sekretessen gäller även efter att avtalet har upphört.
+
+## 11. Ansvar och försäkring
+Båda parter har patientförsäkring och ansvarsförsäkring och ska behålla dem under avtalstiden. Parterna ansvarar enligt allmänna skadeståndsrättsliga regler för skada de orsakar. Ingen part ansvarar för försening eller underlåtenhet som beror på omständigheter utanför dess kontroll, såsom strömavbrott, krig, naturhändelser eller myndighetsbeslut.
+
+## 12. Varumärke och exklusivitet
+Kliniken får använda varumärkena niptonline och Mina Blodprover, deras logotyper och Galenius beskrivning av tjänsten för att informera om att Kliniken tar blodprov inom samarbetet. Rätten gäller bara under avtalstiden och i den form Galenius tillhandahåller.
+
+Under avtalstiden åtar sig Kliniken att inte erbjuda sina tjänster till konkurrerande NIPT-verksamhet, det vill säga annan verksamhet som erbjuder NIPT till patienter. Åtagandet gäller bara NIPT och begränsar inte Kliniken i övrig verksamhet.
+
+## 13. Avtalstid och uppsägning
+Avtalet gäller från och med 2026-12-23 eller, om det signeras senare, från den dag då båda parter har signerat det, och gäller tills vidare. Vardera parten kan säga upp avtalet med tre månaders skriftlig uppsägningstid.
+
+Vid allvarligt avtalsbrott har båda parter rätt att frånträda avtalet med omedelbar verkan. Som allvarligt avtalsbrott räknas till exempel brott mot sekretess eller Bilaga B, att Kliniken förlorar sin registrering hos IVO eller sin försäkring, eller upprepade avvikelser som äventyrar patientsäkerheten.
+
+Vid uppsägning eller frånträdande ska parterna komma överens om hur pågående patienter ska hanteras, så att risken för att patienter drabbas av uppsägningen blir så liten som möjligt. Kliniken ska lämna tillbaka oanvända provkit till Galenius.
+
+## 14. Ändringar
+Ändringar och tillägg till avtalet, inklusive ändringar av Bilaga A, ska göras skriftligt och godkännas av båda parter.
+
+## 15. Överlåtelse
+Ingen part får överlåta sina rättigheter eller skyldigheter enligt avtalet utan den andra partens skriftliga godkännande.
+
+## 16. Tillämplig lag och tvist
+Svensk lag gäller för avtalet. Tvister ska avgöras av svensk allmän domstol, med Göteborgs tingsrätt som första instans.
+
+## 17. Signering
+Avtalet signeras elektroniskt. Galenius signerar när avtalet skickas från personalportalen. Kliniken signerar genom {{signerare}} i klinikportalen med en SMS-kod. Båda parter får en signerad kopia på mejl.
+
+# Bilaga A. Ersättning
+
+## Ersättning per genomförd provtagning
+Alla belopp är i svenska kronor (SEK) och anges exklusive moms.
+- Norsk patient: 500 kronor per provtagning.
+- Svensk patient: 300 kronor per provtagning.
+- Sent avbokat besök (mindre än 24 timmar före) eller uteblivet besök: 250 kronor per besök.
+
+En provtagning som har ångrats i klinikportalen ersätts inte. Provtagningen ersätts även om analysen senare inte kan genomföras eller om patienten får återbetalning av Galenius.
+
+## Fakturering och betalning
+Kliniken fakturerar Galenius Health AB, org.nr 559522-9054, månadsvis i efterskott. Fakturan ska bifoga fakturaunderlag i form av rapportutdrag ur klinikportalen där samtliga månadens provtagningar är registrerade. Uteblivna och sent avbokade besök redovisas på fakturan eller i en bilaga till den.
+
+Betalning sker inom 30 dagar från fakturadatum. Vid dröjsmål med betalning utgår dröjsmålsränta enligt räntelagen.
+
+Patienten betalar ingenting på plats hos Kliniken. Patientens betalning sker till Galenius Health AB.
+
+# Bilaga B. Personuppgiftsbiträdesavtal
+
+## 1. Parter och bakgrund
+Galenius Health AB, org.nr 559522-9054 ("Personuppgiftsansvarig"), och {{klinik_bolag}}, org.nr {{klinik_orgnr}} ("Biträdet"), har ingått Samarbetsavtal om provtagning ("Huvudavtalet"). Detta personuppgiftsbiträdesavtal ingår som Bilaga B och uppfyller kraven i artikel 28 i dataskyddsförordningen (EU 2016/679).
+
+## 2. Roller
+Personuppgiftsansvarig bestämmer ändamålen och medlen för behandlingen. Biträdet behandlar personuppgifter för den Personuppgiftsansvariges räkning.
+
+Om och i den mån Biträdet enligt lag, till exempel patientdatalagen, är skyldigt att föra patientjournal eller dokumentera provtagningen, är Biträdet själv personuppgiftsansvarig för den dokumentationen. Det gäller bara de uppgifter som lagen kräver. Biträdet sparar inte patientuppgifter i övrigt.
+
+## 3. Vad som behandlas
+- Ändamål: genomföra provtagning åt Personuppgiftsansvarig, det vill säga legitimera patienten, registrera provtagningen i klinikportalen, hantera bokad tid och skicka hälsodeklarationen till patienten.
+- Registrerade: patienter som har beställt test av Personuppgiftsansvarig och som valt Biträdet för provtagning.
+- Personuppgifter: namn, person- eller identitetsnummer, kontaktuppgifter, bokad tid, ordernummer, provkit-ID samt uppgift om att patienten beställt ett prenatalt test och om hälsodeklarationen är ifylld. Uppgifterna rör hälsa och är därför känsliga personuppgifter.
+- Behandlingens varaktighet: så länge Huvudavtalet gäller.
+
+## 4. Instruktioner
+Biträdet får bara behandla personuppgifterna enligt Personuppgiftsansvariges dokumenterade instruktioner. Huvudavtalet och Personuppgiftsansvariges anvisningar i klinikportalen är sådana instruktioner. Anser Biträdet att en instruktion strider mot dataskyddsreglerna ska Biträdet genast underrätta Personuppgiftsansvarig.
+
+## 5. Sekretess och personal
+Biträdet ska se till att alla som behandlar personuppgifterna är bundna av tystnadsplikt eller sekretessåtagande och bara har tillgång till uppgifterna i den utsträckning arbetet kräver. Biträdet ska instruera personalen om detta avtal.
+
+## 6. Säkerhet
+Biträdet ska vidta lämpliga tekniska och organisatoriska säkerhetsåtgärder enligt artikel 32. Det innebär minst att
+- varje användare har ett eget användarnamn och lösenord samt engångskod via SMS eller autentiseringsapp, och att inloggningar aldrig delas,
+- inloggade enheter hålls uppdaterade och låsta när de inte används, och att klinikportalen inte används på offentliga eller delade datorer,
+- patientuppgifter inte kopieras, fotograferas eller sparas utanför klinikportalen,
+- användare som slutar meddelas till Personuppgiftsansvarig utan dröjsmål.
+
+## 7. Underbiträden och tredjeland
+Biträdet får inte anlita underbiträde utan Personuppgiftsansvariges föregående skriftliga godkännande. Biträdet får inte föra över personuppgifter till land utanför EU/EES.
+
+## 8. Hjälp till Personuppgiftsansvarig
+Biträdet ska utan dröjsmål vidarebefordra en begäran från en registrerad till Personuppgiftsansvarig och inte själv besvara den. Biträdet ska i rimlig utsträckning hjälpa Personuppgiftsansvarig att uppfylla sina skyldigheter enligt artiklarna 32 till 36, bland annat vid registrerades rättigheter, konsekvensbedömningar och kontakt med tillsynsmyndighet.
+
+## 9. Personuppgiftsincident
+Biträdet ska anmäla en personuppgiftsincident, eller misstanke om en sådan, till Personuppgiftsansvarig inom 24 timmar från det Biträdet fick vetskap om den. Anmälan ska så långt det går beskriva incidenten, vilka uppgifter och hur många registrerade den berör, de sannolika följderna och vilka åtgärder som vidtagits.
+
+## 10. Radering och återlämnande
+Inga patientuppgifter lagras hos Biträdet utan finns i klinikportalen. När Huvudavtalet upphör stängs Biträdets tillgång till klinikportalen. Uppgifter som Biträdet trots förbudet i punkt 6 har sparat utanför klinikportalen ska utan dröjsmål raderas eller lämnas till Personuppgiftsansvarig, om inte lag kräver att de sparas. Biträdet ska på begäran bekräfta detta skriftligt.
+
+## 11. Granskning
+Biträdet ska på begäran lämna den information som behövs för att visa att detta avtal följs och ska medge granskning, med rimligt varsel, av Personuppgiftsansvarig eller av en revisor som denne utsett.
+
+## 12. Ansvar och giltighet
+Ansvar för skada på grund av behandling av personuppgifter bestäms av artikel 82 i dataskyddsförordningen. Avtalet gäller så länge Biträdet behandlar personuppgifter för Personuppgiftsansvarigs räkning. Det signeras tillsammans med Huvudavtalet.
 TXT;
 }

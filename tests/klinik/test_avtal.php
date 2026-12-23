@@ -27,7 +27,9 @@ t( 'platshållare: dubbletter slås ihop', mbp_agr_placeholders( '[a] och [a] oc
 
 // Utkastet innehåller platshållare (kan inte skickas orört) och de kända klamrarna
 $draft = mbp_agr_draft_body();
-t( 'utkast: har platshållare att fylla i', count( mbp_agr_placeholders( $draft ) ) >= 5, true );
+t( 'utkast: inga hakparentes-platshållare kvar', mbp_agr_placeholders( $draft ), [] );
+t( 'utkast: ryms i maxlängden', strlen( $draft ) < MBP_AGR_MAX_BODY, true );
+foreach ( [ '# Bilaga A. Ersättning', '# Bilaga B. Personuppgiftsbiträdesavtal', '500 kronor', '300 kronor', '250 kronor', 'artikel 28', 'inom 24 timmar' ] as $k ) t( "utkast: innehåller $k", strpos( $draft, $k ) !== false, true );
 t( 'utkast: Galenius org.nr', strpos( $draft, '559522-9054' ) !== false, true );
 foreach ( [ '{{klinik_bolag}}', '{{klinik_orgnr}}', '{{klinik_adress}}', '{{signerare}}' ] as $k ) t( "utkast: $k finns", strpos( $draft, $k ) !== false, true );
 
@@ -36,7 +38,8 @@ $v = [ 'name' => 'Klinik AB', 'org' => '559270-4380', 'address' => 'Gatan 1, 452
 $filled = mbp_agr_fill( $draft, $v );
 t( 'fill: inga klamrar kvar', strpos( $filled, '{{' ), false );
 t( 'fill: bolaget in', strpos( $filled, 'Klinik AB, org.nr 559270-4380' ) !== false, true );
-t( 'fill: platshållare i hakparentes kvar (belopp)', in_array( '[belopp]', mbp_agr_placeholders( $filled ), true ), true );
+t( 'fill: ifyllt avtal har inga platshållare (kan skickas)', mbp_agr_placeholders( $filled ), [] );
+t( 'fill: bolaget även i Bilaga B', substr_count( $filled, 'Klinik AB, org.nr 559270-4380' ), 2 );
 t( 'fill: okänd klammer lämnas', strpos( mbp_agr_fill( 'x {{okänd}}', $v ), '{{okänd}}' ) !== false, true );
 
 // HTML: allt escapas, rubriker och punkter görs om
