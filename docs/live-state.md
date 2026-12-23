@@ -119,3 +119,6 @@ Skapad på ägarens begäran för att Anci ska lära sig hantera en patient i kl
 
 ## 2026-12-23: Testorder NOR3953 och kupongen norgetest2 borttagna (efter utbildningen)
 På ägarens begäran: ordern 3953 (Test Testesen) ligger nu i papperskorgen (status trash, inte permanent raderad), och hälsodeklarationens fält på den (`_mbp_hd_enc`, `_mbp_hd_status`, `_mbp_hd_submitted_at`) är borttagna. Kupongen `norgetest2` (id 3952, aldrig använd) ligger i papperskorgen. Ingen provtagning eller kit hade registrerats, så inga provkit berördes. Loggrader (klinikens åtkomstlogg, orderhändelse) lämnades kvar enligt beslutet att loggar sparas. Kliniken ser inte längre ordern.
+
+## 2026-12-23: Testorder NOR3953 permanent raderad
+På ägarens uttryckliga begäran raderades testordern 3953 (Test Testesen) för gott ur papperskorgen, efter kontroll att det var rätt order (status trash, märkt testorder, summa 0, ägarens e-post). Kupongen `norgetest2` ligger kvar i papperskorgen. Loggrader (klinikens åtkomstlogg, orderhändelse) finns kvar enligt beslutet att loggar sparas.
