@@ -261,14 +261,15 @@ Om patienten inte har fyllt i hälsodeklarationen före besöket ska Kliniken hj
 I uppdraget ingår inte rådgivning om resultat, tolkning, medicinsk bedömning eller uppföljning. Det sköts uteslutande av Galenius.
 
 ## 3. Ansvarsfördelning
-Kliniken ansvarar för provtagningen. Galenius och ansvarig läkare hos Galenius ansvarar för remissen, provsvaret och uppföljningen därefter.
+Galenius är vårdgivare för verksamheten och har det övergripande ansvaret för vården, patientsäkerheten, journalen, remissen, provsvaret och uppföljningen därefter, tillsammans med ansvarig läkare hos Galenius.
+
+Kliniken utför provtagningen som uppdragstagare åt Galenius och inom Galenius verksamhet. Kliniken ansvarar för att provtagningen utförs korrekt enligt avtalet och Galenius instruktioner.
 
 ## 4. Klinikens åtaganden
 Kliniken ska under hela avtalstiden
-- vara registrerad vårdgivare hos IVO,
-- ha ansvarsförsäkring och patientförsäkring som omfattar provtagningen,
-- säkerställa att provtagningen utförs av utbildad personal,
-- ha egenkontroll enligt patientsäkerhetsreglerna i HSLF-FS 2017:40,
+- ha ansvarsförsäkring som omfattar uppdraget,
+- säkerställa att provtagningen utförs av utbildad personal med den kompetens som behövs för venös blodprovtagning,
+- arbeta enligt Galenius ledningssystem, rutiner och instruktioner och medverka i Galenius egenkontroll enligt patientsäkerhetsreglerna, bland annat genom att lämna den information Galenius behöver,
 - anmäla avvikelser till Galenius utan fördröjning enligt punkt 9,
 - lagerhålla provkit som Galenius skickar, förvara dem enligt Galenius anvisningar och bara använda provkit som Galenius har tilldelat Kliniken. Provkiten tillhör Galenius. Skadade provkit, eller provkit som passerat sista användningsdag, ska inte användas.
 
@@ -298,7 +299,7 @@ Så fungerar inloggning och säkerhet i klinikportalen:
 - Galenius skapar och avaktiverar användare. Kliniken ska genast meddela Galenius när en användare slutar eller inte längre ska ha tillgång.
 - Åtgärder i klinikportalen loggas.
 
-Inga patientuppgifter lagras hos Kliniken. Allt lagras i klinikportalen och raderas enligt rutin hos den av Galenius verksamheter som ansvarar för beställningen. Kliniken får inte kopiera, fotografera, skriva ner eller på annat sätt spara patientuppgifter utanför klinikportalen, inte heller kopia av patientens legitimation.
+Inga patientuppgifter lagras hos Kliniken. Galenius ansvarar för patientjournalen, och dokumentationen av provtagningen görs i klinikportalen på Galenius uppdrag. Allt lagras i klinikportalen och raderas enligt rutin hos den av Galenius verksamheter som ansvarar för beställningen. Kliniken får inte kopiera, fotografera, skriva ner eller på annat sätt spara patientuppgifter utanför klinikportalen, inte heller kopia av patientens legitimation.
 
 Kliniken ska anmäla en personuppgiftsincident, eller misstanke om en sådan, till Galenius inom 24 timmar från det Kliniken fick vetskap om den.
 
@@ -307,13 +308,13 @@ När avtalet upphör upphör också Klinikens tillgång till klinikportalen.
 ## 9. Avvikelser och kvalitet
 Fel och avvikelser, till exempel felmärkt prov, fel patient, patientskada eller saknade eller skadade provkit, ska rapporteras inom 24 timmar. Rapporteringen sker i det kvalitetsledningssystem som Galenius tillhandahåller i klinikportalen, eller på det sätt Galenius skriftligt anvisar om funktionen inte är tillgänglig.
 
-Rapporten utreds av medicinskt ansvarig läkare hos Galenius, som tar ställning till om ytterligare åtgärd behöver vidtas. Parternas egna skyldigheter enligt lag, till exempel enligt lex Maria, påverkas inte.
+Rapporten utreds av medicinskt ansvarig läkare hos Galenius, som tar ställning till om ytterligare åtgärd behöver vidtas. Galenius ansvarar som vårdgivare för utredning och eventuell anmälan enligt lex Maria. Kliniken ska medverka i utredningen och lämna de uppgifter som behövs.
 
 ## 10. Sekretess
 Parterna och deras personal ska hålla patientuppgifter och affärsuppgifter hemliga och inte lämna ut dem till utomstående. Sekretessen gäller även efter att avtalet har upphört.
 
 ## 11. Ansvar och försäkring
-Båda parter har patientförsäkring och ansvarsförsäkring och ska behålla dem under avtalstiden. Parterna ansvarar enligt allmänna skadeståndsrättsliga regler för skada de orsakar. Ingen part ansvarar för försening eller underlåtenhet som beror på omständigheter utanför dess kontroll, såsom strömavbrott, krig, naturhändelser eller myndighetsbeslut.
+Galenius har patientförsäkring och ansvarsförsäkring som omfattar verksamheten, inklusive provtagningen hos Kliniken. Kliniken har en ansvarsförsäkring som omfattar uppdraget. Båda parter ska behålla sin försäkring under avtalstiden. Parterna ansvarar enligt allmänna skadeståndsrättsliga regler för skada de orsakar. Ingen part ansvarar för försening eller underlåtenhet som beror på omständigheter utanför dess kontroll, såsom strömavbrott, krig, naturhändelser eller myndighetsbeslut.
 
 ## 12. Varumärke och exklusivitet
 Kliniken får använda varumärkena niptonline och Mina Blodprover, deras logotyper och Galenius beskrivning av tjänsten för att informera om att Kliniken tar blodprov inom samarbetet. Rätten gäller bara under avtalstiden och i den form Galenius tillhandahåller.
@@ -323,7 +324,7 @@ Under avtalstiden åtar sig Kliniken att inte erbjuda sina tjänster till konkur
 ## 13. Avtalstid och uppsägning
 Avtalet gäller från och med 2026-12-23 eller, om det signeras senare, från den dag då båda parter har signerat det, och gäller tills vidare. Vardera parten kan säga upp avtalet med tre månaders skriftlig uppsägningstid.
 
-Vid allvarligt avtalsbrott har båda parter rätt att frånträda avtalet med omedelbar verkan. Som allvarligt avtalsbrott räknas till exempel brott mot sekretess eller Bilaga B, att Kliniken förlorar sin registrering hos IVO eller sin försäkring, eller upprepade avvikelser som äventyrar patientsäkerheten.
+Vid allvarligt avtalsbrott har båda parter rätt att frånträda avtalet med omedelbar verkan. Som allvarligt avtalsbrott räknas till exempel brott mot sekretess eller Bilaga B, att Kliniken förlorar sin försäkring, att personal utan rätt kompetens utför provtagning, eller upprepade avvikelser som äventyrar patientsäkerheten.
 
 Vid uppsägning eller frånträdande ska parterna komma överens om hur pågående patienter ska hanteras, så att risken för att patienter drabbas av uppsägningen blir så liten som möjligt. Kliniken ska lämna tillbaka oanvända provkit till Galenius.
 
@@ -364,7 +365,7 @@ Galenius Health AB, org.nr 559522-9054 ("Personuppgiftsansvarig"), och {{klinik_
 ## 2. Roller
 Personuppgiftsansvarig bestämmer ändamålen och medlen för behandlingen. Biträdet behandlar personuppgifter för den Personuppgiftsansvariges räkning.
 
-Om och i den mån Biträdet enligt lag, till exempel patientdatalagen, är skyldigt att föra patientjournal eller dokumentera provtagningen, är Biträdet själv personuppgiftsansvarig för den dokumentationen. Det gäller bara de uppgifter som lagen kräver. Biträdet sparar inte patientuppgifter i övrigt.
+Galenius är vårdgivare och ansvarar för patientjournalen. Biträdet utför provtagningen som uppdragstagare inom Galenius verksamhet och för ingen egen journal. Dokumentationen av provtagningen görs i klinikportalen på Personuppgiftsansvariges uppdrag.
 
 ## 3. Vad som behandlas
 - Ändamål: genomföra provtagning åt Personuppgiftsansvarig, det vill säga legitimera patienten, registrera provtagningen i klinikportalen, hantera bokad tid och skicka hälsodeklarationen till patienten.
