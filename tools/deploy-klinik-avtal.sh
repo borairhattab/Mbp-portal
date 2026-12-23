@@ -70,7 +70,13 @@ db_state() {
 
 # Avtalstabellen (skapas av pluginet vid första sidladdningen) och antal avtal i den. Före deployen finns den inte: "NO".
 agr_state() {
-  mk "cd public_html && wp eval 'global \$wpdb; \$t=\$wpdb->prefix.\"mbp_clinic_agreements\"; \$e=\$wpdb->get_var(\"SHOW TABLES LIKE \x27{\$t}\x27\"); echo \"AG:\".(\$e?\$wpdb->get_var(\"SELECT COUNT(*) FROM {\$t}\"):\"NO\").\":AG\";' 2>/dev/null | grep -o 'AG:.*:AG'" 2>/dev/null | head -1
+  local php b64
+  php='<?php
+global $wpdb; $t = $wpdb->prefix . "mbp_clinic_agreements";
+$e = $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $t ) );
+echo "AG:" . ( $e ? (int) $wpdb->get_var( "SELECT COUNT(*) FROM `$t`" ) : "NO" ) . ":AG";'
+  b64="$(printf '%s' "$php" | base64 | tr -d '\n')"
+  mk "f=/tmp/mbp_agr_\$\$.php; echo $b64 | base64 -d > \$f && cd public_html && wp eval-file \$f 2>/dev/null | grep -o 'AG:.*:AG'; rm -f \$f" 2>/dev/null | head -1
 }
 retry_db() { local v i; for i in 1 2 3; do v="$(db_state)"; [ -n "$v" ] && { echo "$v"; return; }; sleep 5; done; }
 echo "== Förkontroller"
