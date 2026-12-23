@@ -167,3 +167,13 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .kl-page { padding-top: 16px; padding-bottom: 20px; gap: 12px; }
   .kl-h1 { font-size: 24px; }
 }
+
+/* Avtal: utskrift (Skriv ut / spara som PDF) visar bara det aktuella avtalet */
+@media print {
+  body * { visibility: hidden; }
+  .kl-printing, .kl-printing * { visibility: visible; }
+  .kl-printing { position: absolute; left: 0; top: 0; width: 100%; border: none; box-shadow: none; }
+  .kl-noprint { display: none !important; }
+}
+.kl-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: #C23B2E; color: #fff; font-size: 12px; font-weight: 700; }
+.kl-alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-radius: 14px; background: var(--amber-bg); color: #7A520B; font-weight: 600; font-size: 14.5px; }

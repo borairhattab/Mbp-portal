@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { Users, Package, ShieldCheck, CalendarDays } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Users, Package, ShieldCheck, CalendarDays, FileSignature } from 'lucide-react'
 import { clinicApi, setUnauthorizedHandler, type Me } from './api'
 import { LoginScreen, ChangePasswordScreen } from './LoginScreen'
 import { PatientsScreen } from './PatientsScreen'
@@ -8,9 +8,10 @@ import { PatientScreen } from './PatientScreen'
 import { TidbokScreen } from './TidbokScreen'
 import { KitsScreen } from './KitsScreen'
 import { AccountScreen } from './AccountScreen'
+import { AvtalScreen } from './AvtalScreen'
 
 const LOGO = `${import.meta.env.BASE_URL}logo-niptonline.png`
-type Tab = 'patients' | 'tidbok' | 'kits' | 'account'
+type Tab = 'patients' | 'tidbok' | 'kits' | 'avtal' | 'account'
 
 export function KlinikApp() {
   const qc = useQueryClient()
@@ -24,6 +25,11 @@ export function KlinikApp() {
     return () => setUnauthorizedHandler(null)
   }, [qc])
 
+  // Avtal som väntar på den här användarens signatur (visas som märke på fliken och en ruta överst). Hämtas först när man är inloggad.
+  const loggedIn = !!me && !me.mustChange
+  const { data: agr } = useQuery({ queryKey: ['agreements'], queryFn: clinicApi.agreements, enabled: loggedIn, refetchInterval: 60000 })
+  const pendingAgreements = agr?.pending ?? 0
+
   const logout = async () => {
     try { await clinicApi.logout() } catch { /* ignoreras: vi loggar ut lokalt ändå */ }
     qc.clear(); setMe(null); setTab('patients'); setPatientId(null)
@@ -35,12 +41,13 @@ export function KlinikApp() {
 
   const go = (t: Tab) => { setTab(t); setPatientId(null) }
   const nav = (t: Tab, label: string, icon: React.ReactNode, extra = '') => (
-    <button className={`kl-nav${tab === t ? ' on' : ''}${extra}`} onClick={() => go(t)} aria-current={tab === t ? 'page' : undefined}>{icon}{label}</button>
+    <button className={`kl-nav${tab === t ? ' on' : ''}${extra}`} onClick={() => go(t)} aria-current={tab === t ? 'page' : undefined}>{icon}{label}{t === 'avtal' && pendingAgreements > 0 && <span className="kl-badge" aria-label={`${pendingAgreements} att signera`}>{pendingAgreements}</span>}</button>
   )
   const items = (extra = '') => (<>
     {nav('patients', 'Patienter', <Users size={19} aria-hidden />, extra)}
     {nav('tidbok', 'Tidbok', <CalendarDays size={19} aria-hidden />, extra)}
     {nav('kits', 'Provkit', <Package size={19} aria-hidden />, extra)}
+    {nav('avtal', 'Avtal', <FileSignature size={19} aria-hidden />, extra)}
     {nav('account', 'Konto', <ShieldCheck size={19} aria-hidden />, extra)}
   </>)
 
@@ -54,6 +61,12 @@ export function KlinikApp() {
       <div className="kl-main">
         <header className="kl-top"><img src={LOGO} alt="Nipt Online" /><button className="kl-sec" onClick={logout}>Logga ut</button></header>
         <main className="kl-page" style={tab === 'tidbok' ? { maxWidth: 1180 } : undefined}>
+          {tab !== 'avtal' && pendingAgreements > 0 && (
+            <div className="kl-alert" role="status">
+              <span>Du har {pendingAgreements === 1 ? 'ett avtal' : `${pendingAgreements} avtal`} att signera.</span>
+              <button className="kl-sec" onClick={() => go('avtal')}>Öppna avtalet</button>
+            </div>
+          )}
           {tab === 'patients' && (patientId === null
             ? <PatientsScreen onOpen={setPatientId} />
             : <PatientScreen id={patientId} onBack={() => setPatientId(null)} />)}
@@ -61,6 +74,7 @@ export function KlinikApp() {
             ? <TidbokScreen onOpen={setPatientId} />
             : <PatientScreen id={patientId} onBack={() => setPatientId(null)} />)}
           {tab === 'kits' && <KitsScreen />}
+          {tab === 'avtal' && <AvtalScreen />}
           {tab === 'account' && <AccountScreen me={me} onChanged={() => clinicApi.me().then(setMe)} />}
         </main>
         <div className="kl-tabs">{items()}</div>

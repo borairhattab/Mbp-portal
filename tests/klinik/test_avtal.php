@@ -1,0 +1,74 @@
+<?php
+/* PHP-tester för avtal med kliniker (texten, platshållare, fingeravtryck, signaturkopia), utan WordPress/databas:
+ *   php tests/klinik/test_avtal.php <sökväg till wordpress-plugin/mbp-portal-api>
+ * Körs på servern (datorn saknar PHP), se tools/run-php-tests.sh. */
+define( 'ABSPATH', '/fake/wp/' ); define( 'MINUTE_IN_SECONDS', 60 );
+$plugin_dir = rtrim( $argv[1] ?? __DIR__ . '/../../wordpress-plugin/mbp-portal-api', '/' );
+function add_action( ...$a ) {} function add_filter( ...$a ) {}
+function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES, 'UTF-8' ); }
+function wp_strip_all_tags( $s ) { return strip_tags( (string) $s ); }
+function wp_salt( $x = '' ) { return 'testsalt'; }
+$n = 0; $fel = 0;
+function t( string $name, $got, $want ): void {
+    global $n, $fel; $n++;
+    if ( $got !== $want ) { $fel++; echo "FEL $name\n  fick   " . json_encode( $got ) . "\n  väntade " . json_encode( $want ) . "\n"; }
+}
+require $plugin_dir . '/includes/clinic-agreements.php';
+
+// Rensning
+t( 'clean: radbrytningar', mbp_agr_clean_text( "a\r\nb\r\n\r\n\r\n\r\nc  \n" ), "a\nb\n\nc" );
+t( 'clean: taggar bort', mbp_agr_clean_text( 'Hej <script>x</script> du' ), 'Hej x du' );
+
+// Platshållare: korta och långa hakparenteser hittas, vanlig text inte
+t( 'platshållare: kort', mbp_agr_placeholders( 'Pris [belopp] kr' ), [ '[belopp]' ] );
+t( 'platshållare: lång', count( mbp_agr_placeholders( '[' . str_repeat( 'x', 300 ) . ']' ) ), 1 );
+t( 'platshållare: inga', mbp_agr_placeholders( 'Pris 500 kr per provtagning (exkl. moms).' ), [] );
+t( 'platshållare: dubbletter slås ihop', mbp_agr_placeholders( '[a] och [a] och [b]' ), [ '[a]', '[b]' ] );
+
+// Utkastet innehåller platshållare (kan inte skickas orört) och de kända klamrarna
+$draft = mbp_agr_draft_body();
+t( 'utkast: har platshållare att fylla i', count( mbp_agr_placeholders( $draft ) ) >= 5, true );
+t( 'utkast: Galenius org.nr', strpos( $draft, '559522-9054' ) !== false, true );
+foreach ( [ '{{klinik_bolag}}', '{{klinik_orgnr}}', '{{klinik_adress}}', '{{signerare}}' ] as $k ) t( "utkast: $k finns", strpos( $draft, $k ) !== false, true );
+
+// Ifyllnad av motpartens uppgifter
+$v = [ 'name' => 'Klinik AB', 'org' => '559270-4380', 'address' => 'Gatan 1, 45230 Strömstad', 'signer' => 'Anna Svensson, Sjuksköterska' ];
+$filled = mbp_agr_fill( $draft, $v );
+t( 'fill: inga klamrar kvar', strpos( $filled, '{{' ), false );
+t( 'fill: bolaget in', strpos( $filled, 'Klinik AB, org.nr 559270-4380' ) !== false, true );
+t( 'fill: platshållare i hakparentes kvar (belopp)', in_array( '[belopp]', mbp_agr_placeholders( $filled ), true ), true );
+t( 'fill: okänd klammer lämnas', strpos( mbp_agr_fill( 'x {{okänd}}', $v ), '{{okänd}}' ) !== false, true );
+
+// HTML: allt escapas, rubriker och punkter görs om
+$h = mbp_agr_body_html( "# Titel\n\nStycke <b>1</b>\nrad 2\n\n- ett\n- två\n\n## Under\nText" );
+t( 'html: h2', strpos( $h, '<h2' ) !== false && strpos( $h, 'Titel</h2>' ) !== false, true );
+t( 'html: h3', strpos( $h, 'Under</h3>' ) !== false, true );
+t( 'html: lista', substr_count( $h, '<li>' ), 2 );
+t( 'html: escapar taggar', strpos( $h, '<b>' ), false );
+t( 'html: escapad text finns', strpos( $h, '&lt;b&gt;1&lt;/b&gt;' ) !== false, true );
+t( 'html: radbrytning i stycke', strpos( $h, 'rad 2' ) !== false && strpos( $h, '<br>' ) !== false, true );
+
+// Fingeravtryck
+t( 'hash: samma text samma värde', mbp_agr_hash( 'T', 'B' ), mbp_agr_hash( 'T', 'B' ) );
+t( 'hash: ändrad text ändrar värdet', mbp_agr_hash( 'T', 'B' ) !== mbp_agr_hash( 'T', 'B ' ), true );
+t( 'hash: titeln ingår', mbp_agr_hash( 'T', 'B' ) !== mbp_agr_hash( 'T2', 'B' ), true );
+t( 'hash: 64 tecken', strlen( mbp_agr_hash( 'T', 'B' ) ), 64 );
+
+// SMS-kodens hash är bunden till avtal och användare
+$c = mbp_agr_code_hash( '123456', 7, 3 );
+t( 'kod: samma ger samma', $c, mbp_agr_code_hash( '123456', 7, 3 ) );
+t( 'kod: annat avtal', $c !== mbp_agr_code_hash( '123456', 8, 3 ), true );
+t( 'kod: annan användare', $c !== mbp_agr_code_hash( '123456', 7, 4 ), true );
+t( 'kod: fel kod', $c !== mbp_agr_code_hash( '654321', 7, 3 ), true );
+
+// Signerad kopia: båda parternas signaturer, rätt bolagsnamn, fingeravtryck
+$a = [ 'id' => 12, 'title' => 'Samarbetsavtal', 'body' => "# X\n\nText", 'body_hash' => str_repeat( 'a', 64 ), 'sent_by_name' => 'Ägare Ägarsson', 'sent_at' => '2026-12-23 10:00:00', 'sent_ip' => '1.2.3.4',
+       'signer_name' => 'Anna Svensson, Sjuksköterska', 'signed_at' => '2026-12-23 11:00:00', 'signed_mobile_masked' => '+46•••••12', 'signed_ip' => '5.6.7.8', 'counterparty_name' => 'Klinik AB' ];
+$m = mbp_agr_signed_mail_html( $a, 'Salong Fel Namn' );
+t( 'mejl: motpartens bolag, inte klinikens visningsnamn', strpos( $m, 'Klinik AB' ) !== false && strpos( $m, 'Salong Fel Namn' ) === false, true );
+t( 'mejl: Galenius signatur', strpos( $m, 'Ägare Ägarsson' ) !== false && strpos( $m, 'Galenius Health AB' ) !== false, true );
+t( 'mejl: klinikens signerare och SMS-kod', strpos( $m, 'Anna Svensson, Sjuksköterska' ) !== false && strpos( $m, 'SMS-kod' ) !== false, true );
+t( 'mejl: fingeravtryck och id', strpos( $m, str_repeat( 'a', 64 ) ) !== false && strpos( $m, 'Avtals-ID: 12' ) !== false, true );
+
+echo "\n$n kontroller, $fel fel\n";
+exit( $fel ? 1 : 0 );

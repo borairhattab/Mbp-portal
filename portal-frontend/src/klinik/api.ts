@@ -40,6 +40,14 @@ export interface PatientRow {
 export interface Patient extends PatientRow { pnr: string; phone: string; canUndo: boolean }
 export interface KitRow { kitId: string; status: 'assigned' | 'used'; usedAt: string | null; patient: string | null }
 export type Method = 'sms' | 'app'
+/** Ett avtal mellan Galenius Health AB och kliniken. Texten är fryst vid utskick. */
+export interface Agreement {
+  id: number; title: string; body: string; hash: string; status: 'sent' | 'signed' | 'withdrawn'
+  company: string; counterpartyName: string; counterpartyOrg: string; counterpartyAddress: string
+  signerName: string; sentAt: string; sentBy: string
+  signedAt: string | null; signedUsername: string; signedMobile: string
+  canSign: boolean
+}
 
 export const clinicApi = {
   login:  (username: string, password: string, method: Method) =>
@@ -62,6 +70,9 @@ export const clinicApi = {
   setPnr:  (id: number, pnr: string) => req<Patient>('POST', `/patients/${id}/pnr`, { pnr }),
   setBooking: (id: number, body: { date: string; time: string } | { clear: true }) => req<{ bookedAt: string | null }>('POST', `/patients/${id}/booking`, body),
   kits:    () => req<{ kits: KitRow[]; inStock: number }>('GET', '/kits'),
+  agreements:    () => req<{ agreements: Agreement[]; pending: number }>('GET', '/agreements'),
+  agreementCode: (id: number) => req<{ ok: true; mobileMasked: string }>('POST', `/agreements/${id}/code`),
+  agreementSign: (id: number, code: string, accept: boolean) => req<{ agreement: Agreement; mailedTo: number }>('POST', `/agreements/${id}/sign`, { code, accept }),
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']

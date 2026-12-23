@@ -676,6 +676,26 @@ export interface ClinicUser { id: number; username: string; name: string; title:
 export interface ClinicDetails { name: string; country: string; type: 'own' | 'partner'; address: string; phone: string; email: string; notes: string }
 export interface ClinicInfo extends ClinicDetails { id: number; active: boolean; deletable: boolean; kits: ClinicKit[]; users: ClinicUser[] }
 export interface ClinicAuditEvent { id: number; actor: string; action: string; order_id: string | null; detail: string; ip: string; created_at: string }
+/** Avtal med kliniker (Galenius Health AB <-> kliniken). Texten fryses när avtalet skickas. */
+export interface AgreementRow {
+  id: number; clinicId: number; clinicName: string; title: string; body: string; hash: string; status: 'sent' | 'signed' | 'withdrawn'
+  signerUserId: number; signerName: string; company: string
+  counterpartyName: string; counterpartyOrg: string; counterpartyAddress: string
+  sentAt: string; sentBy: string; sentIp: string
+  signedAt: string | null; signedIp: string; signedUsername: string; signedMobile: string
+  withdrawnAt: string | null; withdrawnBy: string
+}
+export interface AgreementTemplate { title: string; body: string; updatedAt: string; updatedBy: string }
+export interface AgreementParty { name: string; org: string; address: string }
+export const agreementsApi = {
+  list: () => get<{ company: string; template: AgreementTemplate; draftBody: string; counterparties: Record<string, AgreementParty>; agreements: AgreementRow[] }>('/agreements'),
+  saveTemplate: (title: string, body: string) => post<AgreementTemplate>('/agreements/template', { title, body }),
+  send: (p: { clinicId: number; userId: number; confirm: boolean; counterpartyName: string; counterpartyOrg: string; counterpartyAddress: string }) =>
+    post<{ id: number; smsSent: boolean; agreement: AgreementRow }>('/agreements/send', p),
+  withdraw: (id: number) => post<{ ok: true }>(`/agreements/${id}/withdraw`, {}),
+  remind: (id: number) => post<{ ok: true }>(`/agreements/${id}/remind`, {}),
+}
+
 export const clinicsApi = {
   list:       () => get<{ clinics: ClinicInfo[] }>('/clinics'),
   create:     (p: Partial<ClinicDetails> & { name: string }) => post<{ id: number; name: string; country: string }>('/clinics', p),
