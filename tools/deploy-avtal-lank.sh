@@ -2,6 +2,9 @@
 # Driftsättning: länk i SMS och mejl till avtalssigneraren som öppnar klinikportalen direkt på Avtal-fliken efter inloggning.
 #  - Plugin mbp-portal-api: includes/rest/clinic-agreements.php: SMS:et får länken ?avtal=<id>, och klinikens mejladress får ett mejl med knappen
 #    "Öppna avtalet" (hoppas över om kliniken saknar mejladress). Gäller både "Skicka avtal" och "Påminn". Avtalstexten finns inte i mejlet.
+#  - Alla avtalsmejl (notisen till kliniken och kopian på signerat avtal) har niptonline-designen och niptonline som avsändare (samma skal som patientmejlen)
+#    och en dold kopia (Bcc) till ägaren, så att ägaren ser att de går iväg. Filen includes/niptonline-emails.php får bara ett valfritt sidfotsfält (utan det är
+#    alla övriga mejl oförändrade). Bcc-adressen styrs av option mbp_agr_bcc (standard ägarens adress, tom option stänger av).
 #  - Klinikportalen: öppnar Avtal-fliken direkt när adressen har ?avtal (eller #avtal), också efter inloggning.
 #  - Personalportalen: bekräftelsen efter "Skicka avtal" säger om både SMS och mejl gick iväg.
 # Inget i databasen ändras. Inget skickas av driftsättningen. Assets additivt, sidorna sist.
@@ -15,7 +18,7 @@ MODE="${1:-check}"
 MKEY="$HOME/.ssh/mbp_portal"; MH="minablodprover.se@ssh.simply.com"
 MPLUG="public_html/wp-content/plugins/mbp-portal-api"; LM="wordpress-plugin/mbp-portal-api"; PORTAL="public_html/portal"; KLINIK="public_html/klinik"
 NEW=""
-CHANGED="includes/rest/clinic-agreements.php"
+CHANGED="includes/niptonline-emails.php includes/clinic-agreements.php includes/rest/clinic-agreements.php"
 MFILES="$NEW $CHANGED"
 SITE="https://minablodprover.se"; API="$SITE/wp-json/mbp/v1"
 mk()  { ssh -i "$MKEY" -o BatchMode=yes -o ConnectTimeout=30 "$MH" "$@"; }
