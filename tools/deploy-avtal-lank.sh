@@ -147,7 +147,7 @@ ok "filerna bytta"
 sleep 2; check_same "efter backend"; ok "sajt, portal och partner-API oförändrade"
 A=""; for i in 1 2 3; do A="$(data_sum)"; [ "$A" = "$DATA_BEFORE" ] && break; sleep 5; done
 [ "$A" = "$DATA_BEFORE" ] && ok "befintliga ordrar och ekonomiunderlag är identiska" || die "orderdata skiljer sig: före $DATA_BEFORE, efter '$A'"
-RS="$(routes_state)"; echo "$RS" | sed 's/^/  /'
+RS=""; for i in 1 2 3; do RS="$(routes_state)"; [ "$RS" = "$(printf 'clinic_me=401\nclinic_patients=401\nstaff_clinics=401\norder_booking=401\nagreements=401\nclinic_agreements=401\nagreement_send=401')" ] && break; echo "  (försök $i: rutterna svarade inte som väntat, väntar och provar igen)"; echo "$RS" | sed 's/^/    /'; sleep 8; done; echo "$RS" | sed 's/^/  /'
 [ "$RS" = "$(printf 'clinic_me=401\nclinic_patients=401\nstaff_clinics=401\norder_booking=401\nagreements=401\nclinic_agreements=401\nagreement_send=401')" ] && ok "klinikrutterna finns och kräver inloggning" || die "klinikrutterna svarar inte som väntat (401 överallt)"
 DB=""; for i in 1 2 3; do DB="$(db_state)"; [ -n "$DB" ] && break; sleep 5; done; echo "  databas: $DB"
 [ "$DB" = "$DB_BEFORE" ] && ok "klinikdata oförändrad (kliniker, användare, kit)" || die "klinikdata ändrades: före $DB_BEFORE, efter $DB"
@@ -168,7 +168,8 @@ KC="$(curl -s -m 20 -o /tmp/mbp_klinik_page_$$.html -w '%{http_code}' $SITE/klin
 [ "$KC" = "200" ] && grep -q "$KJS" /tmp/mbp_klinik_page_$$.html && ok "$SITE/klinik/ svarar 200 och pekar på $KJS" || { rm -f /tmp/mbp_klinik_page_$$.html; die "klinikportalens sida svarar $KC eller pekar fel"; }
 rm -f /tmp/mbp_klinik_page_$$.html
 echo "== Slutkontroll"; check_same "slutkontroll"; ok "sajt, portal och niptonline oförändrade"
-[ "$(routes_state)" = "$(printf 'clinic_me=401\nclinic_patients=401\nstaff_clinics=401\norder_booking=401\nagreements=401\nclinic_agreements=401\nagreement_send=401')" ] && ok "klinikrutterna fortfarande på plats" || die "klinikrutterna svarar inte som väntat efter frontend"
+RS2=""; for i in 1 2 3; do RS2="$(routes_state)"; [ "$RS2" = "$(printf 'clinic_me=401\nclinic_patients=401\nstaff_clinics=401\norder_booking=401\nagreements=401\nclinic_agreements=401\nagreement_send=401')" ] && break; sleep 8; done
+[ "$RS2" = "$(printf 'clinic_me=401\nclinic_patients=401\nstaff_clinics=401\norder_booking=401\nagreements=401\nclinic_agreements=401\nagreement_send=401')" ] && ok "klinikrutterna fortfarande på plats" || die "klinikrutterna svarar inte som väntat efter frontend"
 junk="$(mk "find $MPLUG $PORTAL $KLINIK -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
 echo; echo "KLART. Backup: $BK   (återställ med: tools/deploy-avtal-lank.sh rollback $BK)"
 echo "Nästa: skicka (eller påminn om) avtalet i Inställningar > Avtal; SMS och mejl har då länken som öppnar avtalet."
