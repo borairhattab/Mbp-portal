@@ -137,3 +137,6 @@ Deployat med `tools/deploy-avtal-lank.sh` (tagg: den sista av `git tag --list 'l
 **Första försöken misslyckades och rullades tillbaka automatiskt** (live orört): jag hade vid en ändring av en mejlfunktion av misstag tagit bort fem REST-funktioner (`mbp_agr_staff_send` m.fl.), vilket gav 500 på två rutter. Rättat och ett test tillagt som kontrollerar att alla rutters funktioner finns.
 Inte provat skarpt: själva SMS:et och mejlen (första skarpa test = när avtalet skickas), att Bcc-mejlet kommer fram, att länken öppnar Avtal-fliken efter inloggning.
 
+## 2026-12-25: Kupongen norgetest2 permanent raderad
+På ägarens uttryckliga begäran raderades kupongen `norgetest2` (id 3952) för gott ur papperskorgen, efter kontroll att det var rätt post (typ kupong, status trash, kod norgetest2, använd 0 gånger). Kupongen var skapad 2026-12-23 för norska träningstester och aldrig använd. Inga ordrar berörs.
+
