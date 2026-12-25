@@ -49,11 +49,34 @@ function mbp_agr_staff_template( WP_REST_Request $req ) {
     return rest_ensure_response( mbp_agr_template() );
 }
 
-/** Texten som skickas till signeraren när ett avtal väntar. */
-function mbp_agr_notify_sms( array $user ) {
+/** Länk som öppnar klinikportalen direkt på Avtal-fliken (efter inloggning). Inget hemligt i länken: man måste logga in för att se avtalet. */
+function mbp_agr_link( int $agreement_id ): string {
+    return add_query_arg( 'avtal', $agreement_id, home_url( '/klinik/' ) );
+}
+
+/** SMS till signeraren när ett avtal väntar, med länk som öppnar avtalet efter inloggning. */
+function mbp_agr_notify_sms( array $user, int $agreement_id ) {
     $mobile = (string) $user['mobile'];
     if ( $mobile === '' ) return new WP_Error( 'no_mobile', 'Saknar mobilnummer.' );
-    return mbp_clinic_send_sms( $mobile, 'Du har ett avtal från ' . MBP_AGR_COMPANY . ' att signera. Logga in på ' . home_url( '/klinik/' ) . ' och öppna Avtal.', null, false );
+    return mbp_clinic_send_sms( $mobile, 'Du har ett avtal från ' . MBP_AGR_COMPANY . ' att signera. Öppna länken, logga in så öppnas avtalet: ' . mbp_agr_link( $agreement_id ), null, false );
+}
+
+/**
+ * Mejl till klinikens mejladress (klinikanvändarna har ingen egen mejladress) med knapp som öppnar avtalet efter inloggning.
+ * Själva avtalstexten finns inte i mejlet. Returnerar true om mejlet gick iväg, false om adress saknas eller utskicket misslyckades.
+ */
+function mbp_agr_notify_mail( array $a, array $user ): bool {
+    $clinic = mbp_clinic_get( (int) $a['clinic_id'] );
+    if ( ! $clinic || ! is_email( (string) $clinic['email'] ) || ! function_exists( 'WC' ) ) return false;
+    $url  = mbp_agr_link( (int) $a['id'] );
+    $name = (string) ( $a['signer_name'] ?: mbp_clinic_user_label( $user ) );
+    $html  = '<p style="margin:0 0 14px">Hej!</p>';
+    $html .= '<p style="margin:0 0 14px">' . esc_html( MBP_AGR_COMPANY ) . ' har skickat ett avtal till er klinik: <b>' . esc_html( (string) $a['title'] ) . '</b>. Avtalet ska signeras av <b>' . esc_html( $name ) . '</b>.</p>';
+    $html .= '<p style="margin:0 0 18px">Klicka på knappen, logga in i klinikportalen med användarnamn, lösenord och SMS-kod, så öppnas avtalet. Signeringen sker med en SMS-kod som skickas till signerarens mobil.</p>';
+    $html .= '<p style="margin:0 0 18px"><a href="' . esc_url( $url ) . '" style="display:inline-block;background:#0d6b6e;color:#fff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600">Öppna avtalet</a></p>';
+    $html .= '<p style="margin:0;font-size:12.5px;color:#5b6b70">Fungerar inte knappen? Kopiera adressen: ' . esc_html( $url ) . '</p>';
+    $mailer = WC()->mailer();
+    return (bool) $mailer->send( (string) $clinic['email'], 'Avtal att signera från ' . MBP_AGR_COMPANY, $mailer->wrap_message( 'Avtal att signera', $html ), [ 'Content-Type: text/html; charset=UTF-8' ] );
 }
 
 /**
@@ -108,8 +131,10 @@ function mbp_agr_staff_send( WP_REST_Request $req ) {
     mbp_agr_save_counterparty( (int) $clinic['id'], $cp );
     mbp_clinic_audit( null, 'AGREEMENT_SENT', null, '#' . $id . ' till ' . mbp_clinic_user_label( $user ) . ', signerat av ' . $operator['name'], (int) $clinic['id'], 'staff:' . $operator['name'] );
 
-    $sms = mbp_agr_notify_sms( $user );
-    return rest_ensure_response( [ 'id' => $id, 'smsSent' => ! is_wp_error( $sms ), 'agreement' => mbp_agr_format( mbp_agr_get( $id ), $clinic ) ] );
+    $new = mbp_agr_get( $id );
+    $sms = mbp_agr_notify_sms( $user, $id );
+    $mail = mbp_agr_notify_mail( $new, $user );
+    return rest_ensure_response( [ 'id' => $id, 'smsSent' => ! is_wp_error( $sms ), 'mailSent' => $mail, 'agreement' => mbp_agr_format( $new, $clinic ) ] );
 }
 
 function mbp_agr_staff_withdraw( WP_REST_Request $req ) {
@@ -133,10 +158,11 @@ function mbp_agr_staff_remind( WP_REST_Request $req ) {
     if ( ! $user || $user['status'] !== 'active' ) return mbp_clinic_err( 'mbp_agr_signer', 'Personen som ska signera är inte aktiv.' );
     $key = 'mbp_agr_remind_' . (int) $a['id'];
     if ( get_transient( $key ) ) return mbp_clinic_err( 'mbp_agr_rate', 'En påminnelse skickades nyss. Vänta en stund.', 429 );
-    $sms = mbp_agr_notify_sms( $user );
+    $sms = mbp_agr_notify_sms( $user, (int) $a['id'] );
     if ( is_wp_error( $sms ) ) return mbp_clinic_err( 'mbp_agr_sms', 'Kunde inte skicka SMS just nu.', 502 );
+    $mail = mbp_agr_notify_mail( $a, $user );
     set_transient( $key, 1, 15 * MINUTE_IN_SECONDS );
-    return rest_ensure_response( [ 'ok' => true ] );
+    return rest_ensure_response( [ 'ok' => true, 'mailSent' => $mail ] );
 }
 
 /* ---------------- Kliniken ---------------- */

@@ -152,7 +152,7 @@ function SendCard({ data, currentUser, flash, onSent }: { data: Loaded; currentU
     setBusy(true)
     try {
       const r = await agreementsApi.send({ clinicId: clinic.id, userId: user.id, confirm: true, counterpartyName: party.name, counterpartyOrg: party.org, counterpartyAddress: party.address })
-      flash(r.smsSent ? `Avtalet är skickat och signerat av dig. ${user.name} har fått ett SMS.` : 'Avtalet är skickat, men SMS:et gick inte iväg. Skicka en påminnelse.')
+      flash(r.smsSent ? `Avtalet är skickat och signerat av dig. ${user.name} har fått ett SMS${r.mailSent ? ' och klinikens mejladress har fått ett mejl' : ' (inget mejl skickades: kliniken saknar mejladress)'}, båda med länk som öppnar avtalet.` : 'Avtalet är skickat, men SMS:et gick inte iväg. Skicka en påminnelse.')
       setConfirmed(false); onSent()
     } catch (e) { flash((e as Error).message) } finally { setBusy(false) }
   }
