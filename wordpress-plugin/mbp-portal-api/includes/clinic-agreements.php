@@ -18,6 +18,8 @@ define( 'MBP_AGR_COMPANY', 'Galenius Health AB' );
 define( 'MBP_AGR_CODE_TTL', 10 * MINUTE_IN_SECONDS );
 define( 'MBP_AGR_MAX_BODY', 60000 );
 
+require_once __DIR__ . '/clinic-agreements-pdf.php';
+
 add_action( 'init', 'mbp_agr_maybe_create_tables' );
 function mbp_agr_maybe_create_tables(): void {
     if ( get_option( 'mbp_agr_db_v' ) === MBP_AGR_DB_VERSION ) return;
@@ -166,12 +168,14 @@ function mbp_agr_user_agent(): string {
 
 /* ---------- Mejl med signerad kopia ---------- */
 
-function mbp_agr_signed_mail_html( array $a, string $clinic_name ): string {
+function mbp_agr_signed_mail_html( array $a, string $clinic_name, bool $has_pdf = false ): string {
     if ( ! empty( $a['counterparty_name'] ) ) $clinic_name = (string) $a['counterparty_name'];
     $row = static function ( string $k, string $v ): string {
         return '<tr><td style="padding:4px 14px 4px 0;color:#5b6b70;vertical-align:top;white-space:nowrap">' . esc_html( $k ) . '</td><td style="padding:4px 0">' . esc_html( $v ) . '</td></tr>';
     };
-    $html  = '<p style="margin:0 0 14px">Avtalet nedan är signerat av båda parter. Spara det här mejlet som er kopia.</p>';
+    $html  = '<p style="margin:0 0 14px">' . ( $has_pdf
+        ? 'Avtalet är signerat av båda parter. Det bifogade PDF-dokumentet är er kopia. Samma text finns också här nedanför.'
+        : 'Avtalet nedan är signerat av båda parter. Spara det här mejlet som er kopia.' ) . '</p>';
     $html .= '<h2 style="margin:18px 0 4px;font-size:18px">' . esc_html( $a['title'] ) . '</h2>';
     $html .= '<p style="margin:0 0 14px;color:#5b6b70">Mellan ' . esc_html( MBP_AGR_COMPANY ) . ' och ' . esc_html( $clinic_name ) . '</p>';
     $html .= mbp_agr_body_html( (string) $a['body'] );
@@ -200,12 +204,27 @@ function mbp_agr_send_signed_copies( array $a ): array {
     if ( $clinic && is_email( (string) $clinic['email'] ) ) $to[] = (string) $clinic['email'];
     $to = array_values( array_unique( $to ) );
     if ( ! $to || ! function_exists( 'WC' ) ) return [];
+    // PDF-kopia som bilaga. Går det inte att skapa PDF:en skickas mejlet ändå (texten finns i mejlet), och det loggas.
+    $files = []; $dir = '';
+    try {
+        $pdf = mbp_agr_pdf( $a, $cname );
+        $dir = trailingslashit( get_temp_dir() ) . 'mbp-agr-' . wp_generate_password( 12, false );
+        if ( strncmp( $pdf, '%PDF-', 5 ) === 0 && wp_mkdir_p( $dir ) ) {
+            $f = $dir . '/' . mbp_agr_pdf_filename( $a );
+            if ( file_put_contents( $f, $pdf ) !== false ) $files[] = $f;
+        }
+    } catch ( \Throwable $e ) {
+        error_log( 'mbp_agr_pdf misslyckades för avtal ' . (int) $a['id'] . ': ' . $e->getMessage() );
+    }
+    if ( ! $files ) error_log( 'mbp_agr: signerad kopia skickas utan PDF för avtal ' . (int) $a['id'] );
     $mailer = WC()->mailer();
-    $html   = $mailer->wrap_message( 'Signerat avtal', mbp_agr_signed_mail_html( $a, $cname ) );
+    $html   = $mailer->wrap_message( 'Signerat avtal', mbp_agr_signed_mail_html( $a, $cname, (bool) $files ) );
     $sent   = [];
     foreach ( $to as $addr ) {
-        if ( $mailer->send( $addr, 'Signerat avtal: ' . $a['title'] . ' (' . $cname . ')', $html, [ 'Content-Type: text/html; charset=UTF-8' ] ) ) $sent[] = $addr;
+        if ( $mailer->send( $addr, 'Signerat avtal: ' . $a['title'] . ' (' . $cname . ')', $html, [ 'Content-Type: text/html; charset=UTF-8' ], $files ) ) $sent[] = $addr;
     }
+    foreach ( $files as $f ) @unlink( $f );
+    if ( $dir !== '' && is_dir( $dir ) ) @rmdir( $dir );
     return $sent;
 }
 
