@@ -145,3 +145,10 @@ Inte provat skarpt: själva SMS:et och mejlen (första skarpa test = när avtale
 ## 2026-12-25: Kupongen norgetest2 permanent raderad
 På ägarens uttryckliga begäran raderades kupongen `norgetest2` (id 3952) för gott ur papperskorgen, efter kontroll att det var rätt post (typ kupong, status trash, kod norgetest2, använd 0 gånger). Kupongen var skapad 2026-12-23 för norska träningstester och aldrig använd. Inga ordrar berörs.
 
+
+## 2026-12-25: Månadsrapport för kliniker (klinikportalens flik Månadsrapport)
+Deployat med `tools/deploy-klinik-rapport.sh` (tagg: den sista av `git tag --list 'live-20261225*'`; backup: mappen `mbp-backups/klinik-rapport-<datum-tid>` på minablodprover.se; backa: `tools/deploy-klinik-rapport.sh rollback mbp-backups/klinik-rapport-<datum-tid>`). Plugin `mbp-portal-api`: ny fil `includes/clinic-report.php` (land per order via `mbp_portal_order_market`, ersättning per land, summor), ny klinikrutt `GET /clinic/report?month=ÅÅÅÅ-MM` (bara den egna kliniken, 422 vid fel månad), personalens `/clinics/<id>/report` använder samma uträkning, ändrade `includes/rest/clinic.php` och `mbp-portal-api.php`. Klinikportalen: fliken Månadsrapport (månadsväljare, summa per land, rader, Excel, utskrift/PDF). Personalportalen: Fakturaunderlag-Excel får land och ersättning. Inget i databasen ändrades.
+**Ersättning:** SEK exkl. moms enligt Bilaga A: 500 kr per norsk patient, 300 kr per svensk patient. Standardvärden i koden; kan överstyras med option `mbp_clinic_report_rates` (saknas i databasen, ingen skärm för den). Samma pris för alla kliniker.
+**Ingår inte:** uteblivna och sent avbokade besök (kliniken redovisar dem separat tills vidare; det står i rapporten).
+**Första försöket rullades tillbaka automatiskt** (live orört): deploy-skriptet väntade rutternas kontrollsvar i fel ordning (mitt fel i skriptet). Rättat.
+Inte provat skarpt: Excel-nedladdning och utskrift i webbläsaren, siffrorna mot en verklig månad (klinikportalen skärmen är provkörd mot mockdata).
