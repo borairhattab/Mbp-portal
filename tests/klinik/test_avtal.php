@@ -29,10 +29,21 @@ t( 'platshållare: dubbletter slås ihop', mbp_agr_placeholders( '[a] och [a] oc
 $draft = mbp_agr_draft_body();
 t( 'utkast: inga hakparentes-platshållare kvar', mbp_agr_placeholders( $draft ), [] );
 t( 'utkast: ryms i maxlängden', strlen( $draft ) < MBP_AGR_MAX_BODY, true );
-foreach ( [ '# Bilaga A. Ersättning', '# Bilaga B. Personuppgiftsbiträdesavtal', '500 kronor', '300 kronor', '250 kronor', 'artikel 28', 'inom 24 timmar' ] as $k ) t( "utkast: innehåller $k", strpos( $draft, $k ) !== false, true );
+foreach ( [ '# Bilaga A. Ersättning', '# Bilaga B. Personuppgiftsbiträdesavtal', '500 kronor', '300 kronor', '250 kronor', '150 kronor', '50 procent', 'artikel 28', 'inom 24 timmar' ] as $k ) t( "utkast: innehåller $k", strpos( $draft, $k ) !== false, true );
 t( 'utkast: Galenius är vårdgivare (upplägg A)', strpos( $draft, 'Galenius är vårdgivare för verksamheten' ) !== false, true );
 t( 'utkast: inget krav på klinikens egen IVO-registrering', strpos( $draft, 'registrerad vårdgivare hos IVO' ), false );
-t( 'utkast: ingen journalklausul för biträdet', strpos( $draft, 'själv personuppgiftsansvarig' ), false );
+t( 'utkast: ingen journalklausul för biträdet', strpos( $draft, 'själv personuppgiftsansvarig för den dokumentationen' ), false );
+t( 'utkast: Boka Direkt-undantaget finns', strpos( $draft, 'Boka Direkt' ) !== false && strpos( $draft, 'Inga patientuppgifter lagras hos Kliniken' ), false );
+t( 'utkast: försäkringen omfattar inte längre provtagning hos kliniken', strpos( $draft, 'inklusive provtagningen hos Kliniken' ), false );
+t( 'utkast: klinikens ansvars- och patientförsäkring', strpos( $draft, 'Kliniken ska ha ansvarsförsäkring och patientförsäkring som omfattar uppdraget' ) !== false, true );
+t( 'utkast: förlorad legitimation är allvarligt avtalsbrott', strpos( $draft, 'förlorar sin legitimation' ) !== false, true );
+t( 'utkast: förhandling före tvist', strpos( $draft, 'försöka hitta en överenskommelse' ) !== false, true );
+t( 'utkast: Galenius signerar när avtalet skickas till kliniken', strpos( $draft, 'Galenius signerar när avtalet skickas till Kliniken.' ) !== false && strpos( $draft, 'från personalportalen' ), false );
+t( 'utkast: inget fast belopp 250 kr per besök och inget om ångrad provtagning', strpos( $draft, 'besök: 250 kronor per besök' ) === false && strpos( $draft, 'ångrats' ) === false, true );
+t( 'utkast: Bilaga B definierar Personuppgifterna och undantar bokningsuppgifter', strpos( $draft, 'kallas nedan "Personuppgifterna"' ) !== false && strpos( $draft, 'ingår inte i Personuppgifterna' ) !== false && strpos( $draft, 'är inte underbiträde' ) !== false, true );
+t( 'utkast: bokning av patienten eller av Galenius, i både punkt 8 och Bilaga B', substr_count( $draft, 'oavsett om det är patienten eller' ), 2 );
+t( 'utkast: tjänstenamnet nämns i båda', substr_count( $draft, 'Provtagning - NIPT' ), 2 );
+t( 'utkast: bokningen är en känslig uppgift, i båda', substr_count( $draft, 'bokningen en känslig uppgift' ), 2 );
 t( 'utkast: Galenius org.nr', strpos( $draft, '559522-9054' ) !== false, true );
 foreach ( [ '{{klinik_bolag}}', '{{klinik_orgnr}}', '{{klinik_adress}}', '{{signerare}}' ] as $k ) t( "utkast: $k finns", strpos( $draft, $k ) !== false, true );
 
@@ -75,6 +86,54 @@ t( 'mejl: motpartens bolag, inte klinikens visningsnamn', strpos( $m, 'Klinik AB
 t( 'mejl: Galenius signatur', strpos( $m, 'Ägare Ägarsson' ) !== false && strpos( $m, 'Galenius Health AB' ) !== false, true );
 t( 'mejl: klinikens signerare och SMS-kod', strpos( $m, 'Anna Svensson, Sjuksköterska' ) !== false && strpos( $m, 'SMS-kod' ) !== false, true );
 t( 'mejl: fingeravtryck och id', strpos( $m, str_repeat( 'a', 64 ) ) !== false && strpos( $m, 'Avtals-ID: 12' ) !== false, true );
+
+// Mejl: text om bifogad PDF bara när PDF finns
+$m2 = mbp_agr_signed_mail_html( $a, 'Klinik', true );
+t( 'mejl: nämner bifogad PDF', strpos( $m2, 'bifogade PDF' ) !== false && strpos( $m, 'bifogade PDF' ) === false, true );
+
+// PDF-kopian
+t( 'pdf: filnamn', mbp_agr_pdf_filename( $a ), 'Samarbetsavtal-12-signerat.pdf' );
+t( 'pdf: kodning åäöÅÄÖøØ–', bin2hex( MBP_Agr_Pdf::enc( 'åäöÅÄÖøØ–' ) ), 'e5e4f6c5c4d6f8d896' );
+t( 'pdf: okänt tecken blir ?', MBP_Agr_Pdf::enc( "日" ), '?' );
+t( 'pdf: bredd av tom sträng', MBP_Agr_Pdf::width( '', false, 10.0 ), 0.0 );
+t( 'pdf: bredd 10 pt mellanslag', round( MBP_Agr_Pdf::width( ' ', false, 10.0 ), 2 ), 2.78 );
+t( 'pdf: fetstil bredare än normal', MBP_Agr_Pdf::width( 'Avtal', true, 10.0 ) > MBP_Agr_Pdf::width( 'Avtal', false, 10.0 ), true );
+t( 'pdf: breddtabellerna har 95 tecken', [ MBP_Agr_Pdf::cw( 126, false ), MBP_Agr_Pdf::cw( 126, true ) ], [ 584, 584 ] );
+$wr = MBP_Agr_Pdf::wrap( 'Detta är en ganska lång mening som måste brytas i flera rader för att få plats på sidan.', false, 10.5, 150.0 );
+$okw = true; foreach ( $wr as $l ) if ( MBP_Agr_Pdf::width( $l, false, 10.5 ) > 150.0 ) $okw = false;
+t( 'pdf: radbrytning ryms i bredden', $okw && count( $wr ) > 2, true );
+$wr2 = MBP_Agr_Pdf::wrap( str_repeat( 'x', 200 ), false, 10.5, 150.0 );
+$okw2 = true; foreach ( $wr2 as $l ) if ( MBP_Agr_Pdf::width( $l, false, 10.5 ) > 150.0 ) $okw2 = false;
+t( 'pdf: för långt ord bryts mitt i', $okw2 && count( $wr2 ) > 1, true );
+
+$a['body'] = mbp_agr_fill( mbp_agr_draft_body(), [ 'name' => 'Klinik AB', 'org' => '559270-4380', 'address' => 'Gatan 1, 45230 Strömstad', 'signer' => 'Anna Svensson' ] );
+$a['body'] .= "\n\nText med (parenteser) och \\ snedstreck.";
+$pdf = mbp_agr_pdf( $a, 'Klinik' );
+t( 'pdf: börjar med %PDF-1.4', substr( $pdf, 0, 8 ), "%PDF-1.4" );
+t( 'pdf: slutar med %%EOF', substr( $pdf, -6 ), "%%EOF\n" );
+preg_match( '/startxref\n(\d+)\n%%EOF/', $pdf, $mm );
+t( 'pdf: startxref pekar på xref', isset( $mm[1] ) && substr( $pdf, (int) $mm[1], 4 ) === 'xref', true );
+preg_match( '/xref\n0 (\d+)\n/', $pdf, $mx );
+$cnt = (int) ( $mx[1] ?? 0 );
+$okoff = $cnt > 5;
+preg_match_all( '/(\d{10}) 00000 n \n/', $pdf, $offs );
+t( 'pdf: xref har rätt antal poster', count( $offs[1] ), $cnt - 1 );
+foreach ( $offs[1] as $i => $off ) if ( strpos( substr( $pdf, (int) $off, 14 ), ( $i + 1 ) . ' 0 obj' ) !== 0 ) $okoff = false;
+t( 'pdf: alla xref-offsets pekar på rätt objekt', $okoff, true );
+preg_match( '/\/Count (\d+)/', $pdf, $mc );
+t( 'pdf: flera sidor (avtal + två bilagor + signaturer)', (int) ( $mc[1] ?? 0 ) >= 5, true );
+t( 'pdf: antal sidobjekt = /Count', substr_count( $pdf, '/Type /Page ' ), (int) $mc[1] );
+t( 'pdf: sidnumrering', strpos( $pdf, 'Sida 1 av ' . $mc[1] ) !== false, true );
+t( 'pdf: parenteser och snedstreck escapas', strpos( $pdf, '\\(parenteser\\)' ) !== false && strpos( $pdf, '\\\\ snedstreck' ) !== false, true );
+t( 'pdf: innehåller fingeravtryck och signerare', strpos( $pdf, str_repeat( 'a', 64 ) ) !== false && strpos( $pdf, 'Anna Svensson, Sjuk' ) !== false, true );
+t( 'pdf: Length stämmer för varje ström', (function () use ( $pdf ) {
+    preg_match_all( '/<< \/Length (\d+) >>\nstream\n/', $pdf, $ls, PREG_OFFSET_CAPTURE );
+    foreach ( $ls[1] as $i => $l ) {
+        $start = $ls[0][ $i ][1] + strlen( $ls[0][ $i ][0] );
+        if ( substr( $pdf, $start + (int) $l[0], 9 ) !== 'endstream' ) return false;
+    }
+    return count( $ls[1] ) > 0;
+})(), true );
 
 echo "\n$n kontroller, $fel fel\n";
 exit( $fel ? 1 : 0 );
