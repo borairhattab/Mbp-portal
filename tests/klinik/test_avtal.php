@@ -29,7 +29,7 @@ t( 'platshållare: dubbletter slås ihop', mbp_agr_placeholders( '[a] och [a] oc
 $draft = mbp_agr_draft_body();
 t( 'utkast: inga hakparentes-platshållare kvar', mbp_agr_placeholders( $draft ), [] );
 t( 'utkast: ryms i maxlängden', strlen( $draft ) < MBP_AGR_MAX_BODY, true );
-foreach ( [ '# Bilaga A. Ersättning', '# Bilaga B. Personuppgiftsbiträdesavtal', '500 kronor', '300 kronor', '250 kronor', 'artikel 28', 'inom 24 timmar' ] as $k ) t( "utkast: innehåller $k", strpos( $draft, $k ) !== false, true );
+foreach ( [ '# Bilaga A. Ersättning', '# Bilaga B. Personuppgiftsbiträdesavtal', '500 kronor', '300 kronor', '250 kronor', '150 kronor', '50 procent', 'artikel 28', 'inom 24 timmar' ] as $k ) t( "utkast: innehåller $k", strpos( $draft, $k ) !== false, true );
 t( 'utkast: Galenius är vårdgivare (upplägg A)', strpos( $draft, 'Galenius är vårdgivare för verksamheten' ) !== false, true );
 t( 'utkast: inget krav på klinikens egen IVO-registrering', strpos( $draft, 'registrerad vårdgivare hos IVO' ), false );
 t( 'utkast: ingen journalklausul för biträdet', strpos( $draft, 'själv personuppgiftsansvarig' ), false );
@@ -39,6 +39,7 @@ t( 'utkast: klinikens ansvars- och patientförsäkring', strpos( $draft, 'Klinik
 t( 'utkast: förlorad legitimation är allvarligt avtalsbrott', strpos( $draft, 'förlorar sin legitimation' ) !== false, true );
 t( 'utkast: förhandling före tvist', strpos( $draft, 'försöka hitta en överenskommelse' ) !== false, true );
 t( 'utkast: Galenius signerar när avtalet skickas till kliniken', strpos( $draft, 'Galenius signerar när avtalet skickas till Kliniken.' ) !== false && strpos( $draft, 'från personalportalen' ), false );
+t( 'utkast: inget fast belopp 250 kr per besök och inget om ångrad provtagning', strpos( $draft, 'besök: 250 kronor per besök' ) === false && strpos( $draft, 'ångrats' ) === false, true );
 t( 'utkast: Galenius org.nr', strpos( $draft, '559522-9054' ) !== false, true );
 foreach ( [ '{{klinik_bolag}}', '{{klinik_orgnr}}', '{{klinik_adress}}', '{{signerare}}' ] as $k ) t( "utkast: $k finns", strpos( $draft, $k ) !== false, true );
 

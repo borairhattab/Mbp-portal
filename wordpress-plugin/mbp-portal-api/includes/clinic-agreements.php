@@ -307,7 +307,7 @@ Ersättning till Kliniken per provtagning framgår av Bilaga A. Kliniken fakture
 Patienten betalar ingenting till Kliniken på plats. Patienten betalar till Galenius, och Kliniken fakturerar Galenius för provtagningarna.
 
 ## 7. Uteblivna och avbokade besök
-Ett besök ska avbokas senast 24 timmar före den bokade tiden. Då utgår ingen avgift. Avbokas besöket mindre än 24 timmar före den bokade tiden, eller uteblir patienten, har Kliniken rätt till ersättning med 250 kronor enligt Bilaga A.
+Ett besök ska avbokas senast 24 timmar före den bokade tiden. Då utgår ingen avgift. Avbokas besöket mindre än 24 timmar före den bokade tiden, eller uteblir patienten, har Kliniken rätt till ersättning med 50 procent av ersättningen för en provtagning enligt Bilaga A.
 
 ## 8. Personuppgifter och säkerhet
 Galenius är personuppgiftsansvarig och Kliniken är personuppgiftsbiträde. Därför ingår Bilaga B, ett personuppgiftsbiträdesavtal enligt artikel 28 i dataskyddsförordningen (GDPR).
@@ -367,9 +367,9 @@ Avtalet signeras elektroniskt. Galenius signerar när avtalet skickas till Klini
 Alla belopp är i svenska kronor (SEK) och anges exklusive moms.
 - Norsk patient: 500 kronor per provtagning.
 - Svensk patient: 300 kronor per provtagning.
-- Sent avbokat besök (mindre än 24 timmar före) eller uteblivet besök: 250 kronor per besök.
+- Sent avbokat besök (mindre än 24 timmar före) eller uteblivet besök: 50 procent av ersättningen per provtagning, det vill säga 250 kronor för norsk patient och 150 kronor för svensk patient.
 
-En provtagning som har ångrats i klinikportalen ersätts inte. Provtagningen ersätts även om analysen senare inte kan genomföras eller om patienten får återbetalning av Galenius.
+Provtagningen ersätts även om analysen senare inte kan genomföras eller om patienten får återbetalning av Galenius.
 
 ## Fakturering och betalning
 Kliniken fakturerar Galenius Health AB, org.nr 559522-9054, månadsvis i efterskott. Fakturan ska bifoga fakturaunderlag i form av rapportutdrag ur klinikportalen där samtliga månadens provtagningar är registrerade. Uteblivna och sent avbokade besök redovisas på fakturan eller i en bilaga till den.
