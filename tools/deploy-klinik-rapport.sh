@@ -57,7 +57,7 @@ echo "CHK:" . count( $rows ) . ":" . md5( serialize( $rows ) ) . ":" . count( $f
 http_post_code() { curl -s -o /dev/null -m 20 -w "%{http_code}" -X POST -H "Content-Type: application/json" -d "{}" "$1"; }
 routes_state() {
   echo "clinic_me=$(http $API/clinic/me)"; echo "clinic_patients=$(http $API/clinic/patients)"; echo "staff_clinics=$(http $API/clinics)"; echo "order_booking=$(http_post_code $API/orders/1/clinic-booking)"
-  echo "agreements=$(http $API/agreements)"; echo "clinic_report=$(http "$API/clinic/report?month=2026-11")"; echo "staff_report=$(http "$API/clinics/1/report?month=2026-11")"; echo "clinic_agreements=$(http $API/clinic/agreements)"; echo "agreement_send=$(http_post_code $API/agreements/send)"
+  echo "agreements=$(http $API/agreements)";  echo "clinic_agreements=$(http $API/clinic/agreements)"; echo "agreement_send=$(http_post_code $API/agreements/send)"; echo "clinic_report=$(http "$API/clinic/report?month=2026-11")"; echo "staff_report=$(http "$API/clinics/1/report?month=2026-11")"
 }
 # Tabeller och klinikpost, direkt från databasen (läser bara).
 db_state() {
