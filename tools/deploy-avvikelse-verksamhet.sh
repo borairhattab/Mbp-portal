@@ -26,7 +26,7 @@ CHANGED="includes/db.php includes/clinic.php includes/rest/clinic.php includes/r
 # Ordningen spelar roll: den nya filen först, sedan mbp-portal-api.php som hämtar in den.
 MFILES="$NEW $CHANGED"
 SITE="https://minablodprover.se"; API="$SITE/wp-json/mbp/v1"
-BASE_PORTAL_JS="assets/index-Bd21FBN8.js"; BASE_KLINIK_JS="assets/klinik-BfJersWU.js"
+BASE_PORTAL_JS="assets/index-DHV_B5jA.js"; BASE_KLINIK_JS="assets/klinik-D6TYlPn-.js"
 mk()  { ssh -i "$MKEY" -o BatchMode=yes -o ConnectTimeout=30 "$MH" "$@"; }
 mup() { scp -q -i "$MKEY" -o BatchMode=yes "$1" "$MH:$2"; }
 ok()  { echo "  ok    $*"; }

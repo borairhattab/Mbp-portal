@@ -415,8 +415,9 @@ function mbp_portal_email_button_html( string $label, string $url, string $bg ):
  * patientnotiser. $body_html är redan escapead <p>…</p>-block (+ ev. en
  * knapp från mbp_portal_email_button_html()).
  */
-function mbp_niptonline_notice_email_html( string $heading, string $body_html, bool $no = false ): string {
-	$lab_line = $no ? 'Analysert ved akkreditert laboratorium i Göteborg' : 'Analyserat i ackrediterat laboratorium i Göteborg';
+function mbp_niptonline_notice_email_html( string $heading, string $body_html, bool $no = false, ?string $footer_line = null ): string {
+	// $footer_line: egen rad i sidfoten (t.ex. för avtalsmejl till kliniker). Utan den visas labbraden som förut.
+	$lab_line = $footer_line !== null ? $footer_line : ( $no ? 'Analysert ved akkreditert laboratorium i Göteborg' : 'Analyserat i ackrediterat laboratorium i Göteborg' );
 	$q_label  = $no ? 'Spørsmål?' : 'Frågor?';
 	$contact  = $no && function_exists( 'mbp_mt_contact_email' ) ? mbp_mt_contact_email() : 'info@niptonline.se';
 	$domain   = $no ? 'Niptonline.no' : 'Niptonline.se';

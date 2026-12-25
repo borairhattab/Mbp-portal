@@ -195,6 +195,40 @@ function mbp_agr_signed_mail_html( array $a, string $clinic_name, bool $has_pdf 
     return $html;
 }
 
+/**
+ * Dold kopia (Bcc) av alla avtalsmejl till ägaren, så att ägaren ser att de går iväg och hur de ser ut. Standard är ägarens adress.
+ * Stäng av genom att spara en tom option mbp_agr_bcc (eller ange en annan adress där).
+ */
+function mbp_agr_bcc_address(): string {
+    $v = get_option( 'mbp_agr_bcc', 'borair@hotmail.com' );
+    $v = is_string( $v ) ? trim( $v ) : '';
+    return is_email( $v ) ? $v : '';
+}
+
+/**
+ * Skickar ett avtalsmejl i niptonline-designen (samma skal och avsändare som patientmejlen). Saknas mallen faller det tillbaka på WooCommerce-mallen.
+ * $body_html är redan escapead HTML.
+ */
+function mbp_agr_send_branded_mail( string $to, string $subject, string $heading, string $body_html, array $files = [] ): bool {
+    if ( ! function_exists( 'WC' ) ) return false;
+    $mailer  = WC()->mailer();
+    $headers = [ 'Content-Type: text/html; charset=UTF-8' ];
+    $bcc = mbp_agr_bcc_address();
+    if ( $bcc !== '' && strtolower( $bcc ) !== strtolower( $to ) ) $headers[] = 'Bcc: ' . $bcc;
+    if ( ! function_exists( 'mbp_niptonline_notice_email_html' ) || ! class_exists( 'MBP_Niptonline_Email_State' ) ) {
+        return (bool) $mailer->send( $to, $subject, $mailer->wrap_message( $heading, $body_html ), $headers, $files );
+    }
+    MBP_Niptonline_Email_State::$header_brand  = true;
+    MBP_Niptonline_Email_State::$sending_brand = true;
+    try {
+        $html = mbp_niptonline_notice_email_html( $heading, $body_html, false, MBP_AGR_COMPANY . ', org.nr 559522-9054' );
+        return (bool) $mailer->send( $to, $subject, $html, $headers, $files );
+    } finally {
+        MBP_Niptonline_Email_State::$header_brand  = false;
+        MBP_Niptonline_Email_State::$sending_brand = false;
+    }
+}
+
 function mbp_agr_send_signed_copies( array $a ): array {
     $clinic = mbp_clinic_get( (int) $a['clinic_id'] );
     $cname  = ! empty( $a['counterparty_name'] ) ? (string) $a['counterparty_name'] : ( $clinic ? (string) $clinic['name'] : 'kliniken' );
@@ -217,11 +251,10 @@ function mbp_agr_send_signed_copies( array $a ): array {
         error_log( 'mbp_agr_pdf misslyckades för avtal ' . (int) $a['id'] . ': ' . $e->getMessage() );
     }
     if ( ! $files ) error_log( 'mbp_agr: signerad kopia skickas utan PDF för avtal ' . (int) $a['id'] );
-    $mailer = WC()->mailer();
-    $html   = $mailer->wrap_message( 'Signerat avtal', mbp_agr_signed_mail_html( $a, $cname, (bool) $files ) );
+    $body   = mbp_agr_signed_mail_html( $a, $cname, (bool) $files );
     $sent   = [];
     foreach ( $to as $addr ) {
-        if ( $mailer->send( $addr, 'Signerat avtal: ' . $a['title'] . ' (' . $cname . ')', $html, [ 'Content-Type: text/html; charset=UTF-8' ], $files ) ) $sent[] = $addr;
+        if ( mbp_agr_send_branded_mail( $addr, 'Signerat avtal: ' . $a['title'] . ' (' . $cname . ')', 'Signerat avtal', $body, $files ) ) $sent[] = $addr;
     }
     foreach ( $files as $f ) @unlink( $f );
     if ( $dir !== '' && is_dir( $dir ) ) @rmdir( $dir );

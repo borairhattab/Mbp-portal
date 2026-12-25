@@ -692,7 +692,7 @@ export const agreementsApi = {
   list: () => get<{ company: string; template: AgreementTemplate; draftBody: string; counterparties: Record<string, AgreementParty>; agreements: AgreementRow[] }>('/agreements'),
   saveTemplate: (title: string, body: string) => post<AgreementTemplate>('/agreements/template', { title, body }),
   send: (p: { clinicId: number; userId: number; confirm: boolean; counterpartyName: string; counterpartyOrg: string; counterpartyAddress: string }) =>
-    post<{ id: number; smsSent: boolean; agreement: AgreementRow }>('/agreements/send', p),
+    post<{ id: number; smsSent: boolean; mailSent: boolean; agreement: AgreementRow }>('/agreements/send', p),
   withdraw: (id: number) => post<{ ok: true }>(`/agreements/${id}/withdraw`, {}),
   remind: (id: number) => post<{ ok: true }>(`/agreements/${id}/remind`, {}),
 }

@@ -17,7 +17,8 @@ type Tab = 'patients' | 'tidbok' | 'kits' | 'avtal' | 'avvikelse' | 'account'
 export function KlinikApp() {
   const qc = useQueryClient()
   const [me, setMe] = useState<Me | null | undefined>(undefined)   // undefined = laddar, null = utloggad
-  const [tab, setTab] = useState<Tab>('patients')
+  // Länk från SMS/mejl (?avtal=<id> eller #avtal): öppna Avtal-fliken så snart man har loggat in
+  const [tab, setTab] = useState<Tab>(() => (/[?&]avtal(=|&|$)/.test(window.location.search) || window.location.hash === '#avtal' ? 'avtal' : 'patients'))
   const [patientId, setPatientId] = useState<number | null>(null)
 
   useEffect(() => {

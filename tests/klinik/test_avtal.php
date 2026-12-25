@@ -8,6 +8,8 @@ function add_action( ...$a ) {} function add_filter( ...$a ) {}
 function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES, 'UTF-8' ); }
 function wp_strip_all_tags( $s ) { return strip_tags( (string) $s ); }
 function wp_salt( $x = '' ) { return 'testsalt'; }
+function get_option( $k, $d = false ) { return $GLOBALS['opt'][ $k ] ?? $d; }
+function is_email( $e ) { return (bool) filter_var( $e, FILTER_VALIDATE_EMAIL ); }
 $n = 0; $fel = 0;
 function t( string $name, $got, $want ): void {
     global $n, $fel; $n++;
@@ -134,6 +136,20 @@ t( 'pdf: Length stämmer för varje ström', (function () use ( $pdf ) {
     }
     return count( $ls[1] ) > 0;
 })(), true );
+
+// Alla REST-rutters funktioner finns i filen (annars ger WordPress 500 på just de rutterna)
+$restsrc = file_get_contents( $plugin_dir . '/includes/rest/clinic-agreements.php' );
+preg_match_all( "/\\\$r\\(\\s*'[^']+',\\s*'[A-Z]+',\\s*'(mbp_agr_[a-z_]+)'/", $restsrc, $cbs );
+t( 'rutter: hittade alla åtta anropsfunktioner', count( $cbs[1] ), 8 );
+foreach ( $cbs[1] as $cb ) t( "rutter: funktionen $cb finns", preg_match( '/^function ' . $cb . '\\(/m', $restsrc ), 1 );
+foreach ( [ 'mbp_agr_notify_sms', 'mbp_agr_notify_mail', 'mbp_agr_link', 'mbp_agr_signable' ] as $fn ) t( "rutter: hjälpfunktionen $fn finns", preg_match( '/^function ' . $fn . '\\(/m', $restsrc ), 1 );
+
+// Bcc till ägaren
+t( 'bcc: standardadress', mbp_agr_bcc_address(), 'borair@hotmail.com' );
+$GLOBALS['opt']['mbp_agr_bcc'] = ''; t( 'bcc: tom option stänger av', mbp_agr_bcc_address(), '' );
+$GLOBALS['opt']['mbp_agr_bcc'] = 'inte-en-adress'; t( 'bcc: ogiltig adress ignoreras', mbp_agr_bcc_address(), '' );
+$GLOBALS['opt']['mbp_agr_bcc'] = ' annan@example.se '; t( 'bcc: annan adress trimmas', mbp_agr_bcc_address(), 'annan@example.se' );
+unset( $GLOBALS['opt']['mbp_agr_bcc'] );
 
 echo "\n$n kontroller, $fel fel\n";
 exit( $fel ? 1 : 0 );
