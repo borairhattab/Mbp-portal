@@ -30,6 +30,7 @@ function mbp_portal_register_clinic_routes(): void {
     $r( '/clinic/patients/(?P<id>\d+)/sample',    'POST', 'mbp_clinic_route_sample',         'mbp_clinic_auth_required' );
     $r( '/clinic/patients/(?P<id>\d+)/undo',      'POST', 'mbp_clinic_route_undo',           'mbp_clinic_auth_required' );
     $r( '/clinic/kits',                           'GET',  'mbp_clinic_route_kits',           'mbp_clinic_auth_required' );
+    $r( '/clinic/report',                         'GET',  'mbp_clinic_route_report',         'mbp_clinic_auth_required' );
     // Personalen
     $r( '/clinics',                               'GET',  'mbp_clinic_staff_list',           'mbp_portal_auth_required' );
     $r( '/clinics',                               'POST', 'mbp_clinic_staff_create',         'mbp_portal_agare_required' );
@@ -611,30 +612,24 @@ function mbp_clinic_staff_audit( WP_REST_Request $req ) {
  * Fakturaunderlag: genomförda provtagningar hos kliniken under en månad (?month=YYYY-MM).
  * Räknas från klinikens kit-tabell: ett kit är 'used' först när sjuksköterskan registrerat provtagning, och ångrad registrering
  * återställer kitet, så ångrade provtagningar ingår aldrig. Återbetalda ordrar räknas med (kliniken har utfört tjänsten).
- * Inga personuppgifter: bara ordernummer, tidpunkt och provkit-ID.
+ * Inga personuppgifter: bara ordernummer, tidpunkt, provkit-ID och land. Själva uträkningen finns i includes/clinic-report.php.
  */
 function mbp_clinic_staff_report( WP_REST_Request $req ) {
-    global $wpdb;
     $clinic = mbp_clinic_get( (int) $req['id'] );
     if ( ! $clinic ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte.', 404 );
-    $month = (string) $req->get_param( 'month' );
-    if ( ! preg_match( '/^(\d{4})-(0[1-9]|1[0-2])$/', $month, $m ) ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange månad som ÅÅÅÅ-MM.' );
-    $from = $month . '-01 00:00:00';
-    $to   = gmdate( 'Y-m-d', gmmktime( 0, 0, 0, (int) $m[2] + 1, 1, (int) $m[1] ) ) . ' 00:00:00';
-    $rows = $wpdb->get_results( $wpdb->prepare(
-        "SELECT kit_id, order_id, used_at FROM {$wpdb->prefix}mbp_clinic_kits WHERE clinic_id = %d AND status = 'used' AND used_at >= %s AND used_at < %s ORDER BY used_at ASC, id ASC",
-        (int) $clinic['id'], $from, $to
-    ), ARRAY_A ) ?: [];
-    $out = [];
-    foreach ( $rows as $r ) {
-        $order = $r['order_id'] ? wc_get_order( (int) $r['order_id'] ) : null;
-        $out[] = [
-            'orderNumber' => $order ? mbp_portal_order_label( $order ) : '',
-            'sampledAt'   => $r['used_at'],
-            'kitId'       => $r['kit_id'],
-        ];
-    }
-    return rest_ensure_response( [ 'clinic' => $clinic['name'], 'month' => $month, 'count' => count( $out ), 'rows' => $out ] );
+    $data = mbp_clinic_report_data( $clinic, (string) $req->get_param( 'month' ) );
+    if ( ! $data ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange månad som ÅÅÅÅ-MM.' );
+    return rest_ensure_response( $data );
+}
+
+/** Klinikens egen månadsrapport (bara den egna kliniken, aldrig någon annans). Validering ger 422 så att inloggningen inte bryts. */
+function mbp_clinic_route_report( WP_REST_Request $req ) {
+    $user   = mbp_clinic_current_user();
+    $clinic = mbp_clinic_get( (int) $user['clinic_id'] );
+    if ( ! $clinic ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte.', 404 );
+    $data = mbp_clinic_report_data( $clinic, (string) $req->get_param( 'month' ) );
+    if ( ! $data ) return mbp_clinic_err( 'mbp_clinic_bad_request', 'Ange månad som ÅÅÅÅ-MM.', 422 );
+    return rest_ensure_response( $data );
 }
 
 /** Skapar en ny klinik (bara ägare). Kliniken får egna kit, användare och eget fakturaunderlag. */

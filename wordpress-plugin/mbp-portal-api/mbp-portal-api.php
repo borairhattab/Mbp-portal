@@ -78,6 +78,7 @@ require_once MBP_PORTAL_DIR . 'includes/postnord-patient.php';
 require_once MBP_PORTAL_DIR . 'includes/finance.php';
 require_once MBP_PORTAL_DIR . 'includes/clinic.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/clinic.php';
+require_once MBP_PORTAL_DIR . 'includes/clinic-report.php';
 require_once MBP_PORTAL_DIR . 'includes/clinic-agreements.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/clinic-agreements.php';
 

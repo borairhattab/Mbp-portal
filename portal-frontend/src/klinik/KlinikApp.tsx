@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Users, Package, ShieldCheck, CalendarDays, FileSignature, TriangleAlert } from 'lucide-react'
+import { Users, Package, ShieldCheck, CalendarDays, FileSignature, TriangleAlert, FileBarChart } from 'lucide-react'
 import { clinicApi, setUnauthorizedHandler, type Me } from './api'
 import { LoginScreen, ChangePasswordScreen } from './LoginScreen'
 import { PatientsScreen } from './PatientsScreen'
@@ -10,9 +10,10 @@ import { KitsScreen } from './KitsScreen'
 import { AccountScreen } from './AccountScreen'
 import { AvtalScreen } from './AvtalScreen'
 import { DeviationScreen } from './DeviationScreen'
+import { RapportScreen } from './RapportScreen'
 
 const LOGO = `${import.meta.env.BASE_URL}logo-niptonline.png`
-type Tab = 'patients' | 'tidbok' | 'kits' | 'avtal' | 'avvikelse' | 'account'
+type Tab = 'patients' | 'tidbok' | 'kits' | 'avtal' | 'avvikelse' | 'rapport' | 'account'
 
 export function KlinikApp() {
   const qc = useQueryClient()
@@ -51,6 +52,7 @@ export function KlinikApp() {
     {nav('kits', 'Provkit', <Package size={19} aria-hidden />, extra)}
     {nav('avtal', 'Avtal', <FileSignature size={19} aria-hidden />, extra)}
     {nav('avvikelse', 'Avvikelser', <TriangleAlert size={19} aria-hidden />, extra)}
+    {nav('rapport', 'Månadsrapport', <FileBarChart size={19} aria-hidden />, extra)}
     {nav('account', 'Konto', <ShieldCheck size={19} aria-hidden />, extra)}
   </>)
 
@@ -79,6 +81,7 @@ export function KlinikApp() {
           {tab === 'kits' && <KitsScreen />}
           {tab === 'avtal' && <AvtalScreen />}
           {tab === 'avvikelse' && <DeviationScreen />}
+          {tab === 'rapport' && <RapportScreen />}
           {tab === 'account' && <AccountScreen me={me} onChanged={() => clinicApi.me().then(setMe)} />}
         </main>
         <div className="kl-tabs">{items()}</div>

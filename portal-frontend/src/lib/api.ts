@@ -1,3 +1,4 @@
+import type { ClinicReport } from './clinicReport'
 const BASE = (import.meta.env.VITE_API_BASE as string) || ''
 /** Sajtens adress (utan avslutande snedstreck). Tom = samma domän som portalen, så länkar fungerar även om .env.local saknas vid bygget. */
 export const SITE_BASE = BASE
@@ -707,7 +708,7 @@ export const clinicsApi = {
   addKits:    (id: number, ids: string[]) => post<{ added: string[]; rejected: { id: string; reason: string }[] }>(`/clinics/${id}/kits`, { ids }),
   recallKit:  (id: number, kitId: string) => post<{ ok: true }>(`/clinics/${id}/kits/recall`, { kitId }),
   audit:      (id: number) => get<{ events: ClinicAuditEvent[] }>(`/clinics/${id}/audit`),
-  report:     (id: number, month: string) => get<{ clinic: string; month: string; count: number; rows: { orderNumber: string; sampledAt: string; kitId: string }[] }>(`/clinics/${id}/report?month=${encodeURIComponent(month)}`),
+  report:     (id: number, month: string) => get<ClinicReport>(`/clinics/${id}/report?month=${encodeURIComponent(month)}`),
   createUser: (id: number, p: { username: string; name: string; title: string; mobile: string; password?: string }) => post<{ id: number; username: string; password: string | null }>(`/clinics/${id}/users`, p),
   resetPw:    (userId: number, password?: string) => post<{ username: string; password: string | null }>(`/clinic-users/${userId}/reset-password`, password ? { password } : {}),
   setTitle:   (userId: number, title: string) => post<{ ok: true; title: string }>(`/clinic-users/${userId}/title`, { title }),

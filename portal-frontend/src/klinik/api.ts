@@ -1,6 +1,7 @@
 /** API-klient för klinikportalen. Egen cookie (mbp_clinic_session), skild från personalportalens inloggning. */
 // På minablodprover.se (med eller utan www, http eller https) anropas samma adress som sidan visas från. Annars blockerar
 // webbläsaren (CORS) inloggningen om någon skriver www.minablodprover.se/klinik. Annars används adressen som byggdes in.
+import type { ClinicReport } from '../lib/clinicReport'
 const ENV_BASE = (import.meta.env.VITE_API_BASE as string) || ''
 const BASE = (typeof location !== 'undefined' && /(^|\.)minablodprover\.se$/.test(location.hostname)) ? location.origin : ENV_BASE
 const API = `${BASE}/wp-json/mbp/v1/clinic`
@@ -77,6 +78,7 @@ export const clinicApi = {
   setPnr:  (id: number, pnr: string) => req<Patient>('POST', `/patients/${id}/pnr`, { pnr }),
   setBooking: (id: number, body: { date: string; time: string } | { clear: true }) => req<{ bookedAt: string | null }>('POST', `/patients/${id}/booking`, body),
   kits:    () => req<{ kits: KitRow[]; inStock: number }>('GET', '/kits'),
+  report:  (month: string) => req<ClinicReport>('GET', `/report?month=${encodeURIComponent(month)}`),
   /** Avvikelser: verksamheterna kliniken får rapportera för (styrs av ägaren), kliniken egna ordrar och själva rapporten. */
   deviationOptions: () => req<{ clinic: { id: number; name: string }; businesses: DeviationBusiness[] }>('GET', '/deviations/options'),
   deviationOrders:  (q: string) => req<{ orders: DeviationOrder[] }>('GET', `/deviations/orders?q=${encodeURIComponent(q)}`),
