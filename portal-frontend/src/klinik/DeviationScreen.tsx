@@ -2,6 +2,27 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { clinicApi, type DeviationOrder } from './api'
 
+/** Små SVG-flaggor (emoji-flaggor visas som bokstäver på Windows). Svensk och norsk flagga för niptonline.se och niptonline.no. */
+const FLAG_STYLE: React.CSSProperties = { height: 14, borderRadius: 2, boxShadow: '0 0 0 1px rgba(0,0,0,.18)', flex: 'none' }
+function Flag({ business }: { business: string }) {
+  if (business === 'niptonline_se') return (
+    <svg viewBox="0 0 16 10" style={{ ...FLAG_STYLE, width: 22 }} aria-hidden="true" focusable="false">
+      <rect width="16" height="10" fill="#006AA7" /><rect x="5" width="2" height="10" fill="#FECC02" /><rect y="4" width="16" height="2" fill="#FECC02" />
+    </svg>
+  )
+  if (business === 'niptonline_no') return (
+    <svg viewBox="0 0 22 16" style={{ ...FLAG_STYLE, width: 19 }} aria-hidden="true" focusable="false">
+      <rect width="22" height="16" fill="#BA0C2F" /><rect x="6" width="4" height="16" fill="#fff" /><rect y="6" width="22" height="4" fill="#fff" />
+      <rect x="7" width="2" height="16" fill="#00205B" /><rect y="7" width="22" height="2" fill="#00205B" />
+    </svg>
+  )
+  return null
+}
+/** Verksamhetens namn med flagga framför (bara niptonline.se och niptonline.no har flagga). */
+function BusinessName({ business, label }: { business: string; label: string }) {
+  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Flag business={business} />{label}</span>
+}
+
 /**
  * Avvikelser: kliniken rapporterar en händelse i hanteringen (fel prov, förväxling, felaktig uppgift, tekniskt fel …).
  * Kliniken kan bara välja de verksamheter samarbetet gäller (ägaren ställer in det) och bara sina egna patienter. Servern kontrollerar
@@ -91,10 +112,10 @@ export function DeviationScreen() {
           <div>
             <div className="kl-flabel">Vilken verksamhet gäller avvikelsen?</div>
             {businesses.length === 1
-              ? <div style={{ fontWeight: 700 }}>{businesses[0].label}</div>
+              ? <div style={{ fontWeight: 700 }}><BusinessName business={businesses[0].key} label={businesses[0].label} /></div>
               : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {businesses.map(b => (
-                    <button key={b.key} type="button" className={`kl-seg${business === b.key ? ' on' : ''}`} aria-pressed={business === b.key} onClick={() => pickBusiness(b.key)}>{b.label}</button>
+                    <button key={b.key} type="button" className={`kl-seg${business === b.key ? ' on' : ''}`} aria-pressed={business === b.key} onClick={() => pickBusiness(b.key)} style={{ display: 'inline-flex', alignItems: 'center' }}><BusinessName business={b.key} label={b.label} /></button>
                   ))}
                 </div>}
           </div>
