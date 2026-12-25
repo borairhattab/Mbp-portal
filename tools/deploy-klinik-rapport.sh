@@ -93,7 +93,7 @@ grep -q "Signera avtalet" "portal-frontend/dist-klinik/$KJS" 2>/dev/null && grep
 LIVE_REF="$(curl -s -m 20 "$SITE/portal/" | grep -o 'assets/index-[A-Za-z0-9_-]*\.js' | head -1)"
 [ "$LIVE_REF" = "assets/index-C0ztt91z.js" ] && ok "personalportalen på live pekar på bundlen som baslinjen byggdes mot ($LIVE_REF)" || fail_pre "personalportalen på live pekar på $LIVE_REF, väntade assets/index-C0ztt91z.js – jämför och bygg om"
 LIVE_K="$(curl -s -m 20 "$SITE/klinik/" | grep -o 'assets/klinik-[A-Za-z0-9_-]*\.js' | head -1)"
-[ "$LIVE_K" = "assets/klinik-DajWBzzm.js" ] && ok "klinikportalen på live pekar på bundlen som baslinjen byggdes mot ($LIVE_K)" || fail_pre "klinikportalen på live pekar på $LIVE_K, väntade assets/klinik-DajWBzzm.js – jämför och bygg om"
+[ "$LIVE_K" = "assets/klinik-4cfzfdP3.js" ] && ok "klinikportalen på live pekar på bundlen som baslinjen byggdes mot ($LIVE_K)" || fail_pre "klinikportalen på live pekar på $LIVE_K, väntade assets/klinik-4cfzfdP3.js – jämför och bygg om"
 grep -q "https://minablodprover.se" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "https://minablodprover.se" "portal-frontend/dist-klinik/$KJS" 2>/dev/null && ok "API-adressen är inbyggd i båda" || fail_pre "API-adressen saknas i en bundle"
 [ "$(http $SITE/portal/logo-niptonline.png)" = "200" ] && ok "logotypen finns på servern" || fail_pre "logotypen /portal/logo-niptonline.png saknas på servern"
 R=0; for i in 1 2 3; do tools/run-php-tests.sh >/tmp/mbp_klinik_tests_$$.log 2>&1 && { R=1; break; }; sleep 4; done
