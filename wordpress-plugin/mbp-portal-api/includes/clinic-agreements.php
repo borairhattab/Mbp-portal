@@ -320,7 +320,7 @@ Så fungerar inloggning och säkerhet i klinikportalen:
 
 Galenius ansvarar för patientjournalen, och dokumentationen av provtagningen görs i klinikportalen på Galenius uppdrag. Patientuppgifterna lagras i klinikportalen och raderas enligt rutin hos den av Galenius verksamheter som ansvarar för beställningen. Kliniken får inte kopiera, fotografera, skriva ner eller på annat sätt spara patientuppgifter utanför klinikportalen, inte heller kopia av patientens legitimation.
 
-Bokas en tid direkt hos Kliniken, till exempel via Boka Direkt, får Kliniken del av patientens uppgifter genom den bokningen enligt Klinikens avtal med Boka Direkt. Uppgifter som gäller den bokade tiden lagras då hos Kliniken och hanteras enligt Klinikens egna rutiner. Kliniken får inte lagra några andra personuppgifter om patienten än de som gäller den bokade tiden.
+En tid kan bokas av patienten själv eller av Galenius för patientens räkning. Bokas tiden direkt hos Kliniken, till exempel via Boka Direkt, får Kliniken del av patientens uppgifter genom bokningen enligt Klinikens avtal med Boka Direkt, oavsett om det är patienten eller Galenius som bokar. Galenius lämnar då bara de uppgifter som behövs för bokningen. Uppgifter som gäller den bokade tiden lagras då hos Kliniken och hanteras enligt Klinikens egna rutiner. Kliniken får inte lagra några andra personuppgifter om patienten än de som gäller den bokade tiden.
 
 Kliniken ska anmäla en personuppgiftsincident, eller misstanke om en sådan, till Galenius inom 24 timmar från det Kliniken fick vetskap om den.
 
@@ -388,7 +388,7 @@ Personuppgiftsansvarig bestämmer ändamålen och medlen för behandlingen. Bitr
 
 Galenius är vårdgivare och ansvarar för patientjournalen. Biträdet utför provtagningen som uppdragstagare inom Galenius verksamhet och för ingen egen journal. Dokumentationen av provtagningen görs i klinikportalen på Personuppgiftsansvariges uppdrag.
 
-Bokas en tid direkt hos Biträdet, till exempel via Boka Direkt, får Biträdet uppgifter om patienten och den bokade tiden (till exempel namn, kontaktuppgifter och tid) genom den bokningen. Den behandlingen sker för Biträdets egna bokningsändamål, enligt Biträdets avtal med Boka Direkt och Biträdets egna rutiner. Biträdet är själv personuppgiftsansvarigt för den behandlingen och ansvarar för att informera patienten om den. Den omfattas inte av det här avtalet, och Personuppgiftsansvarig ansvarar inte för den. Biträdet får inte lagra andra personuppgifter om patienten än de som gäller den bokade tiden.
+En tid kan bokas av patienten själv eller av Personuppgiftsansvarig för patientens räkning. Bokas en tid direkt hos Biträdet, till exempel via Boka Direkt, får Biträdet uppgifter om patienten och den bokade tiden (till exempel namn, kontaktuppgifter och tid) genom bokningen, oavsett om det är patienten eller Personuppgiftsansvarig som bokar. Personuppgiftsansvarig lämnar då bara de uppgifter som behövs för bokningen. Den behandlingen sker för Biträdets egna bokningsändamål, enligt Biträdets avtal med Boka Direkt och Biträdets egna rutiner. Biträdet är själv personuppgiftsansvarigt för den behandlingen och ansvarar för att informera patienten om den. Den omfattas inte av det här avtalet, och Personuppgiftsansvarig ansvarar inte för den. Biträdet får inte lagra andra personuppgifter om patienten än de som gäller den bokade tiden.
 
 ## 3. Vad som behandlas
 De uppgifter som Biträdet behandlar för Personuppgiftsansvariges räkning enligt det här avtalet kallas nedan "Personuppgifterna".
