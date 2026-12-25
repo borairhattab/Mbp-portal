@@ -42,6 +42,8 @@ t( 'utkast: Galenius signerar när avtalet skickas till kliniken', strpos( $draf
 t( 'utkast: inget fast belopp 250 kr per besök och inget om ångrad provtagning', strpos( $draft, 'besök: 250 kronor per besök' ) === false && strpos( $draft, 'ångrats' ) === false, true );
 t( 'utkast: Bilaga B definierar Personuppgifterna och undantar bokningsuppgifter', strpos( $draft, 'kallas nedan "Personuppgifterna"' ) !== false && strpos( $draft, 'ingår inte i Personuppgifterna' ) !== false && strpos( $draft, 'är inte underbiträde' ) !== false, true );
 t( 'utkast: bokning av patienten eller av Galenius, i både punkt 8 och Bilaga B', substr_count( $draft, 'oavsett om det är patienten eller' ), 2 );
+t( 'utkast: tjänstenamnet nämns i båda', substr_count( $draft, 'Provtagning - NIPT' ), 2 );
+t( 'utkast: bokningen är en känslig uppgift, i båda', substr_count( $draft, 'bokningen en känslig uppgift' ), 2 );
 t( 'utkast: Galenius org.nr', strpos( $draft, '559522-9054' ) !== false, true );
 foreach ( [ '{{klinik_bolag}}', '{{klinik_orgnr}}', '{{klinik_adress}}', '{{signerare}}' ] as $k ) t( "utkast: $k finns", strpos( $draft, $k ) !== false, true );
 
