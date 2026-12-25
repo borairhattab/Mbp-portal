@@ -32,7 +32,7 @@ t( 'utkast: ryms i maxlängden', strlen( $draft ) < MBP_AGR_MAX_BODY, true );
 foreach ( [ '# Bilaga A. Ersättning', '# Bilaga B. Personuppgiftsbiträdesavtal', '500 kronor', '300 kronor', '250 kronor', '150 kronor', '50 procent', 'artikel 28', 'inom 24 timmar' ] as $k ) t( "utkast: innehåller $k", strpos( $draft, $k ) !== false, true );
 t( 'utkast: Galenius är vårdgivare (upplägg A)', strpos( $draft, 'Galenius är vårdgivare för verksamheten' ) !== false, true );
 t( 'utkast: inget krav på klinikens egen IVO-registrering', strpos( $draft, 'registrerad vårdgivare hos IVO' ), false );
-t( 'utkast: ingen journalklausul för biträdet', strpos( $draft, 'själv personuppgiftsansvarig' ), false );
+t( 'utkast: ingen journalklausul för biträdet', strpos( $draft, 'själv personuppgiftsansvarig för den dokumentationen' ), false );
 t( 'utkast: Boka Direkt-undantaget finns', strpos( $draft, 'Boka Direkt' ) !== false && strpos( $draft, 'Inga patientuppgifter lagras hos Kliniken' ), false );
 t( 'utkast: försäkringen omfattar inte längre provtagning hos kliniken', strpos( $draft, 'inklusive provtagningen hos Kliniken' ), false );
 t( 'utkast: klinikens ansvars- och patientförsäkring', strpos( $draft, 'Kliniken ska ha ansvarsförsäkring och patientförsäkring som omfattar uppdraget' ) !== false, true );
@@ -40,6 +40,7 @@ t( 'utkast: förlorad legitimation är allvarligt avtalsbrott', strpos( $draft, 
 t( 'utkast: förhandling före tvist', strpos( $draft, 'försöka hitta en överenskommelse' ) !== false, true );
 t( 'utkast: Galenius signerar när avtalet skickas till kliniken', strpos( $draft, 'Galenius signerar när avtalet skickas till Kliniken.' ) !== false && strpos( $draft, 'från personalportalen' ), false );
 t( 'utkast: inget fast belopp 250 kr per besök och inget om ångrad provtagning', strpos( $draft, 'besök: 250 kronor per besök' ) === false && strpos( $draft, 'ångrats' ) === false, true );
+t( 'utkast: Bilaga B definierar Personuppgifterna och undantar bokningsuppgifter', strpos( $draft, 'kallas nedan "Personuppgifterna"' ) !== false && strpos( $draft, 'ingår inte i Personuppgifterna' ) !== false && strpos( $draft, 'är inte underbiträde' ) !== false, true );
 t( 'utkast: Galenius org.nr', strpos( $draft, '559522-9054' ) !== false, true );
 foreach ( [ '{{klinik_bolag}}', '{{klinik_orgnr}}', '{{klinik_adress}}', '{{signerare}}' ] as $k ) t( "utkast: $k finns", strpos( $draft, $k ) !== false, true );
 

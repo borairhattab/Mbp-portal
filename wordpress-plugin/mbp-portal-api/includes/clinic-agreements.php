@@ -388,19 +388,21 @@ Personuppgiftsansvarig bestämmer ändamålen och medlen för behandlingen. Bitr
 
 Galenius är vårdgivare och ansvarar för patientjournalen. Biträdet utför provtagningen som uppdragstagare inom Galenius verksamhet och för ingen egen journal. Dokumentationen av provtagningen görs i klinikportalen på Personuppgiftsansvariges uppdrag.
 
-Bokas en tid direkt hos Biträdet, till exempel via Boka Direkt, får Biträdet uppgifter om patienten och den bokade tiden genom den bokningen. Den behandlingen sker för Biträdets egna bokningsändamål, enligt Biträdets avtal med Boka Direkt och Biträdets egna rutiner, och omfattas inte av det här avtalet. Biträdet får inte lagra andra personuppgifter om patienten än de som gäller den bokade tiden.
+Bokas en tid direkt hos Biträdet, till exempel via Boka Direkt, får Biträdet uppgifter om patienten och den bokade tiden (till exempel namn, kontaktuppgifter och tid) genom den bokningen. Den behandlingen sker för Biträdets egna bokningsändamål, enligt Biträdets avtal med Boka Direkt och Biträdets egna rutiner. Biträdet är själv personuppgiftsansvarigt för den behandlingen och ansvarar för att informera patienten om den. Den omfattas inte av det här avtalet, och Personuppgiftsansvarig ansvarar inte för den. Biträdet får inte lagra andra personuppgifter om patienten än de som gäller den bokade tiden.
 
 ## 3. Vad som behandlas
-- Ändamål: genomföra provtagning åt Personuppgiftsansvarig, det vill säga legitimera patienten, registrera provtagningen i klinikportalen, hantera bokad tid och skicka hälsodeklarationen till patienten.
+De uppgifter som Biträdet behandlar för Personuppgiftsansvariges räkning enligt det här avtalet kallas nedan "Personuppgifterna".
+- Ändamål: genomföra provtagning åt Personuppgiftsansvarig, det vill säga legitimera patienten, registrera provtagningen i klinikportalen, hantera bokad tid i klinikportalens tidbok och skicka hälsodeklarationen till patienten.
 - Registrerade: patienter som har beställt test av Personuppgiftsansvarig och som valt Biträdet för provtagning.
 - Personuppgifter: namn, person- eller identitetsnummer, kontaktuppgifter, bokad tid, ordernummer, provkit-ID samt uppgift om att patienten beställt ett prenatalt test och om hälsodeklarationen är ifylld. Uppgifterna rör hälsa och är därför känsliga personuppgifter.
 - Behandlingens varaktighet: så länge Huvudavtalet gäller.
+- Bokningsuppgifter som Biträdet själv får genom en bokning direkt hos Biträdet enligt punkt 2 ingår inte i Personuppgifterna.
 
 ## 4. Instruktioner
-Biträdet får bara behandla personuppgifterna enligt Personuppgiftsansvariges dokumenterade instruktioner. Huvudavtalet och Personuppgiftsansvariges anvisningar i klinikportalen är sådana instruktioner. Anser Biträdet att en instruktion strider mot dataskyddsreglerna ska Biträdet genast underrätta Personuppgiftsansvarig.
+Biträdet får bara behandla Personuppgifterna enligt Personuppgiftsansvariges dokumenterade instruktioner. Huvudavtalet och Personuppgiftsansvariges anvisningar i klinikportalen är sådana instruktioner. Anser Biträdet att en instruktion strider mot dataskyddsreglerna ska Biträdet genast underrätta Personuppgiftsansvarig.
 
 ## 5. Sekretess och personal
-Biträdet ska se till att alla som behandlar personuppgifterna är bundna av tystnadsplikt eller sekretessåtagande och bara har tillgång till uppgifterna i den utsträckning arbetet kräver. Biträdet ska instruera personalen om detta avtal.
+Biträdet ska se till att alla som behandlar Personuppgifterna är bundna av tystnadsplikt eller sekretessåtagande och bara har tillgång till uppgifterna i den utsträckning arbetet kräver. Biträdet ska instruera personalen om detta avtal.
 
 ## 6. Säkerhet
 Biträdet ska vidta lämpliga tekniska och organisatoriska säkerhetsåtgärder enligt artikel 32. Det innebär minst att
@@ -410,13 +412,13 @@ Biträdet ska vidta lämpliga tekniska och organisatoriska säkerhetsåtgärder 
 - användare som slutar meddelas till Personuppgiftsansvarig utan dröjsmål.
 
 ## 7. Underbiträden och tredjeland
-Biträdet får inte anlita underbiträde utan Personuppgiftsansvariges föregående skriftliga godkännande. Biträdet får inte föra över personuppgifter till land utanför EU/EES.
+Biträdet får inte anlita underbiträde utan Personuppgiftsansvariges föregående skriftliga godkännande. Biträdet får inte föra över Personuppgifterna till land utanför EU/EES. Biträdets eget bokningssystem, till exempel Boka Direkt, är inte underbiträde eftersom Personuppgifterna inte behandlas där. Biträdet får inte föra in Personuppgifterna i sådana system.
 
 ## 8. Hjälp till Personuppgiftsansvarig
 Biträdet ska utan dröjsmål vidarebefordra en begäran från en registrerad till Personuppgiftsansvarig och inte själv besvara den. Biträdet ska i rimlig utsträckning hjälpa Personuppgiftsansvarig att uppfylla sina skyldigheter enligt artiklarna 32 till 36, bland annat vid registrerades rättigheter, konsekvensbedömningar och kontakt med tillsynsmyndighet.
 
 ## 9. Personuppgiftsincident
-Biträdet ska anmäla en personuppgiftsincident, eller misstanke om en sådan, till Personuppgiftsansvarig inom 24 timmar från det Biträdet fick vetskap om den. Anmälan ska så långt det går beskriva incidenten, vilka uppgifter och hur många registrerade den berör, de sannolika följderna och vilka åtgärder som vidtagits.
+Biträdet ska anmäla en personuppgiftsincident, eller misstanke om en sådan, till Personuppgiftsansvarig inom 24 timmar från det Biträdet fick vetskap om den. Anmälan ska så långt det går beskriva incidenten, vilka uppgifter och hur många registrerade den berör, de sannolika följderna och vilka åtgärder som vidtagits. Det gäller inte bokningsuppgifter enligt punkt 2, som Biträdet själv ansvarar för.
 
 ## 10. Radering och återlämnande
 De patientuppgifter som Biträdet behandlar för Personuppgiftsansvariges räkning finns i klinikportalen och lagras inte hos Biträdet. När Huvudavtalet upphör stängs Biträdets tillgång till klinikportalen. Uppgifter som Biträdet trots förbudet i punkt 6 har sparat utanför klinikportalen, utöver bokningsuppgifter enligt punkt 2, ska utan dröjsmål raderas eller lämnas till Personuppgiftsansvarig, om inte lag kräver att de sparas. Biträdet ska på begäran bekräfta detta skriftligt.
