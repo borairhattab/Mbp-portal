@@ -145,6 +145,7 @@ require_once $plugin_dir . '/includes/rest/niptonline-shop.php';
 require $plugin_dir . '/includes/auth.php';
 require $plugin_dir . '/includes/deviation-scope.php';
 require $plugin_dir . '/includes/clinic.php';
+require $plugin_dir . '/includes/clinic-report.php';
 require $plugin_dir . '/includes/rest/clinic.php';
 
 $db = new FakeDb(); $GLOBALS['wpdb'] = $db;
@@ -517,13 +518,25 @@ t( 'klinikens väntelista sorteras: tidigast bokad först, obokade sist (nyast f
 // Fakturaunderlag per månad
 $db->kits['R-1'] = [ 'kit_id' => 'R-1', 'clinic_id' => 1, 'status' => 'used', 'order_id' => 30, 'used_at' => '2026-11-30 23:59:59' ];
 $db->kits['R-2'] = [ 'kit_id' => 'R-2', 'clinic_id' => 1, 'status' => 'used', 'order_id' => 30, 'used_at' => '2026-12-01 00:00:00' ];
-$db->kits['R-3'] = [ 'kit_id' => 'R-3', 'clinic_id' => 1, 'status' => 'used', 'order_id' => 30, 'used_at' => '2026-12-31 23:59:59' ];
+$db->kits['R-3'] = [ 'kit_id' => 'R-3', 'clinic_id' => 1, 'status' => 'used', 'order_id' => 31, 'used_at' => '2026-12-31 23:59:59' ];
 $db->kits['R-4'] = [ 'kit_id' => 'R-4', 'clinic_id' => 1, 'status' => 'assigned', 'order_id' => null, 'used_at' => null ];
 $db->kits['R-5'] = [ 'kit_id' => 'R-5', 'clinic_id' => 2, 'status' => 'used', 'order_id' => 30, 'used_at' => '2026-12-15 10:00:00' ];
 $db->kits['R-6'] = [ 'kit_id' => 'R-6', 'clinic_id' => 1, 'status' => 'used', 'order_id' => 30, 'used_at' => '2027-01-01 00:00:00' ];
+mk_order( 30, [ '_mbp_market' => 'NO' ] ); mk_order( 31, [ '_mbp_market' => 'SE' ] );
 $rep = staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2026-12' ] );
 t( 'rapport: bara klinikens genomförda provtagningar i månaden (gränser inkluderade/exkluderade rätt)', [ $rep['count'], array_column( $rep['rows'], 'kitId' ) ], [ 2, [ 'R-2', 'R-3' ] ] );
-t( 'rapport: inga personuppgifter i raderna', array_keys( $rep['rows'][0] ), [ 'orderNumber', 'sampledAt', 'kitId' ] );
+t( 'rapport: inga personuppgifter i raderna', array_keys( $rep['rows'][0] ), [ 'orderNumber', 'sampledAt', 'kitId', 'country', 'amount' ] );
+t( 'rapport: land per order och ersättning enligt Bilaga A (norsk 500, svensk 300), summor', [ array_column( $rep['rows'], 'country' ), array_column( $rep['rows'], 'amount' ), $rep['total'], $rep['currency'] ], [ [ 'NO', 'SE' ], [ 500.0, 300.0 ], 800.0, 'SEK' ] );
+t( 'rapport: summa per land', array_map( fn( $c ) => [ $c['country'], $c['count'], $c['amount'] ], $rep['byCountry'] ), [ [ 'NO', 1, 500.0 ], [ 'SE', 1, 300.0 ] ] );
+// Klinikens egen rapport: bara den egna klinikens rader, valideringsfel ger 422 (aldrig 401, då loggas användaren ut)
+login_as( 10 ); $own = mbp_clinic_route_report( new WP_REST_Request( [ 'month' => '2026-12' ] ) );
+t( 'klinikens rapport: samma underlag som personalens, bara egen klinik', [ array_column( $own['rows'], 'kitId' ), $own['total'], $own['clinic'] ], [ [ 'R-2', 'R-3' ], 800.0, $db->clinics[1]['name'] ] );
+t( 'klinikens rapport: ogiltig månad ger 422', mbp_clinic_route_report( new WP_REST_Request( [ 'month' => 'x' ] ) )->data['status'] ?? null, 422 );
+t( 'klinikens rapport kräver klinikinloggning', array_values( array_map( fn( $r ) => $r[2]['permission_callback'], array_filter( $GLOBALS['routes'], fn( $r ) => $r[1] === '/clinic/report' ) ) )[0] ?? null, 'mbp_clinic_auth_required' );
+login_as( 11 ); $other = mbp_clinic_route_report( new WP_REST_Request( [ 'month' => '2026-12' ] ) );
+t( 'klinikens rapport: en annan klinik ser bara sina egna rader', array_column( $other['rows'], 'kitId' ), [ 'R-5' ] );
+unset( $_COOKIE[ MBP_CLINIC_SESSION_COOKIE ] );
+t( 'klinikens rapport utan inloggning ger ingen data', mbp_clinic_current_user(), null );
 t( 'rapport: november och tom månad', [ staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2026-11' ] )['count'], staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2026-10' ] )['count'] ], [ 1, 0 ] );
 t( 'rapport: årsskifte (januari)', staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2027-01' ] )['count'], 1 );
 t( 'rapport: ogiltig månad', code_of( staff( 'mbp_clinic_staff_report', [ 'id' => 1, 'month' => '2026-13' ] ) ), 'mbp_clinic_bad_request' );
