@@ -80,6 +80,120 @@ function mbp_agr_notify_mail( array $a, array $user ): bool {
     return mbp_agr_send_branded_mail( (string) $clinic['email'], 'Avtal att signera från ' . MBP_AGR_COMPANY, 'Avtal att signera', $body );
 }
 
+/**
+ * Skickar ett avtal till en klinik. Att ägaren klickar "Skicka avtal" (med ikryssad bekräftelse) ÄR ägarens elektroniska signatur
+ * för Galenius Health AB. Texten fryses här: senare ändringar i mallen påverkar inte avtalet.
+ */
+function mbp_agr_staff_send( WP_REST_Request $req ) {
+    global $wpdb;
+    $operator = mbp_portal_get_current_user();
+    if ( ! filter_var( $req->get_param( 'confirm' ), FILTER_VALIDATE_BOOLEAN ) ) {
+        return mbp_clinic_err( 'mbp_agr_confirm', 'Bekräfta att du signerar avtalet för ' . MBP_AGR_COMPANY . ' och skickar det.' );
+    }
+    $clinic = mbp_clinic_get( (int) $req->get_param( 'clinicId' ) );
+    if ( ! $clinic || ! (int) $clinic['active'] ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Kliniken finns inte eller är avaktiverad.', 404 );
+    $user = mbp_clinic_user_get( (int) $req->get_param( 'userId' ) );
+    if ( ! $user || (int) $user['clinic_id'] !== (int) $clinic['id'] || $user['status'] !== 'active' ) {
+        return mbp_clinic_err( 'mbp_agr_signer', 'Välj en aktiv användare på kliniken som ska signera.' );
+    }
+    if ( (string) $user['mobile'] === '' ) return mbp_clinic_err( 'mbp_agr_signer', 'Användaren saknar mobilnummer, och behöver det för SMS-koden.' );
+
+    $cp = [
+        'name'    => mb_substr( trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( (string) $req->get_param( 'counterpartyName' ) ) ) ), 0, 200 ),
+        'org'     => mb_substr( trim( preg_replace( '/[^0-9\-]/', '', (string) $req->get_param( 'counterpartyOrg' ) ) ), 0, 32 ),
+        'address' => mb_substr( trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( (string) $req->get_param( 'counterpartyAddress' ) ) ) ), 0, 255 ),
+    ];
+    if ( $cp['name'] === '' || $cp['org'] === '' || $cp['address'] === '' ) return mbp_clinic_err( 'mbp_agr_party', 'Fyll i klinikens bolagsnamn, organisationsnummer och adress.' );
+    $cp['signer'] = mbp_clinic_user_label( $user );
+
+    $t = mbp_agr_template();
+    if ( $t['title'] === '' || mb_strlen( $t['body'] ) < 100 ) return mbp_clinic_err( 'mbp_agr_template', 'Skriv och spara avtalstexten först.' );
+    $t['title'] = mbp_agr_fill( $t['title'], $cp );
+    $t['body']  = mbp_agr_fill( $t['body'], $cp );
+    if ( strpos( $t['title'] . $t['body'], '{{' ) !== false ) return mbp_clinic_err( 'mbp_agr_placeholder', 'Texten innehåller en okänd platshållare med dubbla klamrar. Rätta den och spara först.' );
+    $ph = mbp_agr_placeholders( $t['body'] . ' ' . $t['title'] );
+    if ( $ph ) return mbp_clinic_err( 'mbp_agr_placeholder', 'Texten innehåller platshållare som inte är ifyllda: ' . implode( ' ', array_slice( $ph, 0, 5 ) ) . '. Fyll i dem och spara först.' );
+
+    $dupe = (int) $wpdb->get_var( $wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}mbp_clinic_agreements WHERE clinic_id = %d AND signer_user_id = %d AND status = 'sent'", (int) $clinic['id'], (int) $user['id']
+    ) );
+    if ( $dupe > 0 ) return mbp_clinic_err( 'mbp_agr_dupe', 'Det finns redan ett skickat avtal till den personen som inte är signerat. Återkalla det först.', 409 );
+
+    $now = current_time( 'mysql' );
+    $ok = $wpdb->insert( "{$wpdb->prefix}mbp_clinic_agreements", [
+        'clinic_id' => (int) $clinic['id'], 'signer_user_id' => (int) $user['id'], 'signer_name' => mbp_clinic_user_label( $user ),
+        'counterparty_name' => $cp['name'], 'counterparty_org' => $cp['org'], 'counterparty_address' => $cp['address'],
+        'title' => $t['title'], 'body' => $t['body'], 'body_hash' => mbp_agr_hash( $t['title'], $t['body'] ), 'status' => 'sent',
+        'sent_at' => $now, 'sent_by_staff_id' => (int) $operator['id'], 'sent_by_name' => (string) $operator['name'],
+        'sent_ip' => mbp_portal_get_client_ip(), 'sent_ua' => mbp_agr_user_agent(),
+    ] );
+    if ( ! $ok ) return mbp_clinic_err( 'mbp_agr_db', 'Kunde inte spara avtalet.', 500 );
+    $id = (int) $wpdb->insert_id;
+    mbp_agr_save_counterparty( (int) $clinic['id'], $cp );
+    mbp_clinic_audit( null, 'AGREEMENT_SENT', null, '#' . $id . ' till ' . mbp_clinic_user_label( $user ) . ', signerat av ' . $operator['name'], (int) $clinic['id'], 'staff:' . $operator['name'] );
+
+    $new = mbp_agr_get( $id );
+    $sms = mbp_agr_notify_sms( $user, $id );
+    $mail = mbp_agr_notify_mail( $new, $user );
+    return rest_ensure_response( [ 'id' => $id, 'smsSent' => ! is_wp_error( $sms ), 'mailSent' => $mail, 'agreement' => mbp_agr_format( $new, $clinic ) ] );
+}
+
+function mbp_agr_staff_withdraw( WP_REST_Request $req ) {
+    global $wpdb;
+    $operator = mbp_portal_get_current_user();
+    $a = mbp_agr_get( (int) $req['id'] );
+    if ( ! $a ) return mbp_clinic_err( 'mbp_agr_not_found', 'Avtalet finns inte.', 404 );
+    $n = $wpdb->query( $wpdb->prepare(
+        "UPDATE {$wpdb->prefix}mbp_clinic_agreements SET status = 'withdrawn', withdrawn_at = %s, withdrawn_by = %s WHERE id = %d AND status = 'sent'",
+        current_time( 'mysql' ), (string) $operator['name'], (int) $a['id']
+    ) );
+    if ( (int) $n !== 1 ) return mbp_clinic_err( 'mbp_agr_state', 'Bara ett avtal som väntar på signering kan återkallas.', 409 );
+    mbp_clinic_audit( null, 'AGREEMENT_WITHDRAWN', null, '#' . (int) $a['id'], (int) $a['clinic_id'], 'staff:' . $operator['name'] );
+    return rest_ensure_response( [ 'ok' => true ] );
+}
+
+function mbp_agr_staff_remind( WP_REST_Request $req ) {
+    $a = mbp_agr_get( (int) $req['id'] );
+    if ( ! $a || $a['status'] !== 'sent' ) return mbp_clinic_err( 'mbp_agr_state', 'Bara ett avtal som väntar på signering kan påminnas.', 409 );
+    $user = mbp_clinic_user_get( (int) $a['signer_user_id'] );
+    if ( ! $user || $user['status'] !== 'active' ) return mbp_clinic_err( 'mbp_agr_signer', 'Personen som ska signera är inte aktiv.' );
+    $key = 'mbp_agr_remind_' . (int) $a['id'];
+    if ( get_transient( $key ) ) return mbp_clinic_err( 'mbp_agr_rate', 'En påminnelse skickades nyss. Vänta en stund.', 429 );
+    $sms = mbp_agr_notify_sms( $user, (int) $a['id'] );
+    if ( is_wp_error( $sms ) ) return mbp_clinic_err( 'mbp_agr_sms', 'Kunde inte skicka SMS just nu.', 502 );
+    $mail = mbp_agr_notify_mail( $a, $user );
+    set_transient( $key, 1, 15 * MINUTE_IN_SECONDS );
+    return rest_ensure_response( [ 'ok' => true, 'mailSent' => $mail ] );
+}
+
+/* ---------------- Kliniken ---------------- */
+
+function mbp_agr_clinic_list( WP_REST_Request $req ) {
+    global $wpdb;
+    $user = mbp_clinic_current_user();
+    $cid  = (int) $user['clinic_id'];
+    $clinic = mbp_clinic_get( $cid );
+    $rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}mbp_clinic_agreements WHERE clinic_id = %d AND status <> 'withdrawn' ORDER BY id DESC LIMIT 50", $cid ), ARRAY_A ) ?: [];
+    $out = [];
+    foreach ( $rows as $a ) {
+        $f = mbp_agr_format( $a, $clinic );
+        $f['canSign'] = empty( $user['staff_id'] ) && $a['status'] === 'sent' && (int) $a['signer_user_id'] === (int) $user['id'];
+        unset( $f['sentIp'], $f['signedIp'] );
+        $out[] = $f;
+    }
+    return rest_ensure_response( [ 'agreements' => $out, 'pending' => count( array_filter( $out, fn( $f ) => $f['canSign'] ) ) ] );
+}
+
+/** Hämtar avtalet som den inloggade användaren faktiskt får signera, annars ett fel. Personal kan aldrig signera. */
+function mbp_agr_signable( int $id, array $user ) {
+    if ( ! empty( $user['staff_id'] ) ) return mbp_clinic_err( 'mbp_agr_staff', 'Personal kan inte signera för kliniken. Det görs av den utsedda personen på kliniken.', 403 );
+    $a = mbp_agr_get( $id );
+    if ( ! $a || (int) $a['clinic_id'] !== (int) $user['clinic_id'] ) return mbp_clinic_err( 'mbp_agr_not_found', 'Avtalet finns inte.', 404 );
+    if ( (int) $a['signer_user_id'] !== (int) $user['id'] ) return mbp_clinic_err( 'mbp_agr_not_you', 'Avtalet ska signeras av ' . $a['signer_name'] . '.', 403 );
+    if ( $a['status'] !== 'sent' ) return mbp_clinic_err( 'mbp_agr_state', $a['status'] === 'signed' ? 'Avtalet är redan signerat.' : 'Avtalet är återkallat.', 409 );
+    return $a;
+}
+
 /** Skickar en engångskod med SMS till den utsedda personens mobil. Max 3 per timme. */
 function mbp_agr_clinic_code( WP_REST_Request $req ) {
     $user = mbp_clinic_current_user();
