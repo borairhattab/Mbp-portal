@@ -143,6 +143,7 @@ require $plugin_dir . '/includes/hd-schema.php';
 require $plugin_dir . '/includes/rest/pnr.php';
 require_once $plugin_dir . '/includes/rest/niptonline-shop.php';
 require $plugin_dir . '/includes/auth.php';
+require $plugin_dir . '/includes/deviation-scope.php';
 require $plugin_dir . '/includes/clinic.php';
 require $plugin_dir . '/includes/rest/clinic.php';
 

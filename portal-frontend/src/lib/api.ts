@@ -229,12 +229,12 @@ export const messagesApi = {
 /* ---------- Avvikelser ---------- */
 export const deviationsApi = {
   submit: (data: {
-    eventDate?: string; whatHappened: string; probableCause?: string; howDiscovered?: string;
+    business: string; eventDate?: string; whatHappened: string; probableCause?: string; howDiscovered?: string;
     consequence?: string; preventable?: string; orderId?: number | null; patientRef?: string;
   }) => post<{ ok: boolean; id: number }>('/deviations', data),
 
-  list: (status: import('../types').DeviationStatus) =>
-    get<import('../types').Deviation[]>(`/deviations?status=${status}`),
+  list: (status: import('../types').DeviationStatus, business = '') =>
+    get<import('../types').Deviation[]>(`/deviations?status=${status}${business ? `&business=${business}` : ''}`),
 
   get: (id: number) => get<import('../types').DeviationDetail>(`/deviations/${id}`),
 
@@ -673,7 +673,8 @@ export const packageChangeApi = {
 /* ---------- Klinikportalen (personalens sida: kliniker, provkit, användare) ---------- */
 export interface ClinicKit { kitId: string; status: 'assigned' | 'used'; usedAt: string | null; orderId: number | null }
 export interface ClinicUser { id: number; username: string; name: string; title: string; mobile: string; status: 'active' | 'inactive'; mustChange: boolean; totp: boolean; lastLoginAt: string | null; locked: boolean; deletable: boolean }
-export interface ClinicDetails { name: string; country: string; type: 'own' | 'partner'; address: string; phone: string; email: string; notes: string }
+/** services = verksamheter kliniken samarbetar kring (BusinessKey), styr vilka verksamheter den får rapportera avvikelser för. */
+export interface ClinicDetails { name: string; country: string; type: 'own' | 'partner'; address: string; phone: string; email: string; notes: string; services: string[] }
 export interface ClinicInfo extends ClinicDetails { id: number; active: boolean; deletable: boolean; kits: ClinicKit[]; users: ClinicUser[] }
 export interface ClinicAuditEvent { id: number; actor: string; action: string; order_id: string | null; detail: string; ip: string; created_at: string }
 /** Avtal med kliniker (Galenius Health AB <-> kliniken). Texten fryses när avtalet skickas. */

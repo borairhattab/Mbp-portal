@@ -6,6 +6,7 @@ import { BarcodeScannerModal } from '../ui/BarcodeScannerModal'
 import { clinicsApi, type ClinicDetails, type ClinicInfo, type ClinicUser } from '../../lib/api'
 import type { Order, PortalUser } from '../../types'
 import { buildXlsx, excelDate, type XlsxCell } from '../../lib/xlsx'
+import { BUSINESSES, businessLabel } from '../../lib/businesses'
 import { currentMonth, downloadBytes, monthLabel, shiftMonth, XLSX_MIME } from '../../lib/invoicing'
 
 const inp: React.CSSProperties = {
@@ -17,7 +18,7 @@ const ACTIONS: Record<string, string> = {
   LOGIN: 'Inloggning', LOGIN_FAILED: 'Misslyckad inloggning', LOGOUT: 'Utloggning', PATIENT_VIEW: 'Öppnade patient', HD_SENT: 'Skickade hälsodeklaration',
   SAMPLED: 'Registrerade provtagning', UNDO: 'Ångrade registrering', PASSWORD_CHANGED: 'Bytte lösenord', TOTP_ENROLLED: 'Aktiverade authenticator',
   KITS_ASSIGNED: 'Tilldelade kit', KIT_RECALLED: 'Tog tillbaka kit', USER_CREATED: 'Skapade användare', PASSWORD_RESET: 'Återställde lösenord',
-  USER_ENABLED: 'Aktiverade användare', CLINIC_UPDATED: 'Ändrade klinikuppgifter', CLINIC_ENABLED: 'Aktiverade kliniken', CLINIC_DISABLED: 'Avaktiverade kliniken', CLINIC_DELETED: 'Raderade kliniken', USER_DELETED: 'Raderade användare', MOBILE_CHANGED: 'Bytte mobilnummer', CLINIC_CREATED: 'Skapade kliniken', USER_DISABLED: 'Stängde av användare', BOOKING_SET: 'Satte bokad tid', BOOKING_CLEARED: 'Tog bort bokad tid',
+  USER_ENABLED: 'Aktiverade användare', CLINIC_UPDATED: 'Ändrade klinikuppgifter', CLINIC_ENABLED: 'Aktiverade kliniken', CLINIC_DISABLED: 'Avaktiverade kliniken', CLINIC_DELETED: 'Raderade kliniken', USER_DELETED: 'Raderade användare', MOBILE_CHANGED: 'Bytte mobilnummer', CLINIC_CREATED: 'Skapade kliniken', USER_DISABLED: 'Stängde av användare', DEVIATION_REPORTED: 'Rapporterade avvikelse', BOOKING_SET: 'Satte bokad tid', BOOKING_CLEARED: 'Tog bort bokad tid',
   AGREEMENT_SENT: 'Skickade avtal', AGREEMENT_WITHDRAWN: 'Återkallade avtal', AGREEMENT_CODE_SENT: 'Begärde SMS-kod för avtal', AGREEMENT_CODE_FAILED: 'Felaktig kod vid avtal', AGREEMENT_SIGNED: 'Signerade avtal',
 }
 const when = (s: string) => s.slice(0, 16).replace('T', ' ')
@@ -93,12 +94,13 @@ function OverviewCard({ clinics, flash, onOpen, onCreated }: { clinics: ClinicIn
       {adding && <NewClinicForm flash={flash} onCreated={id => { setAdding(false); onCreated(id) }} />}
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 560 }}>
-          <thead><tr><th style={th}>Klinik</th><th style={th}>Land</th><th style={th}>Status</th><th style={th}>Användare</th><th style={th}>Provkit</th><th style={th} /></tr></thead>
+          <thead><tr><th style={th}>Klinik</th><th style={th}>Land</th><th style={th}>Verksamheter</th><th style={th}>Status</th><th style={th}>Användare</th><th style={th}>Provkit</th><th style={th} /></tr></thead>
           <tbody>
             {clinics.map(c => (
               <tr key={c.id}>
                 <td style={{ ...td, fontWeight: 700 }}>{c.name}<div style={{ fontWeight: 400, fontSize: 12.5, color: 'var(--ink-soft)' }}>{TYPE[c.type] ?? c.type}</div></td>
                 <td style={td}>{COUNTRY[c.country] ?? c.country}</td>
+                <td style={td}>{(c.services ?? []).length ? c.services.map(businessLabel).join(', ') : <span style={{ color: '#B4362F' }}>ingen</span>}</td>
                 <td style={td}>{c.active ? badge('Aktiv') : badge('Avaktiverad', true)}</td>
                 <td style={td}>{c.users.length}</td>
                 <td style={td}>{c.kits.filter(k => k.status === 'assigned').length} lediga{c.kits.some(k => k.status === 'used') ? ` · ${c.kits.filter(k => k.status === 'used').length} använda` : ''}</td>
@@ -136,7 +138,7 @@ function OverviewCard({ clinics, flash, onOpen, onCreated }: { clinics: ClinicIn
 }
 
 function NewClinicForm({ flash, onCreated }: { flash: (m: string) => void; onCreated: (id: number) => void }) {
-  const [f, setF] = useState<ClinicDetails>({ name: '', country: 'SE', type: 'partner', address: '', phone: '', email: '', notes: '' })
+  const [f, setF] = useState<ClinicDetails>({ name: '', country: 'SE', type: 'partner', address: '', phone: '', email: '', notes: '', services: ['niptonline_se'] })
   const [busy, setBusy] = useState(false)
   const set = <K extends keyof ClinicDetails>(k: K, v: ClinicDetails[K]) => setF(p => ({ ...p, [k]: v }))
   const create = async () => {
@@ -164,6 +166,18 @@ function ClinicFields({ f, set }: { f: ClinicDetails; set: <K extends keyof Clin
       <label style={{ ...lbl, flex: '2 1 300px' }}>Adress<input style={inp} value={f.address} onChange={e => set('address', e.target.value)} maxLength={255} placeholder="Gata, postnummer, ort" /></label>
       <label style={lbl}>Telefon<input style={{ ...inp, width: 170 }} value={f.phone} onChange={e => set('phone', e.target.value)} inputMode="tel" placeholder="+46 …" /></label>
       <label style={{ ...lbl, flex: '1 1 220px' }}>E-post<input style={inp} value={f.email} onChange={e => set('email', e.target.value)} inputMode="email" autoCapitalize="none" /></label>
+      <fieldset style={{ flex: '1 1 100%', border: '1px solid var(--line)', borderRadius: 10, margin: 0, padding: '8px 12px 10px' }}>
+        <legend style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', padding: '0 6px' }}>Samarbetet gäller (styr vilka verksamheter kliniken får rapportera avvikelser för)</legend>
+        <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
+          {BUSINESSES.map(b => (
+            <label key={b.key} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 14, fontWeight: 500 }}>
+              <input type="checkbox" checked={f.services.includes(b.key)} onChange={e => set('services', e.target.checked ? [...f.services, b.key] : f.services.filter(k => k !== b.key))} />
+              {b.label}
+            </label>
+          ))}
+        </div>
+        {f.services.length === 0 && <div style={{ fontSize: 12.5, color: '#B4362F', marginTop: 6 }}>Ingen verksamhet vald: kliniken kan inte rapportera avvikelser.</div>}
+      </fieldset>
       <label style={{ ...lbl, flex: '1 1 100%' }}>Anteckning (intern)<input style={inp} value={f.notes} onChange={e => set('notes', e.target.value)} maxLength={500} placeholder="T.ex. kontaktperson, öppettider" /></label>
     </div>
   )
@@ -173,7 +187,7 @@ function ClinicFields({ f, set }: { f: ClinicDetails; set: <K extends keyof Clin
 function DetailsCard({ clinic, flash, onGone }: { clinic: ClinicInfo; flash: (m: string) => void; onGone: () => void }) {
   const qc = useQueryClient()
   const refresh = () => qc.invalidateQueries({ queryKey: ['clinics'] })
-  const initial: ClinicDetails = { name: clinic.name, country: clinic.country, type: clinic.type, address: clinic.address, phone: clinic.phone, email: clinic.email, notes: clinic.notes }
+  const initial: ClinicDetails = { name: clinic.name, country: clinic.country, type: clinic.type, address: clinic.address, phone: clinic.phone, email: clinic.email, notes: clinic.notes, services: clinic.services ?? [] }
   const [f, setF] = useState<ClinicDetails>(initial)
   const [busy, setBusy] = useState(false)
   const set = <K extends keyof ClinicDetails>(k: K, v: ClinicDetails[K]) => setF(p => ({ ...p, [k]: v }))

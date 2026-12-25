@@ -11,6 +11,7 @@ import {
 import { deviationsApi, ordersApi } from '../../lib/api'
 import { fmtDateTime, fmtDate } from '../../lib/utils'
 import { orderNo } from '../../lib/brands'
+import { BUSINESSES, businessLabel, orderBusiness, type BusinessKey } from '../../lib/businesses'
 
 interface Props {
   currentUser: PortalUser
@@ -71,9 +72,10 @@ function DeviationList({ tab, setTab, onOpen, onOpenOrder }: {
   onOpen: (id: number) => void
   onOpenOrder: (orderId: number) => void
 }) {
+  const [biz, setBiz] = useState('')
   const { data: rows = [], isLoading } = useQuery<Deviation[]>({
-    queryKey: ['deviations', tab],
-    queryFn: () => deviationsApi.list(tab),
+    queryKey: ['deviations', tab, biz],
+    queryFn: () => deviationsApi.list(tab, biz),
   })
 
   return (
@@ -93,6 +95,13 @@ function DeviationList({ tab, setTab, onOpen, onOpenOrder }: {
             {t.label}
           </button>
         ))}
+        <select
+          value={biz} onChange={e => setBiz(e.target.value)} aria-label="Filtrera på verksamhet"
+          style={{ marginLeft: 'auto', height: 34, padding: '0 10px', fontSize: 13, fontWeight: 600, borderRadius: 999, border: '1.5px solid var(--line)', background: 'transparent', color: 'var(--ink-soft)' }}
+        >
+          <option value="">Alla verksamheter</option>
+          {BUSINESSES.map(b => <option key={b.key} value={b.key}>{b.label}</option>)}
+        </select>
       </div>
 
       <Card padding={0}>
@@ -105,7 +114,7 @@ function DeviationList({ tab, setTab, onOpen, onOpenOrder }: {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                {['Datum', 'Rapporterad av', 'Sammanfattning', 'Order', 'Allvarlighet', ''].map(h => (
+                {['Datum', 'Rapporterad av', 'Verksamhet', 'Sammanfattning', 'Order', 'Allvarlighet', ''].map(h => (
                   <th key={h} style={{ textAlign: 'left', padding: '12px 16px', fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)', borderBottom: '1px solid var(--line)' }}>{h}</th>
                 ))}
               </tr>
@@ -116,6 +125,10 @@ function DeviationList({ tab, setTab, onOpen, onOpenOrder }: {
                   <td style={{ padding: '13px 16px', fontSize: 13, color: 'var(--ink-soft)', whiteSpace: 'nowrap' }}>{fmtDateTime(d.createdAt)}</td>
                   <td style={{ padding: '13px 16px' }}>
                     <div style={{ fontSize: 13.5, fontWeight: 600 }}>{d.reporter.name}</div>
+                    {d.reporter.clinic && <div style={{ fontSize: 12, color: 'var(--ink-faint)' }}>{d.reporterType === 'clinic' ? 'Klinik: ' : 'Via klinikportalen: '}{d.reporter.clinic}</div>}
+                  </td>
+                  <td style={{ padding: '13px 16px', fontSize: 13, whiteSpace: 'nowrap' }}>
+                    {d.businessLabel ? <span style={{ fontWeight: 600 }}>{d.businessLabel}</span> : <span style={{ color: 'var(--ink-faint)' }}>Ej angiven</span>}
                   </td>
                   <td style={{ padding: '13px 16px', fontSize: 13, color: 'var(--ink)', maxWidth: 320 }}>{d.summary || '—'}</td>
                   <td style={{ padding: '13px 16px' }}>
@@ -146,7 +159,7 @@ function DeviationList({ tab, setTab, onOpen, onOpenOrder }: {
                 </tr>
               ))}
               {rows.length === 0 && (
-                <tr><td colSpan={6} style={{ padding: 40, textAlign: 'center', color: 'var(--ink-faint)', fontSize: 13.5 }}>
+                <tr><td colSpan={7} style={{ padding: 40, textAlign: 'center', color: 'var(--ink-faint)', fontSize: 13.5 }}>
                   {tab === 'open' ? 'Inga ohanterade avvikelser.' : 'Inga hanterade avvikelser ännu.'}
                 </td></tr>
               )}
@@ -172,6 +185,7 @@ function ReportModal({ open, onClose, flash }: { open: boolean; onClose: () => v
   const [patientRef, setPatientRef]       = useState('')
   const [orderSearch, setOrderSearch]     = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [business, setBusiness]         = useState<BusinessKey | ''>('')
   const [selectedOrder, setSelectedOrder] = useState<{ id: number; number: string; label: string } | null>(null)
 
   useEffect(() => {
@@ -179,20 +193,23 @@ function ReportModal({ open, onClose, flash }: { open: boolean; onClose: () => v
     return () => clearTimeout(t)
   }, [orderSearch])
 
-  const { data: orderResults = [] } = useQuery<Order[]>({
+  // Sökningen gäller bara ordrar i vald verksamhet. Servern filtrerar inte på verksamhet, så hämta max antal och filtrera här.
+  const { data: rawResults = [] } = useQuery<Order[]>({
     queryKey: ['orderSearch', debouncedSearch],
-    queryFn: () => ordersApi.list({ search: debouncedSearch, per_page: 8 }),
-    enabled: debouncedSearch.length >= 2 && !selectedOrder,
+    queryFn: () => ordersApi.list({ search: debouncedSearch, per_page: 50 }),
+    enabled: !!business && debouncedSearch.length >= 2 && !selectedOrder,
   })
+  const orderResults = rawResults.filter(o => orderBusiness(o) === business).slice(0, 8)
 
   const reset = () => {
     setEventDate(''); setWhatHappened(''); setProbableCause(''); setHowDiscovered('')
     setConsequence(''); setPreventable(''); setPatientRef(''); setOrderSearch('')
-    setDebouncedSearch(''); setSelectedOrder(null)
+    setDebouncedSearch(''); setSelectedOrder(null); setBusiness('')
   }
 
   const submit = useMutation({
     mutationFn: () => deviationsApi.submit({
+      business,
       eventDate: eventDate || undefined,
       whatHappened,
       probableCause: probableCause || undefined,
@@ -234,13 +251,28 @@ function ReportModal({ open, onClose, flash }: { open: boolean; onClose: () => v
       footer={
         <>
           <Button variant="secondary" onClick={() => { reset(); onClose() }}>Avbryt</Button>
-          <Button variant="primary" loading={submit.isPending} disabled={!whatHappened.trim()} onClick={() => submit.mutate()}>
+          <Button variant="primary" loading={submit.isPending} disabled={!business || !whatHappened.trim()} onClick={() => submit.mutate()}>
             Skicka rapport
           </Button>
         </>
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div>
+          <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', display: 'block', marginBottom: 8 }}>Vilken verksamhet gäller avvikelsen? (obligatoriskt)</label>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {BUSINESSES.map(b => (
+              <button key={b.key} type="button" onClick={() => { if (b.key !== business) { setBusiness(b.key); setSelectedOrder(null); setOrderSearch('') } }} style={{
+                padding: '8px 14px', borderRadius: 999, border: '1.5px solid ' + (business === b.key ? 'var(--teal)' : 'var(--line)'),
+                background: business === b.key ? 'var(--teal-50)' : 'transparent',
+                color: business === b.key ? 'var(--teal-700)' : 'var(--ink-soft)', fontSize: 13.5, fontWeight: 600, cursor: 'pointer',
+              }}>
+                {b.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div>
           <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', display: 'block', marginBottom: 5 }}>Datum för händelsen</label>
           <input type="date" value={eventDate} onChange={e => setEventDate(e.target.value)} style={{ width: '100%', height: 42, padding: '0 12px' }} />
@@ -254,7 +286,7 @@ function ReportModal({ open, onClose, flash }: { open: boolean; onClose: () => v
 
         <div>
           <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', display: 'block', marginBottom: 5 }}>
-            Koppla till en order (valfritt)
+            Koppla till en order{business ? ` i ${businessLabel(business)}` : ''} (valfritt)
           </label>
           {selectedOrder ? (
             <div style={{
@@ -272,7 +304,8 @@ function ReportModal({ open, onClose, flash }: { open: boolean; onClose: () => v
               <input
                 value={orderSearch}
                 onChange={e => setOrderSearch(e.target.value)}
-                placeholder="Sök på ordernummer, namn…"
+                disabled={!business}
+                placeholder={business ? 'Sök på ordernummer, namn…' : 'Välj verksamhet först'}
                 style={{ width: '100%', height: 42, padding: '0 12px' }}
               />
               {debouncedSearch.length >= 2 && orderResults.length > 0 && (
@@ -372,7 +405,8 @@ function DetailModal({ id, onClose, flash, onOpenOrder }: {
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 12.5, color: 'var(--ink-soft)' }}>
-            <span>Rapporterad {fmtDateTime(data.createdAt)} av <strong>{data.reporter.name}</strong></span>
+            <span>Rapporterad {fmtDateTime(data.createdAt)} av <strong>{data.reporter.name}</strong>{data.reporter.clinic ? ` (${data.reporterType === 'clinic' ? 'klinik' : 'via klinikportalen'}: ${data.reporter.clinic})` : ''}</span>
+            <span>· Verksamhet: <strong>{data.businessLabel || 'Ej angiven'}</strong></span>
             {data.eventDate && <span>· Händelsedatum {fmtDate(data.eventDate)}</span>}
             {data.orderNumber && (
               <button onClick={() => onOpenOrder(data.orderId!)} style={{

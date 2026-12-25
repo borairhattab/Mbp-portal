@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
    En order syns hos kliniken bara om ordern har metafältet _mbp_clinic_id = kliniken (patienten valde kliniken i kassan).
    ============================================================= */
 
-define( 'MBP_CLINIC_DB_VERSION', '3' );
+define( 'MBP_CLINIC_DB_VERSION', '4' );
 define( 'MBP_CLINIC_SESSION_COOKIE', 'mbp_clinic_session' );
 define( 'MBP_CLINIC_SESSION_TTL', 10 * HOUR_IN_SECONDS );
 define( 'MBP_CLINIC_MAX_FAILS', 5 );
@@ -26,7 +26,8 @@ define( 'MBP_CLINIC_UNDO_SECONDS', 12 * HOUR_IN_SECONDS );
 
 add_action( 'init', 'mbp_clinic_maybe_create_tables' );
 function mbp_clinic_maybe_create_tables(): void {
-    if ( get_option( 'mbp_clinic_db_v' ) === MBP_CLINIC_DB_VERSION ) return;
+    $old_v = (string) get_option( 'mbp_clinic_db_v' );
+    if ( $old_v === MBP_CLINIC_DB_VERSION ) return;
     global $wpdb;
     $charset = $wpdb->get_charset_collate();
     $p       = $wpdb->prefix;
@@ -42,6 +43,7 @@ function mbp_clinic_maybe_create_tables(): void {
         phone       VARCHAR(40) NOT NULL DEFAULT '',
         email       VARCHAR(160) NOT NULL DEFAULT '',
         notes       VARCHAR(500) NOT NULL DEFAULT '',
+        services    VARCHAR(120) NOT NULL DEFAULT '',
         active      TINYINT(1) NOT NULL DEFAULT 1,
         created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY  (id)
@@ -101,8 +103,13 @@ function mbp_clinic_maybe_create_tables(): void {
     if ( (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}mbp_clinics" ) === 0 ) {
         $wpdb->insert( "{$p}mbp_clinics", [
             'name' => 'Kliniken i Strömstad', 'country' => 'SE', 'type' => 'own', 'active' => 1,
-            'created_at' => current_time( 'mysql' ),
+            'services' => 'niptonline_se,niptonline_no', 'created_at' => current_time( 'mysql' ),
         ] );
+    }
+    // Version 4 (avvikelser per verksamhet): klinikerna som fanns innan dess arbetar bara med niptonline (klinikportalen
+    // hanterar bara niptonline-ordrar), svenska och norska. De får den behörigheten en gång; ägaren kan ändra i Inställningar > Kliniker.
+    if ( $old_v !== '' && (int) $old_v < 4 ) {
+        $wpdb->query( "UPDATE {$p}mbp_clinics SET services = 'niptonline_se,niptonline_no' WHERE services = ''" );
     }
     update_option( 'mbp_clinic_db_v', MBP_CLINIC_DB_VERSION, false );
 }

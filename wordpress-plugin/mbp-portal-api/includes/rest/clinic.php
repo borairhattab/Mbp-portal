@@ -542,6 +542,7 @@ function mbp_clinic_staff_list( WP_REST_Request $req ) {
         $out[] = [
             'id' => $id, 'name' => $c['name'], 'country' => $c['country'], 'type' => $c['type'] ?? 'own', 'active' => (bool) (int) $c['active'],
             'address' => $c['address'] ?? '', 'phone' => $c['phone'] ?? '', 'email' => $c['email'] ?? '', 'notes' => $c['notes'] ?? '',
+            'services' => mbp_clinic_services( $c ),
             'deletable' => mbp_clinic_deletable( $id ),
             'kits' => array_map( fn( $k ) => [ 'kitId' => $k['kit_id'], 'status' => $k['status'], 'usedAt' => $k['used_at'], 'orderId' => $k['order_id'] ? (int) $k['order_id'] : null ], $kits ),
             'users' => array_map( fn( $u ) => [
@@ -650,8 +651,9 @@ function mbp_clinic_staff_create( WP_REST_Request $req ) {
     }
     $det = mbp_clinic_details_from_request( $req );
     if ( is_wp_error( $det ) ) return $det;
+    $services = mbp_portal_business_list( $req->get_param( 'services' ) ?? [] );
     $wpdb->insert( "{$wpdb->prefix}mbp_clinics", [
-        'name' => $name, 'country' => $country, 'type' => $type, 'active' => 1, 'created_at' => current_time( 'mysql' ),
+        'name' => $name, 'country' => $country, 'type' => $type, 'active' => 1, 'services' => implode( ',', $services ), 'created_at' => current_time( 'mysql' ),
     ] + $det );
     $id = (int) $wpdb->insert_id;
     if ( ! $id ) return mbp_clinic_err( 'mbp_clinic_failed', 'Kunde inte skapa kliniken.', 500 );
@@ -689,9 +691,17 @@ function mbp_clinic_staff_update( WP_REST_Request $req ) {
     }
     $det = mbp_clinic_details_from_request( $req );
     if ( is_wp_error( $det ) ) return $det;
-    $wpdb->update( "{$wpdb->prefix}mbp_clinics", [ 'name' => $name, 'country' => $country, 'type' => $type ] + $det, [ 'id' => (int) $clinic['id'] ] );
+    // Verksamheter (behörighet för avvikelser): utelämnat i anropet = oförändrat.
+    $svc_data = [];
+    $svc_note = '';
+    if ( $req->get_param( 'services' ) !== null ) {
+        $services = mbp_portal_business_list( $req->get_param( 'services' ) );
+        $svc_data = [ 'services' => implode( ',', $services ) ];
+        if ( $svc_data['services'] !== implode( ',', mbp_clinic_services( $clinic ) ) ) $svc_note = ' [verksamheter: ' . ( $svc_data['services'] ?: 'inga' ) . ']';
+    }
+    $wpdb->update( "{$wpdb->prefix}mbp_clinics", [ 'name' => $name, 'country' => $country, 'type' => $type ] + $det + $svc_data, [ 'id' => (int) $clinic['id'] ] );
     $operator = mbp_portal_get_current_user();
-    mbp_clinic_audit( null, 'CLINIC_UPDATED', null, $name, (int) $clinic['id'], 'staff:' . $operator['name'] );
+    mbp_clinic_audit( null, 'CLINIC_UPDATED', null, $name . $svc_note, (int) $clinic['id'], 'staff:' . $operator['name'] );
     return rest_ensure_response( [ 'ok' => true ] );
 }
 

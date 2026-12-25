@@ -177,3 +177,13 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 .kl-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: #C23B2E; color: #fff; font-size: 12px; font-weight: 700; }
 .kl-alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-radius: 14px; background: var(--amber-bg); color: #7A520B; font-weight: 600; font-size: 14.5px; }
+
+/* Avvikelser */
+.kl-form.kl-wide { max-width: none; }
+.kl-flabel { font-size: 13px; font-weight: 600; color: var(--ink-soft); margin-bottom: 8px; }
+.kl-area { width: 100%; padding: 12px 14px; font-size: 16px; font-family: inherit; line-height: 1.45; border: 1.5px solid var(--line); border-radius: 11px; background: #fff; color: var(--ink); resize: vertical; box-sizing: border-box; }
+.kl-pick { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px solid var(--teal); background: var(--teal-50); border-radius: 11px; font-size: 14.5px; }
+.kl-hit { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; align-items: center; padding: 10px 14px; border: none; border-bottom: 1px solid var(--line); background: #fff; text-align: left; font-size: 14px; color: var(--ink); }
+@media (max-width: 760px) {
+  .kl-tabs .kl-nav { flex: 1 1 0; min-width: 0; padding: 6px 2px; font-size: 11px; }
+}

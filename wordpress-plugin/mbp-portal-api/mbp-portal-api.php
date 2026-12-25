@@ -40,6 +40,7 @@ require_once MBP_PORTAL_DIR . 'includes/hd-schema.php';
 require_once MBP_PORTAL_DIR . 'includes/hd-crypto.php';
 require_once MBP_PORTAL_DIR . 'includes/message-crypto.php';
 require_once MBP_PORTAL_DIR . 'includes/deviation-crypto.php';
+require_once MBP_PORTAL_DIR . 'includes/deviation-scope.php';
 require_once MBP_PORTAL_DIR . 'includes/nipt-token-crypto.php';
 require_once MBP_PORTAL_DIR . 'includes/shortcode-health-declaration.php';
 require_once MBP_PORTAL_DIR . 'includes/shortcode-sampling-time.php';
@@ -79,6 +80,8 @@ require_once MBP_PORTAL_DIR . 'includes/clinic.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/clinic.php';
 require_once MBP_PORTAL_DIR . 'includes/clinic-agreements.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/clinic-agreements.php';
+
+add_action( 'init', 'mbp_portal_deviation_maybe_migrate' ); // lägger till verksamhet/klinik på avvikelsetabellen en gång (includes/db.php)
 
 register_activation_hook( __FILE__, 'mbp_portal_activate' );
 function mbp_portal_activate() {

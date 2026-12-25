@@ -58,9 +58,18 @@ export interface DeviationPersonSummary {
   id: number
   name: string
   email: string
+  /** Kliniken rapportören tillhör (klinikanvändare, eller personal som rapporterat inifrån klinikportalen). */
+  clinic?: string | null
 }
 
-export interface Deviation {
+/** Verksamhetsfält som både listan och detaljen har. Tom nyckel = äldre rapport utan verksamhet och utan order. */
+export interface DeviationBusiness {
+  business: '' | 'minablodprover' | 'niptonline_se' | 'niptonline_no' | 'provitalia'
+  businessLabel: string
+  reporterType: 'staff' | 'clinic'
+}
+
+export interface Deviation extends DeviationBusiness {
   id: number
   createdAt: string
   eventDate: string | null
@@ -81,7 +90,7 @@ export interface DeviationAssessment {
   followupNotes: string
 }
 
-export interface DeviationDetail {
+export interface DeviationDetail extends DeviationBusiness {
   id: number
   createdAt: string
   eventDate: string | null

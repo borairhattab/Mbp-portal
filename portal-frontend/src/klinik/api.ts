@@ -49,6 +49,13 @@ export interface Agreement {
   canSign: boolean
 }
 
+export interface DeviationBusiness { key: string; label: string }
+export interface DeviationOrder { id: number; orderNumber: string; name: string; business: string }
+export interface DeviationInput {
+  business: string; orderId?: number | null; patientRef?: string; eventDate?: string
+  whatHappened: string; probableCause?: string; howDiscovered?: string; consequence?: string; preventable?: string
+}
+
 export const clinicApi = {
   login:  (username: string, password: string, method: Method) =>
     req<{ stepToken: string; method: Method; mobileMasked: string | null }>('POST', '/login', { username, password, method }),
@@ -70,6 +77,10 @@ export const clinicApi = {
   setPnr:  (id: number, pnr: string) => req<Patient>('POST', `/patients/${id}/pnr`, { pnr }),
   setBooking: (id: number, body: { date: string; time: string } | { clear: true }) => req<{ bookedAt: string | null }>('POST', `/patients/${id}/booking`, body),
   kits:    () => req<{ kits: KitRow[]; inStock: number }>('GET', '/kits'),
+  /** Avvikelser: verksamheterna kliniken får rapportera för (styrs av ägaren), kliniken egna ordrar och själva rapporten. */
+  deviationOptions: () => req<{ clinic: { id: number; name: string }; businesses: DeviationBusiness[] }>('GET', '/deviations/options'),
+  deviationOrders:  (q: string) => req<{ orders: DeviationOrder[] }>('GET', `/deviations/orders?q=${encodeURIComponent(q)}`),
+  deviationSubmit:  (body: DeviationInput) => req<{ ok: true; id: number }>('POST', '/deviations', body),
   agreements:    () => req<{ agreements: Agreement[]; pending: number }>('GET', '/agreements'),
   agreementCode: (id: number) => req<{ ok: true; mobileMasked: string }>('POST', `/agreements/${id}/code`),
   agreementSign: (id: number, code: string, accept: boolean) => req<{ agreement: Agreement; mailedTo: number }>('POST', `/agreements/${id}/sign`, { code, accept }),

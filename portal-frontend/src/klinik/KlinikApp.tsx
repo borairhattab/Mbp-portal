@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Users, Package, ShieldCheck, CalendarDays, FileSignature } from 'lucide-react'
+import { Users, Package, ShieldCheck, CalendarDays, FileSignature, TriangleAlert } from 'lucide-react'
 import { clinicApi, setUnauthorizedHandler, type Me } from './api'
 import { LoginScreen, ChangePasswordScreen } from './LoginScreen'
 import { PatientsScreen } from './PatientsScreen'
@@ -9,9 +9,10 @@ import { TidbokScreen } from './TidbokScreen'
 import { KitsScreen } from './KitsScreen'
 import { AccountScreen } from './AccountScreen'
 import { AvtalScreen } from './AvtalScreen'
+import { DeviationScreen } from './DeviationScreen'
 
 const LOGO = `${import.meta.env.BASE_URL}logo-niptonline.png`
-type Tab = 'patients' | 'tidbok' | 'kits' | 'avtal' | 'account'
+type Tab = 'patients' | 'tidbok' | 'kits' | 'avtal' | 'avvikelse' | 'account'
 
 export function KlinikApp() {
   const qc = useQueryClient()
@@ -48,6 +49,7 @@ export function KlinikApp() {
     {nav('tidbok', 'Tidbok', <CalendarDays size={19} aria-hidden />, extra)}
     {nav('kits', 'Provkit', <Package size={19} aria-hidden />, extra)}
     {nav('avtal', 'Avtal', <FileSignature size={19} aria-hidden />, extra)}
+    {nav('avvikelse', 'Avvikelser', <TriangleAlert size={19} aria-hidden />, extra)}
     {nav('account', 'Konto', <ShieldCheck size={19} aria-hidden />, extra)}
   </>)
 
@@ -75,6 +77,7 @@ export function KlinikApp() {
             : <PatientScreen id={patientId} onBack={() => setPatientId(null)} />)}
           {tab === 'kits' && <KitsScreen />}
           {tab === 'avtal' && <AvtalScreen />}
+          {tab === 'avvikelse' && <DeviationScreen />}
           {tab === 'account' && <AccountScreen me={me} onChanged={() => clinicApi.me().then(setMe)} />}
         </main>
         <div className="kl-tabs">{items()}</div>
