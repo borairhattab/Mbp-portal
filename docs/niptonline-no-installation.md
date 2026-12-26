@@ -19,3 +19,10 @@ Svenska sajten har dolda sidor `/no/`, `/no/kassa/` och `/no/tack/` (id 109–11
 
 ## Öppna punkter före lansering
 Språkgranskning av norsktalande; villkor, personvern och informasjonskapsler (skrivs sist); cookie-samtycke (se ovan, Complianz gratis); Klarna i Stripes testläge; Umami-id för NO; norska startsidans text och kassan granskas i staging; IP-baserad döljning av svenska priser och flaggor på svenska sajten byggs sist.
+
+## Installationsskriptet (förberett 2026-12-26, ej körd)
+`tools/deploy-no-install.sh check|deploy|rollback <backupmapp>`, körs via `tools/ship.sh`. Serverdelarna ligger i `tools/no-install/` (`remote-install.sh`, `remote-rollback.sh`, `seed-pages.php`).
+- **Check** (läsläge): kontrollerar lokalt (php -l, bara avsedd plugin-ändring) och på servern (mappen `no-ny` och tabeller `no_%` saknas, 8 konfigurationsrader finns, kärnans checksummor, disk, utgångsläge, partner-guard).
+- **Deploy**: backup av svenska `templates/kassa-no.php`, byter den (bokningshjälp förbockad), bygger paket (tema med länkar uppslagna, plugin utan `_backups`), skapar `public_html/no-ny` med markör, kopierar kärnfiler, skriver ny `wp-config.php` (databasuppgifter, Stripe-PK och Provio-nyckel kopieras utan att skrivas ut, nya salter, prefix `no_`, `NIPTCO_MARKET=NO`, `NIPTONLINE_LITE`), egen `.htaccess`, `wp core install` med slumpat engångslösenord (visas/sparas aldrig), aktiverar tema + checkout-plugin, skapar de 22 sidorna, kopierar Provio-kliniklistan. Complianz kopieras men aktiveras inte. Efterkontroller: alla sidor 200, noindex, NOK, inga SEK/BankID, kliniklistan, svenska sajterna oförändrade. Vid fel: automatisk återställning.
+- **Rollback**: tar bara bort mappen (om markören finns) och tabeller som börjar med `no_`, och återställer `kassa-no.php`.
+- Efter deploy: ägaren sätter eget admin-lösenord i sin egen Terminal (kommandot skrivs ut av skriptet). `tools/live-sync.sh` jämför nya sajtens tema och plugin mot grenen; vid flytt till `/no/` ändras sökvägen där.
