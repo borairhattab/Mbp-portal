@@ -152,3 +152,9 @@ Deployat med `tools/deploy-klinik-rapport.sh` (tagg: den sista av `git tag --lis
 **Ingår inte:** uteblivna och sent avbokade besök (kliniken redovisar dem separat tills vidare; det står i rapporten).
 **Första försöket rullades tillbaka automatiskt** (live orört): deploy-skriptet väntade rutternas kontrollsvar i fel ordning (mitt fel i skriptet). Rättat.
 Inte provat skarpt: Excel-nedladdning och utskrift i webbläsaren, siffrorna mot en verklig månad (klinikportalen skärmen är provkörd mot mockdata).
+
+## Norska kassan: varning "Prøven må tas i Sverige" (driftsatt 2026-12-26)
+Dolda norska kassan (`/no/kassa/`): gul varningsruta överst ("Viktig: Prøven må tas i Sverige") och en obligatorisk kryssruta före köpvillkoren (`#niptco-sv-ack`, kontrolleras i `checkout-no.js`, skickas inte till backenden). Filer: `templates/kassa-no.php`, `assets/checkout-no.js`, `assets/checkout-no.css` i `niptonline-checkout`. Svenska kassan och tack-sidan oförändrade.
+Deployat med `tools/deploy-no-provtagning-varning.sh` (tagg: den sista av `git tag --list 'live-20261226*'`; backup: mappen `mbp-backups/no-provtagning-varning-<datum-tid>` på niptonline.se; backa: `tools/deploy-no-provtagning-varning.sh rollback mbp-backups/no-provtagning-varning-<datum-tid>`).
+**Avvikelse från rutinen:** ändringen slogs först ihop i main med `ship --no-deploy` (mitt misstag: det ger drift mot live). Drift-larmet gällde exakt dessa tre filer; deployen kördes med `--skip-drift` och rättade det. Ska inte upprepas: `--no-deploy` är bara för docs, verktyg och tester.
+Den dolda kassan ersätts när norska sajten (egen WordPress i `/no/`) lanseras. Dolda sidorna 109–111 läggs då i papperskorgen.
