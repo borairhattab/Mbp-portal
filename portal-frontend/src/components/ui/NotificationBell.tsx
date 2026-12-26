@@ -174,7 +174,7 @@ export function NotificationBell({ events, count, brandCounts, onOpenOrder, onTo
                 }} />
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 13, color: 'var(--ink)' }}>
-                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--teal-700)', fontWeight: 700 }}>{orderLabel(ev.orderNumber, ev.brand)}</span>
+                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--teal-700)', fontWeight: 700 }}>{orderLabel(ev.orderNumber, ev.brand, ev.market)}</span>
                     {' — '}{EVENT_TYPE_LABELS[ev.type]}
                   </div>
                   <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', marginTop: 2 }}>
@@ -185,7 +185,7 @@ export function NotificationBell({ events, count, brandCounts, onOpenOrder, onTo
               <button
                 onClick={e => { e.stopPropagation(); toggle(ev) }}
                 title={ev.seen ? 'Markera som oläst' : 'Markera som läst'}
-                aria-label={ev.seen ? `Markera aktivitet på order ${orderLabel(ev.orderNumber, ev.brand)} som oläst` : `Markera aktivitet på order ${orderLabel(ev.orderNumber, ev.brand)} som läst`}
+                aria-label={ev.seen ? `Markera aktivitet på order ${orderLabel(ev.orderNumber, ev.brand, ev.market)} som oläst` : `Markera aktivitet på order ${orderLabel(ev.orderNumber, ev.brand, ev.market)} som läst`}
                 style={{
                   flexShrink: 0, alignSelf: 'center', margin: '0 8px 0 2px', padding: '5px 8px', border: '1px solid var(--line)',
                   borderRadius: 7, background: 'var(--surface)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 11.5, fontWeight: 600,

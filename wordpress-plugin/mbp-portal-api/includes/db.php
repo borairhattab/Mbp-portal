@@ -364,6 +364,9 @@ function mbp_portal_create_deviations_table(): void {
     $sql     = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}mbp_deviation_reports (
         id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
         reporter_user_id  BIGINT UNSIGNED NOT NULL,
+        reporter_type     VARCHAR(8) NOT NULL DEFAULT 'staff',
+        clinic_id         BIGINT UNSIGNED NULL DEFAULT NULL,
+        business          VARCHAR(20) NOT NULL DEFAULT '',
         order_id          BIGINT UNSIGNED NULL DEFAULT NULL,
         event_date        DATE NULL DEFAULT NULL,
         report_enc        TEXT NOT NULL,
@@ -377,24 +380,56 @@ function mbp_portal_create_deviations_table(): void {
         PRIMARY KEY (id),
         KEY status (status),
         KEY created_at (created_at),
-        KEY order_id (order_id)
+        KEY order_id (order_id),
+        KEY business (business),
+        KEY clinic_id (clinic_id)
     ) {$charset};";
     require_once ABSPATH . 'wp-admin/includes/upgrade.php';
     dbDelta( $sql );
 }
 
-function mbp_portal_insert_deviation( int $reporter_user_id, ?int $order_id, ?string $event_date, string $report_enc ): int {
+/**
+ * Lägger till verksamhet, rapportörtyp och klinik på en redan skapad avvikelsetabell (version 2). Körs en gång vid första
+ * sidladdningen efter uppdateringen. Bara ALTER TABLE ADD COLUMN: inga rader ändras. Äldre rapporter får business = ''
+ * (visas som "Ej angiven", eller härleds från ordern om den finns) och reporter_type = 'staff'.
+ * Skapar också hela tabellen om den saknas, så ordningen mot aktiveringen spelar ingen roll.
+ */
+define( 'MBP_DEVIATION_DB_VERSION', '2' );
+function mbp_portal_deviation_maybe_migrate(): void {
+    if ( get_option( 'mbp_deviation_db_v' ) === MBP_DEVIATION_DB_VERSION ) return;
+    global $wpdb;
+    $t = $wpdb->prefix . 'mbp_deviation_reports';
+    if ( ! $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $t ) ) ) {
+        mbp_portal_create_deviations_table();
+    } else {
+        $have = $wpdb->get_col( "SHOW COLUMNS FROM `{$t}`", 0 ) ?: [];
+        if ( ! in_array( 'reporter_type', $have, true ) ) $wpdb->query( "ALTER TABLE `{$t}` ADD COLUMN reporter_type VARCHAR(8) NOT NULL DEFAULT 'staff' AFTER reporter_user_id" );
+        if ( ! in_array( 'clinic_id', $have, true ) )     $wpdb->query( "ALTER TABLE `{$t}` ADD COLUMN clinic_id BIGINT UNSIGNED NULL DEFAULT NULL AFTER reporter_type" );
+        if ( ! in_array( 'business', $have, true ) )      $wpdb->query( "ALTER TABLE `{$t}` ADD COLUMN business VARCHAR(20) NOT NULL DEFAULT '' AFTER clinic_id" );
+        $have = $wpdb->get_col( "SHOW COLUMNS FROM `{$t}`", 0 ) ?: [];
+        if ( ! in_array( 'business', $have, true ) || ! in_array( 'clinic_id', $have, true ) || ! in_array( 'reporter_type', $have, true ) ) return; // försök igen nästa gång
+        $idx = $wpdb->get_col( "SHOW INDEX FROM `{$t}`", 2 ) ?: [];
+        if ( ! in_array( 'business', $idx, true ) )  $wpdb->query( "ALTER TABLE `{$t}` ADD KEY business (business)" );
+        if ( ! in_array( 'clinic_id', $idx, true ) ) $wpdb->query( "ALTER TABLE `{$t}` ADD KEY clinic_id (clinic_id)" );
+    }
+    update_option( 'mbp_deviation_db_v', MBP_DEVIATION_DB_VERSION, false );
+}
+
+function mbp_portal_insert_deviation( int $reporter_user_id, ?int $order_id, ?string $event_date, string $report_enc, string $business = '', string $reporter_type = 'staff', ?int $clinic_id = null ): int {
     global $wpdb;
     $wpdb->insert(
         $wpdb->prefix . 'mbp_deviation_reports',
         [
             'reporter_user_id' => $reporter_user_id,
+            'reporter_type'    => $reporter_type === 'clinic' ? 'clinic' : 'staff',
+            'clinic_id'        => $clinic_id,
+            'business'         => $business,
             'order_id'         => $order_id,
             'event_date'       => $event_date,
             'report_enc'       => $report_enc,
             'created_at'       => current_time( 'mysql' ),
         ],
-        [ '%d', '%d', '%s', '%s', '%s' ]
+        [ '%d', '%s', '%d', '%s', '%d', '%s', '%s', '%s' ]
     );
     return (int) $wpdb->insert_id;
 }

@@ -26,6 +26,8 @@ class FakeWpdb {
 }
 $wpdb = new FakeWpdb();
 require $P . 'includes/db.php';
+if ( ! function_exists( 'add_action' ) ) { function add_action( ...$a ) {} }
+require $P . 'includes/market.php';
 require $P . 'includes/rest/order-events.php';
 
 $fail = 0;

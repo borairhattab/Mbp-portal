@@ -187,8 +187,27 @@ function mbp_pv_result_store( WC_Order $order, string $pdf, string $by ) {
     $order->delete_meta_data( '_mbp_pv_result_acked_at' );     // ny version måste kvitteras på nytt (radering räknas från senaste kvittensen)
     $order->delete_meta_data( '_mbp_pv_result_purged_at' );
     $order->save();
+    mbp_pv_wc_mark_open( $order, 'ny version av provsvaret måste kvitteras av Provitalia.' );
     if ( $old && ! empty( $old['file'] ) ) @unlink( mbp_pv_result_dir() . '/' . basename( $old['file'] ) );
     return $meta;
+}
+
+/* =============================================================
+   WOOCOMMERCE-STATUS: färdigbehandlad när Provitalia kvitterat
+   Provitalia-ordrar ligger annars kvar som "behandlas" för alltid. Kvittens = provsvaret är levererat.
+   En ny version/rättelse som måste kvitteras på nytt sätter tillbaka ordern till "behandlas".
+   Kundmejl är redan spärrade för Provitalia-ordrar (provitalia.php), så statusbytet skickar inget.
+   Avbrutna/återbetalda ordrar rörs aldrig.
+   ============================================================= */
+
+function mbp_pv_wc_mark_done( WC_Order $order ): void {
+    if ( ! in_array( $order->get_status(), [ 'processing', 'on-hold', 'pending' ], true ) ) return;
+    $order->update_status( 'completed', 'Färdigbehandlad: Provitalia har kvitterat provsvaret.' );
+}
+
+function mbp_pv_wc_mark_open( WC_Order $order, string $why ): void {
+    if ( $order->get_status() !== 'completed' ) return;
+    $order->update_status( 'processing', 'Åter till behandlas: ' . $why );
 }
 
 function mbp_pv_rest_upload_result( WP_REST_Request $req ) {
@@ -318,6 +337,7 @@ function mbp_pv_partner_ack_result( WP_REST_Request $req ) {
         $order->update_meta_data( '_mbp_pv_result_acked_at', $acked );
         $order->save();
         $order->add_order_note( 'Provitalia har kvitterat att provsvaret är hämtat. Patientuppgifterna kan nu raderas (manuellt i portalen).', false );
+        mbp_pv_wc_mark_done( $order );
     }
     return rest_ensure_response( [
         'partner_order_id' => $pid,
@@ -373,11 +393,12 @@ function mbp_pv_wipe_patient_data( WC_Order $order, string $by ): bool {
     $order->set_customer_user_agent( '' );
     $order->delete_meta_data( '_mbp_pnr_enc' );
     $order->delete_meta_data( '_mbp_pnr_masked' );
+    $order->delete_meta_data( '_mbp_pv_body_enc' );
     $order->update_meta_data( '_mbp_pv_data_deleted_at', gmdate( 'c' ) );
     $order->update_meta_data( '_mbp_pv_data_deleted_by', $by );
     $order->save();
     mbp_pv_wipe_lookup( $order->get_id() );
-    $order->add_order_note( 'Patientuppgifter raderade' . ( $by !== '' ? ' av ' . $by : '' ) . ' (namn, e-post, telefon, adress, personnummer).', false );
+    $order->add_order_note( 'Patientuppgifter raderade' . ( $by !== '' ? ' av ' . $by : '' ) . ' (namn, e-post, telefon, adress, personnummer, längd och vikt).', false );
     return true;
 }
 

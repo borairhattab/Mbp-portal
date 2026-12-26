@@ -80,6 +80,22 @@ else
   fi
 fi
 
+# Klinikportalen (Strömstad): egen sida public_html/klinik/index.html. Saknas den både live och i git är det OK (före första utläggningen).
+live_k="$($MK $M 'cat public_html/klinik/index.html' 2>/dev/null)"
+if [ "$live_k" = "$(cat portal-frontend/dist-klinik/klinik.html 2>/dev/null)" ]; then
+  echo "OK    portal-frontend/dist-klinik/klinik.html"
+else
+  echo "SKILJER portal-frontend/dist-klinik/klinik.html (klinikportalens sida)"; bad=1
+  if [ "$MODE" = "pull" ] && [ -n "$live_k" ]; then
+    mkdir -p portal-frontend/dist-klinik/assets
+    scp -q -i "$HOME/.ssh/mbp_portal" "$M:public_html/klinik/index.html" portal-frontend/dist-klinik/klinik.html
+    for f in $(echo "$live_k" | grep -o 'assets/[A-Za-z0-9._-]*'); do
+      scp -q -i "$HOME/.ssh/mbp_portal" "$M:public_html/portal/$f" "portal-frontend/dist-klinik/$f"
+    done
+    echo "        -> hämtat"
+  fi
+fi
+
 # Uppladdade filer (inte kod) som ska vara identiska med live: namn | ssh-kommando | host | fjärrsökväg | lokal fil
 FILES=(
   "info-blankett till provtagare (PDF, på niptonline.se, används av patient och personal)|$NK|$N|$NW/uploads/2026/10/Information-till-provtagare-niptonline.pdf|docs/blanketter/Information-till-provtagare-niptonline.pdf"

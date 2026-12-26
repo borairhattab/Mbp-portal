@@ -71,6 +71,7 @@ function mbp_pkg_changes_public( WC_Order $order ): array {
 /** Kan ordern byta paket nu? Returnerar [ok, orsak]. */
 function mbp_pkg_eligibility( WC_Order $order ): array {
     if ( $order->get_meta( '_mbp_brand' ) !== 'niptonline' ) return [ false, 'Paketbyte finns bara för niptonline-ordrar.' ];
+    if ( mbp_portal_order_market( $order ) === 'NO' ) return [ false, 'Paketbyte finns inte för norska ordrar än (det räknar bara i svenska kronor).' ];
     if ( ! in_array( $order->get_status(), [ 'processing', 'completed', 'on-hold' ], true ) ) return [ false, 'Ordern är inte betald eller är avbruten/återbetald.' ];
     if ( $order->get_meta( '_mbp_nipt_closed_at' ) ) return [ false, 'Ärendet är avslutat.' ];
     if ( $order->get_meta( '_mbp_nipt_result_delivered_at' ) ) return [ false, 'Provsvaret är levererat.' ];

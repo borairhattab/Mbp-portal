@@ -32,6 +32,10 @@ $answers = [
     'gravida' => '2', 'para' => '1', 'genetic_affected_pregnancy' => 'nej', 'family_genetic_history' => 'vet_ej',
     'cancer_history' => 'ja', 'cancer_status' => 'Friskförklarad',
 ];
+$heparin = '';
+foreach ( mbp_hd_schema()['pregnancy']['fields'] as $field ) if ( $field['key'] === 'heparin' ) $heparin = $field['yes_warning'];
+t( 'heparintexten talar om individuell plan med läkaren på Nipt Online', strpos( $heparin, 'individuell plan läggas upp tillsammans med din läkare på Nipt Online.' ) !== false, true );
+
 $r = mbp_hd_readable_answers( mbp_hd_schema(), $answers );
 $flat = [];
 foreach ( $r as $s ) foreach ( $s['rows'] as $row ) $flat[ $row['label'] ] = $row['value'];

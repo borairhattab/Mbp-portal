@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Card } from '../ui/Card'
-import { Brand } from '../../types'
-import { BRANDS } from '../../lib/brands'
+import { Segment } from '../../types'
+import { SEGMENTS } from '../../lib/brands'
 import { kr } from '../../lib/utils'
 import { BrandSales, MonthPoint, niceMax } from '../../lib/revenue'
 
@@ -12,7 +12,7 @@ const money = (cents: number) => kr(cents / 100)   // hela kronor, t.ex. "118 80
 const tkr = (kronor: number) => `${new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 1 }).format(kronor / 1000)} tkr`
 
 /** Egna färger per verksamhet för diagrammen (samma som i resten av portalen). */
-const BRAND_COLOR: Record<Brand, string> = { minablodprover: '#158A9A', niptonline: '#b5677a', provitalia: '#3f6fb5' }
+const BRAND_COLOR: Record<Segment, string> = { minablodprover: '#158A9A', niptonline: '#b5677a', niptonline_no: '#c08a2e', provitalia: '#3f6fb5' }
 
 /** Liten kurva över 12 månader. Sista punkten markeras. */
 function Sparkline({ values, color }: { values: number[]; color: string }) {
@@ -32,61 +32,97 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
   )
 }
 
-/** Tre verksamhetskort: intäkt för vald period, andel, antal beställningar, snitt och 12-månaderskurva. */
-export function BrandCards({ sales, series, periodText, results }: {
-  sales: Record<Brand, BrandSales>
+type CardData = {
+  key: string; label: string; color: string; soft: string; softText: string
+  cents: number; orders: number; spark: number[]
+  resultCents?: number; resultNote?: string
+  badge: string
+}
+
+/** Ett litet kort (samma utseende för varje verksamhet och för summan). */
+function SummaryCard({ d, periodText, showResult }: { d: CardData; periodText: string; showResult: boolean }) {
+  const avg = d.orders > 0 ? Math.round(d.cents / d.orders) : 0
+  const hasRes = showResult && d.resultCents !== undefined
+  return (
+    <Card className={`brand-card brand-card-${d.key}`} padding="18px 20px" style={{ borderTop: `4px solid ${d.color}` }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <b style={{ fontSize: 15, color: 'var(--ink)' }}>{d.label}</b>
+        <span style={{
+          fontSize: 12, fontWeight: 700, padding: '2px 9px', borderRadius: 999,
+          background: d.soft, color: d.softText, whiteSpace: 'nowrap',
+        }}>{d.badge}</span>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 12, gap: 8 }}>
+        <div>
+          <div style={{ fontSize: 12.5, color: 'var(--ink-soft)', fontWeight: 600 }}>Intäkter, {periodText}</div>
+          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--ink)' }}>{money(d.cents)}</div>
+        </div>
+        <Sparkline values={d.spark} color={d.color} />
+      </div>
+      {hasRes && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line)', fontSize: 13 }}>
+          <span style={{ color: 'var(--ink-soft)' }}>
+            Resultat{d.resultNote && <span style={{ fontSize: 11.5, color: 'var(--ink-faint)' }}> ({d.resultNote})</span>}
+          </span>
+          <b style={{ color: (d.resultCents as number) < 0 ? '#B3402A' : '#1E7A4C', whiteSpace: 'nowrap' }}>
+            {money(d.resultCents as number)}{d.cents > 0 ? ` · ${Math.round(((d.resultCents as number) / d.cents) * 100)} %` : ''}
+          </b>
+        </div>
+      )}
+      <div style={{
+        display: 'flex', justifyContent: 'space-between', marginTop: hasRes ? 6 : 12, paddingTop: hasRes ? 0 : 12,
+        borderTop: hasRes ? 'none' : '1px solid var(--line)', fontSize: 13,
+      }}>
+        <span style={{ color: 'var(--ink-soft)' }}>Beställningar</span>
+        <b>{d.orders}</b>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 13 }}>
+        <span style={{ color: 'var(--ink-soft)' }}>Snitt per beställning</span>
+        <b>{d.orders > 0 ? money(avg) : '–'}</b>
+      </div>
+    </Card>
+  )
+}
+
+/**
+ * Små kort: ett per markerad del (Mina Blodprover, niptonline.se, niptonline.no, Provitalia) med intäkt för vald period, andel, antal beställningar,
+ * snitt och 12-månaderskurva. Är flera delar markerade kommer sist ett summakort som lägger ihop dem. Korten är lika breda oavsett hur många som visas.
+ */
+export function BrandCards({ sales, series, periodText, results, segments }: {
+  sales: Record<Segment, BrandSales>
+  /** Vilka kort som visas (de markerade delarna i filtret). */
+  segments: Segment[]
   series: MonthPoint[]
   periodText: string
   /** Bara för ägare: resultat per verksamhet (intäkt minus inköp och egna utgifter). */
-  results?: Record<Brand, { resultCents: number }>
+  results?: Partial<Record<Segment, { resultCents: number }>>
 }) {
-  const total = BRANDS.reduce((s, b) => s + sales[b.key].cents, 0)
+  const shown = SEGMENTS.filter(b => segments.includes(b.key))
+  const total = shown.reduce((s, b) => s + sales[b.key].cents, 0)
+  const cards: CardData[] = shown.map(b => {
+    const res = results?.[b.key]
+    return {
+      key: b.key, label: b.label, color: BRAND_COLOR[b.key], soft: b.soft, softText: b.softText,
+      cents: sales[b.key].cents, orders: sales[b.key].orders, spark: series.map(p => p.byBrand[b.key]),
+      resultCents: res?.resultCents,
+      resultNote: b.key === 'niptonline_no' ? 'före utgifter och annonser' : b.key !== 'niptonline' ? 'före inköp' : undefined,
+      badge: shown.length > 1 ? `${total > 0 ? Math.round((sales[b.key].cents / total) * 100) : 0} % av intäkterna` : 'Intäkter',
+    }
+  })
+  if (shown.length > 1) {
+    const withRes = results && shown.every(b => results[b.key])
+    cards.push({
+      key: 'summa', label: 'Totalt', color: '#33454B', soft: '#E6ECEE', softText: '#33454B',
+      cents: total, orders: shown.reduce((s, b) => s + sales[b.key].orders, 0),
+      spark: series.map(p => shown.reduce((sum, b) => sum + p.byBrand[b.key], 0)),
+      resultCents: withRes ? shown.reduce((s, b) => s + (results as NonNullable<typeof results>)[b.key]!.resultCents, 0) : undefined,
+      resultNote: shown.some(b => b.key !== 'niptonline') ? 'delvis före utgifter' : undefined,
+      badge: `${shown.length} verksamheter`,
+    })
+  }
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginBottom: 24 }}>
-      {BRANDS.map(b => {
-        const s = sales[b.key]
-        const share = total > 0 ? Math.round((s.cents / total) * 100) : 0
-        const avg = s.orders > 0 ? Math.round(s.cents / s.orders) : 0
-        return (
-          <Card key={b.key} className={`brand-card brand-card-${b.key}`} padding="18px 20px" style={{ borderTop: `4px solid ${BRAND_COLOR[b.key]}` }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <b style={{ fontSize: 15, color: 'var(--ink)' }}>{b.label}</b>
-              <span style={{
-                fontSize: 12, fontWeight: 700, padding: '2px 9px', borderRadius: 999,
-                background: b.soft, color: b.softText, whiteSpace: 'nowrap',
-              }}>{share} % av intäkterna</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 12, gap: 8 }}>
-              <div>
-                <div style={{ fontSize: 12.5, color: 'var(--ink-soft)', fontWeight: 600 }}>Intäkter, {periodText}</div>
-                <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--ink)' }}>{money(s.cents)}</div>
-              </div>
-              <Sparkline values={series.map(p => p.byBrand[b.key])} color={BRAND_COLOR[b.key]} />
-            </div>
-            {results && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line)', fontSize: 13 }}>
-                <span style={{ color: 'var(--ink-soft)' }}>
-                  Resultat{b.key !== 'niptonline' && <span style={{ fontSize: 11.5, color: 'var(--ink-faint)' }}> (före inköp)</span>}
-                </span>
-                <b style={{ color: results[b.key].resultCents < 0 ? '#B3402A' : '#1E7A4C' }}>
-                  {money(results[b.key].resultCents)}{s.cents > 0 ? ` · ${Math.round((results[b.key].resultCents / s.cents) * 100)} %` : ''}
-                </b>
-              </div>
-            )}
-            <div style={{
-              display: 'flex', justifyContent: 'space-between', marginTop: results ? 6 : 12, paddingTop: results ? 0 : 12,
-              borderTop: results ? 'none' : '1px solid var(--line)', fontSize: 13,
-            }}>
-              <span style={{ color: 'var(--ink-soft)' }}>Beställningar</span>
-              <b>{s.orders}</b>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 13 }}>
-              <span style={{ color: 'var(--ink-soft)' }}>Snitt per beställning</span>
-              <b>{s.orders > 0 ? money(avg) : '–'}</b>
-            </div>
-          </Card>
-        )
-      })}
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 330px))', gap: 16, marginBottom: 24 }}>
+      {cards.map(d => <SummaryCard key={d.key} d={d} periodText={periodText} showResult={!!results} />)}
     </div>
   )
 }
@@ -97,9 +133,9 @@ const CHART_H = 240
  * Intäkter per månad (exkl. moms), staplad per verksamhet. Hover (mus) eller tryck (pekskärm) på en stapel visar
  * verksamhet, månad och belopp i en ruta ovanför stapeln.
  */
-export function MonthChart({ series, brand }: { series: MonthPoint[]; brand: 'all' | Brand }) {
+export function MonthChart({ series, segments }: { series: MonthPoint[]; segments: Segment[] }) {
   const [active, setActive] = useState<string | null>(null)   // `${månad}:${verksamhet}`
-  const shown = brand === 'all' ? BRANDS : BRANDS.filter(b => b.key === brand)
+  const shown = SEGMENTS.filter(b => segments.includes(b.key))
   const colTotal = (p: MonthPoint) => shown.reduce((s, b) => s + p.byBrand[b.key], 0)
   const top = niceMax(Math.max(...series.map(colTotal), 0) / 100)   // i kronor
   const ticks = [0.25, 0.5, 0.75, 1]

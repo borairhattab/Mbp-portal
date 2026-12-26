@@ -16,10 +16,12 @@ import { AutoMessagesTab } from './AutoMessagesTab'
 import { PostNordTab } from './PostNordTab'
 import { EconomyTab } from './EconomyTab'
 import { ViviTab } from './ViviTab'
+import { KlinikerTab } from './KlinikerTab'
+import { AvtalTab } from './AvtalTab'
 import { userTitle } from '../../lib/userLabel'
 import { fmtDateTime, parseTs, TZ, KATEGORIER, MATERIAL_OPTIONS } from '../../lib/utils'
 
-type Tab = 'anvandare' | 'sakerhet' | 'atkomstlogg' | 'provkatalog' | 'ads' | 'partner' | 'provpaket' | 'avvikelser' | 'fakturering' | 'utskick' | 'postnord' | 'ekonomi' | 'vivi'
+type Tab = 'anvandare' | 'sakerhet' | 'atkomstlogg' | 'provkatalog' | 'ads' | 'partner' | 'provpaket' | 'avvikelser' | 'fakturering' | 'utskick' | 'postnord' | 'ekonomi' | 'vivi' | 'kliniker' | 'avtal'
 
 interface Props {
   currentUser: PortalUser
@@ -32,10 +34,10 @@ interface Props {
 export function SettingsScreen({ currentUser, flash, onLogout, onOpenOrder, deviationCount = 0 }: Props) {
   // Aktiv flik sparas i sessionStorage så att refresh landar på samma flik.
   const [tab, setTabState] = useState<Tab>(() => {
-    const ownerTabs: Tab[] = ['anvandare', 'provkatalog', 'ads', 'partner', 'fakturering', 'utskick', 'postnord', 'ekonomi', 'vivi']
+    const ownerTabs: Tab[] = ['anvandare', 'provkatalog', 'ads', 'partner', 'fakturering', 'utskick', 'postnord', 'ekonomi', 'vivi', 'avtal']
     try {
       const saved = sessionStorage.getItem('mbp_settings_tab') as Tab | null
-      if (saved && ['anvandare', 'sakerhet', 'atkomstlogg', 'provkatalog', 'ads', 'partner', 'provpaket', 'avvikelser', 'fakturering', 'ekonomi', 'vivi'].includes(saved)
+      if (saved && ['anvandare', 'sakerhet', 'atkomstlogg', 'provkatalog', 'ads', 'partner', 'provpaket', 'avvikelser', 'fakturering', 'ekonomi', 'vivi', 'kliniker', 'avtal'].includes(saved)
           && (currentUser.role === 'agare' || !ownerTabs.includes(saved))) return saved
     } catch { /* ignore */ }
     return currentUser.role === 'agare' ? 'anvandare' : 'sakerhet'
@@ -59,6 +61,8 @@ export function SettingsScreen({ currentUser, flash, onLogout, onOpenOrder, devi
     { key: 'utskick',     label: 'Automatiska utskick', ownerOnly: true },
     { key: 'postnord',    label: 'PostNord',       ownerOnly: true },
     { key: 'vivi',        label: 'Vivi Care',      ownerOnly: true },
+    { key: 'kliniker',    label: 'Kliniker' },
+    { key: 'avtal',       label: 'Avtal',          ownerOnly: true },
   ]
 
   return (
@@ -107,6 +111,8 @@ export function SettingsScreen({ currentUser, flash, onLogout, onOpenOrder, devi
       {tab === 'utskick' && currentUser.role === 'agare' && <AutoMessagesTab flash={flash} />}
       {tab === 'postnord' && currentUser.role === 'agare' && <PostNordTab flash={flash} />}
       {tab === 'vivi' && currentUser.role === 'agare' && <ViviTab flash={flash} />}
+      {tab === 'kliniker' && <KlinikerTab currentUser={currentUser} flash={flash} />}
+      {tab === 'avtal' && currentUser.role === 'agare' && <AvtalTab currentUser={currentUser} flash={flash} />}
 
       {/* Logga ut — visas bara på mobil */}
       {onLogout && (

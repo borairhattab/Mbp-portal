@@ -24,7 +24,7 @@ const isoToLocal = (iso: string | null) => {
 }
 
 /**
- * Längst ner i orderdetaljen för niptonline-ordrar: (1) redigerad provsvars-PDF och (2) "Det stora ögonblicket"
+ * Längst ner i orderdetaljen för niptonline-ordrar: (1) provsvars-PDF och (2) "Det stora ögonblicket"
  * (kön som kön-PDF och/eller digitalt avslöjande, med en delbar länk som patienten själv skapar).
  * Originalrapporten laddas aldrig upp. Könet visas aldrig i portalen förrän personalen aktivt klickar "Visa vad som är inställt".
  */
@@ -151,7 +151,7 @@ export function NiptDeliveryCard({ orderId, initial, flash, writeSignal = 0 }: {
         <span style={{ display: 'inline-flex', color: 'var(--ink-faint)', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }}>
           <Icon name="chevRight" size={16} />
         </span>
-        <h2 style={{ margin: 0, flex: 1 }}>Leverans till patienten: remiss, redigerad rapport och reveal</h2>
+        <h2 style={{ margin: 0, flex: 1 }}>Leverans till patienten: remiss, provsvar och reveal</h2>
         {!open && (remissThere || pdfThere || sexThere || rv?.isSet) && (
           <span style={{ fontSize: 12, fontWeight: 700, padding: '2px 9px', borderRadius: 999, background: 'var(--green-bg)', color: 'var(--green-fg)' }}>
             {[remissThere && 'Remiss', pdfThere && 'PDF', sexThere && 'Kön-PDF', rv?.isSet && 'Reveal'].filter(Boolean).join(' · ')} inlagt
@@ -207,8 +207,8 @@ export function NiptDeliveryCard({ orderId, initial, flash, writeSignal = 0 }: {
         </>
       ))}
 
-      {/* ---------- 1. Redigerad PDF ---------- */}
-      {section('Redigerad provsvars-PDF', (
+      {/* ---------- 1. Provsvars-PDF ---------- */}
+      {section('Provsvars-PDF', (
         <>
           {pdfThere ? (
             <>
@@ -231,7 +231,7 @@ export function NiptDeliveryCard({ orderId, initial, flash, writeSignal = 0 }: {
           ) : (
             <>
               <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.55 }}>
-                {pdf?.purgedAt ? `PDF:en raderades ${fmtDateTime(pdf.purgedAt)}.` : 'Ingen PDF är uppladdad.'} Ladda upp den redigerade rapporten. Patienten hämtar den på sin sida med sitt personnummer.
+                {pdf?.purgedAt ? `PDF:en raderades ${fmtDateTime(pdf.purgedAt)}.` : 'Ingen PDF är uppladdad.'} Ladda upp provsvaret. Patienten hämtar den på sin sida med sitt personnummer.
               </div>
               <div style={{ marginTop: 10 }}>
                 <Button variant="primary" size="sm" icon="file" loading={uploading} onClick={() => fileRef.current?.click()}>Ladda upp PDF</Button>
@@ -366,7 +366,7 @@ export function NiptDeliveryCard({ orderId, initial, flash, writeSignal = 0 }: {
         onConfirm={() => run('mail', async () => { const r = await niptDeliveryApi.revealLink(orderId, true); setD(r.delivery); setLink({ url: r.url, mailed: r.mailed }); setMailAsk(false); flash('Länken är mejlad till patienten') }, 'Kunde inte mejla')}
         body={<>Patienten får ett mejl med en personlig länk till det stora ögonblicket. Mejlet säger inget om kön. En tidigare länk till patienten slutar fungera (länken som patienten delat med anhöriga påverkas inte).</>} />
 
-      <ConfirmModal open={delPdf} onClose={() => busy !== 'del-pdf' && setDelPdf(false)} danger title="Radera den redigerade PDF:en" confirmLabel="Radera permanent" loading={busy === 'del-pdf'}
+      <ConfirmModal open={delPdf} onClose={() => busy !== 'del-pdf' && setDelPdf(false)} danger title="Radera provsvars-PDF:en" confirmLabel="Radera permanent" loading={busy === 'del-pdf'}
         onConfirm={() => run('del-pdf', async () => { setD((await niptDeliveryApi.deletePdf(orderId)).delivery); setDelPdf(false); flash('PDF:en är raderad') }, 'Kunde inte radera')}
         body={<>Filen raderas från servern och patienten kan inte hämta den längre. Det går inte att ångra.</>} />
 

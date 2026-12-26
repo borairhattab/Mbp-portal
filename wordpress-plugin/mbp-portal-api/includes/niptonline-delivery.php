@@ -1,6 +1,6 @@
 <?php
 /**
- * niptonline: särskild leverans till patienten – (1) en redigerad provsvars-PDF och
+ * niptonline: särskild leverans till patienten – (1) en provsvars-PDF och
  * (2) "Det stora ögonblicket": fostrets kön som kön-PDF och/eller digitalt avslöjande (gender reveal).
  *
  * Bakgrund: Life Genomics kan inte ta fram en rapport utan könsuppgift. Personalen redigerar
@@ -76,7 +76,7 @@ function mbp_dl_decrypt( string $ctx, string $blob ) {
 }
 
 /**
- * Tre lagringsfack för PDF: 'pdf' (redigerat provsvar), 'sex' (bara könsuppgiften, nås via reveal-länken) och
+ * Tre lagringsfack för PDF: 'pdf' (provsvar), 'sex' (bara könsuppgiften, nås via reveal-länken) och
  * 'remiss' (allmänremiss som patienten hämtar på sin sida). 'scope' = vilket lås (fel personnummer) som gäller.
  */
 function mbp_dl_slot( $slot ): array {
@@ -86,7 +86,7 @@ function mbp_dl_slot( $slot ): array {
     if ( $slot === 'remiss' ) {
         return [ 'meta' => '_mbp_dl_remiss', 'purge' => '_mbp_dl_remiss_purge_at', 'ctx' => 'remisspdf', 'name' => 'Allmänremiss', 'log' => 'REMISS', 'scope' => 'remiss', 'notified' => '_mbp_dl_remiss_notified_at', 'file' => 'remiss-' ];
     }
-    return [ 'meta' => '_mbp_dl_pdf', 'purge' => '_mbp_dl_pdf_purge_at', 'ctx' => 'pdf', 'name' => 'Redigerad provsvars-PDF', 'log' => 'PDF', 'scope' => 'pdf', 'notified' => '_mbp_dl_pdf_notified_at', 'file' => 'redigerat-provsvar-' ];
+    return [ 'meta' => '_mbp_dl_pdf', 'purge' => '_mbp_dl_pdf_purge_at', 'ctx' => 'pdf', 'name' => 'Provsvars-PDF', 'log' => 'PDF', 'scope' => 'pdf', 'notified' => '_mbp_dl_pdf_notified_at', 'file' => 'provsvar-' ];
 }
 
 function mbp_dl_dir(): string {
@@ -147,8 +147,9 @@ function mbp_dl_pnr_matches( WC_Order $order, string $input ): bool {
     if ( $enc === '' ) return false;
     $plain = mbp_portal_decrypt_pnr( $enc );
     $plain = is_string( $plain ) ? preg_replace( '/\D/', '', $plain ) : '';
-    if ( strlen( $plain ) !== 12 ) return false;
     $in = preg_replace( '/\D/', '', $input );
+    if ( strlen( $plain ) === 11 ) return strlen( $in ) === 11 && hash_equals( $plain, $in ); // norskt fødselsnummer
+    if ( strlen( $plain ) !== 12 ) return false;
     if ( strlen( $in ) === 10 )      $expected = substr( $plain, 2 );
     elseif ( strlen( $in ) === 12 )  $expected = $plain;
     else return false;
@@ -177,7 +178,7 @@ function mbp_dl_record_fail( WC_Order $order, string $scope ): bool {
     $locked = $n >= MBP_DL_MAX_FAILS;
     if ( $locked ) {
         $order->update_meta_data( $kl, mbp_dl_now() );
-        $order->add_order_note( sprintf( '%s låst efter %d felaktiga personnummer. Lås upp eller skapa ny länk i portalen.', $scope === 'rv' ? 'Reveal-sidan' : ( $scope === 'remiss' ? 'Nedladdning av allmänremiss' : 'Nedladdning av redigerad PDF' ), $n ), false );
+        $order->add_order_note( sprintf( '%s låst efter %d felaktiga personnummer. Lås upp eller skapa ny länk i portalen.', $scope === 'rv' ? 'Reveal-sidan' : ( $scope === 'remiss' ? 'Nedladdning av allmänremiss' : 'Nedladdning av provsvars-PDF' ), $n ), false );
         mbp_portal_insert_order_event( $order->get_id(), 'delivery_locked' );
     }
     $order->save();
@@ -396,7 +397,8 @@ function mbp_dl_rest_notify( WP_REST_Request $req, string $slot = 'pdf' ) {
             'Till min remiss', $link,
             '<p>Du behöver ditt personnummer (10 siffror, utan bindestreck) för att ladda ner filen. Hör av dig till oss om du har frågor.</p>',
             'Din remiss finns nu – Mina Blodprover',
-            'Din remiss finns nu – niptonline.se'
+            'Din remiss finns nu – niptonline.se',
+            'referral_ready'
         );
     } else {
         $sent = mbp_portal_send_patient_mail(
@@ -405,7 +407,8 @@ function mbp_dl_rest_notify( WP_REST_Request $req, string $slot = 'pdf' ) {
             'Till mitt provsvar', $link,
             '<p>Du behöver ditt personnummer (10 siffror, utan bindestreck) för att ladda ner filen. Hör av dig till oss om du har frågor.</p>',
             'Ditt provsvar finns nu – Mina Blodprover',
-            'Ditt provsvar finns nu – niptonline.se'
+            'Ditt provsvar finns nu – niptonline.se',
+            'result_ready'
         );
     }
     if ( ! $sent ) return new WP_Error( 'mbp_mail_failed', 'Mejlet kunde inte skickas. Kontrollera SMTP-inställningarna.', [ 'status' => 500 ] );
@@ -518,7 +521,7 @@ function mbp_dl_rest_patient_pdf( WP_REST_Request $req, string $slot = 'pdf' ) {
         // Kortare livstid efter första nedladdningen, men aldrig längre än maxgränsen.
         $purge = min( mbp_dl_ts( $order->get_meta( $k['purge'] ) ) ?: PHP_INT_MAX, time() + MBP_DL_PDF_AFTER_DL_DAYS * DAY_IN_SECONDS );
         $order->update_meta_data( $k['purge'], gmdate( 'c', $purge ) );
-        $order->add_order_note( sprintf( $slot === 'remiss' ? 'Patienten hämtade remissen för första gången. Raderas senast %s.' : 'Patienten hämtade den redigerade PDF:en för första gången. Raderas senast %s.', gmdate( 'Y-m-d', $purge ) ), false );
+        $order->add_order_note( sprintf( $slot === 'remiss' ? 'Patienten hämtade remissen för första gången. Raderas senast %s.' : 'Patienten hämtade provsvars-PDF:en för första gången. Raderas senast %s.', gmdate( 'Y-m-d', $purge ) ), false );
     }
     $order->update_meta_data( $k['meta'], wp_json_encode( $m ) );
     $order->save();
@@ -682,7 +685,8 @@ function mbp_dl_rest_reveal_link( WP_REST_Request $req ) {
             'Öppna ditt stora ögonblick', $link,
             '<p>Länken är personlig och gäller i en vecka efter att du först öppnat den.' . ( $needs_pnr ? ' Du behöver ditt personnummer (10 siffror, utan bindestreck) för att öppna den.' : '' ) . '</p>',
             'Ditt stora ögonblick väntar – Mina Blodprover',
-            'Ditt stora ögonblick väntar – niptonline.se'
+            'Ditt stora ögonblick väntar – niptonline.se',
+            $needs_pnr ? 'big_moment_pnr' : 'big_moment'
         );
         if ( ! $mailed ) { $order->save(); return new WP_Error( 'mbp_mail_failed', 'Mejlet kunde inte skickas. Länken är skapad men inte skickad.', [ 'status' => 500 ] ); }
         $order->update_meta_data( '_mbp_rv_link_sent_at', mbp_dl_now() );

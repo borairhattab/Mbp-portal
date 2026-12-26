@@ -22,3 +22,6 @@ portal-frontend/dist/assets/
 
 # Lokal stagingmiljö (tools/stage-local.sh): WordPress-kopior, databaser, loggar, inloggning. Aldrig i repot.
 .stage/
+
+# Klinikportalen byggs till dist-klinik; bara klinik.html (dist-klinik/klinik.html) spåras, bundles byggs om från källan.
+portal-frontend/dist-klinik/assets/

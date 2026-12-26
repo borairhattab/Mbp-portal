@@ -90,6 +90,9 @@ function mbp_nipt_render_shortcode( $atts ): string {
 function mbp_nipt_render_assets(): void {
     $api_base = esc_js( home_url( '/wp-json/niptco/v1/nipt' ) );
     $near_api = esc_js( home_url( '/wp-json/niptco/v1/clinics-near' ) );
+    // Norsk text (bokmål) laddas bara för norska ordrar eller på niptonline.no; svenska besökare hämtar den aldrig.
+    $nb_file = dirname( __DIR__ ) . '/assets/nipt-nb.js';
+    $nb_src  = NIPTCO_URL . 'assets/nipt-nb.js?v=' . NIPTCO_VER . '.' . (int) @filemtime( $nb_file );
     ?>
     <style>
         .mbp-nipt {
@@ -432,6 +435,18 @@ function mbp_nipt_render_assets(): void {
             .mbp-nipt-msg-send { width: 100%; padding: 14px 16px; }
         }
 
+        /* Min bokade tid (klinikbokning) */
+        .mbp-nipt-book { margin-top: 18px; }
+        .mbp-nipt-book h3 { margin: 0 0 12px; }
+        .mbp-nipt-book-when { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 0 0 2px; }
+        .mbp-nipt-book-time { font-size: 15px; font-weight: 600; color: var(--nipt-primary-dark); margin: 0 0 14px; font-variant-numeric: tabular-nums; }
+        .mbp-nipt-book-row { padding: 12px 0; border-top: 1px solid var(--nipt-border); }
+        .mbp-nipt-book-lbl { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--nipt-text-muted); margin-bottom: 2px; }
+        .mbp-nipt-book-name { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+        .mbp-nipt-book-sub { color: var(--nipt-text-muted); font-size: 14px; overflow-wrap: anywhere; }
+        .mbp-nipt-book-route { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin-top: 6px; border: 1.5px solid var(--nipt-primary); border-radius: 12px; color: var(--nipt-primary-dark); font-weight: 600; font-size: 15px; text-decoration: none; }
+        .mbp-nipt-book-route:focus-visible { outline: 2px solid var(--nipt-primary); outline-offset: 2px; }
+
         /* Provtagningsställen nära dig */
         .mbp-nipt-near { margin-top: 18px; }
         .mbp-nipt-near h3 { margin: 0 0 6px; }
@@ -544,6 +559,13 @@ function mbp_nipt_render_assets(): void {
         .mbp-nipt-alert-info { border: 1px solid #b9dde5; background: #f1fafc; color: #155f70; }
         .mbp-nipt-alert-warning { border: 1px solid #f0d18a; background: var(--nipt-warning-soft); color: #805d16; }
         .mbp-nipt-alert-error { border: 1px solid #f0b4ae; background: var(--nipt-error-soft); color: #9f2d24; }
+        /* Rött kort högst upp på processidan när personalen skrivit och patienten inte öppnat Meddelanden. */
+        .mbp-nipt-unread-card { display: none; margin: 0 0 18px; padding: 16px 18px; border: 1px solid #e6a3ac; border-left: 6px solid var(--nipt-error); border-radius: 14px; background: var(--nipt-error-soft); box-shadow: var(--nipt-shadow); }
+        .mbp-nipt-unread-card.show { display: block; }
+        .mbp-nipt-unread-card h2 { margin: 0 0 12px; color: var(--nipt-error); font-size: 18px; line-height: 1.3; font-weight: 700; }
+        .mbp-nipt-unread-card button { appearance: none; border: 0; border-radius: 10px; background: var(--nipt-error); color: #fff; font: inherit; font-weight: 700; font-size: 15px; padding: 11px 20px; cursor: pointer; }
+        .mbp-nipt-unread-card button:hover, .mbp-nipt-unread-card button:focus-visible { background: #962f40; }
+        @media (max-width: 560px) { .mbp-nipt-unread-card button { width: 100%; } }
 
         /* Hjälp & footer */
         .mbp-nipt-footnote { margin: 22px 0 0; text-align: center; font-size: 11px; line-height: 1.4; color: var(--nipt-text-muted); opacity: .8; }
@@ -563,6 +585,31 @@ function mbp_nipt_render_assets(): void {
     (function () {
         const API = <?php echo wp_json_encode( $api_base ); ?>;
         const NEAR_API = <?php echo wp_json_encode( $near_api ); ?>;
+        const NB_SRC = <?php echo wp_json_encode( $nb_src ); ?>;
+        const NB_HOST = /(^|\.)niptonline\.no$/i.test( window.location.hostname );
+        let NB = null;          // norsk översättare (assets/nipt-nb.js), bara för norska ordrar
+        let LOC = 'sv-SE';      // språk för datumformat
+
+        function loadNb() {
+            if ( NB ) return Promise.resolve();
+            return new Promise( resolve => {
+                const s = document.createElement( 'script' );
+                s.src = NB_SRC;
+                s.async = true;
+                s.onload = () => {
+                    if ( window.MBP_NB ) {
+                        NB = window.MBP_NB;
+                        LOC = NB.locale;
+                        PK_DAYS.splice( 0, PK_DAYS.length, ...NB.days );
+                        PK_MONTHS.splice( 0, PK_MONTHS.length, ...NB.months );
+                        NB.start( document.body );
+                    }
+                    resolve();
+                };
+                s.onerror = () => resolve(); // faller tillbaka på svenska i stället för att stoppa sidan
+                document.head.appendChild( s );
+            } );
+        }
 
         function qs( name ) {
             return new URLSearchParams( window.location.search ).get( name );
@@ -584,15 +631,15 @@ function mbp_nipt_render_assets(): void {
             if ( ! iso ) return '';
             const d = new Date( iso );
             if ( isNaN( d.getTime() ) ) return iso;
-            return d.toLocaleDateString( 'sv-SE', { day: 'numeric', month: 'long', year: 'numeric' } );
+            return d.toLocaleDateString( LOC, { day: 'numeric', month: 'long', year: 'numeric' } );
         }
 
         function fmtDateTime( iso ) {
             if ( ! iso ) return '';
             const d = new Date( iso );
             if ( isNaN( d.getTime() ) ) return iso;
-            return d.toLocaleDateString( 'sv-SE', { day: 'numeric', month: 'long', year: 'numeric' } )
-                + ' kl. ' + d.toLocaleTimeString( 'sv-SE', { hour: '2-digit', minute: '2-digit' } );
+            return d.toLocaleDateString( LOC, { day: 'numeric', month: 'long', year: 'numeric' } )
+                + ' kl. ' + d.toLocaleTimeString( LOC, { hour: '2-digit', minute: '2-digit' } );
         }
 
         /* =========================================================
@@ -664,7 +711,7 @@ function mbp_nipt_render_assets(): void {
                 buttonLabel: 'Svara på enkäten',
             } : null;
 
-            // Redigerad PDF uppladdad av personalen: hämtas på den här sidan (se renderDeliveryCard).
+            // Provsvars-PDF uppladdad av personalen: hämtas på den här sidan (se renderDeliveryCard).
             const pdfAvail = !! ( data.delivery && data.delivery.pdf && data.delivery.pdf.available );
 
             let nextAction;
@@ -909,6 +956,48 @@ function mbp_nipt_render_assets(): void {
         }
 
         /* =========================================================
+           Min bokade tid: tid hos kliniken (satt av personalen eller kliniken), kliniknamn, adress, vårdgivare och vägbeskrivning.
+           Vägbeskrivningen är en vanlig Google Maps-länk med bara klinikens adress: patientens adress skickas inte.
+           ========================================================= */
+        function renderBookingCard( b ) {
+            const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec( b.at || '' );
+            if ( ! m ) return null;
+            const card = el( 'section', { class: 'mbp-nipt-card mbp-nipt-book', 'aria-label': 'Min bokade tid' } );
+            card.appendChild( el( 'h3', { text: 'Min bokade tid' } ) );
+            const day = new Date( Date.UTC( +m[1], +m[2] - 1, +m[3] ) );
+            let when = day.toLocaleDateString( LOC, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } );
+            when = when.charAt( 0 ).toUpperCase() + when.slice( 1 );
+            card.appendChild( el( 'p', { class: 'mbp-nipt-book-when', text: when } ) );
+            card.appendChild( el( 'p', { class: 'mbp-nipt-book-time', text: 'kl. ' + m[4] + '.' + m[5] } ) );
+
+            const place = el( 'div', { class: 'mbp-nipt-book-row' } );
+            place.appendChild( el( 'span', { class: 'mbp-nipt-book-lbl', text: 'Klinik' } ) );
+            place.appendChild( el( 'div', { class: 'mbp-nipt-book-name', text: b.clinic } ) );
+            if ( b.address ) place.appendChild( el( 'div', { class: 'mbp-nipt-book-sub', text: b.address } ) );
+            card.appendChild( place );
+
+            if ( b.providers && b.providers.length ) {
+                const prov = el( 'div', { class: 'mbp-nipt-book-row' } );
+                prov.appendChild( el( 'span', { class: 'mbp-nipt-book-lbl', text: 'Vårdgivare' } ) );
+                b.providers.forEach( p => {
+                    const line = el( 'div', { class: 'mbp-nipt-book-name' } );
+                    line.appendChild( document.createTextNode( p.name + ' ' ) );
+                    line.appendChild( el( 'span', { class: 'mbp-nipt-book-sub', text: p.title } ) );
+                    prov.appendChild( line );
+                } );
+                card.appendChild( prov );
+            }
+
+            const dest = b.address ? b.address + ', ' + ( b.country === 'NO' ? 'Norge' : 'Sverige' ) : b.clinic;
+            const a = el( 'a', { class: 'mbp-nipt-book-route', href: 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent( dest ), target: '_blank', rel: 'noopener noreferrer' } );
+            a.appendChild( document.createTextNode( 'Vägbeskrivning ' ) );
+            a.appendChild( el( 'span', { text: '↗', 'aria-hidden': 'true' } ) );
+            card.appendChild( a );
+            card.appendChild( el( 'p', { class: 'mbp-nipt-near-fine', text: 'Vägbeskrivningen öppnas i Google Maps i en ny flik.' } ) );
+            return card;
+        }
+
+        /* =========================================================
            Paketkort (PostNord). Servern (mbp_pnp_build) har redan översatt status till
            steg, rubrik och text; här ritas bara kortet. Kit och retur visas aldrig samtidigt.
            ========================================================= */
@@ -1007,7 +1096,7 @@ function mbp_nipt_render_assets(): void {
             return card;
         }
 
-        /* Redigerad provsvars-PDF: hämtas med personnumret. Filen kommer från niptonline.se (proxy), aldrig från en annan domän. */
+        /* Provsvars-PDF: hämtas med personnumret. Filen kommer från niptonline.se (proxy), aldrig från en annan domän. */
         /* Läsläge: patienten kan granska sina inskickade hälsodeklarationssvar (personnumret maskat av servern).
            Rättelse görs av personalen som öppnar deklarationen (se hdCorrection). */
         function renderHdReviewCard( token, submittedAt, canEdit, onEdit ) {
@@ -1070,12 +1159,12 @@ function mbp_nipt_render_assets(): void {
         }
 
         function renderDeliveryCard( token, delivery, kind ) {
-            // kind: 'remiss' = allmänremiss (egen väg och eget spärrfack), annars den redigerade provsvars-PDF:en.
+            // kind: 'remiss' = allmänremiss (egen väg och eget spärrfack), annars provsvars-PDF:en.
             const isRemiss = kind === 'remiss';
             const cfg = isRemiss
                 ? { title: 'Din remiss', intro: 'Skriv in ditt personnummer och tryck på knappen för att ladda ner din remiss.', btn: 'Tryck här för att ladda ner din remiss',
                     endpoint: <?php echo wp_json_encode( home_url( '/wp-json/niptco/v1/nipt-remiss' ) ); ?>, file: 'remiss.pdf', done: 'Din remiss har laddats ner. Hittar du den inte, kolla mappen Hämtade filer.', id: 'mbp-nipt-dl-pnr-remiss' }
-                : { title: 'Hämta ditt provsvar', intro: 'Ditt provsvar har anpassats efter dina önskemål och finns här som en PDF-fil. Skriv in ditt personnummer för att ladda ner den.', btn: 'Ladda ner provsvar',
+                : { title: 'Hämta ditt provsvar', intro: 'Ditt provsvar finns här som en PDF-fil. Skriv in ditt personnummer, 10 siffror utan bindestreck, för att ladda ner den.', btn: 'Ladda ner provsvar',
                     endpoint: <?php echo wp_json_encode( home_url( '/wp-json/niptco/v1/nipt-pdf' ) ); ?>, file: 'provsvar.pdf', done: 'Ditt provsvar har laddats ner. Hittar du det inte, kolla mappen Hämtade filer.', id: 'mbp-nipt-dl-pnr' };
             const card = el( 'section', { class: 'mbp-nipt-next-action', 'aria-live': 'polite' } );
             card.appendChild( el( 'div', { class: 'mbp-nipt-next-icon' }, [ nextActionIcon( 'hd' ) ] ) );
@@ -1109,7 +1198,7 @@ function mbp_nipt_render_assets(): void {
             function download() {
                 msg.className = ''; msg.textContent = '';
                 const pnr = input.value.replace( /[\s-]/g, '' );
-                if ( ! /^(\d{10}|\d{12})$/.test( pnr ) ) { showMsg( 'error', 'Ange ditt personnummer med 10 siffror, utan bindestreck.' ); input.focus(); return; }
+                if ( ! ( NB ? NB.pnrRe : /^(\d{10}|\d{12})$/ ).test( pnr ) ) { showMsg( 'error', 'Ange ditt personnummer med 10 siffror, utan bindestreck.' ); input.focus(); return; }
                 btn.disabled = true; btn.textContent = 'Hämtar…';
                 fetch( cfg.endpoint, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
@@ -1468,7 +1557,7 @@ function mbp_nipt_render_assets(): void {
                     return;
                 }
 
-                const pretty = new Intl.DateTimeFormat( 'sv-SE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } ).format( new Date( ga.utc ) );
+                const pretty = new Intl.DateTimeFormat( LOC, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } ).format( new Date( ga.utc ) );
                 const q = el( 'div', {} );
                 q.appendChild( document.createTextNode( 'Med beräknat förlossningsdatum ' + pretty + ' är du i ' ) );
                 q.appendChild( el( 'strong', { text: 'graviditetsvecka ' + ga.weeks + '+' + ga.d } ) );
@@ -2067,9 +2156,11 @@ function mbp_nipt_render_assets(): void {
 
         async function loadAndRender( root, token ) {
             let res, data;
+            if ( NB_HOST ) await loadNb();
             try {
                 res = await fetch( API + '/nipt-process/status?token=' + encodeURIComponent( token ), { cache: 'no-store' } );
                 data = await res.json().catch( () => ( {} ) );
+                if ( data && data.market === 'NO' ) await loadNb();
             } catch ( err ) {
                 renderFatal( root, 'Något gick fel', 'Det gick inte att hämta dina uppgifter just nu. Försök igen om en stund.', () => loadAndRender( root, token ) );
                 return;
@@ -2129,6 +2220,20 @@ function mbp_nipt_render_assets(): void {
             const panelProcess  = el( 'div', { class: 'mbp-nipt-panel active' } );
             const panelMessages = el( 'div', { class: 'mbp-nipt-panel' } );
 
+            // Rött varningskort överst på processidan när det finns oläst meddelande från läkaren.
+            // Visas/döljs av applyUnread() längre ner (samma räknare som den röda siffran på fliken).
+            const unreadTitle = el( 'h2', { text: '' } );
+            const unreadOpen  = el( 'button', { type: 'button', text: 'Öppna meddelandet' } );
+            const unreadCard  = el( 'section', { class: 'mbp-nipt-unread-card', role: 'status', 'aria-live': 'polite' }, [
+                unreadTitle,
+                unreadOpen,
+            ] );
+            panelProcess.appendChild( unreadCard );
+            unreadOpen.addEventListener( 'click', () => {
+                selectTab( 'messages' );
+                tabBar.scrollIntoView( { behavior: 'smooth', block: 'start' } );
+            } );
+
             function selectTab( which ) {
                 const toProcess = which === 'process';
                 tabProcessBtn.classList.toggle( 'active', toProcess );
@@ -2139,6 +2244,7 @@ function mbp_nipt_render_assets(): void {
                 panelMessages.classList.toggle( 'active', ! toProcess );
 
                 if ( ! toProcess ) {
+                    unreadCard.classList.remove( 'show' );
                     tabBadge.style.display = 'none';
                     tabMessagesBtn.classList.remove( 'has-unread' );
                     tabMsgSub.textContent = 'Skriv till din läkare';
@@ -2252,6 +2358,11 @@ function mbp_nipt_render_assets(): void {
             }
             // Formuläret öppnas direkt under kortet det hör till (hälsodeklaration/provtagning), före kortet med provtagningsställen.
             panelProcess.appendChild( formHost );
+            // Bokad tid hos kliniken (bara när en tid är satt och provet inte är taget).
+            if ( data.booking ) {
+                const bookCard = renderBookingCard( data.booking );
+                if ( bookCard ) panelProcess.appendChild( bookCard );
+            }
             // Inskickad hälsodeklaration: läsläge (inte när den är öppnad för rättelse, då är formuläret nästa åtgärd).
             // Personalen väljer per order om patienten ser svaren (data.hd.access: none/view/edit). Standard: ingenting.
             if ( data.hd.status === 'submitted' && ! data.hd.reopened && ( data.hd.access === 'view' || data.hd.access === 'edit' ) ) {
@@ -2287,11 +2398,15 @@ function mbp_nipt_render_assets(): void {
             /* ---------- Meddelanden-panel ---------- */
             function applyUnread( n ) {
                 if ( n > 0 && ! panelMessages.classList.contains( 'active' ) ) {
+                    unreadTitle.textContent = n === 1 ? 'Du har 1 nytt meddelande från din läkare' : 'Du har ' + n + ' nya meddelanden från din läkare';
+                    unreadOpen.textContent = n === 1 ? 'Öppna meddelandet' : 'Öppna meddelandena';
+                    unreadCard.classList.add( 'show' );
                     tabBadge.textContent = n > 9 ? '9+' : String( n );
                     tabBadge.style.display = 'inline-flex';
                     tabMessagesBtn.classList.add( 'has-unread' );
                     tabMsgSub.textContent = n === 1 ? '1 nytt från din läkare' : n + ' nya från din läkare';
                 } else {
+                    unreadCard.classList.remove( 'show' );
                     tabBadge.style.display = 'none';
                     tabMessagesBtn.classList.remove( 'has-unread' );
                     tabMsgSub.textContent = 'Skriv till din läkare';

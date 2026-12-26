@@ -49,7 +49,7 @@ add_action( 'rest_api_init', function () {
 } );
 
 /*
- * Redigerad provsvars-PDF. Eget anrop (inte i allowlisten ovan) eftersom svaret är binärt: PDF:en
+ * Provsvars-PDF. Eget anrop (inte i allowlisten ovan) eftersom svaret är binärt: PDF:en
  * hämtas server-till-server från minablodprover.se och skickas till patienten från niptonline.se,
  * så att patienten aldrig ser en annan domän. Token och personnummer går bara i POST-body.
  * Strypt per IP här (där patientens riktiga adress syns).

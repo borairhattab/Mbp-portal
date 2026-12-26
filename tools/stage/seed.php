@@ -60,6 +60,15 @@ foreach ( $stage_slugs as $slug ) {
 }
 $stage_made[] = 'faktakollen';
 
+// Dolda norska kassan på .se: /no/ (tom förälder) med /no/kassa/ och /no/tack/ som barn (samma sidnamn som de vanliga sidorna).
+$stage_no = (int) ( get_page_by_path( 'no' )->ID ?? 0 );
+if ( ! $stage_no ) $stage_no = (int) wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => 'no', 'post_title' => 'No', 'post_content' => '' ] );
+foreach ( [ 'kassa' => '[niptonline_kassa]', 'tack' => '[niptonline_tack]' ] as $stage_slug => $stage_sc ) {
+	if ( ! get_page_by_path( 'no/' . $stage_slug ) ) wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $stage_slug, 'post_title' => ucfirst( $stage_slug ), 'post_content' => $stage_sc, 'post_parent' => $stage_no ] );
+	$stage_made[] = 'no/' . $stage_slug;
+}
+$stage_made[] = 'no';
+
 // Startsida (front-page.php i temat används oavsett, men WordPress vill ha en statisk förstasida).
 $stage_front = stage_make_page( 'startsida', '' );
 if ( $stage_front ) { update_option( 'show_on_front', 'page' ); update_option( 'page_on_front', $stage_front ); }

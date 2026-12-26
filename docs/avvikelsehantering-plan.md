@@ -36,3 +36,16 @@ En avvikelse är en händelse i vår hantering — **inte** en känd medicinsk r
 ## Referens
 
 Göta Vaccins skriftliga rutin (separat dokument hos dem, `Rutin-avvikelsehantering.md`) beskriver samma process i ord: rapportering utan fördröjning → MAL bedömer allvarlighetsgrad och ev. Lex Maria → beslutad åtgärd → löpande uppföljning → årlig patientsäkerhetsberättelse (ansvarig: verksamhetschefen). Mina Blodprover behöver ett eget, motsvarande skriftligt rutindokument — det är inte skrivet ännu och ingår inte i den här filen, men bör tas fram parallellt med den tekniska lösningen.
+
+
+## Flera verksamheter och kliniker (byggt 2026-12-25, se `tools/deploy-avvikelse-verksamhet.sh`)
+
+Planen ovan skrevs när portalen bara hade en verksamhet. Nu gäller:
+
+- **Verksamhet är obligatorisk** på varje avvikelse: `minablodprover`, `niptonline_se`, `niptonline_no`, `provitalia` (varumärke + marknad, samma indelning som ordernumren MBP/NO/NOR/PV). Kod: `includes/deviation-scope.php`.
+- **Order:** valfri, men måste tillhöra vald verksamhet (servern avvisar annars). Personal söker bara bland ordrar i vald verksamhet.
+- **Personal** (ägare och läkare) kan rapportera för alla verksamheter. Bara ägaren ser, filtrerar (per verksamhet) och bedömer rapporterna. Räknaren i navigeringen räknar alla ohanterade, även klinikernas.
+- **Kliniker** rapporterar i klinikportalen (menyval Avvikelser). Behörigheten styrs av kolumnen `mbp_clinics.services` (kommaseparerade verksamheter), som ägaren ställer in i Inställningar > Kliniker > Samarbetet gäller. Servern kräver att (1) verksamheten finns i klinikens lista (annars 403) och (2) ordern, om en anges, har `_mbp_clinic_id` = kliniken (annars 404, samma svar som "finns inte"). Klinik-id kommer alltid från inloggningen. Kliniken ser inte rapporten igen efter inskick. Högst 10 rapporter per timme och användare. Allt loggas i klinikens revisionslogg (`DEVIATION_REPORTED`).
+- **Strömstad:** niptonline.se + niptonline.no. Ingen klinik har Provitalia eller Mina Blodprover. Ny klinik utan val kan inte rapportera något.
+- **Tabellen** `mbp_deviation_reports` har fått `reporter_type` (`staff`/`clinic`, id-serierna för personal och klinikanvändare är skilda), `clinic_id` och `business`. Äldre rapporter har `business = ''`: visas som "Ej angiven", eller härleds från ordern om den finns.
+- **Ej gjort:** kliniken ser inte status på sina egna rapporter; klinikportalens patientlista och övriga funktioner är fortfarande bara niptonline (behörighetslistan styr än så länge bara avvikelser).

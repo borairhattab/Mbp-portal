@@ -219,6 +219,7 @@ function mbp_portal_niptonline_validate_coupon( WP_REST_Request $req ) {
 
     $slug = sanitize_key( (string) ( $p['package_slug'] ?? '' ) );
     $code = (string) ( $p['coupon'] ?? '' );
+    $is_no = mbp_no_requested( $p );
 
     $map          = mbp_portal_niptonline_package_map();
     $variation_id = (int) ( $map[ $slug ] ?? 0 );
@@ -227,9 +228,12 @@ function mbp_portal_niptonline_validate_coupon( WP_REST_Request $req ) {
         return new WP_REST_Response( [ 'ok' => false, 'message' => 'Okänt provpaket.' ], 200 );
     }
 
-    $result = mbp_portal_niptonline_coupon_check( $code, $variation, (float) $variation->get_price() );
+    $price  = $is_no ? mbp_no_price( $slug ) : (float) $variation->get_price();
+    if ( $price === null ) return new WP_REST_Response( [ 'ok' => false, 'message' => mbp_no_msg( 'Okänt provpaket.' ) ], 200 );
+    $result = mbp_portal_niptonline_coupon_check( $code, $variation, $price );
+    if ( $is_no ) $result = mbp_no_coupon_filter( $result );
     if ( ! $result['ok'] ) {
-        return new WP_REST_Response( [ 'ok' => false, 'message' => $result['message'] ], 200 );
+        return new WP_REST_Response( [ 'ok' => false, 'message' => $is_no ? mbp_no_msg( $result['message'] ) : $result['message'] ], 200 );
     }
 
     return new WP_REST_Response( [
@@ -250,6 +254,15 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
     $p = $req->get_json_params();
     if ( ! is_array( $p ) ) $p = $req->get_params();
     $g = static function ( $k ) use ( $p ) { return isset( $p[ $k ] ) ? trim( (string) $p[ $k ] ) : ''; };
+
+    // Norska kassan (market=NO): NOK, fødselsnummer, klinikval och avgift för kit hem. Se includes/market-checkout.php.
+    // Svenska beställningar tar exakt samma väg som förut.
+    $is_no = mbp_no_requested( $p );
+    if ( $is_no ) {
+        $err = static function ( string $msg, int $status = 200 ) {
+            return new WP_REST_Response( [ 'ok' => false, 'message' => mbp_no_msg( $msg ) ], $status );
+        };
+    }
 
     $slug       = sanitize_key( $g( 'package_slug' ) );
     $coupon_raw = $g( 'coupon' );
@@ -272,15 +285,30 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
         if ( $f[ $k ] === '' ) return $err( 'Fyll i alla obligatoriska fält.' );
     }
     if ( ! is_email( $f['email'] ) ) return $err( 'Ogiltig e-postadress.' );
-    $phone_norm = preg_replace( '/[^\d+]/', '', $f['phone'] );
-    if ( ! preg_match( '/^07\d{8}$/', $phone_norm )
-        && ! preg_match( '/^(\+46|0046)7\d{8}$/', $phone_norm )
-        && ! preg_match( '/^\+[1-9]\d{7,14}$/', $phone_norm ) ) {
-        return $err( 'Ange ett giltigt mobilnummer.' );
-    }
-    if ( ! preg_match( '/^\d{12}$/', mbp_portal_niptonline_pnr_normalize12( $pnr ) )
-        || ! mbp_portal_niptonline_pnr_luhn_ok( substr( mbp_portal_niptonline_pnr_normalize12( $pnr ), 2 ) ) ) {
-        return $err( 'Ogiltigt personnummer. Formatet är ÅÅÅÅMMDD-XXXX.' );
+    $no_clinic = $no_help = $pnr_stored = null;
+    if ( $is_no ) {
+        $phone_e164 = mbp_no_phone_normalize( $f['phone'] );
+        if ( $phone_e164 === null ) return $err( 'Ange ett giltigt mobilnummer.' );
+        $f['phone'] = $phone_e164;
+        if ( ! mbp_no_postcode_ok( $f['postcode'] ) ) return $err( 'Ogiltigt postnummer.' );
+        $f['postcode'] = trim( $f['postcode'] );
+        $fnr = mbp_fnr_normalize( $pnr );
+        if ( $fnr === null ) return $err( 'Ogiltigt fødselsnummer.' );
+        $no_clinic = mbp_no_clean_clinic_choice( $p );
+        if ( isset( $no_clinic['error'] ) ) return $err( $no_clinic['error'] );
+        $no_help = mbp_no_booking_help( $p );
+    } else {
+        $phone_norm = preg_replace( '/[^\d+]/', '', $f['phone'] );
+        if ( ! preg_match( '/^07\d{8}$/', $phone_norm )
+            && ! preg_match( '/^(\+46|0046)7\d{8}$/', $phone_norm )
+            && ! preg_match( '/^\+[1-9]\d{7,14}$/', $phone_norm ) ) {
+            return $err( 'Ange ett giltigt mobilnummer.' );
+        }
+        // Svenskt personnummer. Undantag: en dold länk (?fnr=1) släpper igenom norskt fødselsnummer (11 siffror) på den svenska kassan.
+        $pnr_stored = mbp_portal_niptonline_pnr_accept( $pnr, $g( 'allow_fnr' ) === '1' );
+        if ( $pnr_stored === null ) {
+            return $err( 'Ogiltigt personnummer. Formatet är ÅÅÅÅMMDD-XXXX.' );
+        }
     }
 
     $map = mbp_portal_niptonline_package_map();
@@ -294,8 +322,11 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
     // förhandsgranskning), samma biverkningsfria kontroll som
     // mbp_portal_niptonline_validate_coupon() använder.
     $coupon_result = null;
+    $pkg_price = $is_no ? mbp_no_price( $slug ) : (float) $variation->get_price();
+    if ( $pkg_price === null ) return $err( 'Det valda provpaketet kunde inte hittas.' );
     if ( $coupon_raw !== '' ) {
-        $coupon_result = mbp_portal_niptonline_coupon_check( $coupon_raw, $variation, (float) $variation->get_price() );
+        $coupon_result = mbp_portal_niptonline_coupon_check( $coupon_raw, $variation, $pkg_price );
+        if ( $is_no ) $coupon_result = mbp_no_coupon_filter( $coupon_result );
         if ( ! $coupon_result['ok'] ) {
             return $err( $coupon_result['message'] );
         }
@@ -306,6 +337,14 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
     if ( is_wp_error( $order ) ) return $err( 'Kunde inte skapa order.', 500 );
 
     $order->add_product( $variation, 1 );
+    if ( $is_no ) {
+        // Priset i NOK: paketraden får NOK-beloppet, valutan sätts i mbp_no_apply_to_order() nedan.
+        foreach ( $order->get_items( 'line_item' ) as $line_item ) {
+            $line_item->set_subtotal( $pkg_price );
+            $line_item->set_total( $pkg_price );
+            $line_item->save();
+        }
+    }
 
     if ( $coupon_result ) {
         // Lägger till posten manuellt i stället för $order->apply_coupon() –
@@ -336,7 +375,7 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
         'first_name' => $f['first_name'], 'last_name' => $f['last_name'],
         'address_1'  => $f['address_1'],  'address_2' => $f['address_2'],
         'city'       => $f['city'],       'postcode'  => $f['postcode'],
-        'country'    => 'SE',
+        'country'    => $is_no ? 'NO' : 'SE',
     ];
     $order->set_address( $addr + [ 'email' => $f['email'], 'phone' => $f['phone'] ], 'billing' );
     $order->set_address( $addr, 'shipping' );
@@ -344,6 +383,7 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
     $order->set_payment_method_title( 'Kort' ); // förfinas till faktisk metod när PI:t bekräftats
     $order->update_meta_data( '_mbp_brand', 'niptonline' );
     $order->update_meta_data( '_created_via', 'niptonline' );
+    if ( $is_no ) mbp_no_apply_to_order( $order, $no_clinic, $no_help );
 
     $order->update_meta_data( '_mbp_package_slug', $slug ); // för GA4-fallbacken, se mbp_portal_niptonline_ga4_mp_check
     if ( $ga_client_id !== '' ) {
@@ -368,16 +408,17 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
         $note_lines[] = 'Annan viktig information från kunden:';
         $note_lines[] = $extra_info;
     }
+    if ( $is_no ) $note_lines = array_merge( $note_lines, [ '' ], mbp_no_note_lines( $no_clinic, $no_help ) );
     $order->set_customer_note( implode( "\n", $note_lines ) );
 
     $order->calculate_totals();
 
     // personnummer krypterat
-    $pnr12  = mbp_portal_niptonline_pnr_normalize12( $pnr );
+    $pnr12  = $is_no ? (string) $fnr : (string) $pnr_stored;
     $cipher = mbp_portal_niptonline_pnr_encrypt( $pnr12 );
     if ( $cipher !== false ) {
         $order->update_meta_data( '_mbp_pnr_enc', $cipher );
-        $order->update_meta_data( '_mbp_pnr_masked', substr( $pnr12, 0, 8 ) . '-****' );
+        $order->update_meta_data( '_mbp_pnr_masked', strlen( $pnr12 ) === 11 ? mbp_portal_mask_pnr( $pnr12 ) : substr( $pnr12, 0, 8 ) . '-****' );
     }
     $order->save();
 
@@ -387,7 +428,7 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
         'amount'                 => $amount,
         'currency'               => strtolower( $order->get_currency() ),
         'capture_method'         => 'automatic',
-        'description'            => 'niptonline.se order #' . $order->get_id(),
+        'description'            => ( $is_no ? 'niptonline.no order #' : 'niptonline.se order #' ) . $order->get_id(),
         'metadata[order_id]'     => $order->get_id(),
         'metadata[order_key]'    => $order->get_order_key(),
         'metadata[brand]'        => 'niptonline',
@@ -525,6 +566,7 @@ function mbp_portal_niptonline_stripe_post( string $path, string $body ) {
 /* ---------------- packages ---------------- */
 
 function mbp_portal_niptonline_packages( WP_REST_Request $req ) {
+    $is_no    = mbp_no_requested( (array) $req->get_params() ); // norska kassan: priser i NOK (market.php/market-checkout.php)
     $map      = mbp_portal_niptonline_package_map();
     $included = mbp_portal_niptonline_package_included();
     $out      = [];
@@ -534,18 +576,20 @@ function mbp_portal_niptonline_packages( WP_REST_Request $req ) {
         if ( ! ( $v instanceof WC_Product ) || ! $v->is_type( 'variation' ) ) {
             continue;
         }
+        $no_price = $is_no ? mbp_no_price( $slug ) : null;
+        if ( $is_no && $no_price === null ) continue;
         $out[] = [
             'slug'          => $slug,
             'name'          => $v->get_name(),          // "NIPT test online - NIPT PRO"
             'variation_id'  => (int) $variation_id,
             'product_id'    => (int) $v->get_parent_id(),
             'sku'           => $v->get_sku(),
-            'price'         => (float) $v->get_price(),
-            'regular_price' => (float) $v->get_regular_price(),
-            'currency'      => get_woocommerce_currency(),
+            'price'         => $is_no ? (float) $no_price : (float) $v->get_price(),
+            'regular_price' => $is_no ? (float) $no_price : (float) $v->get_regular_price(),
+            'currency'      => $is_no ? 'NOK' : get_woocommerce_currency(),
             'active'        => ( $v->get_status() === 'publish' && $v->is_purchasable() && $v->is_in_stock() ),
             'included'      => $included[ $slug ] ?? [],
-        ];
+        ] + ( $is_no ? [ 'kit_fee' => mbp_no_kit_fee() ] : [] ); // norska kassan visar avgiften för kit hem från samma källa som debiteringen
     }
 
     $res = rest_ensure_response( [ 'packages' => $out ] );
@@ -845,6 +889,21 @@ function mbp_portal_niptonline_ga_confirm( WP_REST_Request $req ) {
 /* ---------------- attach-pnr ---------------- */
 /* Samma normalisering/validering/kryptering som MBP_PNR_Secure_Fixed. */
 
+/**
+ * Personnumret som ska sparas, eller null om det inte godtas. Normalt 12 siffror (svenskt, Luhn-kontrollerat).
+ * Med $allow_fnr (dold länk ?fnr=1 på svenska kassan) godtas även ett norskt fødselsnummer på 11 siffror, sparat som 11 siffror
+ * (samma format som norska ordrar; portalens maskning och nedladdningskontrollen hanterar det).
+ */
+function mbp_portal_niptonline_pnr_accept( string $pnr, bool $allow_fnr = false ): ?string {
+    $p12 = mbp_portal_niptonline_pnr_normalize12( $pnr );
+    if ( preg_match( '/^\d{12}$/', $p12 ) && mbp_portal_niptonline_pnr_luhn_ok( substr( $p12, 2 ) ) ) return $p12;
+    if ( $allow_fnr ) {
+        $fnr = mbp_fnr_normalize( $pnr );
+        if ( $fnr !== null ) return $fnr;
+    }
+    return null;
+}
+
 function mbp_portal_niptonline_pnr_normalize12( string $pnr ): string {
     $digits = preg_replace( '/\D+/', '', $pnr );
     if ( strlen( $digits ) === 10 ) {
@@ -913,9 +972,16 @@ function mbp_portal_niptonline_attach_pnr( WP_REST_Request $req ) {
         return $deny( 'mbp_locked', 'Ordern är för gammal för att koppla personnummer.', 409 );
     }
 
-    $pnr12 = mbp_portal_niptonline_pnr_normalize12( $pnr );
-    if ( ! preg_match( '/^\d{12}$/', $pnr12 ) || ! mbp_portal_niptonline_pnr_luhn_ok( substr( $pnr12, 2 ) ) ) {
-        return new WP_Error( 'mbp_bad_pnr', 'Ogiltigt personnummer. Formatet är ÅÅÅÅMMDD-XXXX.', [ 'status' => 422 ] );
+    if ( mbp_portal_order_market( $order ) === 'NO' ) {
+        $pnr12 = (string) mbp_fnr_normalize( $pnr ); // 11 siffror
+        if ( $pnr12 === '' ) {
+            return new WP_Error( 'mbp_bad_pnr', 'Ogiltigt fødselsnummer (11 siffror).', [ 'status' => 422 ] );
+        }
+    } else {
+        $pnr12 = mbp_portal_niptonline_pnr_normalize12( $pnr );
+        if ( ! preg_match( '/^\d{12}$/', $pnr12 ) || ! mbp_portal_niptonline_pnr_luhn_ok( substr( $pnr12, 2 ) ) ) {
+            return new WP_Error( 'mbp_bad_pnr', 'Ogiltigt personnummer. Formatet är ÅÅÅÅMMDD-XXXX.', [ 'status' => 422 ] );
+        }
     }
 
     $cipher = mbp_portal_niptonline_pnr_encrypt( $pnr12 );
@@ -924,7 +990,7 @@ function mbp_portal_niptonline_attach_pnr( WP_REST_Request $req ) {
     }
 
     $order->update_meta_data( '_mbp_pnr_enc', $cipher );
-    $order->update_meta_data( '_mbp_pnr_masked', substr( $pnr12, 0, 8 ) . '-****' );
+    $order->update_meta_data( '_mbp_pnr_masked', mbp_portal_mask_pnr( $pnr12 ) );
     $order->save();
 
     return rest_ensure_response( [ 'ok' => true ] );

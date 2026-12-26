@@ -273,6 +273,7 @@ function mbp_pnx_public_row( array $r, array $ctx, bool $with_events = false ): 
 	if ( $r['source'] === 'manual' ) $name = $r['purged_at'] ? '' : (string) $r['party_name'];
 
 	$flags  = [];
+	$is_reserve = mbp_pnx_is_reserve( (string) $r['note'] );
 	$final  = (int) $r['is_final'] === 1;
 	$booked = strtotime( (string) $r['booked_at'] ) ?: $now;
 	$handed = $r['handed_in_at'] ? strtotime( (string) $r['handed_in_at'] ) : 0;
@@ -282,7 +283,7 @@ function mbp_pnx_public_row( array $r, array $ctx, bool $with_events = false ): 
 		if ( $r['dir'] === 'in' && ! $handed ) {
 			$sib = $r['group_id'] !== '' ? ( $ctx['out_by_group'][ $r['group_id'] ] ?? null ) : null;
 			$ref = $sib === null ? $booked : ( $sib ? strtotime( $sib ) : 0 );   // kitet ej levererat än: ingen varning
-			if ( $ref && $now - $ref > (int) $ctx['s']['warnInDays'] * DAY_IN_SECONDS ) $flags[] = 'late_in';
+			if ( $ref && ! mbp_pnx_is_reserve( (string) $r['note'] ) && $now - $ref > (int) $ctx['s']['warnInDays'] * DAY_IN_SECONDS ) $flags[] = 'late_in';
 		}
 		if ( $handed && $r['last_event_at'] && $now - strtotime( (string) $r['last_event_at'] ) > 5 * DAY_IN_SECONDS ) $flags[] = 'stalled';
 	}
@@ -297,7 +298,9 @@ function mbp_pnx_public_row( array $r, array $ctx, bool $with_events = false ): 
 		'orderNumber'   => $onr ?: null,
 		'name'          => $name,
 		'purged'        => (bool) $r['purged_at'],
-		'note'          => (string) $r['note'],
+		'note'          => mbp_pnx_is_reserve( (string) $r['note'] ) ? mbp_pnx_reserve_text( (string) $r['note'] ) : (string) $r['note'],
+		'reserve'       => $is_reserve,
+		'expiresAt'     => $is_reserve && ! $handed && ! $final ? mbp_pnx_reserve_expiry( (string) $r['booked_at'] ) : null,
 		'bookedAt'      => $r['booked_at'],
 		'bookedBy'      => $r['booked_by'],
 		'status'        => $r['status'],
@@ -362,6 +365,43 @@ function mbp_pnx_get( int $id ): ?array {
 	return $r ?: null;
 }
 
+/* ------------------------------------------------------------ reservetiketter */
+
+/*
+ * Reservetiketter: returetiketter med Galenius Health AB som avsändare som bokas i förväg och läggs i en kartong med provkit
+ * till kliniken. Varje bokning ger egna försändelsenummer, så de är unika. De är markerade i anteckningsfältet och
+ * varnar aldrig för "retur ej inlämnad" (de ska ligga i väntan på en patient). En etikett är giltig i 2 månader hos PostNord
+ * (ägaren 2026-12-21); oanvända etiketter debiteras inte. Giltighetstiden visas i listan.
+ */
+const MBP_PNX_RESERVE_TAG   = '[reserv]';
+const MBP_PNX_RESERVE_VALID = '+2 months';
+
+function mbp_pnx_is_reserve( string $note ): bool {
+	return strncmp( $note, MBP_PNX_RESERVE_TAG, strlen( MBP_PNX_RESERVE_TAG ) ) === 0;
+}
+
+/** Anteckning med markering först (användarens text efter), högst 255 tecken. */
+function mbp_pnx_reserve_note( string $note ): string {
+	$note = trim( preg_replace( '/^' . preg_quote( MBP_PNX_RESERVE_TAG, '/' ) . '\s*/', '', $note ) );
+	return mbp_pn_clean_str( MBP_PNX_RESERVE_TAG . ( $note !== '' ? ' ' . $note : '' ), 255 );
+}
+
+function mbp_pnx_reserve_text( string $note ): string {
+	return trim( preg_replace( '/^' . preg_quote( MBP_PNX_RESERVE_TAG, '/' ) . '\s*/', '', $note ) );
+}
+
+/** Sista dag etiketten gäller (Y-m-d), räknat från bokningen. */
+function mbp_pnx_reserve_expiry( string $booked_at ): ?string {
+	$t = strtotime( $booked_at );
+	return $t ? gmdate( 'Y-m-d', strtotime( MBP_PNX_RESERVE_VALID, $t ) ) : null;
+}
+
+/** Avsändaruppgifterna för en reservetikett (Galenius Health AB ur inställningarna). */
+function mbp_pnx_reserve_party( array $s ): array {
+	$rs = (array) ( $s['returnSender'] ?? [] );
+	return [ 'name' => (string) ( $rs['name'] ?? '' ), 'address1' => (string) ( $rs['street'] ?? '' ), 'postcode' => (string) ( $rs['postcode'] ?? '' ), 'city' => (string) ( $rs['city'] ?? '' ) ];
+}
+
 /* ------------------------------------------------------------ manuell bokning */
 
 function mbp_pnx_booking_error(): ?WP_Error {
@@ -387,6 +427,12 @@ function mbp_pnx_book_manual( array $in, array $operator ) {
 	if ( ! mbp_pn_lock( $lockid ) ) return new WP_Error( 'mbp_pn_busy', 'Bokningen pågår redan. Vänta en stund.', [ 'status' => 409 ] );
 
 	try {
+		$reserve  = ! empty( $in['reserve'] );
+		if ( $reserve ) {
+			// Reservetikett: alltid bara retur som utskriven etikett, avsändare Galenius Health AB ur inställningarna, ingen orderkoppling.
+			if ( trim( (string) ( $in['orderNumber'] ?? '' ) ) !== '' ) return new WP_Error( 'mbp_pn_bad_request', 'En reservetikett kan inte kopplas till en order när den skapas.', [ 'status' => 400 ] );
+			$in = array_merge( $in, mbp_pnx_reserve_party( $s ), [ 'mode' => 'return', 'delivery' => 'label', 'phone' => '', 'email' => '', 'address2' => '', 'note' => mbp_pnx_reserve_note( (string) ( $in['note'] ?? '' ) ) ] );
+		}
 		$mode     = ( $in['mode'] ?? '' ) === 'return' ? 'return' : 'pair';
 		$delivery = ( $mode === 'return' && ( $in['delivery'] ?? '' ) === 'qr' ) ? 'qr' : 'label';
 
@@ -583,7 +629,8 @@ function mbp_pnx_route_patch( WP_REST_Request $req ) {
 		if ( $order ) $order->add_order_note( sprintf( 'Manuell PostNord-fraktsedel %s kopplad till ordern av %s.', $r['tracking_id'], is_array( $who ) ? $who['name'] : '?' ), false );
 	}
 	if ( array_key_exists( 'note', $in ) && ! $r['purged_at'] ) {
-		$wpdb->update( mbp_pnx_table(), [ 'note' => mbp_pn_clean_str( $in['note'], 255 ) ], [ 'id' => (int) $r['id'] ] );
+		$new_note = mbp_pnx_is_reserve( (string) $r['note'] ) ? mbp_pnx_reserve_note( (string) $in['note'] ) : mbp_pn_clean_str( $in['note'], 255 );
+		$wpdb->update( mbp_pnx_table(), [ 'note' => $new_note ], [ 'id' => (int) $r['id'] ] );
 	}
 	return rest_ensure_response( mbp_pnx_public_row( mbp_pnx_get( (int) $req['id'] ), mbp_pnx_ctx(), true ) );
 }

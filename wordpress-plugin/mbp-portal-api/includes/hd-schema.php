@@ -67,7 +67,7 @@ function mbp_hd_schema(): array {
                     'yes_followup' => [ 'key' => 'ivf_egg_source', 'label' => 'Äggkälla', 'options' => [ 'Eget ägg', 'Donatorägg' ] ],
                 ],
                 [ 'key' => 'heparin',               'label' => 'Genomgår du behandling med heparin eller heparinanalog (t.ex. heparin, enoxaparin,..)?', 'type' => 'yesno', 'required' => true,
-                    'yes_warning' => 'Det är mycket viktigt att inte ta sprutan 24 timmar innan provtagningen.',
+                    'yes_warning' => 'Det är viktigt att inte ta sprutan 24 timmar innan provtagningen. Därför måste en individuell plan läggas upp tillsammans med din läkare på Nipt Online.',
                 ],
                 [ 'key' => 'last_ultrasound_date',  'label' => 'Datum för senaste ultraljudsundersökning', 'type' => 'date', 'required' => false, 'min' => $us_min, 'max' => $today ],
                 [ 'key' => 'previous_screening',    'label' => 'Tidigare screeningtest', 'type' => 'select', 'options' => [ 'Inget test utfört', 'KUB', 'Viabilitetsultraljud' ], 'required' => true ],
@@ -121,6 +121,7 @@ function mbp_hd_mask_pnr( string $v ): string {
     $d = preg_replace( '/\D/', '', $v );
     if ( strlen( $d ) === 12 ) return substr( $d, 0, 8 ) . '-••••';
     if ( strlen( $d ) === 10 ) return substr( $d, 0, 6 ) . '-••••';
+    if ( strlen( $d ) === 11 ) return substr( $d, 0, 6 ) . '-•••••';
     return '••••';
 }
 
@@ -208,7 +209,7 @@ function mbp_hd_personnummer_date_ok( string $pnr ): bool {
  * Returnerar antingen en sanitized array (redo att JSON-kodas + krypteras)
  * eller en WP_Error om något obligatoriskt fält saknas/är ogiltigt.
  */
-function mbp_hd_validate_answers( array $answers ) {
+function mbp_hd_validate_answers( array $answers, string $market = 'SE' ) {
     $clean = [];
 
     foreach ( mbp_hd_schema() as $section_key => $section ) {
@@ -340,7 +341,11 @@ function mbp_hd_validate_answers( array $answers ) {
 
                 default: // text, tel
                     $val = sanitize_text_field( (string) $raw );
-                    if ( ( $field['validate'] ?? '' ) === 'personnummer' && ( ! mbp_hd_validate_personnummer( $val ) || ! mbp_hd_personnummer_date_ok( $val ) ) ) {
+                    if ( ( $field['validate'] ?? '' ) === 'personnummer' && $market === 'NO' ) {
+                        // Norska ordrar: fødselsnummer eller D-nummer. Fel kontrollsiffra stoppar inte.
+                        $val = mbp_fnr_normalize( $val );
+                        if ( $val === null ) return new WP_Error( 'mbp_hd_bad_value', 'Ogiltigt fødselsnummer (11 siffror).', [ 'status' => 400 ] );
+                    } elseif ( ( $field['validate'] ?? '' ) === 'personnummer' && ( ! mbp_hd_validate_personnummer( $val ) || ! mbp_hd_personnummer_date_ok( $val ) ) ) {
                         return new WP_Error( 'mbp_hd_bad_value', 'Ogiltigt personnummer.', [ 'status' => 400 ] );
                     }
                     $clean[ $key ] = $val;

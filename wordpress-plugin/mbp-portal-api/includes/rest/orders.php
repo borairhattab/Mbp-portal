@@ -156,6 +156,9 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'id'              => $order->get_id(),
         'number'          => $order->get_order_number(),
         'brand'           => mbp_portal_order_brand( $order ),
+        'market'          => mbp_portal_order_market( $order ),
+        'currency'        => (string) $order->get_currency(),
+        'sekRatio'        => mbp_market_sek_ratio_saved( $order ),
         'status'          => $status,
         'giddir'          => $giddir,
         'redacted'        => $giddir || (bool) $order->get_meta( '_mbp_pv_data_deleted_at' ), // journal (Giddir) eller Provitalia-radering
@@ -209,6 +212,11 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'samplingTime'        => $order->get_meta( '_mbp_sampling_time' ) ?: null,
         'samplingComment'     => $order->get_meta( '_mbp_sampling_comment' ) ?: null,
         'samplingSubmittedAt' => $order->get_meta( '_mbp_sampling_submitted_at' ) ?: null,
+        // Klinikportalen (Strömstad): vald klinik och när kliniken registrerade provtagningen.
+        'clinicId'            => (int) $order->get_meta( '_mbp_clinic_id' ) ?: null,
+        'clinicSampledAt'     => $order->get_meta( '_mbp_clinic_sampled_at' ) ?: null,
+        'clinicBookedAt'      => function_exists( 'mbp_clinic_booking_at' ) ? mbp_clinic_booking_at( $order ) : null,
+        'clinicBookedBy'      => (string) $order->get_meta( '_mbp_clinic_booked_by' ) ?: null,
         'niptProcessSentAt'   => $order->get_meta( '_mbp_nipt_token_sent_at' ) ?: null,
         'niptLastSeenAt'      => $order->get_meta( '_mbp_nipt_last_seen_at' ) ?: null,
         'niptResultDeliveredAt' => $order->get_meta( '_mbp_nipt_result_delivered_at' ) ?: null,
@@ -237,7 +245,7 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'remisserDoneBy'  => (string) $order->get_meta( '_mbp_remisser_done_by' ) ?: null,
         // Provitalia: partnerns order-id, paketnyckel, steg och webhook-händelser (null för andra ordrar).
         'provitalia'      => mbp_pv_order_view( $order ),
-        // niptonline: redigerad provsvars-PDF och reveal-kuvert (inga hemligheter, bara status). null för andra ordrar.
+        // niptonline: provsvars-PDF och reveal-kuvert (inga hemligheter, bara status). null för andra ordrar.
         'niptDelivery'    => mbp_dl_order_view( $order ),
         // Manuell markering: patienten är överförd till Geneplanets Dr.Portal.
         'drPortalAt'      => (string) $order->get_meta( '_mbp_dr_portal_at' ) ?: null,

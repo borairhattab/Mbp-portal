@@ -21,6 +21,15 @@ $id    = is_object( $email ) ? $email->id : 'customer_processing_order';
 $first = $order->get_billing_first_name();
 $onum  = $order->get_order_number();
 
+// Norska ordrar (marknad NO): texterna kommer från market-texts.php. Svenska ordrar är oförändrade.
+$is_no = function_exists( 'mbp_mt_is_no' ) && mbp_mt_is_no( $order );
+$L     = function_exists( 'mbp_mt_order_labels' ) ? mbp_mt_order_labels( $is_no ) : array(
+	'lang' => 'sv', 'payment' => 'Betalning', 'order_total' => 'Ordersumma', 'refunded' => 'Återbetalat', 'net_paid' => 'Betalt efter återbetalning',
+	'total' => 'Totalt', 'order_number' => 'Ordernummer', 'important' => 'Viktigt:', 'see_clinics' => 'Eller se våra anslutna kliniker:',
+	'lab' => 'Analyserat i ackrediterat laboratorium i Göteborg', 'questions' => 'Frågor?', 'domain' => 'niptonline.se',
+	'map_label' => 'niptonline.se/har-finns-vi', 'contact' => 'info@niptonline.se',
+);
+
 $base    = function_exists( 'mbp_portal_get_patient_portal_base_url' )
 	? mbp_portal_get_patient_portal_base_url( $order )
 	: 'https://niptonline.se';
@@ -56,7 +65,9 @@ $STEP = array(
 );
 
 $process_link = null;
-if ( in_array( $id, array( 'customer_completed_order' ), true ) ) {
+// Norska ordrar får sin personliga länk redan vid orderbekräftelsen (planen 2026-12-20), svenska när kitet skickas.
+$link_ids = $is_no ? array( 'customer_completed_order', 'customer_processing_order', 'customer_invoice' ) : array( 'customer_completed_order' );
+if ( in_array( $id, $link_ids, true ) ) {
 	if ( function_exists( 'mbp_portal_nipt_get_current_link' ) ) {
 		$process_link = mbp_portal_nipt_get_current_link( $order );
 	}
@@ -201,8 +212,35 @@ switch ( $id ) {
 }
 
 } // /is_admin else
+
+// Norska ordrar: byt texterna mot de norska (kunde-mejl; mejl till personalen är kvar på svenska).
+if ( $is_no && ! $is_admin && function_exists( 'mbp_mt_order_email' ) ) {
+	$no_txt = mbp_mt_order_email( $id, array(
+		'first'           => $first,
+		'process_link'    => $process_link,
+		'clinic'          => (int) $order->get_meta( '_mbp_clinic_id' ) > 0,
+		'chosen'          => function_exists( 'mbp_no_chosen_clinic_text' ) ? mbp_no_chosen_clinic_text( $order ) : '',
+		'booking_help'    => $order->get_meta( '_mbp_booking_help' ) === '1',
+		'amt_txt'         => isset( $amt_txt ) ? $amt_txt : '',
+		'order_total_txt' => isset( $order_total_txt ) ? $order_total_txt : '',
+		'full_refund'     => ! empty( $full_refund ),
+		'partial_rest'    => ! empty( $full_refund ) && isset( $this_refund ) && $this_refund < (float) $order->get_total() - 0.005,
+	) );
+	if ( is_array( $no_txt ) ) {
+		$badge     = $no_txt['badge'];
+		$h1        = $no_txt['h1'];
+		$intro     = $no_txt['intro'];
+		$steps     = $no_txt['steps'];
+		$notice    = $no_txt['notice'];
+		$cta_label = $no_txt['cta_label'];
+		if ( $process_link && in_array( $id, array( 'customer_completed_order', 'customer_processing_order', 'customer_invoice' ), true ) ) {
+			$cta_url = $process_link;
+		}
+	}
+}
+
 ?><!DOCTYPE html>
-<html lang="sv">
+<html lang="<?php echo esc_attr( $L['lang'] ); ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -233,7 +271,7 @@ switch ( $id ) {
 
     <!-- logga -->
     <tr><td style="padding:2px 6px 20px;">
-      <img src="<?php echo esc_url( $logo_url ); ?>" alt="Niptonline.se" width="220" class="np-logo-top" style="width:220px;max-width:220px;height:auto;display:block;border:0;outline:none;text-decoration:none;">
+      <img src="<?php echo esc_url( $logo_url ); ?>" alt="<?php echo esc_attr( ucfirst( $L['domain'] ) ); ?>" width="220" class="np-logo-top" style="width:220px;max-width:220px;height:auto;display:block;border:0;outline:none;text-decoration:none;">
     </td></tr>
 
     <!-- kort -->
@@ -261,7 +299,7 @@ switch ( $id ) {
           <?php if ( $notice ) : ?>
           <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="margin:0 0 22px;"><tr>
             <td style="background:<?php echo $C['rosePl']; ?>;border-left:4px solid <?php echo $C['rose']; ?>;border-radius:8px;padding:14px 16px;font-family:<?php echo $sans; ?>;font-size:13.5px;line-height:1.6;color:<?php echo $C['roseDp']; ?>;">
-              <strong>Viktigt:</strong> <?php echo esc_html( $notice ); ?>
+              <strong><?php echo esc_html( $L['important'] ); ?></strong> <?php echo esc_html( $notice ); ?>
             </td>
           </tr></table>
           <?php endif; ?>
@@ -281,7 +319,7 @@ switch ( $id ) {
                 </tr></table>
               <?php endforeach; ?>
               <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr>
-                <td class="np-sumcell" style="padding:6px 0;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['body']; ?>;">Betalning</td>
+                <td class="np-sumcell" style="padding:6px 0;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['body']; ?>;"><?php echo esc_html( $L['payment'] ); ?></td>
                 <td class="np-sumcell" align="right" style="padding:6px 0;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['ink']; ?>;">
                   <?php
                   echo esc_html( $order->get_payment_method_title() );
@@ -298,27 +336,27 @@ switch ( $id ) {
                 $np_net       = max( 0, (float) $order->get_total() - $np_refunded );
               ?>
               <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-top:1px solid <?php echo $C['line']; ?>;margin-top:6px;"><tr>
-                <td class="np-sumcell" style="padding:10px 0 2px;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['body']; ?>;">Ordersumma</td>
+                <td class="np-sumcell" style="padding:10px 0 2px;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['body']; ?>;"><?php echo esc_html( $L['order_total'] ); ?></td>
                 <td class="np-sumcell" align="right" style="padding:10px 0 2px;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['ink']; ?>;white-space:nowrap;">
                   <?php // get_formatted_order_total() visar redan överstruket belopp när det finns återbetalningar – använd råsumman. ?>
                   <?php echo wp_kses_post( wc_price( (float) $order->get_total(), $np_cur ) ); ?>
                 </td>
               </tr></table>
               <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr>
-                <td class="np-sumcell" style="padding:6px 0;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['roseDp']; ?>;">Återbetalat</td>
+                <td class="np-sumcell" style="padding:6px 0;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['roseDp']; ?>;"><?php echo esc_html( $L['refunded'] ); ?></td>
                 <td class="np-sumcell" align="right" style="padding:6px 0;font-family:<?php echo $sans; ?>;font-size:14px;color:<?php echo $C['roseDp']; ?>;white-space:nowrap;">
                   &minus;<?php echo wp_kses_post( wc_price( $np_refunded, $np_cur ) ); ?>
                 </td>
               </tr></table>
               <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-top:1px solid <?php echo $C['line']; ?>;margin-top:6px;"><tr>
-                <td class="np-sumtot" style="padding:12px 0 2px;font-family:<?php echo $sans; ?>;font-size:16px;font-weight:bold;color:<?php echo $C['ink']; ?>;">Betalt efter återbetalning</td>
+                <td class="np-sumtot" style="padding:12px 0 2px;font-family:<?php echo $sans; ?>;font-size:16px;font-weight:bold;color:<?php echo $C['ink']; ?>;"><?php echo esc_html( $L['net_paid'] ); ?></td>
                 <td class="np-sumtot" align="right" style="padding:12px 0 2px;font-family:<?php echo $sans; ?>;font-size:16px;font-weight:bold;color:<?php echo $C['ink']; ?>;white-space:nowrap;">
                   <?php echo wp_kses_post( wc_price( $np_net, $np_cur ) ); ?>
                 </td>
               </tr></table>
               <?php else : ?>
               <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-top:1px solid <?php echo $C['line']; ?>;margin-top:6px;"><tr>
-                <td class="np-sumtot" style="padding:12px 0 2px;font-family:<?php echo $sans; ?>;font-size:16px;font-weight:bold;color:<?php echo $C['ink']; ?>;">Totalt</td>
+                <td class="np-sumtot" style="padding:12px 0 2px;font-family:<?php echo $sans; ?>;font-size:16px;font-weight:bold;color:<?php echo $C['ink']; ?>;"><?php echo esc_html( $L['total'] ); ?></td>
                 <td class="np-sumtot" align="right" style="padding:12px 0 2px;font-family:<?php echo $sans; ?>;font-size:16px;font-weight:bold;color:<?php echo $C['ink']; ?>;white-space:nowrap;">
                   <?php echo wp_kses_post( $order->get_formatted_order_total() ); ?>
                 </td>
@@ -326,7 +364,7 @@ switch ( $id ) {
               <?php endif; ?>
               <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr>
                 <td style="padding:6px 0 0;font-family:<?php echo $sans; ?>;font-size:12px;color:<?php echo $C['muted']; ?>;">
-                  Ordernummer <?php echo esc_html( $onum ); ?>
+                  <?php echo esc_html( $L['order_number'] ); ?> <?php echo esc_html( $onum ); ?>
                 </td>
               </tr></table>
             </td></tr>
@@ -363,7 +401,7 @@ switch ( $id ) {
           </tr></table>
           <?php if ( 'customer_completed_order' === $id && $process_link ) : ?>
           <p style="margin:14px 0 0;font-family:<?php echo $sans; ?>;font-size:13px;color:<?php echo $C['muted']; ?>;">
-            Eller se våra anslutna kliniker: <a href="<?php echo esc_url( $map_url ); ?>" style="color:<?php echo $C['roseDp']; ?>;text-decoration:underline;">niptonline.se/har-finns-vi</a>
+            <?php echo esc_html( $L['see_clinics'] ); ?> <a href="<?php echo esc_url( $map_url ); ?>" style="color:<?php echo $C['roseDp']; ?>;text-decoration:underline;"><?php echo esc_html( $L['map_label'] ); ?></a>
           </p>
           <?php endif; ?>
           <?php endif; ?>
@@ -374,10 +412,11 @@ switch ( $id ) {
         <tr><td class="np-footpad" style="padding:0 34px 32px;">
           <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-top:1px solid #f0e4e1;"><tr>
             <td align="center" style="padding:22px 0 0;">
-              <img src="<?php echo esc_url( $logo_url ); ?>" alt="Niptonline.se" width="170" style="width:170px;max-width:170px;height:auto;display:block;margin:0 auto 14px;border:0;outline:none;text-decoration:none;">
+              <img src="<?php echo esc_url( $logo_url ); ?>" alt="<?php echo esc_attr( ucfirst( $L['domain'] ) ); ?>" width="170" style="width:170px;max-width:170px;height:auto;display:block;margin:0 auto 14px;border:0;outline:none;text-decoration:none;">
               <div class="np-foot" style="font-family:<?php echo $sans; ?>;font-size:12px;line-height:1.75;color:<?php echo $C['muted']; ?>;">
-                Analyserat i ackrediterat laboratorium i Göteborg<br>
-                Frågor? <a href="mailto:info@niptonline.se" style="color:<?php echo $C['muted']; ?>;text-decoration:underline;">info@niptonline.se</a> &nbsp;&middot;&nbsp; &copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> Niptonline.se
+                <?php echo esc_html( $L['lab'] ); ?><br>
+                <?php echo esc_html( $L['questions'] ); ?> <a href="mailto:<?php echo esc_attr( $L['contact'] ); ?>" style="color:<?php echo $C['muted']; ?>;text-decoration:underline;"><?php echo esc_html( $L['contact'] ); ?></a> &nbsp;&middot;&nbsp; &copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> <?php echo esc_html( ucfirst( $L['domain'] ) ); ?>
+
               </div>
             </td>
           </tr></table>

@@ -77,7 +77,7 @@ function mbp_alerts_new_order( $order_id, $order = null ): void {
     foreach ( $order->get_items() as $item ) { $pkg = (string) $item->get_name(); break; }
     $pkg = trim( preg_replace( '/^NIPT test online\s*-\s*/u', '', $pkg ) );
 
-    $text = sprintf( 'Ny order %s%s, %s kr.', mbp_portal_order_label( $order ), $pkg !== '' ? ' (' . $pkg . ')' : '', (int) round( (float) $order->get_total() ) );
+    $text = sprintf( 'Ny order %s%s, %s %s.', mbp_portal_order_label( $order ), $pkg !== '' ? ' (' . $pkg . ')' : '', (int) round( (float) $order->get_total() ), mbp_portal_order_market( $order ) === 'NO' ? 'NOK' : 'kr' );
     mbp_alerts_send_sms( $text );
 }
 

@@ -616,6 +616,7 @@ function mbp_tel_route_log( WP_REST_Request $req ): WP_REST_Response {
     foreach ( $out as &$r ) {
         if ( $r['orderId'] && ( $o = wc_get_order( $r['orderId'] ) ) && ! is_a( $o, 'WC_Order_Refund' ) ) {
             $r['orderNumber']  = $o->get_order_number();
+            $r['market']       = mbp_portal_order_market( $o );
             $r['customerName'] = trim( $o->get_billing_first_name() . ' ' . $o->get_billing_last_name() );
         }
     }

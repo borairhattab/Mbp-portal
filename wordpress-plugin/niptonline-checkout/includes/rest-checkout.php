@@ -102,7 +102,7 @@ function niptco_rest_validate_coupon( WP_REST_Request $req ) {
             'package_slug' => (string) ( $p['package_slug'] ?? '' ),
             'coupon'       => (string) ( $p['coupon'] ?? '' ),
             'email'        => (string) ( $p['email'] ?? '' ),
-        ] ),
+        ] + ( niptco_market_for_request( $p ) === 'NO' ? [ 'market' => 'NO' ] : [] ) ),
     ] );
     if ( is_wp_error( $r ) ) {
         return new WP_REST_Response( [ 'ok' => false, 'message' => 'Kunde inte kontrollera rabattkoden just nu. Försök igen.' ], 200 );
@@ -150,13 +150,15 @@ function niptco_rest_order_status( WP_REST_Request $req ) {
  * Sparas dels som transient (färsk kopia), dels som option (reservkopia).
  */
 function niptco_fetch_packages(): array {
-    $r = wp_remote_get( niptco_backend_base() . '/wp-json/mbp/v1/niptonline/packages', [ 'timeout' => 15 ] );
+    // Norska kassan hämtar paketen i NOK (?market=NO) och har egna kopior. Svenska anropet är oförändrat.
+    $no = niptco_market() === 'NO';
+    $r = wp_remote_get( niptco_backend_base() . '/wp-json/mbp/v1/niptonline/packages' . ( $no ? '?market=NO' : '' ), [ 'timeout' => 15 ] );
     if ( is_wp_error( $r ) ) return [];
     $data = json_decode( wp_remote_retrieve_body( $r ), true );
     $pkgs = ( isset( $data['packages'] ) && is_array( $data['packages'] ) ) ? $data['packages'] : [];
     if ( $pkgs ) {
-        set_transient( 'niptco_packages', $pkgs, 10 * MINUTE_IN_SECONDS );
-        update_option( 'niptco_packages_fallback', $pkgs, false );
+        set_transient( $no ? 'niptco_packages_no' : 'niptco_packages', $pkgs, 10 * MINUTE_IN_SECONDS );
+        update_option( $no ? 'niptco_packages_fallback_no' : 'niptco_packages_fallback', $pkgs, false );
     }
     return $pkgs;
 }
@@ -170,10 +172,11 @@ function niptco_fetch_packages(): array {
  * Efter prisändring: wp eval 'niptco_fetch_packages();' (inte bara transient delete).
  */
 function niptco_get_packages(): array {
-    $cached = get_transient( 'niptco_packages' );
+    $no = niptco_market() === 'NO';
+    $cached = get_transient( $no ? 'niptco_packages_no' : 'niptco_packages' );
     if ( is_array( $cached ) && $cached ) return $cached;
 
-    $stale = get_option( 'niptco_packages_fallback' );
+    $stale = get_option( $no ? 'niptco_packages_fallback_no' : 'niptco_packages_fallback' );
     if ( is_array( $stale ) && $stale ) {
         niptco_refresh_after_response();
         return $stale;
@@ -216,6 +219,8 @@ function niptco_rest_checkout( WP_REST_Request $req ) {
     // sedan PI:t med stripe.confirmPayment. Se rest/niptonline-shop.php.
     $p = $req->get_json_params();
     if ( ! is_array( $p ) ) $p = $req->get_params();
+    // Marknaden bestäms av sajten (niptonline.no), aldrig av webbläsaren. Svenska anrop får ingen ny parameter.
+    if ( niptco_market_for_request( $p ) === 'NO' ) $p['market'] = 'NO'; else unset( $p['market'] );
 
     $r = wp_remote_post( niptco_backend_base() . '/wp-json/mbp/v1/niptonline/create-payment', [
         'timeout' => 30,

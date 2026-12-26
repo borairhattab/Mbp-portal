@@ -1,3 +1,4 @@
+import type { ClinicReport } from './clinicReport'
 const BASE = (import.meta.env.VITE_API_BASE as string) || ''
 /** Sajtens adress (utan avslutande snedstreck). Tom = samma domän som portalen, så länkar fungerar även om .env.local saknas vid bygget. */
 export const SITE_BASE = BASE
@@ -142,7 +143,7 @@ export const pnrApi = {
     get<{ pnr_masked: string | null; redacted: boolean }>(`/orders/${orderId}/pnr`),
 
   reveal: (orderId: number) =>
-    post<{ pnr: string; order_id: number }>(`/orders/${orderId}/pnr/reveal`),
+    post<{ pnr: string; order_id: number; heightCm?: number; weightKg?: number }>(`/orders/${orderId}/pnr/reveal`),
 
   giddirMove: (orderId: number) =>
     post<{ ok: boolean; giddirAt: string }>(`/orders/${orderId}/giddir`),
@@ -229,12 +230,12 @@ export const messagesApi = {
 /* ---------- Avvikelser ---------- */
 export const deviationsApi = {
   submit: (data: {
-    eventDate?: string; whatHappened: string; probableCause?: string; howDiscovered?: string;
+    business: string; eventDate?: string; whatHappened: string; probableCause?: string; howDiscovered?: string;
     consequence?: string; preventable?: string; orderId?: number | null; patientRef?: string;
   }) => post<{ ok: boolean; id: number }>('/deviations', data),
 
-  list: (status: import('../types').DeviationStatus) =>
-    get<import('../types').Deviation[]>(`/deviations?status=${status}`),
+  list: (status: import('../types').DeviationStatus, business = '') =>
+    get<import('../types').Deviation[]>(`/deviations?status=${status}${business ? `&business=${business}` : ''}`),
 
   get: (id: number) => get<import('../types').DeviationDetail>(`/deviations/${id}`),
 
@@ -361,6 +362,8 @@ export interface Shipment {
   id: number; dir: 'out' | 'in'; trackingId: string; trackUrl: string
   source: 'order' | 'manual'; kind: 'label' | 'qr'
   orderId: number | null; orderNumber: string | null; name: string; purged: boolean; note: string
+  /** Reservetikett: Galenius Health AB som avsändare, bokad i förväg till en kartong med kit. Varnar aldrig för sen retur. */
+  reserve?: boolean; expiresAt?: string | null
   bookedAt: string; bookedBy: string
   status: string; statusHeader: string
   lastEventAt: string | null; lastEventPlace: string; lastEventText: string
@@ -375,7 +378,7 @@ export interface ShipmentSummary { out: number; in: number; flagged: number; fla
 export interface ManualShipmentInput {
   mode: 'pair' | 'return'; delivery?: 'label' | 'qr'
   name: string; address1: string; address2: string; postcode: string; city: string; phone: string; email: string
-  note: string; orderNumber: string; requestId: string
+  note: string; orderNumber: string; requestId: string; reserve?: boolean
 }
 export interface ManualShipmentResult { rows: Shipment[]; mode: 'pair' | 'return'; delivery: 'label' | 'qr'; qr: { png: string; code: string } | null; env: string }
 export interface ShipmentLabels { out: string | null; ret: string | null; qr: { png: string; code: string } | null; orderNumber: string }
@@ -392,6 +395,10 @@ export const shipmentsApi = {
   refresh: (id?: number) => post<{ skipped: boolean; updated: number; errors: number }>('/shipments/refresh', id ? { id } : {}),
   /** Skapar manuell fraktsedel. confirm krävs av servern. */
   book:    (b: ManualShipmentInput) => post<ManualShipmentResult>('/shipments/manual', { ...b, confirm: true }),
+  /** En reservetikett (retur, avsändare Galenius Health AB ur inställningarna). Skapa flera genom att anropa flera gånger med olika requestId. */
+  bookReserve: (note: string, requestId: string) => post<ManualShipmentResult>('/shipments/manual', {
+    mode: 'return', delivery: 'label', reserve: true, name: '', address1: '', address2: '', postcode: '', city: '', phone: '', email: '', orderNumber: '', note, requestId, confirm: true,
+  }),
   link:    (id: number, orderNumber: string | null) => patch<Shipment>(`/shipments/${id}`, { orderNumber: orderNumber ?? '' }),
   labels:  (id: number) => get<ShipmentLabels>(`/shipments/${id}/labels`),
 }
@@ -465,9 +472,9 @@ export const partnerKeysApi = {
   revoke: (id: number) => post<PartnerKey>(`/partner-keys/${id}/revoke`),
 }
 
-/* ---------- niptonline: redigerad provsvars-PDF + reveal-kuvert ---------- */
+/* ---------- niptonline: provsvars-PDF + reveal-kuvert ---------- */
 export const niptDeliveryApi = {
-  /** Laddar upp (eller byter) den redigerade PDF:en. multipart, därför inte via req(). */
+  /** Laddar upp (eller byter) provsvars-PDF:en. multipart, därför inte via req(). */
   uploadPdf: async (id: number, file: File): Promise<{ delivery: import('../types').NiptDelivery }> => {
     const fd = new FormData()
     fd.append('file', file)
@@ -662,4 +669,53 @@ export const packageChangeApi = {
     post<import('../types').Order>(`/orders/${id}/package-change/attach`, { to, payment_intent: paymentIntent, lab_confirmed: true, reset_remiss: resetRemiss, notify }),
   downgrade: (id: number, to: string, resetRemiss: boolean) =>
     post<import('../types').Order>(`/orders/${id}/package-change/downgrade`, { to, lab_confirmed: true, reset_remiss: resetRemiss }),
+}
+
+/* ---------- Klinikportalen (personalens sida: kliniker, provkit, användare) ---------- */
+export interface ClinicKit { kitId: string; status: 'assigned' | 'used'; usedAt: string | null; orderId: number | null }
+export interface ClinicUser { id: number; username: string; name: string; title: string; mobile: string; status: 'active' | 'inactive'; mustChange: boolean; totp: boolean; lastLoginAt: string | null; locked: boolean; deletable: boolean }
+/** services = verksamheter kliniken samarbetar kring (BusinessKey), styr vilka verksamheter den får rapportera avvikelser för. */
+export interface ClinicDetails { name: string; country: string; type: 'own' | 'partner'; address: string; phone: string; email: string; notes: string; services: string[] }
+export interface ClinicInfo extends ClinicDetails { id: number; active: boolean; deletable: boolean; kits: ClinicKit[]; users: ClinicUser[] }
+export interface ClinicAuditEvent { id: number; actor: string; action: string; order_id: string | null; detail: string; ip: string; created_at: string }
+/** Avtal med kliniker (Galenius Health AB <-> kliniken). Texten fryses när avtalet skickas. */
+export interface AgreementRow {
+  id: number; clinicId: number; clinicName: string; title: string; body: string; hash: string; status: 'sent' | 'signed' | 'withdrawn'
+  signerUserId: number; signerName: string; company: string
+  counterpartyName: string; counterpartyOrg: string; counterpartyAddress: string
+  sentAt: string; sentBy: string; sentIp: string
+  signedAt: string | null; signedIp: string; signedUsername: string; signedMobile: string
+  withdrawnAt: string | null; withdrawnBy: string
+}
+export interface AgreementTemplate { title: string; body: string; updatedAt: string; updatedBy: string }
+export interface AgreementParty { name: string; org: string; address: string }
+export const agreementsApi = {
+  list: () => get<{ company: string; template: AgreementTemplate; draftBody: string; counterparties: Record<string, AgreementParty>; agreements: AgreementRow[] }>('/agreements'),
+  saveTemplate: (title: string, body: string) => post<AgreementTemplate>('/agreements/template', { title, body }),
+  send: (p: { clinicId: number; userId: number; confirm: boolean; counterpartyName: string; counterpartyOrg: string; counterpartyAddress: string }) =>
+    post<{ id: number; smsSent: boolean; mailSent: boolean; agreement: AgreementRow }>('/agreements/send', p),
+  withdraw: (id: number) => post<{ ok: true }>(`/agreements/${id}/withdraw`, {}),
+  remind: (id: number) => post<{ ok: true }>(`/agreements/${id}/remind`, {}),
+}
+
+export const clinicsApi = {
+  list:       () => get<{ clinics: ClinicInfo[] }>('/clinics'),
+  create:     (p: Partial<ClinicDetails> & { name: string }) => post<{ id: number; name: string; country: string }>('/clinics', p),
+  update:     (id: number, p: ClinicDetails) => post<{ ok: true }>(`/clinics/${id}`, p),
+  setActive:  (id: number, active: boolean) => post<{ ok: true; active: boolean }>(`/clinics/${id}/active`, { active }),
+  remove:     (id: number) => post<{ ok: true }>(`/clinics/${id}/delete`, {}),
+  removeUser: (userId: number) => post<{ ok: true }>(`/clinic-users/${userId}/delete`, {}),
+  addKits:    (id: number, ids: string[]) => post<{ added: string[]; rejected: { id: string; reason: string }[] }>(`/clinics/${id}/kits`, { ids }),
+  recallKit:  (id: number, kitId: string) => post<{ ok: true }>(`/clinics/${id}/kits/recall`, { kitId }),
+  audit:      (id: number) => get<{ events: ClinicAuditEvent[] }>(`/clinics/${id}/audit`),
+  report:     (id: number, month: string) => get<ClinicReport>(`/clinics/${id}/report?month=${encodeURIComponent(month)}`),
+  createUser: (id: number, p: { username: string; name: string; title: string; mobile: string; password?: string }) => post<{ id: number; username: string; password: string | null }>(`/clinics/${id}/users`, p),
+  resetPw:    (userId: number, password?: string) => post<{ username: string; password: string | null }>(`/clinic-users/${userId}/reset-password`, password ? { password } : {}),
+  setTitle:   (userId: number, title: string) => post<{ ok: true; title: string }>(`/clinic-users/${userId}/title`, { title }),
+  setMobile:  (userId: number, mobile: string) => post<{ ok: true }>(`/clinic-users/${userId}/mobile`, { mobile }),
+  setStatus:  (userId: number, status: 'active' | 'inactive') => post<{ ok: true }>(`/clinic-users/${userId}/status`, { status }),
+  setOrderClinic: (orderId: number, clinicId: number | null) => post<{ clinicId: number | null }>(`/orders/${orderId}/clinic`, { clinicId }),
+  /** Sätter eller tar bort bokad tid hos kliniken (visas i klinikportalen). */
+  setBooking: (orderId: number, b: { date: string; time: string } | { clear: true }) =>
+    post<{ bookedAt: string | null; bookedBy: string | null }>(`/orders/${orderId}/clinic-booking`, b),
 }

@@ -74,6 +74,7 @@ class WC_Order {
     function update_meta_data( $k, $v ) { $this->meta[ $k ] = $v; } function delete_meta_data( $k ) { unset( $this->meta[ $k ] ); }
     function set_status( $s, $n = '' ) { $this->status = $s; } function delete( $force = false ) { if ( ! empty( $GLOBALS['delete_fails'] ) ) return false; unset( $GLOBALS['orders'][ $this->id ] ); $GLOBALS['deleted'][] = $this->id; return true; }
     function save() {} function add_order_note( $t, $c = false ) { $this->notes[] = $t; }
+    function update_status( $s, $n = '' ) { $this->status = $s; if ( $n !== '' ) $this->notes[] = $n; }
     function get_date_created() { return new class { function getTimestamp() { return 1793880000; } }; }
     function __call( $n, $a ) { if ( strpos( $n, 'set_' ) === 0 ) { $this->f[ substr( $n, 4 ) ] = $a[0]; return null; } if ( strpos( $n, 'get_' ) === 0 ) return $this->f[ substr( $n, 4 ) ] ?? ''; throw new Error( "ofejkad metod $n" ); }
 }

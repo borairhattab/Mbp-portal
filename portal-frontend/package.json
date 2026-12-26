@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:klinik": "tsc -b && vite build --config vite.klinik.config.ts",
     "preview": "vite preview"
   },
   "dependencies": {

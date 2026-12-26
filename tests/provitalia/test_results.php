@@ -68,6 +68,7 @@ class WC_Order {
     function get_meta( $k ) { return $this->meta[ $k ] ?? ''; }
     function update_meta_data( $k, $v ) { $this->meta[ $k ] = $v; } function delete_meta_data( $k ) { unset( $this->meta[ $k ] ); }
     function save() {} function add_order_note( $t, $c = false ) { $this->notes[] = $t; }
+    function update_status( $s, $n = '' ) { $this->status = $s; if ( $n !== '' ) $this->notes[] = $n; }
     function get_date_created() { return new class { function getTimestamp() { return 1793880000; } }; }
     function __call( $n, $a ) { if ( strpos( $n, 'set_' ) === 0 ) { $this->f[ substr( $n, 4 ) ] = $a[0]; return null; } if ( strpos( $n, 'get_' ) === 0 ) return $this->f[ substr( $n, 4 ) ] ?? ''; throw new Error( "ofejkad metod $n" ); }
 }
@@ -215,7 +216,7 @@ t( 'efter kvittens: steg hamtat, completed, ingen varning, kan raderas', mbp_pv_
 t( 'deleteAfter = kvittens + 10 dagar', abs( strtotime( $rv['deleteAfter'] ) - strtotime( $rv['ackedAt'] ) - 10 * DAY_IN_SECONDS ) <= 1 );
 
 echo "Manuell radering: patientuppgifter\n";
-reset_world(); configure_hook(); $a = mk_pv( 500 ); $b = mk_pv( 501 ); $c = mk_pv( 502 );
+reset_world(); configure_hook(); $a = mk_pv( 500, [ '_mbp_pv_body_enc' => 'BODYENC' ] ); $b = mk_pv( 501 ); $c = mk_pv( 502 );
 foreach ( [ $a, $b ] as $o ) { upload( $o, $PDF ); partner_get( 'PV-' . $o->get_id() ); partner_ack( 'PV-' . $o->get_id() ); }
 upload( $c, $PDF ); // ej kvitterad
 $op = mbp_portal_get_current_user();
@@ -227,6 +228,7 @@ t( 'kvitterad order raderas', $r[0]['ok'] === true );
 $flds = [ 'billing_first_name', 'billing_last_name', 'billing_email', 'billing_phone', 'billing_address_1', 'billing_city', 'billing_postcode', 'shipping_first_name', 'customer_note' ];
 t( 'alla personuppgifter är tomma', ! array_filter( $flds, fn( $f ) => $a->f[ $f ] !== '' ), $a->f );
 t( 'personnumret (krypterat och maskerat) är borta', $a->get_meta( '_mbp_pnr_enc' ) === '' && $a->get_meta( '_mbp_pnr_masked' ) === '' );
+t( 'längd/vikt (krypterade) är borta', $a->get_meta( '_mbp_pv_body_enc' ) === '' );
 t( 'ordernummer, paket, belopp och partner-id finns kvar (fakturaunderlag)', $a->get_order_number() === '500' && $a->get_meta( '_mbp_partner_package_key' ) === 'obesitas' && $a->f['total'] === 1249.0 && $a->get_meta( '_mbp_partner_order_id' ) === 'PV-500' );
 t( 'raderingen märks med tid och vem, steget är raderad', $a->get_meta( '_mbp_pv_data_deleted_at' ) !== '' && $a->get_meta( '_mbp_pv_data_deleted_by' ) === 'Ägaren' && mbp_pv_stage( $a ) === 'raderad' );
 t( 'noteras och loggas', (bool) array_filter( $a->notes, fn( $n ) => strpos( $n, 'Patientuppgifter raderade' ) !== false ) && in_array( 'PROVITALIA-RADERING:500', $GLOBALS['logs'], true ) );

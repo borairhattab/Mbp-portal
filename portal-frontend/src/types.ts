@@ -1,5 +1,7 @@
 export type Role   = 'agare' | 'lakare'
 export type Brand  = 'minablodprover' | 'niptonline' | 'provitalia'
+/** Delar som översikten räknar för sig: verksamheterna, men niptonline delat i svenska (niptonline) och norska ordrar (niptonline_no). */
+export type Segment = Brand | 'niptonline_no'
 export type UserStatus = 'active' | 'invited' | 'inactive'
 export type OrderStatus = 'behandlas' | 'fardighbehandlad' | 'journal' | 'aterbetald' | 'avbruten'
 export type NoteKind = 'intern' | 'kund'
@@ -7,13 +9,14 @@ export type LogAction = 'PNR-DEKRYPTERING' | 'RADERING' | 'HD-SKICKAT' | 'HD-DEK
   | 'PROVTAGNINGSTID-SKICKAT' | 'NIPT-LANK-SKICKAT' | 'NIPT-LANK-SPARRAD' | 'NIPT-SVAR-LEVERERAT' | 'NIPT-ARENDE-AVSLUTAT'
   | 'AVVIKELSE-RAPPORTERAD' | 'AVVIKELSE-OPPNAD' | 'AVVIKELSE-HANTERAD'
 export type HdStatus = 'none' | 'sent' | 'submitted' | 'deleted'
-export type OrderEventType = 'hd_submitted' | 'sampling_submitted' | 'message_received' | 'sms_received' | 'message_unread' | 'email_failed' | 'delivery_locked' | 'nipt_link_resent' | 'correction_requested'
+export type OrderEventType = 'hd_submitted' | 'sampling_submitted' | 'message_received' | 'sms_received' | 'message_unread' | 'email_failed' | 'delivery_locked' | 'nipt_link_resent' | 'correction_requested' | 'booking_help'
 export type MessageThreadStatus = 'open' | 'closed'
 /** Det automatiska läkarmeddelandet: pending = kan blockeras, blocked = spärrat, sent = skickat (knappen grå), off = inget att blockera */
 export interface AutoDoctorMsg { state: 'pending' | 'blocked' | 'sent' | 'off'; at: string | null }
 export type MessageSender = 'patient' | 'staff'
 
 export interface OrderEvent {
+  market?: 'SE' | 'NO'
   id: number
   orderId: number
   orderNumber: string
@@ -44,6 +47,7 @@ export const EVENT_TYPE_LABELS: Record<OrderEventType, string> = {
   delivery_locked: 'Patientens nedladdning/reveal spärrad (fel personnummer)',
   nipt_link_resent: 'Patienten begärde sin portallänk igen',
   correction_requested: 'Provitalia begärde rättelse av provsvaret',
+  booking_help: 'Hjälp med tidbokning (norsk patient)',
 }
 
 export type DeviationSeverity = 'none' | 'lindrig' | 'mattlig' | 'allvarlig'
@@ -54,9 +58,18 @@ export interface DeviationPersonSummary {
   id: number
   name: string
   email: string
+  /** Kliniken rapportören tillhör (klinikanvändare, eller personal som rapporterat inifrån klinikportalen). */
+  clinic?: string | null
 }
 
-export interface Deviation {
+/** Verksamhetsfält som både listan och detaljen har. Tom nyckel = äldre rapport utan verksamhet och utan order. */
+export interface DeviationBusiness {
+  business: '' | 'minablodprover' | 'niptonline_se' | 'niptonline_no' | 'provitalia'
+  businessLabel: string
+  reporterType: 'staff' | 'clinic'
+}
+
+export interface Deviation extends DeviationBusiness {
   id: number
   createdAt: string
   eventDate: string | null
@@ -77,7 +90,7 @@ export interface DeviationAssessment {
   followupNotes: string
 }
 
-export interface DeviationDetail {
+export interface DeviationDetail extends DeviationBusiness {
   id: number
   createdAt: string
   eventDate: string | null
@@ -173,6 +186,11 @@ export interface AnalysisEntry {
 }
 
 export interface Order {
+  /** 'NO' för norska niptonline-ordrar. */
+  market?: 'SE' | 'NO'
+  currency?: string
+  /** SEK per krona i orderns valuta (1 för svenska). null = inte hämtad än. */
+  sekRatio?: number | null
   id: number
   number: string
   brand: Brand
@@ -226,13 +244,19 @@ export interface Order {
   samplingTime: string | null
   samplingComment: string | null
   samplingSubmittedAt: string | null
+  /** Klinikportalen: vald klinik (id) och när kliniken registrerade provtagningen. */
+  clinicId?: number | null
+  clinicSampledAt?: string | null
+  /** Bokad tid hos kliniken ("ÅÅÅÅ-MM-DD TT:MM", lokal tid), satt av personalen. */
+  clinicBookedAt?: string | null
+  clinicBookedBy?: string | null
   /** Provkit-ID (numret på kitet som skickats hem till patienten) – identifierar patienten hos labbet. */
   kitId?: string | null
   /** Tidigare (ersatta) provkit, nyast först. Kommentaren visas bara i orderns egen vy. */
   kitIdHistory?: KitHistoryEntry[]
   /** Provitalia-order: partnerns order-id, paketnyckel, steg och webhook-händelser (null/saknas för andra ordrar). */
   provitalia?: ProvitaliaInfo | null
-  /** niptonline: redigerad provsvars-PDF och reveal-kuvert (bara status, aldrig könet). null/saknas för andra ordrar. */
+  /** niptonline: provsvars-PDF och reveal-kuvert (bara status, aldrig könet). null/saknas för andra ordrar. */
   niptDelivery?: NiptDelivery | null
   /** Remissen är manuellt markerad som skickad i Giddir (tidpunkt + vem). Giddir pratar inte med portalen. */
   remissGiddirAt?: string | null
@@ -570,6 +594,7 @@ export interface TelephonyItem {
   kind: 'sms' | 'call'
   direction: 'in' | 'out'
   orderId: number | null
+  market?: 'SE' | 'NO'
   orderNumber?: string
   customerName?: string
   peer: string
@@ -609,7 +634,7 @@ export interface FinanceSummary {
   revenueCents: number; purchaseCents: number; expensesCents: number; adsCents: number; ads: FinanceAds; resultCents: number; marginPct: number | null
   orders: number; excludedOrders: number; commonExpensesCents: number
   expensesByCategory: { category: string; cents: number }[]
-  byBrand: Record<Brand, FinanceBrandRow>
+  byBrand: Record<Segment, FinanceBrandRow>
   byMonth: FinanceMonthRow[]
   byPackage: FinancePackageRow[]
   missingCost: { key: string; name: string; qty: number }[]

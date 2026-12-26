@@ -13,6 +13,7 @@ define( 'MBP_PNR_KEY_B64', base64_encode( str_repeat( 'k', 32 ) ) );
 /* ---------- Fejkade WP-funktioner ---------- */
 $GLOBALS['options'] = [ 'mbp_partner_db_version' => '1' ]; // tabellen "finns"
 $GLOBALS['transients'] = [];
+function wp_json_encode( $v, $f = 0 ) { return json_encode( $v, $f ); }
 function get_option( $k, $d = false ) { return $GLOBALS['options'][ $k ] ?? $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['options'][ $k ] = $v; return true; }
 function get_transient( $k ) { return $GLOBALS['transients'][ $k ] ?? false; }
@@ -225,6 +226,19 @@ t( 'patient som sträng avvisas', isset( $e['patient'] ) );
 [ $c, $e ] = mbp_partner_validate_patient( [ 'first_name' => 'A', 'last_name' => 'B', 'email' => 'inte-mejl', 'phone' => '0701234567', 'personnummer' => $ok_pnr ] );
 t( 'ogiltig e-post pekas ut', array_keys( $e ) === [ 'patient.email' ], $e );
 
+[ $c, $e ] = mbp_partner_validate_patient( $good_patient );
+t( 'utan mått: inga mått i resultatet, inga fel', ! isset( $c['height_cm'] ) && ! isset( $c['weight_kg'] ) && ! $e );
+[ $c, $e ] = mbp_partner_validate_patient( $good_patient + [ 'height_cm' => 171, 'weight_kg' => 90.3 ] );
+t( 'längd och vikt som tal godtas', ! $e && $c['height_cm'] === 171 && $c['weight_kg'] === 90.3, [ $c, $e ] );
+[ $c, $e ] = mbp_partner_validate_patient( $good_patient + [ 'height_cm' => '171', 'weight_kg' => '90,3' ] );
+t( 'text med komma godtas (90,3 blir 90.3)', ! $e && $c['height_cm'] === 171 && $c['weight_kg'] === 90.3, [ $c, $e ] );
+[ $c, $e ] = mbp_partner_validate_patient( $good_patient + [ 'height_cm' => null, 'weight_kg' => '' ] );
+t( 'null och tom text räknas som utelämnat', ! $e && ! isset( $c['height_cm'] ) && ! isset( $c['weight_kg'] ) );
+foreach ( [ [ 'height_cm', 49 ], [ 'height_cm', 251 ], [ 'height_cm', 'lång' ], [ 'height_cm', true ], [ 'height_cm', [ 1 ] ], [ 'weight_kg', 9 ], [ 'weight_kg', 401 ], [ 'weight_kg', '1e2' ], [ 'weight_kg', '90,123' ], [ 'weight_kg', 'NaN' ] ] as [ $f, $v ] ) {
+    [ $c, $e ] = mbp_partner_validate_patient( $good_patient + [ $f => $v ] );
+    t( "ogiltigt $f " . json_encode( $v ) . ' pekas ut', array_keys( $e ) === [ "patient.$f" ] && ! isset( $c[ $f ] ), [ $c, $e ] );
+}
+
 echo "Paket\n";
 $p1 = new WC_Product( 100, 'Obesitaspaket' ); $p1->meta = [ '_mbp_partner' => 'provitalia', '_mbp_partner_package_key' => 'obesitas', '_mbp_partner_patient_instruction' => 'Fastande 8 h.', '_mbp_package_tests' => '["GLU","HBA1C"]' ];
 $p2 = new WC_Product( 101, 'Testosteronpaket' ); $p2->meta = [ '_mbp_partner' => 'provitalia', '_mbp_partner_package_key' => 'testosteron' ];
@@ -266,6 +280,18 @@ t( 'personnumret är krypterat och går att dekryptera', sodium_crypto_secretbox
 t( 'maskat personnummer sparas utan sista fyra', $o->meta['_mbp_pnr_masked'] === substr( $ok_pnr, 0, 8 ) . '-****' );
 t( 'klartext-personnummer finns inte i någon meta', ! array_filter( $o->meta, fn( $v ) => is_string( $v ) && strpos( $v, $ok_pnr ) !== false ) );
 t( 'låset tas och släpps', $wpdb->log && in_array( 'GET_LOCK', $wpdb->log, true ) && in_array( 'RELEASE_LOCK', $wpdb->log, true ) );
+
+echo "Skapa order med längd och vikt\n";
+$nord = count( $GLOBALS['orders'] );
+$resb = mbp_partner_create_order( new WP_REST_Request( [], [ 'partner_order_id' => 'PV-1002', 'package' => 'obesitas', 'patient' => $good_patient + [ 'height_cm' => 171, 'weight_kg' => '90,3' ] ] ) );
+$ob = $GLOBALS['orders'][ $nord ] ?? null;
+t( 'order med mått skapas (201)', $resb instanceof WP_REST_Response && $resb->status === 201 && $ob !== null, $resb );
+$bdec = base64_decode( (string) ( $ob->meta['_mbp_pv_body_enc'] ?? '' ) );
+$bplain = sodium_crypto_secretbox_open( substr( $bdec, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), substr( $bdec, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), str_repeat( 'k', 32 ) );
+t( 'måtten är krypterade och går att dekryptera', is_string( $bplain ) && json_decode( $bplain, true ) === [ 'height_cm' => 171, 'weight_kg' => 90.3 ], $bplain );
+t( 'måtten finns inte i klartext i någon meta eller i svaret', ! array_filter( $ob->meta, fn( $v ) => is_string( $v ) && strpos( $v, '90.3' ) !== false ) && strpos( json_encode( $resb->data ), '90.3' ) === false && strpos( json_encode( $resb->data ), '171' ) === false );
+t( 'order utan mått får ingen mått-meta', ! isset( $GLOBALS['orders'][0]->meta['_mbp_pv_body_enc'] ) );
+array_pop( $GLOBALS['orders'] ); $GLOBALS['create_calls']--;
 
 echo "Idempotens\n";
 $res2 = mbp_partner_create_order( new WP_REST_Request( [], $body ) );

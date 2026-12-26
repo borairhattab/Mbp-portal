@@ -13,7 +13,7 @@ import { Modal, ConfirmModal } from '../ui/Modal'
 import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { userTitle } from '../../lib/userLabel'
 import { SmsModal, CallModal } from '../telephony/TelephonyModals'
-import { statusLabel, provStageKey, orderNo } from '../../lib/brands'
+import { statusLabel, provStageKey, orderNo, isNoOrder } from '../../lib/brands'
 import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ProvitaliaInfo, PartnerEvent, ResultSmsPreview, KitHistoryEntry, CancelReason, AutoDoctorMsg } from '../../types'
 import { telephonyApi, packageChangeApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, viviApi, SITE_BASE, financeApi } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy, daysAgoLabel } from '../../lib/utils'
@@ -21,6 +21,7 @@ import { splitAddress } from '../../lib/address'
 import giddirLogo from '../../assets/giddir-logo.svg'
 import geneplanetIcon from '../../assets/geneplanet-icon.svg'
 import { NearestClinicsCard } from './NearestClinicsCard'
+import { OrderClinicCard } from './KlinikerTab'
 import { PostNordApiButton, PostNordCard } from './PostNordApi'
 import { PackageChangeModal } from './PackageChangeModal'
 import { LinkedShipments } from './ShipmentsScreen'
@@ -571,7 +572,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       await ordersApi.refund(order.id, amount, refundReason)
       onStatusChange(order.id, 'aterbetald')
       setRefundOpen(false)
-      flash(`${kr(amount)} återbetalades`)
+      flash(`${kr(amount, order?.currency)} återbetalades`)
     } catch (e: any) {
       flash(e.message || 'Återbetalningen misslyckades')
     } finally {
@@ -737,10 +738,14 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     }
     if (!order.hasPnr || order.redacted) { flash('LabPortalen öppnas utan ifyllnad: personnumret finns inte sparat'); return }
     try {
-      const personnummer = pnr ?? (await pnrApi.reveal(order.id)).pnr
+      // Provitalia: längd/vikt följer med samma loggade anrop, så det görs alltid (även om personnumret redan visats).
+      const isPv = order.brand === 'provitalia'
+      const rev = (isPv || !pnr) ? await pnrApi.reveal(order.id) : null
+      const personnummer = pnr ?? rev!.pnr
       window.postMessage({
         source: 'mbp-portal', type: 'labportalen-fill',
-        payload: { personnummer },
+        // Provitalia-ordrar får gruppen Provitalia-vikt (annars NIPT), med längd/vikt om Provitalia skickat dem.
+        payload: { personnummer, kind: isPv ? 'provitalia' : 'nipt', heightCm: rev?.heightCm, weightKg: rev?.weightKg },
       }, window.location.origin)
       flash(alreadyOpen ? 'LabPortalen är redan öppen: gå till den fliken, remissen förbereds där (rutan nere till höger)' : 'LabPortalen öppnas och remissen förbereds')
     } catch (e: any) {
@@ -1562,8 +1567,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             <div style={{ fontSize: 13.5, lineHeight: 1.55, flex: 1 }}>
               <strong>
                 {fullyRefunded
-                  ? `Hela ordern är återbetald (${kr(order.totalRefunded)}).`
-                  : `Delvis återbetald: ${kr(order.totalRefunded)} av ${kr(order.total)}. Patienten har betalat ${kr(order.total - order.totalRefunded)}.`}
+                  ? `Hela ordern är återbetald (${kr(order.totalRefunded, order.currency)}).`
+                  : `Delvis återbetald: ${kr(order.totalRefunded, order.currency)} av ${kr(order.total, order.currency)}. Patienten har betalat ${kr(order.total - order.totalRefunded, order.currency)}.`}
               </strong>
               {!fullyRefunded && (
                 <div>Orderraden och remissens analyser visar fortfarande vad som först beställdes. Kontrollera anledningen nedan, den kan betyda att paketet ändrats.</div>
@@ -1574,7 +1579,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 const by = m ? m[2] : ''
                 return (
                   <div key={r.id} style={{ marginTop: 6, color: 'var(--ink)' }}>
-                    <strong>−{kr(r.amount)}</strong>
+                    <strong>−{kr(r.amount, order?.currency)}</strong>
                     {r.t ? ` · ${fmtDateTime(r.t)}` : ''}{by ? ` · ${by}` : ''}
                     {' – '}{why || <em style={{ color: 'var(--ink-faint)' }}>ingen anledning angiven</em>}
                   </div>
@@ -1788,7 +1793,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   )}
                 </div>
                 <div style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>
-                  {kr(item.subtotal)}
+                  {kr(item.subtotal, order?.currency)}
                 </div>
               </div>
             ))}
@@ -1796,9 +1801,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             {/* Summering */}
             <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
               {[
-                { label: 'Delsumma', value: kr(order.subtotal) },
-                { label: 'Frakt',    value: kr(order.shipping) },
-                { label: order.totalTax > 0 ? 'Varav moms' : 'Moms', value: kr(order.totalTax ?? 0) },
+                { label: 'Delsumma', value: kr(order.subtotal, order.currency) },
+                { label: 'Frakt',    value: kr(order.shipping, order.currency) },
+                { label: order.totalTax > 0 ? 'Varav moms' : 'Moms', value: kr(order.totalTax ?? 0, order.currency) },
               ].map(r => (
                 <div key={r.label} style={{ display: 'flex', gap: 32, fontSize: 13.5, color: 'var(--ink-soft)' }}>
                   <span>{r.label}</span><span>{r.value}</span>
@@ -1808,15 +1813,15 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 display: 'flex', gap: 32, fontSize: 16, fontWeight: 700, color: 'var(--ink)',
                 paddingTop: 10, borderTop: '2px solid var(--line)', marginTop: 4,
               }}>
-                <span>Totalt</span><span>{kr(order.total)}</span>
+                <span>Totalt</span><span>{kr(order.total, order.currency)}</span>
               </div>
               {(order.totalRefunded || 0) > 0 && (
                 <>
                   <div style={{ display: 'flex', gap: 32, fontSize: 13.5, color: 'var(--amber-fg)' }}>
-                    <span>Återbetalat</span><span>−{kr(order.totalRefunded)}</span>
+                    <span>Återbetalat</span><span>−{kr(order.totalRefunded, order.currency)}</span>
                   </div>
                   <div style={{ display: 'flex', gap: 32, fontSize: 14.5, fontWeight: 700, color: 'var(--ink)' }}>
-                    <span>Netto</span><span>{kr(order.total - order.totalRefunded)}</span>
+                    <span>Netto</span><span>{kr(order.total - order.totalRefunded, order.currency)}</span>
                   </div>
                 </>
               )}
@@ -2028,6 +2033,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const lClinics = (
     <>
           {isNiptBrand && <NearestClinicsCard key={order.id} orderId={order.id} />}
+          {isNiptBrand && isNoOrder(order) && <OrderClinicCard key={`clinic-${order.id}`} order={order} />}
     </>
   )
 
@@ -2658,11 +2664,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   {order.payment.status === 'betald' ? 'Betald' : 'Väntar'}
                 </span>
               </div>
-              <InfoRow icon="card" label="Belopp" value={kr(order.total)} />
+              <InfoRow icon="card" label="Belopp" value={kr(order.total, order.currency)} />
               {(order.totalRefunded || 0) > 0 && (
                 <>
-                  <InfoRow icon="card" label="Återbetalat" value={'−' + kr(order.totalRefunded)} />
-                  <InfoRow icon="card" label="Netto" value={kr(order.total - order.totalRefunded)} />
+                  <InfoRow icon="card" label="Återbetalat" value={'−' + kr(order.totalRefunded, order.currency)} />
+                  <InfoRow icon="card" label="Netto" value={kr(order.total - order.totalRefunded, order.currency)} />
                 </>
               )}
             </div>
@@ -2723,7 +2729,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
 
   const deliveryEl = (
     <>
-      {/* niptonline: redigerad provsvars-PDF och reveal-kuvert (allra längst ner) */}
+      {/* niptonline: provsvars-PDF och reveal-kuvert (allra längst ner) */}
       {isNiptBrand && <NiptDeliveryCard key={order.id} orderId={order.id} initial={order.niptDelivery} flash={flash} writeSignal={remissSignal} />}
     </>
   )
@@ -3335,14 +3341,14 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           <>
             <Button variant="secondary" onClick={() => setRefundOpen(false)}>Avbryt</Button>
             <Button variant="primary" icon="refund" onClick={handleRefund} loading={refundLoading}>
-              Återbetala {refundAmount ? kr(parseFloat(refundAmount.replace(',', '.')) || 0) : ''}
+              Återbetala {refundAmount ? kr(parseFloat(refundAmount.replace(',', '.')) || 0, order?.currency) : ''}
             </Button>
           </>
         }
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', margin: 0 }}>
-            Återstår att återbetala: <strong>{kr(refundRemaining)}</strong> av {kr(order?.total ?? 0)}.
+            Återstår att återbetala: <strong>{kr(refundRemaining, order?.currency)}</strong> av {kr(order?.total ?? 0, order?.currency)}.
             Beloppet återbetalas direkt till kundens kort via Stripe.
           </p>
 

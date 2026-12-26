@@ -1,4 +1,4 @@
-import { Brand, Order } from '../types'
+import { Brand, Order, Segment } from '../types'
 
 /** Delad varumärkeskonfig – används av både Beställningar och Översikt. */
 export const BRAND_META: Record<Brand, { label: string; accent: string; soft: string; softText: string }> = {
@@ -20,9 +20,26 @@ export const BRANDS: { key: Brand; label: string; accent: string; soft: string; 
  * (sortering, sökning mot servern, fraktkoppling, Provitalias API och kundmejl).
  */
 export const ORDER_PREFIX: Record<Brand, string> = { minablodprover: 'MBP', niptonline: 'NO', provitalia: 'PV' }
-export const orderLabel = (number: string | number, brand?: string | null): string =>
-  `${ORDER_PREFIX[brand === 'niptonline' || brand === 'provitalia' ? brand : 'minablodprover']}${number}`
-export const orderNo = (o: { number: string; brand?: string | null }): string => orderLabel(o.number, o.brand)
+export const orderLabel = (number: string | number, brand?: string | null, market?: string | null): string => {
+  // Norska niptonline-ordrar heter NOR i stället för NO.
+  if (brand === 'niptonline' && market === 'NO') return `NOR${number}`
+  return `${ORDER_PREFIX[brand === 'niptonline' || brand === 'provitalia' ? brand : 'minablodprover']}${number}`
+}
+export const orderNo = (o: { number: string; brand?: string | null; market?: string | null }): string => orderLabel(o.number, o.brand, o.market)
+
+/** Delarna i översikten: som verksamheterna, men niptonline delat i svenska och norska ordrar. */
+export const SEGMENTS: { key: Segment; label: string; accent: string; soft: string; softText: string }[] = [
+  { key: 'minablodprover', ...BRAND_META.minablodprover },
+  { key: 'niptonline',     ...BRAND_META.niptonline, label: '🇸🇪 niptonline.se' },
+  { key: 'niptonline_no',  label: '🇳🇴 niptonline.no', accent: '#c08a2e', soft: '#f8efd9', softText: '#8a6419' },
+  { key: 'provitalia',     ...BRAND_META.provitalia },
+]
+
+/** Norska niptonline-ordrar har en egen flik i orderlistan. */
+export const isNoOrder = (o: Order): boolean => o.brand === 'niptonline' && o.market === 'NO'
+
+/** Delen en order hör till i översikten (norska niptonline-ordrar är en egen del). */
+export const segmentOf = (o: Order): Segment => isNoOrder(o) ? 'niptonline_no' : brandOf(o)
 
 /** Omärkta ordrar (lagda innan _mbp_brand fanns) räknas som minablodprover. */
 export const brandOf = (o: Order): Brand => (o.brand === 'niptonline' || o.brand === 'provitalia' ? o.brand : 'minablodprover')
@@ -75,9 +92,12 @@ export const provStageKey = (pv: import('../types').ProvitaliaInfo | null | unde
  * "Ny beställning": väntar på första åtgärden (räknaren på Beställningar, "Nya beställningar" på översikten).
  * Provitalia har varken fraktsedel, status-ändring eller journalflytt, så deras order blir aldrig annat än
  * "Behandlas" i WooCommerce. De räknas därför som nya bara tills "Remisser skickade" är satt (steget är då längre fram).
+ * Klinikordrar (norska, provtagning hos Strömstad-kliniken) skickar inget kit hemåt och blir därför aldrig "Provkit skickat". De räknas
+ * som nya bara tills en tid är bokad hos kliniken (eller provtagningen är registrerad), eftersom den bokade tiden är deras första åtgärd.
  */
 export const isNewOrder = (o: import('../types').Order): boolean =>
   o.status === 'behandlas' && !o.giddir && !(o.provitalia && o.provitalia.stage !== 'ny')
+  && !(o.clinicId && (o.clinicBookedAt || o.clinicSampledAt))
 
 /** Provitalia har begärt rättelse av provsvaret och begäran är obesvarad. Räknas på Beställningar som något som väntar på åtgärd. */
 export const hasOpenCorrection = (o: import('../types').Order): boolean => o.provitalia?.correction?.state === 'open'

@@ -72,6 +72,7 @@ function mbp_portal_bell_format_event( array $row, bool $seen ): ?array {
         'createdAt'    => mbp_portal_wp_datetime_to_iso( $row['created_at'] ),
         'seen'         => $seen,
         'brand'        => mbp_portal_order_brand( $order ), // klockans flikar per verksamhet
+        'market'       => mbp_portal_order_market( $order ),
     ];
 }
 

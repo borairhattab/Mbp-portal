@@ -290,7 +290,7 @@
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">Vad kan man upptäcka med NIPT?</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">NIPT kan upptäcka trisomi 13, 18 och 21 (Pataus, Edwards och Downs syndrom). Det kan ge sannolikhet för könskromosomavvikelser såsom Turners och Klinefelters syndrom, och ge information om fostrets kön. Mot en extra kostnad kan mikrodeletion 22q11.2 analyseras. NIPT ger mer information än KUB: KUB ger 5 % falskt positiva och hittar 86 %, NIPT ger 0,1 % falskt positiva och hittar 99 %.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">NIPT kan upptäcka trisomi 13, 18 och 21 (Pataus, Edwards och Downs syndrom). Det kan ge sannolikhet för könskromosomavvikelser såsom Turners och Klinefelters syndrom, och ge information om fostrets kön. Mikrodeletioner, däribland 22q11.2, ingår i paketen Pro och Twins Pro. NIPT ger mer information än KUB: KUB ger 5 % falskt positiva och hittar 86 %, NIPT ger 0,1 % falskt positiva och hittar 99 %.</p>
           </div>
           <div class="faq-item">
             <div class="faq-q" style="display:flex;align-items:center;justify-content:space-between;padding:22px 2px;cursor:pointer;">

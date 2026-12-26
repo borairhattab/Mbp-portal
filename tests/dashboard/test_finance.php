@@ -225,5 +225,34 @@ t( 'kronor till öre: komma och mellanslag', mbp_fin_kr_to_cents( '1 250,50' ), 
 t( 'kronor till öre: skräp ger null', mbp_fin_kr_to_cents( 'abc' ), null );
 t( 'kronor till öre: negativt ger null', mbp_fin_kr_to_cents( '-5' ), null );
 
+/* ---- Norska delen och flerval (översikten) ---- */
+t( 'segment: norsk niptonline-order', mbp_fin_segment( 'niptonline', 'NO' ), 'niptonline_no' );
+t( 'segment: svensk niptonline-order', mbp_fin_segment( 'niptonline', 'SE' ), 'niptonline' );
+t( 'segment: andra verksamheter påverkas inte av marknad', mbp_fin_segment( 'minablodprover', 'NO' ), 'minablodprover' );
+t( 'urval: tomt och okänt ger alla', [ mbp_fin_parse_selection( '' ), mbp_fin_parse_selection( 'skräp' ), mbp_fin_parse_selection( 'all' ) ], [ 'all', 'all', 'all' ] );
+t( 'urval: en del', mbp_fin_parse_selection( 'niptonline_no' ), [ 'niptonline_no' ] );
+t( 'urval: två delar, skräp och dubbletter rensas', mbp_fin_parse_selection( 'niptonline, niptonline_no,niptonline,x' ), [ 'niptonline', 'niptonline_no' ] );
+t( 'urval: alla fyra delar = alla', mbp_fin_parse_selection( 'minablodprover,niptonline,niptonline_no,provitalia' ), 'all' );
+$NO = static fn( int $id, string $day, int $net, array $items ): array => [ 'id' => $id, 'day' => $day, 'brand' => 'niptonline', 'market' => 'NO', 'net' => $net, 'excluded' => false, 'items' => $items ];
+$ordersNo = array_merge( $orders, [ $NO( 30, '2026-12-07', 600000, [ $I( 'v2716', 'NIPT Basic', 1, 600000 ) ] ) ] );
+$rNoAll = mbp_fin_summarize( $ordersNo, $prices, $expenses, $opts );
+t( 'norsk del: egen post per verksamhet', [ $rNoAll['byBrand']['niptonline_no']['revenueCents'], $rNoAll['byBrand']['niptonline_no']['orders'], $rNoAll['byBrand']['niptonline_no']['purchaseCents'] ], [ 600000, 1, 280000 ] );
+t( 'norsk del: räknas inte in i svenska niptonline', $rNoAll['byBrand']['niptonline']['revenueCents'], 908000 );
+t( 'alla: totalen innehåller norska ordrar', $rNoAll['revenueCents'], 997000 + 600000 );
+$rOnlyNo = mbp_fin_summarize( $ordersNo, $prices, $expenses, array_merge( $opts, [ 'brand' => [ 'niptonline_no' ] ] ) );
+t( 'bara norska: intäkt, inköp, ordrar', [ $rOnlyNo['revenueCents'], $rOnlyNo['purchaseCents'], $rOnlyNo['orders'] ], [ 600000, 280000, 1 ] );
+t( 'bara norska: inga utgifter (de hör till svenska niptonline)', [ $rOnlyNo['expensesCents'], $rOnlyNo['resultCents'] ], [ 0, 320000 ] );
+t( 'bara norska: serien följer valet', $rOnlyNo['byMonth'][11]['revenueCents'], 600000 );
+$rSeNo = mbp_fin_summarize( $ordersNo, $prices, $expenses, array_merge( $opts, [ 'brand' => [ 'niptonline', 'niptonline_no' ] ] ) );
+t( 'svenska + norska: intäkt och inköp läggs ihop', [ $rSeNo['revenueCents'], $rSeNo['purchaseCents'], $rSeNo['orders'] ], [ 908000 + 600000, 570000 + 280000, 3 ] );
+t( 'svenska + norska: niptonlines egna utgifter, inte gemensamma', $rSeNo['expensesCents'], 100000 );
+t( 'svenska + norska: resultat', $rSeNo['resultCents'], 1508000 - 850000 - 100000 );
+t( 'svenska + norska: paketen summeras över båda', array_values( array_filter( $rSeNo['byPackage'], fn( $p ) => $p['key'] === 'v2716' ) )[0]['qty'], 2 );
+t( 'svenska + norska: serien följer valet (nov = bara svensk order)', $rSeNo['byMonth'][10]['revenueCents'], 649000 );
+$rMixed = mbp_fin_summarize( $ordersNo, $prices, $expenses, array_merge( $opts, [ 'brand' => [ 'minablodprover', 'niptonline_no' ] ] ) );
+t( 'minablodprover + norska: bara de två', [ $rMixed['revenueCents'], $rMixed['orders'] ], [ 89000 + 600000, 2 ] );
+t( 'tidigare sträng-värde fungerar fortfarande', mbp_fin_summarize( $ordersNo, $prices, $expenses, array_merge( $opts, [ 'brand' => 'niptonline' ] ) )['revenueCents'], 908000 );
+
+
 echo ( $n - $f ) . "/$n ok\n";
 exit( $f ? 1 : 0 );
