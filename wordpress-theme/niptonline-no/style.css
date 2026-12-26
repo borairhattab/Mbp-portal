@@ -325,6 +325,12 @@ Author: niptonline.se
        variant för featured längre (två försök på en genomskinlig
        glasbadge var fortfarande för otydliga). Featured ärver nu bara
        den vanliga, solida .tier-badge-stilen rakt av. */
+    /* Velkomstkort för norske pasienter på forsiden (hero) */
+    .nor-welcome{margin-top:26px;display:flex;gap:16px;align-items:center;background:#21243b;color:#fff;border-radius:var(--r-card-sm);padding:18px 22px;max-width:520px;box-shadow:0 10px 28px rgba(33,36,59,0.25);}
+    .nor-welcome-ico{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;color:#fff;}
+    .nor-welcome-tag{display:inline-block;font-size:11px;line-height:1;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#f3c4cd;margin-bottom:7px;}
+    .nor-welcome-h{margin:0;font-family:var(--font-serif);font-size:19px;line-height:1.3;color:#fff;}
+    @media (max-width:560px){ .nor-welcome{padding:16px 18px;gap:13px;} .nor-welcome-h{font-size:17px;} }
     .trust-bar{background:var(--white);border-radius:28px;padding:8px;display:flex;flex-wrap:wrap;box-shadow:0 6px 18px rgba(33,36,59,0.06);}
     .trust-item{flex:0 0 50%;display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:14px 10px;position:relative;}
     .trust-div{width:1px;align-self:stretch;background:var(--mist);margin:6px 0;}

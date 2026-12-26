@@ -15,7 +15,7 @@ $nipt_front_faq = [
   'Hva er forskjellen mellom prøvepakkene?' => 'Basic dekker de tre vanligste trisomiene. Standard legger til kjønnskromosomavvik. Pro er vår mest dyptgående analyse, med flere kromosomavvik og mikrodelesjonssyndromer. Venter du tvillinger, velger du Twins Basic eller Twins Pro i stedet.',
   'Hva skjer hvis testen viser økt sannsynlighet?' => niptonline_text_avvikande_svar(),
 ];
-// NO-SJEKK: "prøvesettet sendes hjem" stämmer inte för Strömstad-valet; leveranslöfte och jämförande siffror är inte beslutade för Norge.
+// Leveranslöfte (kit inom 24 h) och jämförande siffror: se docs/niptonline-no-oversettelse.md.
 get_header(); ?>
 
 <!-- HERO -->
@@ -66,6 +66,15 @@ get_header(); ?>
         <p class="hero-anim-3" style="margin-top:22px;font-size:17px;line-height:1.6;max-width:460px;">
           <strong>En enkel og trygg blodprøve</strong> fra svangerskapsuke 10+0. Prøvetaking på over <?php echo (int) niptonline_n_total(); ?> steder i Sverige, analyse på Swedac-akkreditert laboratorium i Gøteborg.
         </p>
+
+        <!-- Velkomstkort for norske pasienter (ägaren 2026-12-26: kort text, detaljer senare på sidan) -->
+        <div class="hero-anim-3 nor-welcome">
+          <div class="nor-welcome-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21C12 21 19 14.1 19 9.5C19 5.36 15.87 2 12 2C8.13 2 5 5.36 5 9.5C5 14.1 12 21 12 21Z" stroke-linejoin="round"/><circle cx="12" cy="9.3" r="2.6"/></svg></div>
+          <div>
+            <span class="nor-welcome-tag">Ny i Norge</span>
+            <p class="nor-welcome-h">Nå tilbyr vi utvidet NIPT i Strömstad, en kort kjøretur fra Oslo</p>
+          </div>
+        </div>
 
         <div class="hero-anim-3 trust-bar" style="margin-top:36px;">
           <div class="trust-item">
@@ -280,7 +289,7 @@ get_header(); ?>
     <div class="kit-sticky" style="position:sticky;top:92px;height:calc(100vh - 92px);min-height:600px;max-height:660px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:var(--cream);padding:0 20px;box-sizing:border-box;">
       <div class="eyebrow" style="justify-content:center;display:flex;margin-bottom:16px;">Prøvesettet ditt</div>
       <h2 class="heading-lg" style="font-size:34px;line-height:1.2;text-align:center;margin-bottom:10px;">Alt du trenger, i én og samme eske</h2>
-      <p style="max-width:480px;text-align:center;font-size:15px;line-height:1.6;margin-bottom:8px;color:var(--body-text);">Prøvesettet sendes diskret hjem til deg og inneholder alt som trengs til prøvetakingen.</p>
+      <p style="max-width:480px;text-align:center;font-size:15px;line-height:1.6;margin-bottom:8px;color:var(--body-text);">Prøvesettet inneholder alt som trengs til prøvetakingen.</p>
 
       <div class="kit-stage" style="position:relative;width:100%;max-width:820px;aspect-ratio:16/9;margin-top:20px;">
         <canvas id="kit-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;background-image:url(<?php echo NIPT_THEME_URL; ?>/assets/images/box-closed.jpg);background-size:cover;background-position:center;-webkit-mask-image:radial-gradient(ellipse 62% 62% at center, black 45%, transparent 92%);mask-image:radial-gradient(ellipse 62% 62% at center, black 45%, transparent 92%);"></canvas>
