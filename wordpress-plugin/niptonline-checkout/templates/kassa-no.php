@@ -144,6 +144,7 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
               <li>Adresse: Östra Klevgatan 7, 452 30 Strömstad.</li>
               <li>Vi bestiller time for deg og tar kontakt med tidspunkt. Du trenger ikke å bestille selv.</li>
               <li>Prøven tas på klinikken. Du får ikke prøvesett hjem.</li>
+              <li>Prøven må tas i Sverige. Vi samarbeider dessverre ikke med noen klinikk i Norge, og prøver tatt i Norge kan bare analyseres for trisomi 21, 18 og 13.</li>
               <li>Ta med gyldig legitimasjon.</li>
               <li>Du må være minst i svangerskapsuke 10+0 når prøven tas.</li>
             </ul>
@@ -157,6 +158,7 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
           <div class="niptco-warn" role="note">
             <strong>Viktig før du bestiller</strong>
             <ul>
+              <li><strong style="display:inline;margin:0;">Prøven må tas i Sverige.</strong> Vi samarbeider dessverre ikke med noen klinikk i Norge. Bruker du prøvesettet vårt til å ta prøven i Norge, kan vi etter gjeldende regelverk ikke tilby analyse utover trisomi 21, 18 og 13.</li>
               <li>Blodprøven må tas hos klinikken du velger her, i Sverige. Prøvesettet du får hjem er til bruk hos den klinikken.</li>
               <li>Ta med gyldig legitimasjon.</li>
               <li>Du må være minst i svangerskapsuke 10+0 når prøven tas.</li>
