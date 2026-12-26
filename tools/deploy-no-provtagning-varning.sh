@@ -37,7 +37,8 @@ fresh_kassa() { local v i; flush; for i in 1 2 3; do v="$(kassa_sum)"; case "$v"
 
 echo "== Förkontroller"
 for x in $FILES; do [ -f "$LN/$x" ] || fail_pre "saknas lokalt: $LN/$x"; done
-DIFF="$(git diff --name-only main -- wordpress-plugin | sort | tr '\n' ' ')"
+LASTLIVE="$(git tag --list 'live-*' --sort=-creatordate | head -1)"  # main har redan ändringen (sammanslagen utan deploy), så jämför mot senaste live-taggen
+DIFF="$(git diff --name-only "$LASTLIVE" HEAD -- wordpress-plugin | sort | tr '\n' ' ')"
 WANT="$(for x in $FILES; do echo "$LN/$x"; done | sort | tr '\n' ' ')"
 if [ "$DIFF" = "$WANT" ]; then ok "bara de tre avsedda filerna är ändrade mot main"; else fail_pre "andra filer än de avsedda är ändrade: $DIFF"; fi
 grep -q "sv_ack" "$LN/assets/checkout-no.js" && ok "JS har kontrollen för kryssrutan" || fail_pre "JS saknar kryssrutekontrollen"
