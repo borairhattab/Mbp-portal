@@ -43,7 +43,7 @@
   <section style="padding:0 0 76px;">
     <div class="wrap" style="max-width:860px;">
       <div class="eyebrow reveal" style="margin-bottom:14px;">Om virksomheten</div>
-      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:22px;">Hvem står bak niptonline.no</h2>
+      <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:22px;">Hvem står bak Nipt Online</h2>
       <div class="reveal nipt-lab-facts" style="max-width:520px;">
         <dl>
           <dt>Helsetjenesteyter</dt><dd>Galenius Health AB</dd>
