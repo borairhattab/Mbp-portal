@@ -109,7 +109,7 @@ $groups = [
     [ 'id' => 'behover-jag-remiss-for-nipt', 'q' => 'Trenger jeg henvisning?',
       'a' => 'Nei. Du bestiller NIPT selv direkte hos oss — du trenger ingen henvisning fra lege eller jordmor. Gå likevel til de vanlige kontrollene; NIPT erstatter ikke svangerskapsomsorgen, men er et tillegg du velger selv.' ],
     [ 'q' => 'Hvordan går jeg frem hvis jeg vil ta NIPT?',
-      'a' => 'Bestill på niptonline.no og velg klinikk i Sverige. ' . $link( '/sa-gar-det-till/', 'Slik går det til' ) . '.' ],
+      'a' => 'Bestill hos Nipt Online og velg klinikk i Sverige. ' . $link( '/sa-gar-det-till/', 'Slik går det til' ) . '.' ],
     [ 'q' => 'Hva bør man tenke på før man tar NIPT?',
       'a' => 'Det er opp til deg om du vil ta testen. Valget kan vekke vanskelige følelser og etiske spørsmål om hva man gjør hvis svaret ikke blir som man håper.' ],
   ] ],

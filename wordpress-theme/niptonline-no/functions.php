@@ -254,7 +254,7 @@ function niptonline_seo_meta() {
         ],
         'nipt-pris' => [
             'title' => 'Hva koster NIPT? Priser fra 5 290 NOK',
-            'desc'  => 'NIPT koster fra 5 290 NOK hos niptonline.no. Blodprøvetaking i Sverige, analyse og legesvar er inkludert. Se hva som er med i hver pakke.',
+            'desc'  => 'NIPT koster fra 5 290 NOK hos Nipt Online. Blodprøvetaking i Sverige, analyse og legesvar er inkludert. Se hva som er med i hver pakke.',
         ],
         'var-analyseras-ditt-prov' => [
             'title' => 'Hvor analyseres NIPT-prøven? Akkreditert laboratorium',

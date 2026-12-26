@@ -54,7 +54,7 @@ function niptonline_page_href( $slug ) {
 
     <div class="wrap" style="margin-top:48px;padding-top:20px;border-top:1px solid rgba(255,255,255,0.1);">
       <p style="font-size:12px;line-height:1.6;color:rgba(255,255,255,0.55);margin:0 0 8px;">NiptOnline er en del av Galenius Health AB, som er registrert som helsetjenesteyter hos Inspektionen för vård och omsorg (IVO) i Sverige.</p>
-      <p style="font-size:12px;color:rgba(255,255,255,0.4);">© 2026 niptonline.no. Alle rettigheter forbeholdt.</p>
+      <p style="font-size:12px;color:rgba(255,255,255,0.4);">© 2026 Nipt Online. Alle rettigheter forbeholdt.</p>
     </div>
   </footer>
 

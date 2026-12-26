@@ -100,7 +100,7 @@
 <?php
 // Ägaren 2026-12-26: ingen fraktavgift (kit hem till Norge betalas av oss). Strömstad: hämtas på kliniken.
 $nipt_pris_faq = [
-  'Hva koster NIPT?' => 'NIPT koster fra 5 290 NOK hos niptonline.no. Basic koster 5 290 NOK, Standard 5 990 NOK og Pro 7 490 NOK. Tvillingpakkene koster 5 290 NOK (Twins Basic) og 7 490 NOK (Twins Pro).',
+  'Hva koster NIPT?' => 'NIPT koster fra 5 290 NOK hos Nipt Online. Basic koster 5 290 NOK, Standard 5 990 NOK og Pro 7 490 NOK. Tvillingpakkene koster 5 290 NOK (Twins Basic) og 7 490 NOK (Twins Pro).',
   'Kommer det avgifter i tillegg til prisen?' => 'Blodprøvetakingen, analysen og prøvesvaret fra lege er inkludert i prisen, og du betaler ingenting til klinikken. Velger du en annen klinikk enn Strömstad, sender vi prøvesettet gratis hjem til deg i Norge. Husk da å ta settet med til klinikken i Sverige. Reisen til Sverige dekker du selv.',
   'Er ultralyd inkludert?' => 'Nei. Ultralyd er en egen undersøkelse og inngår ikke i prisen. I Norge tilbys alle gravide gratis tidlig ultralyd i svangerskapsuke 11–14. Et tidlig ultralyd anbefales for å fastslå svangerskapsuke og antall fostre, men det er ikke et krav for å ta NIPT. Oppgi i bestillingen det du vet om svangerskapsuke og eventuelle tvillinger, så har legen din det grunnlaget. NIPT erstatter ikke de vanlige ultralydundersøkelsene i svangerskapsomsorgen.',
   'Når bør jeg bestille?' => 'Testen kan tas fra svangerskapsuke 10+0. Får du prøvesettet sendt hjem, kommer posttiden i tillegg. Bestill derfor i god tid, og husk å ta settet med til klinikken. I Strömstad tar vi prøver kun på mandager.',

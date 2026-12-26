@@ -22,7 +22,7 @@
       <div class="omoss-mission-card reveal">
         <span class="omoss-mission-rule" aria-hidden="true"></span>
         <p class="eyebrow omoss-mission-kicker">Over grensen</p>
-        <p class="omoss-mission-text">Niptonline.no finnes for at utvidet NIPT også skal være tilgjengelig for gravide i Norge. Du bestiller og får svaret digitalt, og tar blodprøven i Sverige.</p>
+        <p class="omoss-mission-text">Nipt Online finnes for at utvidet NIPT også skal være tilgjengelig for gravide i Norge. Du bestiller og får svaret digitalt, og tar blodprøven i Sverige.</p>
       </div>
     </div>
   </section>
@@ -120,7 +120,7 @@
   <!-- WHY US -->
   <section style="padding:80px 0;">
     <div class="wrap">
-      <div class="eyebrow reveal" style="justify-content:center;display:flex;margin-bottom:18px;">Hvorfor niptonline.no</div>
+      <div class="eyebrow reveal" style="justify-content:center;display:flex;margin-bottom:18px;">Hvorfor Nipt Online</div>
       <h2 class="heading-lg reveal" style="font-size:32px;line-height:1.2;text-align:center;margin-bottom:52px;">Laget for å være tilgjengelig</h2>
       <div class="usp-grid usp-premium reveal">
         <div class="usp-p-item">
