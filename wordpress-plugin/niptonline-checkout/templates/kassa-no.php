@@ -208,7 +208,7 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
 
           <div class="niptco-bh" id="niptco-bh" hidden>
             <label class="niptco-consent" id="niptco-bh-consent">
-              <input type="checkbox" id="niptco-bh-check" name="booking_help" value="1">
+              <input type="checkbox" id="niptco-bh-check" name="booking_help" value="1" checked>
               <span>Jeg vil ha hjelp med timebestilling hos valgt klinikk.</span>
             </label>
             <p class="niptco-hint" id="niptco-bh-hint">Noen klinikker har ikke enkel timebestilling på nett. Da bestiller vi timen for deg og tar kontakt.</p>
