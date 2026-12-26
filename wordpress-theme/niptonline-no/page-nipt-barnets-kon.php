@@ -16,7 +16,7 @@
     <div class="wrap" style="max-width:760px;">
       <div class="reveal" style="background:var(--white);border:1px solid var(--mist);border-left:3px solid var(--rose);border-radius:var(--r-card-sm);padding:26px 28px;">
         <h2 style="font-family:var(--font-serif);font-size:21px;line-height:1.3;color:var(--ink);margin:0 0 12px;">Slik fungerer det</h2>
-        <p style="font-size:14.5px;line-height:1.65;margin:0;">NIPT kan påvise om det finnes Y-kromosom-materiale i prøven, fra samme tidspunkt som de andre resultatene (10+0). Hos niptonline.no er kjønnsbestemmelse et gratis tilvalg i alle pakkene — du velger det når du bestiller, uten ekstra kostnad.</p>
+        <p style="font-size:14.5px;line-height:1.65;margin:0;">NIPT kan påvise om det finnes Y-kromosom-materiale i prøven, fra samme tidspunkt som de andre resultatene (10+0). Hos Nipt Online er kjønnsbestemmelse et gratis tilvalg i alle pakkene — du velger det når du bestiller, uten ekstra kostnad.</p>
       </div>
     </div>
   </section>
@@ -53,7 +53,7 @@
 
 <?php
 $nipt_page_faq = [
-  'Kan NIPT vise barnets kjønn – hvor sikkert?' => 'Ja – NIPT kan påvise om det finnes Y-kromosom-materiale i prøven, fra samme tidspunkt som de andre resultatene (10+0). Hos niptonline.no er kjønnsbestemmelse et gratis tilvalg i alle pakkene – du velger det når du bestiller. Ved tvillingsvangerskap kan svaret bare angis som «bare jenter» eller «minst én gutt», ikke for hvert foster.',
+  'Kan NIPT vise barnets kjønn – hvor sikkert?' => 'Ja – NIPT kan påvise om det finnes Y-kromosom-materiale i prøven, fra samme tidspunkt som de andre resultatene (10+0). Hos Nipt Online er kjønnsbestemmelse et gratis tilvalg i alle pakkene – du velger det når du bestiller. Ved tvillingsvangerskap kan svaret bare angis som «bare jenter» eller «minst én gutt», ikke for hvert foster.',
   'Koster kjønnsbestemmelse ekstra?' => 'Nei. Kjønnsbestemmelse er et gratis tilvalg i alle pakkene våre, uansett hvilken pakke du bestiller.',
   'Kan jeg få vite kjønnet på hvert foster ved tvillinger?' => 'Nei. Ved tvillingsvangerskap kan svaret bare angis som «bare jenter» eller «minst én gutt» – ikke for hvert foster.',
   'Er det lov å få vite barnets kjønn med NIPT?' => 'Ja, når prøven tas i Sverige. I Norge skal NIPT vanligvis ikke brukes til dette, men hos oss tas blodprøven i Sverige etter svensk regelverk, og der er det fullt tillatt.',
