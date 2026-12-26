@@ -120,7 +120,7 @@ get_header(); ?>
       <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:30px;">
           <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
             <h3 style="font-size:16px;line-height:1.35;">Registrert i Sverige</h3>
-            <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">NiptOnline er en del av Galenius Health AB, registrert som helsetjenesteyter hos IVO.</p>
+            <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">NiptOnline er en del av Galenius Health AB, registrert som helsetjenesteyter hos Inspektionen för vård och omsorg (IVO), den svenske tilsynsmyndigheten for helsetjenester.</p>
           </div>
           <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
             <h3 style="font-size:16px;line-height:1.35;">Prøven tas i Sverige</h3>

@@ -81,7 +81,7 @@
           <div>
             <span class="omoss-trust-k">Helsetjenesteyter</span>
             <h3>Under tilsyn av Inspektionen för vård och omsorg</h3>
-            <p>IVO er den statlige myndigheten i Sverige som fører tilsyn med at svenske helsetjenester er trygge og holder god kvalitet. Det gjelder også oss.</p>
+            <p>IVO (Inspektionen för vård och omsorg) er den statlige myndigheten i Sverige som fører tilsyn med at svenske helsetjenester er trygge og holder god kvalitet. Det gjelder også oss.</p>
             <span class="omoss-trust-logo"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/ivo-logo.svg" alt="Inspektionen för vård och omsorg (IVO)" width="117" height="34" loading="lazy" decoding="async"></span>
           </div>
           <div>
