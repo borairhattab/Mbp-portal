@@ -140,7 +140,7 @@ t( 'pdf: Length stämmer för varje ström', (function () use ( $pdf ) {
 // Alla REST-rutters funktioner finns i filen (annars ger WordPress 500 på just de rutterna)
 $restsrc = file_get_contents( $plugin_dir . '/includes/rest/clinic-agreements.php' );
 preg_match_all( "/\\\$r\\(\\s*'[^']+',\\s*'[A-Z]+',\\s*'(mbp_agr_[a-z_]+)'/", $restsrc, $cbs );
-t( 'rutter: hittade alla åtta anropsfunktioner', count( $cbs[1] ), 8 );
+t( 'rutter: hittade alla tio anropsfunktioner', count( $cbs[1] ), 10 );
 foreach ( $cbs[1] as $cb ) t( "rutter: funktionen $cb finns", preg_match( '/^function ' . $cb . '\\(/m', $restsrc ), 1 );
 foreach ( [ 'mbp_agr_notify_sms', 'mbp_agr_notify_mail', 'mbp_agr_link', 'mbp_agr_signable' ] as $fn ) t( "rutter: hjälpfunktionen $fn finns", preg_match( '/^function ' . $fn . '\\(/m', $restsrc ), 1 );
 
