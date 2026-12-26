@@ -11,10 +11,11 @@ Svenska sajten har dolda sidor `/no/`, `/no/kassa/` och `/no/tack/` (id 109–11
 - Plugin: `wordpress-plugin/niptonline-checkout` (samma som svenska sajten; marknad styrs av konstanter i wp-config).
 - Sidor: `tools/no-install/seed-pages.php` (22 sidor; idempotent; sätter noindex = `blog_public` 0). Lista: se filen. Måste vara lika med `niptonline_lite_pages()` i temats functions.php.
 - wp-config i den nya installationen (egen fil, eget tabellprefix, egna salter): `NIPTCO_MARKET` = 'NO', `NIPTONLINE_LITE` = true, backend-nyckel (samma hemlighet som svenska sajten använder, kopieras på servern, aldrig via chatten/repot), `NIPTCO_STROMSTAD_ADDRESS`. Admin-lösenordet väljer ägaren själv.
-- Inga andra plugin: ingen W3 Total Cache, ingen IP Location Block (Norge är ändå tillåtet), cookie-samtycke (Complianz) behöver beslutas före lansering.
+- Inga andra plugin än Complianz: ingen W3 Total Cache, ingen IP Location Block (Norge är ändå tillåtet).
+- **Cookie-samtycke (beslut 2026-12-26): Complianz GRATIS installeras i den nya installationen**, region EU (täcker Norge), banner på norska. Skälen: samma cookie-bild som svenska sajten (Umami Cloud är cookielöst, UTM i sessionStorage, Stripe-cookies i kassan bedöms nödvändiga), 22 sidor ryms inom gratisversionens skanning (första 50 sidorna; bannern är inte sidbegränsad). Inställningarna (ca 95) görs om för hand. Gratis ger bara cookie policy; personvern och villkor skrivs av oss. Att kontrollera vid installationen: om norska finns bland banner/dokumentspråken i gratisversionen, att samtyckescookien delas med svenska sajten (samma domän), att skanningen ser Stripe/Umami. Premium kräver licens per installation (en enkelsajtslicens kan inte aktiveras flera gånger på samma domän): bara aktuellt vid uppgradering, fråga Complianz support då.
 
 ## Lokalt före servern
 `tools/stage-local.sh start nolite` bygger exakt denna avskalade sajt lokalt; `check nolite` går igenom sidorna (2026-12-26: 22 av 22 ok, 0 döda länkar, 0 PHP-fel).
 
 ## Öppna punkter före lansering
-Språkgranskning av norsktalande; villkor, personvern och informasjonskapsler (skrivs sist); cookie-samtycke; Klarna i Stripes testläge; Umami-id för NO; norska startsidans text och kassan granskas i staging; IP-baserad döljning av svenska priser och flaggor på svenska sajten byggs sist.
+Språkgranskning av norsktalande; villkor, personvern och informasjonskapsler (skrivs sist); cookie-samtycke (se ovan, Complianz gratis); Klarna i Stripes testläge; Umami-id för NO; norska startsidans text och kassan granskas i staging; IP-baserad döljning av svenska priser och flaggor på svenska sajten byggs sist.
