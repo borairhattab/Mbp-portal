@@ -37,6 +37,7 @@ $pages = [
 	'nipt-tillforlitlighet' => [ 'Hvor pålitelig er NIPT?', '' ],
 	'nipt-begransningar'    => [ 'Begrensninger ved NIPT', '' ],
 	'nipt-barnets-kon'      => [ 'Kan NIPT vise barnets kjønn?', '' ],
+	'nipt-tvillingar'       => [ 'NIPT ved tvillinger', '' ],
 	'privat-nipt'           => [ 'Privat NIPT', '' ],
 	'jamfor-provpaket'      => [ 'Sammenlign pakker', '' ],
 	'patientportalen'       => [ 'Pasientportalen', '' ],

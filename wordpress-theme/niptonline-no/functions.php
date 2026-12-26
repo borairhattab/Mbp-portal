@@ -728,7 +728,7 @@ function niptonline_lite_pages() {
   return [
     'nipt-pris', 'sa-gar-det-till', 'har-finns-vi', 'kassa', 'tack', 'kontakt', 'kopvillkor', 'integritetspolicy',
     'cookie-policy', 'vanliga-fragor', 'om-oss', 'om-nipt', 'nipt-tillforlitlighet', 'nipt-begransningar',
-    'nipt-barnets-kon', 'privat-nipt', 'jamfor-provpaket', 'patientportalen', 'nipt-process', 'avslojande',
+    'nipt-barnets-kon', 'nipt-tvillingar', 'privat-nipt', 'jamfor-provpaket', 'patientportalen', 'nipt-process', 'avslojande',
   ];
 }
 function niptonline_has_page( $slug ) {
