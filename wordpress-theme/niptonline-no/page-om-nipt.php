@@ -138,18 +138,22 @@
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">NIPT i Norge eller i Sverige</h3>
           <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Uten henvisning, fra 5 290 NOK.</p>
         </a>
+        <?php if ( niptonline_has_page( 'nipt-tvillingar' ) ) : ?>
         <a href="<?php echo esc_url( home_url( '/nipt-tvillingar/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">NIPT ved tvillinger</h3>
           <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Twins Basic og Twins Pro.</p>
         </a>
+        <?php endif; ?>
         <a href="<?php echo esc_url( home_url( '/nipt-begransningar/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">Begrensninger ved NIPT</h3>
           <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Hva testen ikke kan oppdage.</p>
         </a>
+        <?php if ( niptonline_has_page( 'nipt-vecka-10' ) ) : ?>
         <a href="<?php echo esc_url( home_url( '/nipt-vecka-10/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">Fra hvilken uke?</h3>
           <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Tidligste mulige tidspunkt.</p>
         </a>
+        <?php endif; ?>
         <a href="<?php echo esc_url( home_url( '/nipt-tillforlitlighet/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">Hvor pålitelig er NIPT?</h3>
           <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Treffsikkerhet forklart.</p>

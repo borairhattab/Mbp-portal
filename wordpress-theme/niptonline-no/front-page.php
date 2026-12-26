@@ -298,6 +298,7 @@ get_header(); ?>
     </div>
   </section>
 
+  <?php if ( niptonline_has_page( 'faktakollen' ) ) : ?>
   <!-- FAKTAKOLLEN TEASER -->
   <section style="padding:90px 0 70px;">
     <div class="wrap">
@@ -417,6 +418,8 @@ get_header(); ?>
       </p>
     </div>
   </section>
+
+  <?php endif; ?>
 
   <!-- FAQ -->
   <section id="faq" style="background:var(--blush);padding:90px 0;">

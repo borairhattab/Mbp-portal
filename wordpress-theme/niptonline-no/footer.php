@@ -19,8 +19,12 @@ function niptonline_page_href( $slug ) {
           <a href="<?php echo niptonline_page_href( 'har-finns-vi' ); ?>" style="font-size:13px;color:rgba(255,255,255,0.75);">Her finner du oss</a>
           <a href="<?php echo niptonline_page_href( 'nipt-pris' ); ?>" style="font-size:13px;color:rgba(255,255,255,0.75);">Pakker og priser</a>
           <a href="<?php echo niptonline_page_href( 'jamfor-provpaket' ); ?>" style="font-size:13px;color:rgba(255,255,255,0.75);">Sammenlign pakker</a>
+          <?php if ( niptonline_has_page( 'faktakollen' ) ) : ?>
           <a href="<?php echo niptonline_page_href( 'faktakollen' ); ?>" style="font-size:13px;color:rgba(255,255,255,0.75);">Faktasjekken</a>
+          <?php endif; ?>
+          <?php if ( niptonline_has_page( 'var-analyseras-ditt-prov' ) ) : ?>
           <a href="<?php echo niptonline_page_href( 'var-analyseras-ditt-prov' ); ?>" style="font-size:13px;color:rgba(255,255,255,0.75);">Hvor analyseres prøven din?</a>
+          <?php endif; ?>
           <a href="<?php echo niptonline_page_href( 'vanliga-fragor' ); ?>" style="font-size:13px;color:rgba(255,255,255,0.75);">Vanlige spørsmål</a>
         </div>
       </div>

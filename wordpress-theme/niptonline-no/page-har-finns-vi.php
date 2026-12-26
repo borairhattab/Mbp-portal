@@ -23,14 +23,12 @@ niptonline_guide_section();
         <h2 class="heading-lg" style="font-size:30px;line-height:1.22;">Velg klinikk i Sverige</h2>
       </div>
 
-      <?php /* NO-SJEKK: gatenummer mangler. Bestillingssiden har ikke egen rubrikk for NIPT-prøvetaking i Strömstad ennå (klinikken skal legge den til). */ ?>
       <div style="max-width:700px;margin:0 auto 36px;background:var(--white);border:1px solid var(--rose);border-radius:var(--r-card);padding:26px 28px;">
         <div class="eyebrow" style="margin-bottom:10px;">Nær grensen</div>
-        <h3 style="font-size:21px;line-height:1.3;">Ancis BodyMind i Strömstad – på mandager</h3>
-        <p style="margin-top:10px;font-size:15px;line-height:1.65;color:var(--body-text);">I Strömstad tar vi prøver <strong>kun på mandager</strong>. Prøvesettet ligger klart for deg på klinikken. Bestill time før du reiser. Etter prøvetakingen leverer du selv prøven hos et PostNord-ombud i Sverige.</p>
-        <p style="margin-top:12px;font-size:15px;line-height:1.65;color:var(--ink);"><strong>Adresse:</strong> Salong Inside Out, Östra Klevgatan, Strömstad</p>
-        <a class="text-link" href="https://www.bokadirekt.se/places/bodymind-8272" target="_blank" rel="noopener" style="margin-top:10px;margin-right:22px;font-size:14px;">Bestill time →</a>
-        <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Salong+Inside+Out+%C3%96stra+Klevgatan+Str%C3%B6mstad" target="_blank" rel="noopener" style="margin-top:10px;font-size:14px;">Vis på kart →</a>
+        <h3 style="font-size:21px;line-height:1.3;">Klinikk Salong Inside Out i Strömstad – på mandager</h3>
+        <p style="margin-top:10px;font-size:15px;line-height:1.65;color:var(--body-text);">I Strömstad tar vi prøver <strong>kun på mandager</strong>. Prøvesettet ligger klart for deg på klinikken. Vi bestiller timen for deg og tar kontakt med tidspunkt. Etter prøvetakingen leverer du selv prøven hos et PostNord-ombud i Sverige.</p>
+        <p style="margin-top:12px;font-size:15px;line-height:1.65;color:var(--ink);"><strong>Adresse:</strong> Klinikk Salong Inside Out, Östra Klevgatan 7, 452 30 Strömstad</p>
+        <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=%C3%96stra+Klevgatan+7+452+30+Str%C3%B6mstad" target="_blank" rel="noopener" style="margin-top:10px;font-size:14px;">Vis på kart →</a>
       </div>
 
       <div style="max-width:700px;margin:0 auto 28px;text-align:center;">

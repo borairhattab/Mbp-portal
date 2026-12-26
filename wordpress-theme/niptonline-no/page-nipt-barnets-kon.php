@@ -27,7 +27,7 @@
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Ved tvillingsvangerskap</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
         <p>Ved tvillingsvangerskap kan svaret bare angis som <strong>«bare jenter»</strong> eller <strong>«minst én gutt»</strong> — ikke for hvert foster. Det skyldes måten analysen virker på ved tvillinger, der DNA fra begge fostrene blandes i samme blodprøve.</p>
-        <p><a href="<?php echo esc_url( home_url( '/nipt-tvillingar/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">Les mer om NIPT ved tvillinger</a>.</p>
+        <?php if ( niptonline_has_page( 'nipt-tvillingar' ) ) : ?><p><a href="<?php echo esc_url( home_url( '/nipt-tvillingar/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">Les mer om NIPT ved tvillinger</a>.</p><?php endif; ?>
       </div>
     </div>
   </section>

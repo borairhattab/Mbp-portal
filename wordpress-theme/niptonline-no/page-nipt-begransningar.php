@@ -57,7 +57,7 @@
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);border-bottom:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">Tvillingsvangerskap</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Ved tvillinger kan kjønnskromosomavvik ikke vurderes i det hele tatt, og kjønnet kan ikke bestemmes for hvert foster. Et avvikende resultat kan ikke alltid knyttes til et bestemt foster. <a href="<?php echo esc_url( home_url( '/nipt-tvillingar/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">Les mer om NIPT ved tvillinger</a>.</p>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Ved tvillinger kan kjønnskromosomavvik ikke vurderes i det hele tatt, og kjønnet kan ikke bestemmes for hvert foster. Et avvikende resultat kan ikke alltid knyttes til et bestemt foster. <?php if ( niptonline_has_page( 'nipt-tvillingar' ) ) : ?><a href="<?php echo esc_url( home_url( '/nipt-tvillingar/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">Les mer om NIPT ved tvillinger</a>.<?php endif; ?></p>
         </div>
 
       </div>

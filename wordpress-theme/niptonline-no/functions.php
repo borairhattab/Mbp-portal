@@ -720,6 +720,22 @@ function niptonline_no_sample_warning( $extra_class = '' ) {
   <?php
 }
 
+/**
+ * Lätt läge (NIPTONLINE_LITE i wp-config): den avskalade norska sajten på niptonline.se/no/ har bara ett urval sidor.
+ * Länkar till sidor utanför urvalet döljs. Utan konstanten (t.ex. på niptonline.no med hela sajten) är allt som vanligt.
+ */
+function niptonline_lite_pages() {
+  return [
+    'nipt-pris', 'sa-gar-det-till', 'har-finns-vi', 'kassa', 'tack', 'kontakt', 'kopvillkor', 'integritetspolicy',
+    'cookie-policy', 'vanliga-fragor', 'om-oss', 'om-nipt', 'nipt-tillforlitlighet', 'nipt-begransningar',
+    'nipt-barnets-kon', 'privat-nipt', 'jamfor-provpaket', 'patientportalen', 'nipt-process', 'avslojande',
+  ];
+}
+function niptonline_has_page( $slug ) {
+  if ( ! defined( 'NIPTONLINE_LITE' ) || ! NIPTONLINE_LITE ) return true;
+  return in_array( $slug, niptonline_lite_pages(), true );
+}
+
 function niptonline_check_svg( $size = 16 ) {
     return '<svg width="' . (int) $size . '" height="' . (int) $size . '" viewBox="0 0 24 24" fill="none" aria-hidden="true">'
          . '<path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -971,7 +987,7 @@ function niptonline_lab_block( $link = true ) {
         <h2 class="heading-lg" style="font-size:30px;line-height:1.22;margin-bottom:16px;">Analysen skjer i Sverige, på et akkreditert laboratorium</h2>
         <p style="font-size:15px;line-height:1.7;margin-bottom:14px;">Prøven din analyseres i Gøteborg hos vår samarbeidspartner Life Genomics — et laboratorium akkreditert av Swedac etter ISO 15189. Akkrediteringen betyr at virksomheten kontrolleres løpende av en uavhengig myndighet, at hver analyse kan spores og at kvalitetskravene er definert og kontrollert.</p>
         <p style="font-size:15px;line-height:1.7;margin-bottom:18px;">Din NIPT-analyse gjøres i Gøteborg.</p>
-        <?php if ( $link ) : ?><a href="<?php echo esc_url( home_url( '/var-analyseras-ditt-prov/' ) ); ?>" class="text-link">Les mer om analysen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><?php endif; ?>
+        <?php if ( $link && niptonline_has_page( 'var-analyseras-ditt-prov' ) ) : ?><a href="<?php echo esc_url( home_url( '/var-analyseras-ditt-prov/' ) ); ?>" class="text-link">Les mer om analysen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><?php endif; ?>
       </div>
       <div class="nipt-lab-facts">
         <dl>

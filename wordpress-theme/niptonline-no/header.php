@@ -35,6 +35,7 @@ html.has-nipt-pkg .nipt-cart-link{display:inline-flex}
     ];
     function niptonline_nav_links( $nav ) {
       foreach ( $nav as $slug => $label ) :
+        if ( $slug !== '_priser_anchor' && ! niptonline_has_page( $slug ) ) continue;
         $is_anchor = ( $slug === '_priser_anchor' );
         $is_active = ! $is_anchor && is_page( $slug );
         $href = $is_anchor
