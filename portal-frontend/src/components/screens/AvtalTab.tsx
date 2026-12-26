@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Card } from '../ui/Card'
 import { Button } from '../ui/Button'
 import { Modal, ConfirmModal } from '../ui/Modal'
-import { agreementsApi, clinicsApi, type AgreementRow, type AgreementParty } from '../../lib/api'
+import { agreementsApi, clinicsApi, type AgreementRow, type AgreementParty, type AgreementEvent, type AgreementSummary } from '../../lib/api'
 import type { PortalUser } from '../../types'
 import { AgreementText, placeholdersIn } from '../../lib/AgreementText'
 
@@ -25,6 +25,75 @@ const STATUS: Record<AgreementRow['status'], { label: string; bg: string; fg: st
 const chip = (s: AgreementRow['status']) => (
   <span style={{ fontSize: 11.5, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: STATUS[s].bg, color: STATUS[s].fg, whiteSpace: 'nowrap' }}>{STATUS[s].label}</span>
 )
+
+const EVENT_LABEL: Record<string, string> = {
+  sent: 'Avtalet skickades (Galenius signerade)', sms_sent: 'SMS om avtalet skickades', sms_failed: 'SMS om avtalet kunde INTE skickas', mail_sent: 'Mejl om avtalet skickades',
+  mail_failed: 'Mejl om avtalet skickades INTE', reminder_sent: 'Påminnelse begärdes', link_opened: 'Kliniken öppnade länken och loggade in', viewed: 'Avtalstexten visades för kliniken',
+  read_to_end: 'Kliniken läste avtalet till slutet (scrollade ner)', printed: 'Avtalet skrevs ut / sparades som PDF', code_sent: 'SMS-kod för signering skickades', code_sms_failed: 'SMS-koden kunde INTE skickas',
+  code_rate_limited: 'SMS-kod nekades (för många på en timme)', code_failed: 'Felaktig SMS-kod angavs', code_expired: 'Kod angavs men hade gått ut', code_locked: 'Koden spärrades (för många fel)',
+  sign_rejected: 'Signeringen avvisades', signed: 'Avtalet signerades av kliniken', copy_mailed: 'Signerad kopia mejlades', copy_failed: 'Signerad kopia kunde INTE mejlas',
+  withdrawn: 'Avtalet återkallades', staff_viewed: 'Personal öppnade avtalet', denied: 'Obehörigt försök att signera nekades',
+}
+const BAD_EVENTS = new Set(['sms_failed', 'mail_failed', 'code_sms_failed', 'code_rate_limited', 'code_failed', 'code_expired', 'code_locked', 'sign_rejected', 'copy_failed', 'denied'])
+const SOURCE_NOTE: Record<AgreementEvent['source'], string> = { server: 'Servern', browser: 'Klinikens webbläsare', backfill: 'Återskapad i efterhand' }
+
+/** Kort rad i listan: har kliniken öppnat och läst avtalet? */
+function OpenedCell({ a }: { a: AgreementRow }) {
+  const s: AgreementSummary | null = a.summary
+  if (a.status === 'withdrawn') return <span style={{ color: 'var(--ink-faint)' }}>–</span>
+  if (!s || s.viewCount === 0) {
+    return <span style={{ color: a.status === 'signed' ? 'var(--ink-faint)' : '#8A5A00', fontWeight: 600 }}>Ej öppnat{s?.linkOpenedAt ? ' (länken öppnad)' : ''}</span>
+  }
+  return (
+    <div style={{ lineHeight: 1.45 }}>
+      <div><b style={{ color: '#155C39' }}>Öppnat</b> {when(s.firstViewedAt)}{s.viewCount > 1 ? ` · ${s.viewCount} gånger` : ''}</div>
+      <div style={{ fontSize: 12, color: s.readToEndAt ? '#155C39' : '#8A5A00' }}>{s.readToEndAt ? `Läst till slutet ${when(s.readToEndAt)}` : 'Inte läst till slutet än'}</div>
+    </div>
+  )
+}
+
+/** Hela händelseloggen för ett avtal, äldst först, med kontroll av att loggen är orörd. */
+function EventLog({ log, error }: { log: { events: AgreementEvent[]; chainOk: boolean; chainBrokenAt: number | null; summary: AgreementSummary } | null; error: boolean }) {
+  if (error) return <div style={{ color: '#B4362F', fontSize: 13 }}>Kunde inte hämta händelseloggen.</div>
+  if (!log) return <div style={{ color: 'var(--ink-faint)', fontSize: 13 }}>Läser in händelseloggen…</div>
+  const s = log.summary
+  return (
+    <div style={{ borderTop: '1px solid var(--line)', marginTop: 16, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <b style={{ fontSize: 13 }}>Händelselogg ({log.events.length})</b>
+      <div style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div><span style={{ color: 'var(--ink-soft)' }}>Kliniken öppnade avtalet:</span> {s.viewCount > 0 ? <>första gången {when(s.firstViewedAt)}, senast {when(s.lastViewedAt)} ({s.viewCount} gånger) av {s.viewedBy.join(', ')}</> : <b style={{ color: '#8A5A00' }}>Nej, inte än</b>}</div>
+        <div><span style={{ color: 'var(--ink-soft)' }}>Läst till slutet:</span> {s.readToEndAt ? `Ja, ${when(s.readToEndAt)} (${s.readToEndBy})` : 'Nej'}</div>
+        <div><span style={{ color: 'var(--ink-soft)' }}>Signeraren själv öppnade avtalet:</span> {s.signerViewed ? 'Ja' : 'Nej'}</div>
+      </div>
+      <div style={{ fontSize: 12.5, color: log.chainOk ? '#155C39' : '#B4362F', fontWeight: 600 }}>
+        {log.chainOk ? 'Loggen är orörd: kedjan av fingeravtryck stämmer för alla rader.' : `VARNING: kedjan bryts vid rad ${log.chainBrokenAt}. Loggen kan ha ändrats.`}
+      </div>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 560 }}>
+          <thead><tr><th style={th}>Tid</th><th style={th}>Händelse</th><th style={th}>Vem</th><th style={th}>IP</th></tr></thead>
+          <tbody>
+            {log.events.map(e => (
+              <tr key={e.id}>
+                <td style={{ ...td, fontSize: 12.5, whiteSpace: 'nowrap' }}>{e.at.slice(0, 19).replace('T', ' ')}</td>
+                <td style={{ ...td, fontSize: 12.5 }}>
+                  <span style={{ color: BAD_EVENTS.has(e.event) ? '#B4362F' : 'inherit', fontWeight: 600 }}>{EVENT_LABEL[e.event] ?? e.event}</span>
+                  {e.detail && <div style={{ color: 'var(--ink-faint)' }}>{e.detail}</div>}
+                  <div style={{ color: 'var(--ink-faint)', fontSize: 11.5 }}>{SOURCE_NOTE[e.source]}{e.ua ? ` · ${e.ua.slice(0, 70)}` : ''}</div>
+                </td>
+                <td style={{ ...td, fontSize: 12.5 }}>{e.actorName || (e.actorType === 'system' ? 'Systemet' : '–')}{e.actorType === 'staff' ? ' (personal)' : ''}</td>
+                <td style={{ ...td, fontSize: 12.5 }} className="mono">{e.ip || '–'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', lineHeight: 1.5 }}>
+        Allt sparas för evigt och inget kan raderas via portalen. Händelser från klinikens webbläsare (länk öppnad, visad, läst, utskrift) visar vad kliniken fick se;
+        att personen faktiskt läst texten kan ingen logg bevisa. Öppnas länken innan inloggning syns det först när personen loggat in.
+      </div>
+    </div>
+  )
+}
 
 /** Samma ifyllnad som servern (mbp_agr_fill), så att förhandsgranskningen visar det som faktiskt skickas. */
 const fill = (text: string, v: { name: string; org: string; address: string; signer: string }) =>
@@ -194,6 +263,12 @@ function SendCard({ data, currentUser, flash, onSent }: { data: Loaded; currentU
 
 function ListCard({ rows, flash, onChanged }: { rows: AgreementRow[]; flash: (m: string) => void; onChanged: () => void }) {
   const [view, setView] = useState<AgreementRow | null>(null)
+  const [log, setLog] = useState<Awaited<ReturnType<typeof agreementsApi.view>> | null>(null)
+  const [logErr, setLogErr] = useState(false)
+  const openView = (a: AgreementRow) => {
+    setView(a); setLog(null); setLogErr(false)
+    agreementsApi.view(a.id).then(setLog).catch(() => setLogErr(true))
+  }
   const [withdraw, setWithdraw] = useState<AgreementRow | null>(null)
   const [busy, setBusy] = useState(false)
   const remind = async (a: AgreementRow) => {
@@ -209,18 +284,19 @@ function ListCard({ rows, flash, onChanged }: { rows: AgreementRow[]; flash: (m:
       <h2 style={{ margin: '0 0 12px' }}>Skickade avtal</h2>
       {rows.length === 0 ? <div style={{ fontSize: 13.5, color: 'var(--ink-faint)' }}>Inga avtal har skickats än.</div> : (
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 640 }}>
-            <thead><tr><th style={th}>Klinik</th><th style={th}>Signerare</th><th style={th}>Status</th><th style={th}>Skickat</th><th style={th}>Signerat</th><th style={th} /></tr></thead>
+          <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 760 }}>
+            <thead><tr><th style={th}>Klinik</th><th style={th}>Signerare</th><th style={th}>Status</th><th style={th}>Kliniken har öppnat</th><th style={th}>Skickat</th><th style={th}>Signerat</th><th style={th} /></tr></thead>
             <tbody>
               {rows.map(a => (
                 <tr key={a.id}>
                   <td style={td}><b>{a.counterpartyName || a.clinicName}</b><div style={{ fontSize: 12, color: 'var(--ink-faint)' }}>{a.title}</div></td>
                   <td style={td}>{a.signerName}</td>
                   <td style={td}>{chip(a.status)}</td>
+                  <td style={td}><OpenedCell a={a} /></td>
                   <td style={td}>{when(a.sentAt)}</td>
                   <td style={td}>{when(a.signedAt) || '–'}</td>
                   <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <Button variant="secondary" size="sm" onClick={() => setView(a)}>Visa</Button>{' '}
+                    <Button variant="secondary" size="sm" onClick={() => openView(a)}>Visa</Button>{' '}
                     {a.status === 'sent' && <><Button variant="secondary" size="sm" onClick={() => remind(a)}>Påminn</Button>{' '}<Button variant="secondary" size="sm" onClick={() => setWithdraw(a)}>Återkalla</Button></>}
                   </td>
                 </tr>
@@ -243,6 +319,7 @@ function ListCard({ rows, flash, onChanged }: { rows: AgreementRow[]; flash: (m:
                 : <div style={{ color: 'var(--ink-soft)' }}>Väntar på {view.signerName}.</div>}
             <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', wordBreak: 'break-all' }}>Fingeravtryck (SHA-256): {view.hash} · Avtals-ID {view.id}</div>
           </div>
+          <EventLog log={log} error={logErr} />
         </>}
       </Modal>
       <ConfirmModal open={!!withdraw} onClose={() => setWithdraw(null)} onConfirm={doWithdraw} title="Återkalla avtalet?"

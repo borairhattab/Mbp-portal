@@ -10,19 +10,21 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
    Det som sparas per avtal är en FRYST kopia av texten (ändringar i mallen efteråt påverkar inte skickade avtal), ett fingeravtryck
    (SHA-256) av titel + text, och bevis för båda signaturerna: namn, tidpunkt, IP-adress, webbläsare och hur personen bekräftades.
-   Allt skrivs också i klinikens revisionslogg (mbp_clinic_audit). Inget raderas.
+   Allt skrivs också i klinikens revisionslogg (mbp_clinic_audit). Inget raderas. Varje händelse (öppnat, läst, signerat m.m.) loggas per avtal,
+   se clinic-agreement-log.php.
    ============================================================= */
 
-define( 'MBP_AGR_DB_VERSION', '1' );
+define( 'MBP_AGR_DB_VERSION', '2' );
 define( 'MBP_AGR_COMPANY', 'Galenius Health AB' );
 define( 'MBP_AGR_CODE_TTL', 10 * MINUTE_IN_SECONDS );
 define( 'MBP_AGR_MAX_BODY', 60000 );
 
 require_once __DIR__ . '/clinic-agreements-pdf.php';
+require_once __DIR__ . '/clinic-agreement-log.php';
 
 add_action( 'init', 'mbp_agr_maybe_create_tables' );
 function mbp_agr_maybe_create_tables(): void {
-    if ( get_option( 'mbp_agr_db_v' ) === MBP_AGR_DB_VERSION ) return;
+    if ( get_option( 'mbp_agr_db_v' ) === MBP_AGR_DB_VERSION && get_option( 'mbp_agr_events_bf' ) === '1' ) return;
     global $wpdb;
     $charset = $wpdb->get_charset_collate();
     $p       = $wpdb->prefix;
@@ -55,6 +57,8 @@ function mbp_agr_maybe_create_tables(): void {
         KEY clinic_id (clinic_id),
         KEY status (status)
     ) {$charset};" );
+    dbDelta( mbp_agr_events_schema( $charset ) );
+    mbp_agr_backfill_events();
     update_option( 'mbp_agr_db_v', MBP_AGR_DB_VERSION, false );
 }
 
@@ -254,7 +258,9 @@ function mbp_agr_send_signed_copies( array $a ): array {
     $body   = mbp_agr_signed_mail_html( $a, $cname, (bool) $files );
     $sent   = [];
     foreach ( $to as $addr ) {
-        if ( mbp_agr_send_branded_mail( $addr, 'Signerat avtal: ' . $a['title'] . ' (' . $cname . ')', 'Signerat avtal', $body, $files ) ) $sent[] = $addr;
+        $ok = mbp_agr_send_branded_mail( $addr, 'Signerat avtal: ' . $a['title'] . ' (' . $cname . ')', 'Signerat avtal', $body, $files );
+        if ( $ok ) $sent[] = $addr;
+        mbp_agr_log( $a, $ok ? 'copy_mailed' : 'copy_failed', [ 'detail' => $addr . ( $files ? ', med PDF' : ', utan PDF' ) ] );
     }
     foreach ( $files as $f ) @unlink( $f );
     if ( $dir !== '' && is_dir( $dir ) ) @rmdir( $dir );

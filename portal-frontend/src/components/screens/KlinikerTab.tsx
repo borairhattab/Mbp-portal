@@ -20,6 +20,11 @@ const ACTIONS: Record<string, string> = {
   KITS_ASSIGNED: 'Tilldelade kit', KIT_RECALLED: 'Tog tillbaka kit', USER_CREATED: 'Skapade användare', PASSWORD_RESET: 'Återställde lösenord',
   USER_ENABLED: 'Aktiverade användare', CLINIC_UPDATED: 'Ändrade klinikuppgifter', CLINIC_ENABLED: 'Aktiverade kliniken', CLINIC_DISABLED: 'Avaktiverade kliniken', CLINIC_DELETED: 'Raderade kliniken', USER_DELETED: 'Raderade användare', MOBILE_CHANGED: 'Bytte mobilnummer', CLINIC_CREATED: 'Skapade kliniken', USER_DISABLED: 'Stängde av användare', DEVIATION_REPORTED: 'Rapporterade avvikelse', BOOKING_SET: 'Satte bokad tid', BOOKING_CLEARED: 'Tog bort bokad tid',
   AGREEMENT_SENT: 'Skickade avtal', AGREEMENT_WITHDRAWN: 'Återkallade avtal', AGREEMENT_CODE_SENT: 'Begärde SMS-kod för avtal', AGREEMENT_CODE_FAILED: 'Felaktig kod vid avtal', AGREEMENT_SIGNED: 'Signerade avtal',
+  AGREEMENT_SMS_SENT: 'SMS om avtal skickat', AGREEMENT_SMS_FAILED: 'SMS om avtal misslyckades', AGREEMENT_MAIL_SENT: 'Mejl om avtal skickat', AGREEMENT_MAIL_FAILED: 'Mejl om avtal misslyckades',
+  AGREEMENT_REMINDER_SENT: 'Påminnelse om avtal', AGREEMENT_LINK_OPENED: 'Öppnade avtalslänken', AGREEMENT_VIEWED: 'Läste avtalet (visades)', AGREEMENT_READ_TO_END: 'Läste avtalet till slutet',
+  AGREEMENT_PRINTED: 'Skrev ut avtalet', AGREEMENT_CODE_SMS_FAILED: 'SMS-kod för avtal kunde inte skickas', AGREEMENT_CODE_RATE_LIMITED: 'För många SMS-koder för avtal', AGREEMENT_CODE_EXPIRED: 'Utgången kod vid avtal',
+  AGREEMENT_CODE_LOCKED: 'Spärrad kod vid avtal', AGREEMENT_SIGN_REJECTED: 'Avtal kunde inte signeras', AGREEMENT_DENIED: 'Nekades signera avtal', AGREEMENT_COPY_MAILED: 'Signerad avtalskopia mejlad',
+  AGREEMENT_COPY_FAILED: 'Signerad avtalskopia kunde inte mejlas', AGREEMENT_STAFF_VIEWED: 'Personal öppnade avtalet', AGREEMENT_TEMPLATE_SAVED: 'Sparade avtalsmall',
 }
 const when = (s: string) => s.slice(0, 16).replace('T', ' ')
 

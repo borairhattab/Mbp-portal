@@ -1,7 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { clinicApi, type Agreement } from './api'
 import { AgreementText } from '../lib/AgreementText'
+
+/** Länken från SMS/mejl (?avtal=<id>) loggas högst en gång per sidladdning. */
+let linkLogged = false
+const linkId = () => Number(new URLSearchParams(window.location.search).get('avtal')) || 0
 
 const when = (s: string | null) => (s ? s.slice(0, 16).replace('T', ' ') : '')
 
@@ -10,6 +14,10 @@ export function AvtalScreen() {
   const qc = useQueryClient()
   const { data, isLoading, error } = useQuery({ queryKey: ['agreements'], queryFn: clinicApi.agreements, refetchInterval: 60000 })
   const list = data?.agreements ?? []
+  useEffect(() => {
+    const id = linkId()
+    if (!linkLogged && id && list.some(a => a.id === id)) { linkLogged = true; void clinicApi.agreementEvent(id, 'link_opened') }
+  }, [data])
   return (
     <>
       <h1 className="kl-h1">Avtal</h1>
@@ -32,6 +40,18 @@ function AgreementCard({ a, onChanged }: { a: Agreement; onChanged: () => void }
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [done, setDone] = useState('')
+  const endRef = useRef<HTMLDivElement>(null)
+
+  // Loggning: texten visas (varje gång den fälls ut, högst en gång per 5 min räknas på servern) och läses till slutet (slutmarkören syns).
+  useEffect(() => { if (open) void clinicApi.agreementEvent(a.id, 'viewed') }, [open, a.id])
+  useEffect(() => {
+    const el = endRef.current
+    if (!open || !el) return
+    if (typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { void clinicApi.agreementEvent(a.id, 'read_to_end'); io.disconnect() } }, { threshold: 1 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [open, a.id])
 
   const sendCode = async () => {
     setErr(''); setBusy(true)
@@ -43,6 +63,7 @@ function AgreementCard({ a, onChanged }: { a: Agreement; onChanged: () => void }
   }
   const print = () => {
     setOpen(true)
+    void clinicApi.agreementEvent(a.id, 'printed')
     setTimeout(() => {
       const el = document.getElementById(`avtal-${a.id}`)
       el?.classList.add('kl-printing')
@@ -71,7 +92,7 @@ function AgreementCard({ a, onChanged }: { a: Agreement; onChanged: () => void }
           {a.status === 'signed' && <button className="kl-sec" onClick={print}>Skriv ut / spara som PDF</button>}
         </div>
 
-        {open && <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}><AgreementText body={a.body} /></div>}
+        {open && <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}><AgreementText body={a.body} /><div ref={endRef} aria-hidden style={{ height: 1 }} /></div>}
 
         {a.status === 'signed' && (
           <div style={{ borderTop: '1px solid var(--line)', paddingTop: 12, fontSize: 13.5, display: 'flex', flexDirection: 'column', gap: 6 }}>

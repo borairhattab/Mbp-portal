@@ -85,6 +85,9 @@ export const clinicApi = {
   deviationSubmit:  (body: DeviationInput) => req<{ ok: true; id: number }>('POST', '/deviations', body),
   agreements:    () => req<{ agreements: Agreement[]; pending: number }>('GET', '/agreements'),
   agreementCode: (id: number) => req<{ ok: true; mobileMasked: string }>('POST', `/agreements/${id}/code`),
+  /** Loggar vad personen fick se (länk öppnad, text visad, läst till slutet, utskrift). Får aldrig stoppa något: fel sväljs. */
+  agreementEvent: (id: number, event: 'link_opened' | 'viewed' | 'read_to_end' | 'printed') =>
+    req<{ logged: boolean }>('POST', `/agreements/${id}/event`, { event }).catch(() => null),
   agreementSign: (id: number, code: string, accept: boolean) => req<{ agreement: Agreement; mailedTo: number }>('POST', `/agreements/${id}/sign`, { code, accept }),
 }
 

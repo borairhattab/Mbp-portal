@@ -686,7 +686,14 @@ export interface AgreementRow {
   sentAt: string; sentBy: string; sentIp: string
   signedAt: string | null; signedIp: string; signedUsername: string; signedMobile: string
   withdrawnAt: string | null; withdrawnBy: string
+  summary: AgreementSummary | null
 }
+/** Har kliniken öppnat/läst avtalet? Bara klinikanvändare räknas (inte personal). */
+export interface AgreementSummary {
+  notified: boolean; linkOpenedAt: string | null; firstViewedAt: string | null; lastViewedAt: string | null; viewCount: number; viewedBy: string[]
+  readToEndAt: string | null; readToEndBy: string | null; signerViewed: boolean; lastEventAt: string | null; eventCount: number
+}
+export interface AgreementEvent { id: number; event: string; actorType: 'clinic' | 'staff' | 'system'; actorName: string; source: 'server' | 'browser' | 'backfill'; ip: string; ua: string; detail: string; at: string }
 export interface AgreementTemplate { title: string; body: string; updatedAt: string; updatedBy: string }
 export interface AgreementParty { name: string; org: string; address: string }
 export const agreementsApi = {
@@ -696,6 +703,8 @@ export const agreementsApi = {
     post<{ id: number; smsSent: boolean; mailSent: boolean; agreement: AgreementRow }>('/agreements/send', p),
   withdraw: (id: number) => post<{ ok: true }>(`/agreements/${id}/withdraw`, {}),
   remind: (id: number) => post<{ ok: true }>(`/agreements/${id}/remind`, {}),
+  /** Personalen öppnar avtalet: loggas, och hela händelseloggen (med kontroll av kedjan) kommer tillbaka. */
+  view: (id: number) => post<{ events: AgreementEvent[]; chainOk: boolean; chainBrokenAt: number | null; summary: AgreementSummary }>(`/agreements/${id}/view`, {}),
 }
 
 export const clinicsApi = {
