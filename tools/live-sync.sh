@@ -31,6 +31,9 @@ EXCL=(--exclude='._*' --exclude='.DS_Store' --exclude='*.bak*' --exclude='_backu
 PAIRS=(
   "niptonline-checkout|$NK|$N:$NW/plugins/niptonline-checkout/|wordpress-plugin/niptonline-checkout|"
   "tema niptonline|$NK|$N:$NW/themes/niptonline/|wordpress-theme/niptonline|"
+  # Norska sajten (egen installation i public_html/no-ny, flyttas till /no/ vid lanseringen: ändra sökvägen då). Temats assets är länkar till svenska temat och jämförs där.
+  "norska sajten: tema|$NK|$N:/var/www/niptonline.se/public_html/no-ny/wp-content/themes/niptonline/|wordpress-theme/niptonline-no|--exclude=/assets/images --exclude=/assets/fonts --exclude=/assets/kit-frames --exclude=/assets/hero-video.mp4"
+  "norska sajten: niptonline-checkout|$NK|$N:/var/www/niptonline.se/public_html/no-ny/wp-content/plugins/niptonline-checkout/|wordpress-plugin/niptonline-checkout|"
   "niptonline mu-plugins|$NK|$N:$NW/mu-plugins/|wordpress-plugin/mu-plugins-niptonline|"
   # klinisk-kemi.json är avsiktligt en export från databasen, se docs/analyskatalog.md
   "mbp-portal-api|$MK|$M:$MW/plugins/mbp-portal-api/|wordpress-plugin/mbp-portal-api|--exclude=data/klinisk-kemi.json"

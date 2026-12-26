@@ -23,7 +23,7 @@ Status: **etapp 1 (grunden) utlagd 2026-12-20, etapp 2 (klinikportalen) utlagd 2
 
 | Del | Förslag |
 |---|---|
-| Priser | Basic 5 290, Standard 6 290, Pro 7 490 NOK. Tvillingpaketen lika med Basic och Pro (mitt antagande). Preliminära. |
+| Priser | Basic 5 290, Standard 5 990, Pro 7 490 NOK. Tvillingpaketen lika med Basic och Pro (mitt antagande). Preliminära. |
 | Betalning | Kort och Klarna i NOK, samma Stripe-konto. Klarna provas i Stripes testläge innan vi lovar det. |
 | Klinikval | Före betalning: **Kliniken i Strömstad** (klart på kliniken, 0 NOK) eller **annan klinik** (kit hemskickat, 200 NOK): först stad, sedan klinik. |
 | Strömstad | Skriv tydligt att provtagningen bara sker på måndagar, och länka till bokningen. |

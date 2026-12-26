@@ -2,7 +2,7 @@
 # Lokal stagingmiljö för niptonline-temat och pluginet. Allt körs på din Mac, inget rör live.
 #
 #   tools/stage-local.sh setup            ladda ner WordPress + SQLite-plugin till ~/.cache/mbp-stage (en gång)
-#   tools/stage-local.sh start [se|no|dk] bygg (första gången) och starta på http://localhost:8767
+#   tools/stage-local.sh start [se|no|nolite|dk] bygg (första gången) och starta på http://localhost:8767
 #   tools/stage-local.sh stop             stäng servrarna som skriptet startat
 #   tools/stage-local.sh status           visa vad som körs
 #   tools/stage-local.sh check [marknad]  gå igenom alla sidor (HTTP-status, PHP-fel, vilka anrop mot låtsas-backenden)
@@ -29,8 +29,9 @@ theme_for() {
   case "$1" in
     se) echo niptonline ;;
     no) if [ -d "$ROOT/wordpress-theme/niptonline-no" ]; then echo niptonline-no; else echo niptonline; fi ;;  # utan norskt tema provas den norska kassan på det svenska temat
+    nolite) echo niptonline-no ;;  # avskalade norska sajten (niptonline.se/no/): samma tema, bara urvalet av sidor, NIPTONLINE_LITE
     dk) echo niptonline-dk ;;
-    *)  die "okänd marknad '$1' (se, no eller dk)" ;;
+    *)  die "okänd marknad '$1' (se, no, nolite eller dk)" ;;
   esac
 }
 
@@ -82,6 +83,9 @@ build_site() {
   ln -s "$ROOT/wordpress-plugin/niptonline-checkout" "$W/wp-content/plugins/niptonline-checkout"
   for f in "$ROOT"/wordpress-plugin/mu-plugins-niptonline/*.php; do ln -s "$f" "$W/wp-content/mu-plugins/$(basename "$f")"; done
   salt() { LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 64; }
+  mkt_defs=""
+  if [ "$m" = no ] || [ "$m" = nolite ]; then mkt_defs="define( 'NIPTCO_MARKET', 'NO' ); define( 'NIPTCO_STROMSTAD_ADDRESS', 'Teststrand 1, 452 30 Strömstad' );"; fi
+  if [ "$m" = nolite ]; then mkt_defs="$mkt_defs define( 'NIPTONLINE_LITE', true );"; fi
   cat > "$W/wp-config.php" <<PHPCFG
 <?php
 // Lokal stagingkopia (skapad av tools/stage-local.sh). Inga riktiga hemligheter här.
@@ -98,7 +102,7 @@ define( 'WP_HTTP_BLOCK_EXTERNAL', true ); define( 'WP_ACCESSIBLE_HOSTS', 'localh
 define( 'DISABLE_WP_CRON', true ); define( 'AUTOMATIC_UPDATER_DISABLED', true ); define( 'WP_AUTO_UPDATE_CORE', false );
 define( 'DISALLOW_FILE_MODS', true );
 define( 'NIPTCO_BACKEND_BASE', 'http://127.0.0.1:$MOCK_PORT' );
-$( [ "$m" = no ] && echo "define( 'NIPTCO_MARKET', 'NO' ); define( 'NIPTCO_STROMSTAD_ADDRESS', 'Teststrand 1, 452 30 Strömstad' );" )
+${mkt_defs}
 define( 'NIPT_PROVIO_NOMAIL', true ); define( 'NIPT_PROVIO_NOFLUSH', true );
 if ( ! defined( 'ABSPATH' ) ) define( 'ABSPATH', __DIR__ . '/' );
 require_once ABSPATH . 'wp-settings.php';
@@ -107,7 +111,11 @@ PHPCFG
   printf 'Lokal admin (bara staging): användare stageadmin, lösenord %s\nLogga in på http://localhost:%s/wp-login.php\n' "$pass" "$PORT" > "$site/admin-login.txt"
   chmod 600 "$site/admin-login.txt"
   "$PHP" -d display_errors=1 "$ROOT/tools/stage/install.php" "$W" niptonline "$pass" || die "WordPress-installationen misslyckades"
-  "$PHP" -d display_errors=1 "$ROOT/tools/stage/seed.php" "$W" "$ROOT/wordpress-theme/$theme" || die "kunde inte skapa sidorna"
+  if [ "$m" = nolite ]; then
+    "$PHP" -d display_errors=1 "$ROOT/tools/no-install/seed-pages.php" "$W" || die "kunde inte skapa sidorna (nolite)"
+  else
+    "$PHP" -d display_errors=1 "$ROOT/tools/stage/seed.php" "$W" "$ROOT/wordpress-theme/$theme" || die "kunde inte skapa sidorna"
+  fi
   touch "$site/.ready"
   echo "Klart. Lokal admin-inloggning finns i $site/admin-login.txt"
 }
@@ -165,20 +173,34 @@ cmd_check() {
   [ -f "$S/$m/pages.txt" ] || die "ingen sidlista för '$m'"
   local ok=0 bad=0 slug code
   : > "$S/$m/check-failures.txt"
+  : > "$S/$m/links.txt"
   while IFS= read -r slug; do
     code="$(curl -s -o "$S/run/body.html" -w '%{http_code}' --max-time 30 "http://localhost:$PORT/${slug:+$slug/}")"
     # nipt-process och avslojande svarar 200 men är fristående sidor; kassa/tack likaså.
     if [ "$code" = "200" ]; then ok=$((ok+1)); else bad=$((bad+1)); echo "  $code  /${slug}" | tee -a "$S/$m/check-failures.txt"; fi
+    # Interna länkar på sidan (utan filer, API och WordPress egna adresser), för kontroll av döda länkar.
+    grep -oE "href=\"http://localhost:$PORT/[^\"#?]*" "$S/run/body.html" | sed "s|^href=\"http://localhost:$PORT||" \
+      | grep -vE '^/(wp-|xmlrpc|feed|comments)|\.[a-z0-9]{2,5}$' | sed "s|\$| /$slug|" >> "$S/$m/links.txt"
   done < "$S/$m/pages.txt"
   rm -f "$S/run/body.html"
   echo "Sidor: $ok ok, $bad med fel av $((ok+bad))"
+  local dead=0 link from
+  while read -r link; do
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "http://localhost:$PORT$link")"
+    case "$code" in
+      200|301|302) ;;
+      *) dead=$((dead+1)); from="$(awk -v l="$link" '$1==l{n++} END{print n+0}' "$S/$m/links.txt")"
+         echo "  död länk $code  $link  (på $from sidor)" | tee -a "$S/$m/check-failures.txt" ;;
+    esac
+  done < <(cut -d' ' -f1 "$S/$m/links.txt" | sort -u)
+  echo "Döda interna länkar: $dead"
   local perr=0
   [ -f "$S/$m/php-error.log" ] && perr="$(grep -ciE 'fatal|warning|notice|deprecated|parse error' "$S/$m/php-error.log")"
   [ -f "$S/$m/php-debug.log" ] && perr=$((perr + $(grep -ciE 'fatal|warning|notice|deprecated|parse error' "$S/$m/php-debug.log")))
   echo "PHP-varningar/fel i loggarna: $perr  ($S/$m/php-error.log, php-debug.log)"
   echo "Anrop mot låtsas-backenden (antal per sökväg):"
   sort "$S/mock.log" 2>/dev/null | awk '{print $2" "$3}' | sort | uniq -c | sort -rn | sed 's/^/  /'
-  [ "$bad" -eq 0 ]
+  [ "$bad" -eq 0 ] && [ "$dead" -eq 0 ]
 }
 
 cmd_reset() {
