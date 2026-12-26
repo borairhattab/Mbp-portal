@@ -54,7 +54,7 @@ $groups = [
 
   [ 'title' => 'Pris', 'items' => [
     [ 'q' => 'Hva koster NIPT?',
-      'a' => 'Fra 5 290 NOK: Basic 5 290 NOK, Standard 6 290 NOK og Pro 7 490 NOK. Tvillingpakkene koster 5 290 NOK (Twins Basic) og 7 490 NOK (Twins Pro). Prøvesett, blodprøvetaking, frakt av prøven til laboratoriet, analyse og prøvesvar via lege er inkludert. ' . $link( '/nipt-pris/', 'Se alle priser' ) . '.' ],
+      'a' => 'Fra 5 290 NOK: Basic 5 290 NOK, Standard 5 990 NOK og Pro 7 490 NOK. Tvillingpakkene koster 5 290 NOK (Twins Basic) og 7 490 NOK (Twins Pro). Prøvesett, blodprøvetaking, frakt av prøven til laboratoriet, analyse og prøvesvar via lege er inkludert. ' . $link( '/nipt-pris/', 'Se alle priser' ) . '.' ],
     [ 'q' => 'Tilkommer det noen avgifter utover prisen?',
       'a' => 'Prøvesettet sendes gratis hjem til deg i Norge hvis du velger en annen klinikk enn Strömstad. I Strömstad ligger det klart for deg på klinikken. Du betaler ingenting på prøvetakingsstedet. Reisen til Sverige dekker du selv, og ultralyd er ikke inkludert.' ],
     [ 'q' => 'Kan man få NIPT gratis i Norge?',

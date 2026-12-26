@@ -210,7 +210,7 @@ function niptonline_packages( $lang = 'sv' ) {
             'items' => [ 'Downs syndrom (trisomi 21)', 'Edwards syndrom (trisomi 18)', 'Pataus syndrom (trisomi 13)', 'Kjønnsbestemmelse – om du vil' ],
         ],
         'standard' => [
-            'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 6290, 'featured' => false, 'badge' => 'Mest kjøpt',
+            'name' => 'NIPT Standard', 'label' => 'Standard', 'price' => 5990, 'featured' => false, 'badge' => 'Mest kjøpt',
             'desc'  => 'Trisomi 21, 18 og 13, kjønnskromosomavvik samt valgfri kjønnsbestemmelse.',
             'compact' => 'Basic + kjønnskromosomavvik (Turner, Klinefelter, trippel X, Jacobs)',
             'tagline' => 'Med kjønnskromosomavvik',
