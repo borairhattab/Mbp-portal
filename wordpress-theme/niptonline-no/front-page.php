@@ -8,7 +8,7 @@
 $nipt_front_faq = [
   'Hva er NIPT?' => 'NIPT (Non-Invasive Prenatal Testing) er en blodprøve som analyserer fritt føtalt DNA i den gravides blod for å vurdere sannsynligheten for visse kromosomavvik hos fosteret.',
   'Når kan jeg ta testen?' => 'Testen kan tas fra svangerskapsuke 10+0. Bestill gjerne noen dager før du vil ta prøven, så rekker prøvesettet fram i tide.',
-  'Hva koster NIPT?' => 'Fra 5 290 NOK. Prisen inkluderer prøvetaking, analyse og prøvesvar via lege. Prøvesettet ligger klart på klinikken i Strömstad (0 NOK) eller sendes hjem til deg i Norge (200 NOK). Får du det hjem, må du ta det med til prøvetakingen i Sverige.',
+  'Hva koster NIPT?' => 'Fra 5 290 NOK. Prisen inkluderer prøvetaking, analyse og prøvesvar via lege. Prøvesettet ligger klart på klinikken i Strömstad, eller sendes gratis hjem til deg i Norge. Får du det hjem, må du ta det med til prøvetakingen i Sverige.',
   'Hvor analyseres prøven min?' => 'I Gøteborg i Sverige, hos vår samarbeidspartner Life Genomics – et laboratorium akkreditert av Swedac etter ISO 15189.',
   'Er testen farlig for meg eller barnet mitt?' => 'Nei. NIPT er en vanlig blodprøve fra armen og innebærer ingen risiko for spontanabort, i motsetning til invasive tester som fostervannsprøve.',
   'Hvor lang tid tar det før jeg får svar?' => 'Testresultatet leveres normalt innen 6–10 virkedager via din krypterte pasientportal.',

@@ -111,7 +111,7 @@
       <div class="eyebrow reveal" style="margin-bottom:16px;">Slik fungerer den digitale modellen vår</div>
       <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.25;margin-bottom:32px;max-width:520px;">Bestill hjemmefra, ta prøven i Sverige</h2>
       <div class="reveal" style="display:flex;flex-direction:column;gap:20px;">
-        <p style="font-size:15px;line-height:1.7;">Du bestiller testen på nett og velger klinikk i Sverige. I Strömstad (kun mandager) ligger prøvesettet klart for deg (0 NOK). Til andre klinikker får du det sendt hjem til Norge (200 NOK) — husk å ta det med til prøvetakingen.</p>
+        <p style="font-size:15px;line-height:1.7;">Du bestiller testen på nett og velger klinikk i Sverige. I Strömstad (kun mandager) ligger prøvesettet klart for deg. Til andre klinikker får du det sendt gratis hjem til Norge — husk å ta det med til prøvetakingen.</p>
         <p style="font-size:15px;line-height:1.7;">Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser. Finner du ingen klinikk som passer, hjelper vi deg.</p>
       </div>
     </div>

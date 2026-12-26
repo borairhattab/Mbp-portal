@@ -829,7 +829,7 @@ function niptonline_included_block( $lang = 'sv' ) {
     ?>
     <div class="nipt-incl">
       <h3>Alt som trengs til din NIPT er inkludert</h3>
-      <p>Du betaler ingenting på prøvetakingsstedet. Vil du ha prøvesettet sendt hjem til Norge, velger du det i bestillingen (200 NOK) og tar settet med til klinikken i Sverige.</p>
+      <p>Du betaler ingenting på prøvetakingsstedet. Velger du en annen klinikk enn Strömstad, sender vi prøvesettet gratis hjem til deg i Norge. Husk å ta det med til klinikken i Sverige.</p>
       <ul>
         <?php foreach ( $items as $i ) : ?>
           <li><?php echo niptonline_check_svg( 17 ); ?><span><?php echo esc_html( $i ); ?></span></li>

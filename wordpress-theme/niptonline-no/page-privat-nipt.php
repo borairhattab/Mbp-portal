@@ -29,7 +29,7 @@
       <div class="eyebrow reveal" style="margin-bottom:14px;">Ingen henvisning nødvendig</div>
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Slik går det til hos oss</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Du bestiller direkte her på nettsiden — du trenger ingen henvisning fra lege eller jordmor. Så velger du klinikk i Sverige og tar blodprøven der. Prøvesettet ligger klart på klinikken i Strömstad (0 NOK), eller sendes hjem til deg i Norge (200 NOK) — da tar du det med til klinikken. Svaret kommer i din krypterte pasientportal innen 6–10 virkedager.</p>
+        <p>Du bestiller direkte her på nettsiden — du trenger ingen henvisning fra lege eller jordmor. Så velger du klinikk i Sverige og tar blodprøven der. Prøvesettet ligger klart på klinikken i Strömstad, eller sendes gratis hjem til deg i Norge — da tar du det med til klinikken. Svaret kommer i din krypterte pasientportal innen 6–10 virkedager.</p>
         <p>NIPT erstatter ikke svangerskapsomsorgen. Du går til de vanlige kontrollene hos jordmor eller fastlege — NIPT er et tillegg du velger selv.</p>
       </div>
       <div class="reveal" style="margin-top:28px;"><?php niptonline_included_block(); ?></div>
@@ -49,7 +49,7 @@ $nipt_priv_faq = [
   'Hvilke regler gjelder for NIPT i Norge?' => 'Utenfor det offentlige tilbudet kan NIPT bare tilbys av virksomheter som er godkjent av Helsedirektoratet. Analysen skal kun undersøke trisomi 13, 18 og 21, og den skal ikke brukes til å få opplysninger om fosterets kjønn. Prøven kan tas fra svangerskapsuke 10+0, etter en ultralydundersøkelse. Du trenger ingen henvisning.',
   'Hvorfor kan dere analysere mer?' => 'Hos oss tas blodprøven i Sverige, av en svensk helsetjenesteyter og etter svensk regelverk. Da kan analysen også omfatte kjønnskromosomavvik, fosterets kjønn og mikrodelesjoner, avhengig av hvilken prøvepakke du velger.',
   'Trenger jeg henvisning for å bestille NIPT?' => 'Nei. Du bestiller NIPT selv direkte — du trenger ingen henvisning fra lege eller jordmor.',
-  'Hva koster NIPT?' => 'Fra 5 290 NOK hos niptonline.no. Blodprøvetaking, analyse og prøvesvar via lege er inkludert. Prøvesettet ligger klart for deg i Strömstad (0 NOK) eller sendes hjem til deg i Norge (200 NOK). Reisen til Sverige dekker du selv.',
+  'Hva koster NIPT?' => 'Fra 5 290 NOK hos niptonline.no. Blodprøvetaking, analyse og prøvesvar via lege er inkludert. Prøvesettet ligger klart for deg i Strömstad eller sendes gratis hjem til deg i Norge. Reisen til Sverige dekker du selv.',
   'Kan man få NIPT gratis?' => 'Det offentlige i Norge tilbyr gratis NIPT for trisomi 13, 18 og 21 til dem som er 35 år eller eldre ved termin, eller som har en annen indikasjon. Spør jordmor eller fastlege om hva som gjelder for deg.',
   'Må jeg fortelle jordmoren at jeg har tatt NIPT?' => 'Du bestemmer selv, men det er en god idé. Jordmor eller fastlege har nytte av informasjonen videre i svangerskapet, særlig hvis resultatet viser økt sannsynlighet.',
   'Hva skjer hvis resultatet viser økt sannsynlighet?' => niptonline_text_avvikande_svar(),

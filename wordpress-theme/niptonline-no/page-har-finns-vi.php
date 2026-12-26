@@ -27,7 +27,7 @@ niptonline_guide_section();
       <div style="max-width:700px;margin:0 auto 36px;background:var(--white);border:1px solid var(--rose);border-radius:var(--r-card);padding:26px 28px;">
         <div class="eyebrow" style="margin-bottom:10px;">Nær grensen</div>
         <h3 style="font-size:21px;line-height:1.3;">Ancis BodyMind i Strömstad – på mandager</h3>
-        <p style="margin-top:10px;font-size:15px;line-height:1.65;color:var(--body-text);">I Strömstad tar vi prøver <strong>kun på mandager</strong>. Prøvesettet ligger klart for deg på klinikken (0 NOK). Bestill time før du reiser. Etter prøvetakingen leverer du selv prøven hos et PostNord-ombud i Sverige.</p>
+        <p style="margin-top:10px;font-size:15px;line-height:1.65;color:var(--body-text);">I Strömstad tar vi prøver <strong>kun på mandager</strong>. Prøvesettet ligger klart for deg på klinikken. Bestill time før du reiser. Etter prøvetakingen leverer du selv prøven hos et PostNord-ombud i Sverige.</p>
         <p style="margin-top:12px;font-size:15px;line-height:1.65;color:var(--ink);"><strong>Adresse:</strong> Salong Inside Out, Östra Klevgatan, Strömstad</p>
         <a class="text-link" href="https://www.bokadirekt.se/places/bodymind-8272" target="_blank" rel="noopener" style="margin-top:10px;margin-right:22px;font-size:14px;">Bestill time →</a>
         <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Salong+Inside+Out+%C3%96stra+Klevgatan+Str%C3%B6mstad" target="_blank" rel="noopener" style="margin-top:10px;font-size:14px;">Vis på kart →</a>
@@ -35,7 +35,7 @@ niptonline_guide_section();
 
       <div style="max-width:700px;margin:0 auto 28px;text-align:center;">
         <h3 style="font-size:21px;line-height:1.3;margin-bottom:12px;">Andre klinikker</h3>
-        <p style="font-size:17px;line-height:1.6;">Velger du en klinikk i kartet, kan du få prøvesettet levert hjem til deg i Norge (200 NOK). Husk å ta det med til prøvetakingen.</p>
+        <p style="font-size:17px;line-height:1.6;">Velger du en klinikk i kartet, får du prøvesettet levert gratis hjem til deg i Norge. Husk å ta det med til prøvetakingen.</p>
         <p style="margin-top:14px;font-size:15px;line-height:1.6;color:#6e1f3b;font-weight:600;">Mange klinikker har drop-in, men noen krever timebestilling — sjekk dette nøye før du reiser.</p>
       </div>
       <style>
