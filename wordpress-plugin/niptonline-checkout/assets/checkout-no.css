@@ -80,3 +80,10 @@
   .niptco-clinic-opt{ padding:12px 14px; }
   .niptco-cc-actions .niptco-link-btn{ width:100%; text-align:center; }
 }
+
+/* Stor varning överst i kassan: prøven må tas i Sverige */
+.niptco-warn-big{ display:flex; gap:14px; align-items:flex-start; margin:0 0 20px; padding:18px 20px; background:#fff7e6; border:1px solid #f0cf8a; border-left:5px solid #d9962b; }
+.niptco-warn-big .niptco-warn-ico{ flex:none; color:#b36b00; margin-top:1px; }
+.niptco-warn-big strong{ font-size:16.5px; margin-bottom:4px; }
+.niptco-warn-big p{ margin:0; color:#4a4540; }
+.niptco-consent + .niptco-consent{ margin-top:14px; }

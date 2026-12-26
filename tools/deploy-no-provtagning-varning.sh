@@ -1,6 +1,6 @@
 #!/bin/bash
-# Driftsättning: lägger till varningen "Prøven må tas i Sverige" i den dolda norska kassan (/no/kassa/), i rutan "Viktig før du bestiller"
-# och i Strömstad-varianten (ägarens begäran 2026-12-26). Bara templates/kassa-no.php. Svenska kassan och tack-sidan ska vara helt oförändrade.
+# Driftsättning: lägger till varningsrutan "Prøven må tas i Sverige" överst i den dolda norska kassan (/no/kassa/) och en obligatorisk kryssruta före köpvillkoren
+# (ägarens begäran 2026-12-26). Bara templates/kassa-no.php, assets/checkout-no.js och assets/checkout-no.css. Svenska kassan och tack-sidan ska vara helt oförändrade.
 #
 #   tools/deploy-no-provtagning-varning.sh check | deploy | rollback <backupmapp>
 # Kör via tools/ship.sh.
@@ -11,6 +11,7 @@ MODE="${1:-check}"
 MKEY="$HOME/.ssh/mbp_portal"; MH="minablodprover.se@ssh.simply.com"
 NKEY="$HOME/.ssh/niptonline_portal"; NH="niptonline.se@ssh.simply.com"
 NPLUG="public_html/wp-content/plugins/niptonline-checkout"; LN="wordpress-plugin/niptonline-checkout"
+FILES="templates/kassa-no.php assets/checkout-no.js assets/checkout-no.css"
 F="templates/kassa-no.php"
 SITE="https://minablodprover.se"; NIPT="https://niptonline.se"; API="$SITE/wp-json/mbp/v1"
 mk()  { ssh -i "$MKEY" -o BatchMode=yes -o ConnectTimeout=30 "$MH" "$@"; }
@@ -35,10 +36,12 @@ flush() { nk "cd public_html && php -r '$WPCLI w3tc_flush_url(home_url(\"/kassa/
 fresh_kassa() { local v i; flush; for i in 1 2 3; do v="$(kassa_sum)"; case "$v" in *"kassa= "*|*"tack="|*"tack= "*) sleep 4;; *) echo "$v"; return;; esac; done; echo "$v"; }
 
 echo "== Förkontroller"
-[ -f "$LN/$F" ] || fail_pre "saknas lokalt: $LN/$F"
+for x in $FILES; do [ -f "$LN/$x" ] || fail_pre "saknas lokalt: $LN/$x"; done
 DIFF="$(git diff --name-only main -- wordpress-plugin | sort | tr '\n' ' ')"
-if [ -z "$DIFF" ] || [ "$DIFF" = "$LN/$F " ]; then ok "bara $F är ändrad mot main"; else fail_pre "fler filer ändrade än $F: $DIFF"; fi
-[ "$(grep -c "Prøven må tas i Sverige" "$LN/$F")" = "2" ] && ok "mallen har varningen på två ställen (full kassa + Strömstad-variant)" || fail_pre "mallen har inte varningen exakt två gånger"
+WANT="$(for x in $FILES; do echo "$LN/$x"; done | sort | tr '\n' ' ')"
+if [ "$DIFF" = "$WANT" ]; then ok "bara de tre avsedda filerna är ändrade mot main"; else fail_pre "andra filer än de avsedda är ändrade: $DIFF"; fi
+grep -q "sv_ack" "$LN/assets/checkout-no.js" && ok "JS har kontrollen för kryssrutan" || fail_pre "JS saknar kryssrutekontrollen"
+[ "$(grep -c "Prøven må tas i Sverige" "$LN/$F")" = "1" ] && ok "mallen har varningsrutan (en gång, gäller båda varianterna)" || fail_pre "mallen har inte varningen exakt en gång"
 NOB="$(curl -s -m 25 "$NIPT/no/kassa/")"; echo "$NOB" | grep -q "Prøven må tas i Sverige" && fail_pre "varningen finns redan på live" || ok "live saknar varningen i dag"; echo "$NOB" | grep -q "Östra Klevgatan 7, 452 30" && ok "live har Östra Klevgatan 7" || fail_pre "live har inte förväntad adress"
 echo "== Utgångsläge på live (före)"; BEFORE="$(snap)"; echo "$BEFORE" | sed 's/^/  /'
 echo "$BEFORE" | grep -q "home=200" && echo "$BEFORE" | grep -q "portal=200" && echo "$BEFORE" | grep -q "packages_code=200" && echo "$BEFORE" | grep -q "partner_guard=ok" \
@@ -52,7 +55,7 @@ TS="$(date +%Y%m%d-%H%M%S)"; BK="mbp-backups/no-provtagning-varning-$TS"
 rollback() {
   local b="$1"
   echo "== ÅTERSTÄLLER från $b"
-  nk "cp -p $b/kassa-no.php $NPLUG/$F" && echo "  återställt: $F" || echo "  ÅTERSTÄLLNINGEN MISSLYCKADES – backup: $b"
+  nk "cp -p $b/templates/kassa-no.php $NPLUG/templates/kassa-no.php && cp -p $b/assets/checkout-no.js $b/assets/checkout-no.css $NPLUG/assets/" && echo "  återställt: $FILES" || echo "  ÅTERSTÄLLNINGEN MISSLYCKADES – backup: $b"
   flush
   echo "  efter: nipt_home=$(http $NIPT/) kassa=$(http $NIPT/kassa/) tack=$(http $NIPT/tack/) nokassa=$(http $NIPT/no/kassa/)"
 }
@@ -60,14 +63,16 @@ if [ "$MODE" = "rollback" ]; then rollback "${2:?ange backupmapp}"; exit 0; fi
 [ "$MODE" = "deploy" ] || { echo "okänt läge: $MODE"; exit 2; }
 
 echo "== Backup ($BK på niptonline)"
-nk "mkdir -p $BK && cp -p $NPLUG/$F $BK/kassa-no.php && ls $BK | wc -l" || { echo "BACKUP MISSLYCKADES – avbryter"; exit 1; }
+nk "mkdir -p $BK/templates $BK/assets && cp -p $NPLUG/templates/kassa-no.php $BK/templates/ && cp -p $NPLUG/assets/checkout-no.js $NPLUG/assets/checkout-no.css $BK/assets/ && find $BK -type f | wc -l" || { echo "BACKUP MISSLYCKADES – avbryter"; exit 1; }
 die() { bad "$*"; rollback "$BK"; echo; echo "DRIFTSÄTTNINGEN AVBRÖTS OCH ÅTERSTÄLLDES."; exit 1; }
 echo "== niptonline"
-nup "$LN/$F" "$NPLUG/$F.ny" || die "uppladdning"
-nk "php -l $NPLUG/$F.ny >/dev/null" || die "php -l"
-[ "$(nk "md5sum $NPLUG/$F.ny | cut -c1-32")" = "$(md5s < $LN/$F)" ] && ok "uppladdad (md5 stämmer)" || die "filen skadad vid uppladdning"
-nk "chmod 644 $NPLUG/$F.ny && mv $NPLUG/$F.ny $NPLUG/$F" || die "filbytet"
-ok "kassa-no.php bytt"
+for x in $FILES; do
+  nup "$LN/$x" "$NPLUG/$x.ny" || die "uppladdning av $x"
+  case "$x" in *.php) nk "php -l $NPLUG/$x.ny >/dev/null" || die "php -l $x";; esac
+  [ "$(nk "md5sum $NPLUG/$x.ny | cut -c1-32")" = "$(md5s < $LN/$x)" ] && ok "uppladdad: $x (md5 stämmer)" || die "$x skadad vid uppladdning"
+done
+for x in $FILES; do nk "chmod 644 $NPLUG/$x.ny && mv $NPLUG/$x.ny $NPLUG/$x" || die "filbytet av $x"; done
+ok "tre filer bytta"
 flush; sleep 3
 A=""; for i in 1 2 3; do A="$(snap)"; [ "$A" = "$BEFORE" ] && break; sleep 6; done
 [ "$A" = "$BEFORE" ] && ok "sajt, portal, niptonline, kassa, tack och partner-API oförändrade (status)" || { echo "$A" | sed 's/^/  efter: /'; die "svaren skiljer från utgångsläget"; }
@@ -75,6 +80,8 @@ KA=""; for i in 1 2 3; do KA="$(fresh_kassa)"; [ "$KA" = "$KB" ] && break; sleep
 [ "$KA" = "$KB" ] && ok "kassa och tack är identiska (HTML, bortsett från versionsnumret)" || die "kassa/tack ändrades: före $KB, efter '$KA'"
 NOA=""; for i in 1 2 3; do flush; NOA="$(curl -s -m 25 "$NIPT/no/kassa/")"; echo "$NOA" | grep -q "Prøven må tas i Sverige" && break; sleep 4; done
 echo "$NOA" | grep -q "Prøven må tas i Sverige" && echo "$NOA" | grep -q "Östra Klevgatan 7, 452 30" && ok "/no/kassa/ visar varningen och Östra Klevgatan 7" || die "/no/kassa/ visar inte varningen"
+[ "$(nk "grep -c sv_ack $NPLUG/assets/checkout-no.js")" -ge 1 ] && ok "checkout-no.js på servern har kryssrutekontrollen" || die "checkout-no.js på servern saknar kontrollen"
+echo "$NOA" | grep -q "niptco-sv-ack" && ok "/no/kassa/ har kryssrutan" || die "/no/kassa/ saknar kryssrutan"
 echo "$NOA" | grep -q "NOK" && echo "$NOA" | grep -q "noindex" && ok "/no/kassa/ visar fortfarande NOK och noindex" || die "/no/kassa/ ser fel ut"
 junk="$(nk "find $NPLUG -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
 echo; echo "KLART. Backup: $BK (niptonline)"

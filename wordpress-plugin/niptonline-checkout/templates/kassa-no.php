@@ -51,6 +51,15 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
         </div>
       </section>
 
+      <!-- varsel: prøven må tas i Sverige (ägaren 2026-12-26) -->
+      <div class="niptco-warn niptco-warn-big" role="note">
+        <span class="niptco-warn-ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 2.6 19.5a1 1 0 0 0 .87 1.5h17.06a1 1 0 0 0 .87-1.5L12 3.2Z"/><path d="M12 9.5v4.6M12 17.2v.1"/></svg></span>
+        <div>
+          <strong>Viktig: Prøven må tas i Sverige</strong>
+          <p>For å få utvidet NIPT må blodprøven tas hos en klinikk i Sverige. Vi samarbeider dessverre ikke med noen klinikk i Norge. Bruker du prøvesettet vårt til å ta prøven i Norge, kan vi etter gjeldende regelverk ikke tilby analyse utover trisomi 21, 18 og 13.</p>
+        </div>
+      </div>
+
       <!-- opplysninger -->
       <section class="niptco-card" aria-labelledby="niptco-det-h">
         <div class="niptco-card-body">
@@ -144,7 +153,6 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
               <li>Adresse: Östra Klevgatan 7, 452 30 Strömstad.</li>
               <li>Vi bestiller time for deg og tar kontakt med tidspunkt. Du trenger ikke å bestille selv.</li>
               <li>Prøven tas på klinikken. Du får ikke prøvesett hjem.</li>
-              <li>Prøven må tas i Sverige. Vi samarbeider dessverre ikke med noen klinikk i Norge, og prøver tatt i Norge kan bare analyseres for trisomi 21, 18 og 13.</li>
               <li>Ta med gyldig legitimasjon.</li>
               <li>Du må være minst i svangerskapsuke 10+0 når prøven tas.</li>
             </ul>
@@ -158,7 +166,6 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
           <div class="niptco-warn" role="note">
             <strong>Viktig før du bestiller</strong>
             <ul>
-              <li><strong style="display:inline;margin:0;">Prøven må tas i Sverige.</strong> Vi samarbeider dessverre ikke med noen klinikk i Norge. Bruker du prøvesettet vårt til å ta prøven i Norge, kan vi etter gjeldende regelverk ikke tilby analyse utover trisomi 21, 18 og 13.</li>
               <li>Blodprøven må tas hos klinikken du velger her, i Sverige. Prøvesettet du får hjem er til bruk hos den klinikken.</li>
               <li>Ta med gyldig legitimasjon.</li>
               <li>Du må være minst i svangerskapsuke 10+0 når prøven tas.</li>
@@ -238,6 +245,12 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
           </div>
 
           <div class="niptco-divider"></div>
+
+          <label class="niptco-consent">
+            <input type="checkbox" id="niptco-sv-ack" name="sv_ack" required>
+            <span>Jeg forstår at blodprøven må tas i Sverige, og at prøver tatt i Norge bare kan analyseres for trisomi 21, 18 og 13.</span>
+          </label>
+          <p class="niptco-msg" data-msg="sv_ack" style="text-align:left;"></p>
 
           <label class="niptco-consent">
             <input type="checkbox" id="niptco-agree" name="agree" required>

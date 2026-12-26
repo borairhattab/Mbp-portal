@@ -57,6 +57,7 @@
     peErrors:    document.getElementById("niptco-card-errors"),
     pay:         document.getElementById("niptco-pay"),
     payLabel:    document.getElementById("niptco-pay-label"),
+    svAck:       document.getElementById("niptco-sv-ack"),
     agree:       document.getElementById("niptco-agree"),
     error:       document.getElementById("niptco-error"),
     overlay:     document.getElementById("niptco-overlay"),
@@ -589,6 +590,7 @@
     if (!state.mode) errs.clinic = "Velg klinikk";
     else if (state.mode === "other" && !state.clinic) errs.clinic = "Velg by og klinikk";
     if (!f.reveal_sex || !f.reveal_sex.value) errs.reveal_sex = "Velg Ja eller Nei";
+    if (!els.svAck.checked) errs.sv_ack = "Du må bekrefte at prøven må tas i Sverige for å fortsette";
     if (!els.agree.checked) errs.agree = "Du må godta vilkårene for å fortsette";
     return errs;
   }
@@ -601,13 +603,14 @@
   }
   function clearMsg(name) { setMsg(name, ""); }
   function renderErrors(errs) {
-    Object.keys(REQUIRED_LABEL).concat(["reveal_sex", "agree", "clinic"]).forEach(function (name) { setMsg(name, errs[name] || ""); });
+    Object.keys(REQUIRED_LABEL).concat(["reveal_sex", "sv_ack", "agree", "clinic"]).forEach(function (name) { setMsg(name, errs[name] || ""); });
   }
   function focusFirst(errs) {
-    var order = ["first_name", "last_name", "email", "phone", "pnr", "pnr_repeat", "address_1", "postcode", "city", "clinic", "reveal_sex", "agree"];
+    var order = ["first_name", "last_name", "email", "phone", "pnr", "pnr_repeat", "address_1", "postcode", "city", "clinic", "reveal_sex", "sv_ack", "agree"];
     for (var i = 0; i < order.length; i++) {
       if (errs[order[i]]) {
-        var t = order[i] === "agree" ? els.agree
+        var t = order[i] === "sv_ack" ? els.svAck
+              : order[i] === "agree" ? els.agree
               : order[i] === "reveal_sex" ? els.form.querySelector('[name="reveal_sex"]')
               : order[i] === "clinic" ? (state.mode === "other" ? els.ort : els.form.querySelector('[name="clinic_mode"]'))
               : els.form.elements[order[i]];
