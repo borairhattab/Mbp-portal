@@ -116,6 +116,7 @@ get_header(); ?>
         <h2 class="heading-lg" style="font-size:36px;line-height:1.2;">Hvorfor NIPT i Sverige?</h2>
         <p style="margin-top:18px;font-size:16px;line-height:1.65;color:var(--body-text);">I Norge er NIPT til gravide flest godkjent for trisomi 13, 18 og 21. Utvidet NIPT med analyse av kjønnskromosomer, kjønnsbestemmelse og mikrodelesjonene som inngår i prøvepakkene våre, er ikke tillatt som tilbud til gravide flest i Norge.</p>
         <p style="margin-top:14px;font-size:16px;line-height:1.65;color:var(--body-text);">Du kan likevel ta testen hos en svensk helsetjenesteyter, etter svensk lovgivning. <a href="https://eur-lex.europa.eu/legal-content/SV/TXT/?uri=CELEX:32011L0024" target="_blank" rel="noopener">EUs pasientrettighetsdirektiv</a>, som også gjelder i Norge, gir deg rett til å søke helsehjelp i et annet EØS-land. Da er det reglene i behandlingslandet, altså Sverige, som gjelder. Når helsetjenesteyteren er registrert i Sverige og blodprøven tas i Sverige, er det helt lovlig.</p>
+        <?php niptonline_no_sample_warning(); ?>
       </div>
       <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:30px;">
           <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">

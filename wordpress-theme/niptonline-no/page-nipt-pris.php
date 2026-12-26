@@ -36,6 +36,11 @@
     </div>
   </section>
 
+  <!-- VARSEL: PRØVEN MÅ TAS I SVERIGE -->
+  <section style="padding:0 0 24px;">
+    <div class="wrap reveal" style="max-width:720px;"><?php niptonline_no_sample_warning(); ?></div>
+  </section>
+
   <!-- LEVERING AV PRØVESETT -->
   <section style="padding:0 0 56px;">
     <div class="wrap reveal" style="max-width:720px;">

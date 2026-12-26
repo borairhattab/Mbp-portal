@@ -704,6 +704,22 @@ add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
  * ===================================================================== */
 
 /** Liten bock-ikon. */
+/**
+ * Varning: provet måste tas i Sverige för utökad NIPT (ägaren 2026-12-26).
+ * Visas på forsiden, prissidan och i kassan (kassans variant ligger i pluginets kassa-no.php).
+ */
+function niptonline_no_sample_warning( $extra_class = '' ) {
+  ?>
+  <div class="nor-warning <?php echo esc_attr( $extra_class ); ?>" role="note">
+    <div class="nor-warning-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 2.6 19.5a1 1 0 0 0 .87 1.5h17.06a1 1 0 0 0 .87-1.5L12 3.2Z"/><path d="M12 9.5v4.6M12 17.2v.1"/></svg></div>
+    <div>
+      <strong>Viktig: Prøven må tas i Sverige</strong>
+      <p>For å få utvidet NIPT må blodprøven tas hos en klinikk i Sverige. Vi samarbeider dessverre ikke med noen klinikk i Norge. Bruker du prøvesettet vårt til å ta prøven i Norge, kan vi etter gjeldende regelverk ikke tilby analyse utover trisomi 21, 18 og 13.</p>
+    </div>
+  </div>
+  <?php
+}
+
 function niptonline_check_svg( $size = 16 ) {
     return '<svg width="' . (int) $size . '" height="' . (int) $size . '" viewBox="0 0 24 24" fill="none" aria-hidden="true">'
          . '<path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
