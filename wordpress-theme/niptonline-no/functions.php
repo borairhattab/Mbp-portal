@@ -520,7 +520,7 @@ function niptonline_head_meta() {
     // (1800x771) är den befintliga bild som ligger närmast OG:s format.
     $img   = NIPT_THEME_URL . '/assets/images/om-oss-hero.jpg';
 
-    $og_locale = is_page( 'en' ) ? 'en_US' : ( is_page( 'ar' ) ? 'ar_AR' : 'sv_SE' );
+    $og_locale = 'nb_NO'; // NO: bara norska (bokmål)
 
     echo '<meta property="og:type" content="website">' . "\n";
     echo '<meta property="og:site_name" content="NiptOnline">' . "\n";
