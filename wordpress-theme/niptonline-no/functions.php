@@ -444,9 +444,9 @@ function niptonline_seo_meta() {
             'title' => 'Pasientportalen – følg NIPT-undersøkelsen din',
             'desc'  => 'Følg undersøkelsen din, les prøvesvaret og skriv til din ansvarlige lege. Her kan du også få lenken din sendt på nytt.',
         ],
-        'kopvillkor'       => [ 'title' => 'Köpvillkor',        'desc' => 'Villkor för köp av NIPT hos niptonline.se: beställning, priser, leverans, ångerrätt och återbetalning.' ],
-        'integritetspolicy'=> [ 'title' => 'Integritetspolicy',  'desc' => 'Så behandlar niptonline.se dina personuppgifter och dina hälsouppgifter.' ],
-        'cookie-policy'    => [ 'title' => 'Cookie Policy',      'desc' => 'Så använder niptonline.se cookies.' ],
+        'kopvillkor'       => [ 'title' => 'Kjøpsvilkår',       'desc' => 'Vilkår for kjøp av NIPT hos Nipt Online: bestilling, priser, levering, angrerett og tilbakebetaling.' ],
+        'integritetspolicy'=> [ 'title' => 'Personvern',         'desc' => 'Slik behandler Nipt Online personopplysningene og helseopplysningene dine.' ],
+        'cookie-policy'    => [ 'title' => 'Informasjonskapsler', 'desc' => 'Slik bruker Nipt Online informasjonskapsler.' ],
         'en' => [
             'title' => 'NIPT in Sweden – Swedac-accredited analysis',
             'desc'  => 'Test kit shipped within 24 hours. Testing at over ' . niptonline_n_total() . ' locations across Sweden, analysis in Gothenburg. Results in 6–10 working days. From 4,290 SEK — testing and shipping included.',
