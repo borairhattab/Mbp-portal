@@ -35,14 +35,14 @@ function niptonline_assets() {
  * Umami (cookielös, icke-identifierande sidanalys) — ersätter GA4.
  * Laddas på alla sidor utom /tack/: inget ska spåras efter kassan.
  */
-// NO: avstängt tills niptonline.no har ett eget Umami-id.
-// add_action( 'wp_head', 'niptonline_umami_script' );
+// NO: eget Umami-konto/webbplats för Norge (id sätts 2026-12-27). Samma upplägg som SE: cookielöst, ingen samtyckesfråga.
+add_action( 'wp_head', 'niptonline_umami_script' );
 function niptonline_umami_script() {
     if ( is_page( 'tack' ) ) return;
     // before-send rensar ?paket= ur url/referrer så paketval aldrig når Umami
     // (paketstatistiken räknas på egen server, se niptonline-checkout/pkg-stats.php).
     echo '<script>window.niptUmamiClean=function(t,p){try{if(p){["url","referrer"].forEach(function(k){if(p[k]&&p[k].indexOf("paket=")>-1){var u=new URL(p[k],location.href);u.searchParams.delete("paket");p[k]=/^https?:/.test(p[k])?u.toString():u.pathname+u.search+u.hash;}});}}catch(e){}return p;};</script>' . "\n";
-    echo '<script defer src="https://cloud.umami.is/script.js" data-website-id="e8058c0a-b7b2-4688-8029-f53c2d4ed3c1" data-domains="niptonline.se" data-before-send="niptUmamiClean"></script>' . "\n";
+    echo '<script defer src="https://cloud.umami.is/script.js" data-website-id="9d46afb3-199b-4ac3-8f34-399975f88a62" data-domains="niptonline.se" data-before-send="niptUmamiClean"></script>' . "\n";
 }
 
 /**
