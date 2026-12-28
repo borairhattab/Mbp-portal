@@ -289,18 +289,34 @@ function KitsCard({ clinic, flash }: { clinic: ClinicInfo; flash: (m: string) =>
       refresh()
     } catch (e) { flash((e as Error).message) } finally { setBusy(false) }
   }
+  /** Skannat kit tilldelas direkt. Avvisas det (t.ex. fel siffra) hamnar koden i rutan så att den kan rättas och tilldelas manuellt. */
+  const addScanned = async (code: string) => {
+    setBusy(true)
+    try {
+      const r = await clinicsApi.addKits(clinic.id, [code])
+      if (r.added.length) { flash(`${code} tilldelat ${clinic.name}`); refresh() }
+      if (r.rejected.length) {
+        setRejected(r.rejected)
+        setText(t => (t.trim() ? t.trim() + '\n' : '') + r.rejected.map(x => x.id).join('\n'))
+        flash(`${code} avvisades. Rätta koden i rutan och tilldela igen`)
+      }
+    } catch (e) {
+      setText(t => (t.trim() ? t.trim() + '\n' : '') + code)
+      flash((e as Error).message)
+    } finally { setBusy(false) }
+  }
   const recall = async (kitId: string) => {
     if (!window.confirm(`Ta tillbaka ${kitId} från kliniken? Det går bara för oanvända kit.`)) return
     try { await clinicsApi.recallKit(clinic.id, kitId); flash(`${kitId} återtaget`); refresh() } catch (e) { flash((e as Error).message) }
   }
-  const onScan = (code: string) => { setScan(false); setText(t => (ids.includes(code) ? t : (t.trim() ? t.trim() + '\n' : '') + code)) }
+  const onScan = (code: string) => { setScan(false); void addScanned(code) }
 
   return (
     <Card>
       <h2 style={{ marginBottom: 4 }}>Provkit hos kliniken</h2>
       <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginBottom: 14 }}>{stock.length} i lager, {used.length} använda. Sjuksköterskan kan bara välja bland kit i lager.</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 520 }}>
-        <textarea style={{ ...inp, minHeight: 90, fontFamily: "'Spline Sans Mono', monospace" }} aria-label="Provkit-ID att tilldela" placeholder={'Skanna eller skriv in provkit-ID, ett per rad'} value={text} onChange={e => setText(e.target.value)} />
+        <textarea style={{ ...inp, minHeight: 90, fontFamily: "'Spline Sans Mono', monospace" }} aria-label="Provkit-ID att tilldela" placeholder={'Skriv in provkit-ID, ett per rad. Skannade kit tilldelas direkt'} value={text} onChange={e => setText(e.target.value)} />
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <Button variant="secondary" icon="camera" onClick={() => setScan(true)}>Skanna med kameran</Button>
           <Button variant="primary" disabled={busy || ids.length === 0} onClick={add}>{busy ? 'Tilldelar…' : `Tilldela ${ids.length || ''} kit`.trim()}</Button>
