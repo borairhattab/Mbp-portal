@@ -831,9 +831,11 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     }
   }
 
-  const handleSaveKitId = async () => {
+  /** `scanned` = kod från streckkodsskanningen: sparas direkt utan klick på Spara. */
+  const handleSaveKitId = async (scanned?: string) => {
     if (!order) return
-    const value = kitIdInput.trim()
+    const value = (scanned ?? kitIdInput).trim()
+    if (scanned !== undefined && !value) return
     setKitIdSaving(true)
     try {
       const res = await ordersApi.setKitId(order.id, value)
@@ -3660,7 +3662,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             </div>
           ) : (
             <form onSubmit={e => { e.preventDefault(); handleSaveKitId() }} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-              <KitIdInput value={kitIdInput} onChange={setKitIdInput} placeholder="Ange nummer" width={190} />
+              <KitIdInput value={kitIdInput} onChange={setKitIdInput} onScanned={code => { void handleSaveKitId(code) }} placeholder="Ange nummer" width={190} />
               <Button type="submit" variant="primary" size="sm" loading={kitIdSaving} disabled={!kitIdInput.trim() && !kitId}>Spara</Button>
               {kitIdEditing && <Button type="button" variant="ghost" size="sm" onClick={() => setKitIdEditing(false)}>Avbryt</Button>}
             </form>
@@ -4031,7 +4033,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                         onSubmit={e => { e.preventDefault(); handleSaveKitId() }}
                         style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}
                       >
-                        <KitIdInput value={kitIdInput} onChange={setKitIdInput} placeholder="Ange nummer" width={190} />
+                        <KitIdInput value={kitIdInput} onChange={setKitIdInput} onScanned={code => { void handleSaveKitId(code) }} placeholder="Ange nummer" width={190} />
                         <Button type="submit" variant="primary" size="sm" loading={kitIdSaving} disabled={!kitIdInput.trim() && !kitId}>
                           Spara
                         </Button>

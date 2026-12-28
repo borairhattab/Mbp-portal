@@ -34,7 +34,7 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
     onError: e => { setMsg(''); setErr((e as Error).message) },
   })
   const sample = useMutation({
-    mutationFn: () => clinicApi.sample(id, kit, idOk),
+    mutationFn: (scannedKit?: string) => clinicApi.sample(id, scannedKit ?? kit, idOk),
     onSuccess: next => { setConfirming(false); setErr(''); setKit(''); refresh(next) },
     onError: e => { setConfirming(false); setErr((e as Error).message); void qc.invalidateQueries({ queryKey: ['kits'] }) },
   })
@@ -50,9 +50,12 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
   })
 
   const free = (kitsQ.data?.kits ?? []).filter(k => k.status === 'assigned').map(k => k.kitId)
+  // Skanning registrerar provtagningen direkt (legitimationen måste vara bockad, annars är knappen låst).
+  // Fel kit? "Ångra registreringen" och skanna eller välj rätt kit igen.
   const onScan = (code: string) => {
     setScanOpen(false)
-    if (free.includes(code)) { setKit(code); setErr('') } else setErr(`Provkit ${code} finns inte bland era lediga kit.`)
+    if (!free.includes(code)) { setErr(`Provkit ${code} finns inte bland era lediga kit. Skanna igen eller välj i listan.`); return }
+    setKit(code); setErr(''); sample.mutate(code)
   }
 
   if (isLoading) return <div className="kl-empty">Laddar…</div>
@@ -95,7 +98,7 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
       {sampled && (
         <>
           <div className="kl-ok"><div style={{ fontWeight: 700, fontSize: 17 }}>Provtagningen är registrerad</div>
-            <div style={{ fontSize: 14 }}>{fmtWhen(p.sampledAt)} · kit <span className="mono">{p.kit}</span> · Nipt Online har fått en notis.</div></div>
+            <div style={{ fontSize: 14 }}>{fmtWhen(p.sampledAt)} · kit <span className="mono">{p.kit}</span> · Nipt Online har fått en notis. Fel kit? Tryck Ångra registreringen och skanna om.</div></div>
           <div className="kl-card kl-pad"><h2>Innan patienten går</h2><div style={{ fontSize: 14.5 }}>Lämna fraktsedel och fraktpåse. Patienten postar provet hos PostNord.</div></div>
           {err && <div className="kl-err" role="alert">{err}</div>}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -127,8 +130,9 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
               <option value="">{free.length ? 'Välj provkit-ID' : 'Inga lediga kit'}</option>
               {free.map(k => <option key={k} value={k}>{k}</option>)}
             </select>
-            <button className="kl-sec" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} onClick={() => setScanOpen(true)}><Camera size={18} aria-hidden />Skanna med kameran</button>
+            <button className="kl-sec" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} disabled={!idOk || sample.isPending} title={idOk ? undefined : 'Bocka först i att du kontrollerat legitimationen'} onClick={() => setScanOpen(true)}><Camera size={18} aria-hidden />Skanna och registrera</button>
           </div>
+          <div style={{ fontSize: 13, color: 'var(--ink-soft)' }}>Skanna registrerar provtagningen direkt. Väljer du i listan bekräftar du på nästa steg.</div>
           {err && <div className="kl-err" role="alert">{err}</div>}
           <button className="kl-pri" disabled={!kit || !idOk} onClick={() => setConfirming(true)}>Registrera provtagning</button>
         </div>
@@ -140,7 +144,7 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
           <div><div style={{ fontWeight: 700, fontSize: 16 }}>{p.name}</div><div className="mono" style={{ fontSize: 13.5 }}>{p.pnr}</div></div>
           <div><div style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>Provkit-ID</div><div className="mono" style={{ fontSize: 20, fontWeight: 700 }}>{kit}</div></div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button className="kl-pri" style={{ flex: '1 1 180px' }} disabled={sample.isPending} onClick={() => sample.mutate()}>{sample.isPending ? 'Registrerar…' : 'Prov taget'}</button>
+            <button className="kl-pri" style={{ flex: '1 1 180px' }} disabled={sample.isPending} onClick={() => sample.mutate(undefined)}>{sample.isPending ? 'Registrerar…' : 'Prov taget'}</button>
             <button className="kl-sec" disabled={sample.isPending} onClick={() => setConfirming(false)}>Avbryt</button>
           </div>
         </div>

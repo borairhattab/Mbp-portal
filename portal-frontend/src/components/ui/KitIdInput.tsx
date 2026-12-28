@@ -5,12 +5,15 @@ import { isExpectedKitFormat } from '../../lib/kitCode'
 
 /**
  * Provkit-ID-fält med kameraknapp för streckkodsskanning. Fältet är ett vanligt kontrollerat
- * <input>: skanningen anropar bara onChange (som vid inskrivning) och sparar/skickar aldrig själv.
- * Manuell inmatning fungerar precis som förut.
+ * <input>: skanningen fyller i fältet via onChange (som vid inskrivning).
+ * Skickas onScanned med sparar anroparen direkt efter en lyckad skanning (koden skickas med, eftersom
+ * state inte hunnit uppdateras). Utan onScanned sparas inget automatiskt. Manuell inmatning och
+ * ändra-och-spara fungerar precis som förut.
  */
 interface Props {
   value: string
   onChange: (value: string) => void
+  onScanned?: (code: string) => void
   placeholder?: string
   autoFocus?: boolean
   width?: number | string
@@ -18,7 +21,7 @@ interface Props {
   fontSize?: number
 }
 
-export function KitIdInput({ value, onChange, placeholder, autoFocus, width = '100%', height = 34, fontSize = 14 }: Props) {
+export function KitIdInput({ value, onChange, onScanned, placeholder, autoFocus, width = '100%', height = 34, fontSize = 14 }: Props) {
   const [scanOpen, setScanOpen] = useState(false)
   const [scanned, setScanned]   = useState(false) // sant tills användaren ändrar värdet manuellt
   const [touched, setTouched]   = useState(false)
@@ -62,13 +65,13 @@ export function KitIdInput({ value, onChange, placeholder, autoFocus, width = '1
         </div>
       ) : scanned && trimmed ? (
         <div style={{ fontSize: 11.5, color: 'var(--teal-700)', marginTop: 5, lineHeight: 1.35 }}>
-          Skannat – kontrollera mot etiketten.
+          {onScanned ? 'Skannat och sparar – fel siffra? Ändra och spara igen.' : 'Skannat – kontrollera mot etiketten.'}
         </div>
       ) : null}
       <BarcodeScannerModal
         open={scanOpen}
         onClose={() => setScanOpen(false)}
-        onResult={code => { setScanned(true); onChange(code) }}
+        onResult={code => { setScanned(true); onChange(code); onScanned?.(code) }}
       />
     </div>
   )
