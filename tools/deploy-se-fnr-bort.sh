@@ -40,7 +40,7 @@ grep -qE 'ALLOW_FNR|allow_fnr|fnr=1' "$JSF" && fail_pre "checkout.js har kvar fn
 grep -q 'pnr_accept( $pnr, false )' "$PHF" && ok "backend ignorerar allow_fnr på svenska kassan" || fail_pre "backend-ändringen saknas"
 # main == live (ship har kontrollerat det); jämför arbetsträdet mot main
 D1="$(git diff --name-only main -- wordpress-plugin | sort | tr '\n' ' ')"
-[ "$D1" = "$JSF $PHF " ] && ok "bara dessa två plugin-filer skiljer mot live" || fail_pre "andra plugin-filer skiljer mot live: $D1"
+[ "$D1" = "$PHF $JSF " ] && ok "bara dessa två plugin-filer skiljer mot live" || fail_pre "andra plugin-filer skiljer mot live: $D1"
 echo "== Utgångsläge på live (före)"; BEFORE="$(snap)"; echo "$BEFORE" | sed 's/^/  /'
 for k in home=200 portal=200 packages_code=200 partner_guard=ok nipt_home=200 kassa=200 tack=200; do echo "$BEFORE" | grep -qx "$k" || fail_pre "utgångsläget saknar $k"; done
 if [ "$pre_ok" -ne 1 ]; then echo; echo "FÖRKONTROLLERNA MISSLYCKADES – inget har laddats upp."; exit 1; fi
