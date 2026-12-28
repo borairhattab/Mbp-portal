@@ -17,7 +17,7 @@ const inp: React.CSSProperties = {
 const CLINIC_URL = 'https://minablodprover.se/klinik/'
 const ACTIONS: Record<string, string> = {
   LOGIN: 'Inloggning', LOGIN_FAILED: 'Misslyckad inloggning', LOGOUT: 'Utloggning', PATIENT_VIEW: 'Öppnade patient', HD_SENT: 'Skickade hälsodeklaration',
-  SAMPLED: 'Registrerade provtagning', UNDO: 'Ångrade registrering', PASSWORD_CHANGED: 'Bytte lösenord', TOTP_ENROLLED: 'Aktiverade authenticator',
+  SAMPLED: 'Registrerade provtagning', KIT_RESERVED: 'Sparade provkit i förväg', KIT_UNRESERVED: 'Tog bort förvalt provkit', UNDO: 'Ångrade registrering', PASSWORD_CHANGED: 'Bytte lösenord', TOTP_ENROLLED: 'Aktiverade authenticator',
   KITS_ASSIGNED: 'Tilldelade kit', KIT_RECALLED: 'Tog tillbaka kit', USER_CREATED: 'Skapade användare', PASSWORD_RESET: 'Återställde lösenord',
   USER_ENABLED: 'Aktiverade användare', CLINIC_UPDATED: 'Ändrade klinikuppgifter', CLINIC_ENABLED: 'Aktiverade kliniken', CLINIC_DISABLED: 'Avaktiverade kliniken', CLINIC_DELETED: 'Raderade kliniken', USER_DELETED: 'Raderade användare', MOBILE_CHANGED: 'Bytte mobilnummer', CLINIC_CREATED: 'Skapade kliniken', USER_DISABLED: 'Stängde av användare', DEVIATION_REPORTED: 'Rapporterade avvikelse', BOOKING_SET: 'Satte bokad tid', BOOKING_CLEARED: 'Tog bort bokad tid',
   AGREEMENT_SENT: 'Skickade avtal', AGREEMENT_WITHDRAWN: 'Återkallade avtal', AGREEMENT_CODE_SENT: 'Begärde SMS-kod för avtal', AGREEMENT_CODE_FAILED: 'Felaktig kod vid avtal', AGREEMENT_SIGNED: 'Signerade avtal',

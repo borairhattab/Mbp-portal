@@ -34,12 +34,12 @@ export interface Me {
 export type HdStatus = 'none' | 'sent' | 'submitted'
 export interface PatientRow {
   id: number; orderNumber: string; name: string; pnrMasked: string; week: string | null
-  hd: HdStatus; kit: string | null; sampledAt: string | null; hdSentAt: string | null
+  hd: HdStatus; kit: string | null; /** Kit sparat i förväg (reserverat), ännu inte registrerat. */ prekit: string | null; sampledAt: string | null; hdSentAt: string | null
   /** Bokad tid ("ÅÅÅÅ-MM-DD TT:MM"), satt av personalen, annars null. */
   bookedAt: string | null
 }
 export interface Patient extends PatientRow { pnr: string; phone: string; canUndo: boolean }
-export interface KitRow { kitId: string; status: 'assigned' | 'used'; usedAt: string | null; patient: string | null }
+export interface KitRow { kitId: string; status: 'assigned' | 'used'; usedAt: string | null; patient: string | null; reservedOrderId: number | null; reservedFor: string | null }
 export type Method = 'sms' | 'app'
 /** Ett avtal mellan Galenius Health AB och kliniken. Texten är fryst vid utskick. */
 export interface Agreement {
@@ -73,6 +73,8 @@ export const clinicApi = {
   patient: (id: number) => req<Patient>('GET', `/patients/${id}`),
   hdSend:  (id: number) => req<{ ok: true; sentAt: string; sms: boolean; mail: boolean }>('POST', `/patients/${id}/hd-send`),
   sample:  (id: number, kitId: string, idChecked: boolean) => req<Patient>('POST', `/patients/${id}/sample`, { kitId, idChecked }),
+  /** Sparar ett provkit i förväg för patienten (reserverar det) utan att registrera provtagningen. Tom sträng tar bort förvalet. */
+  prekit:  (id: number, kitId: string) => req<Patient>('POST', `/patients/${id}/prekit`, { kitId }),
   undo:    (id: number) => req<Patient>('POST', `/patients/${id}/undo`),
   /** Rättar patientens personnummer (bara före registrerad provtagning). Svaret är den uppdaterade patienten. */
   setPnr:  (id: number, pnr: string) => req<Patient>('POST', `/patients/${id}/pnr`, { pnr }),

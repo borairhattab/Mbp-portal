@@ -11,8 +11,8 @@ export function KitsScreen() {
         {(data?.kits ?? []).map(k => (
           <div key={k.kitId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '14px 18px', borderBottom: '1px solid var(--line)' }}>
             <span><span className="mono" style={{ display: 'block', fontWeight: 700 }}>{k.kitId}</span>
-              <span style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>{k.status === 'used' ? `${k.patient ?? 'Använt'}${k.usedAt ? ' · ' + fmtWhen(k.usedAt) : ''}` : 'Inte använt'}</span></span>
-            <span className="kl-chip" style={k.status === 'used' ? { background: 'var(--slate-bg)', color: '#4A5A5C' } : { background: 'var(--teal-50)', color: 'var(--teal-700)' }}>{k.status === 'used' ? 'Använt' : 'I lager'}</span>
+              <span style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>{k.status === 'used' ? `${k.patient ?? 'Använt'}${k.usedAt ? ' · ' + fmtWhen(k.usedAt) : ''}` : k.reservedFor ? `Sparat i förväg för ${k.reservedFor}` : 'Inte använt'}</span></span>
+            <span className="kl-chip" style={k.status === 'used' ? { background: 'var(--slate-bg)', color: '#4A5A5C' } : { background: 'var(--teal-50)', color: 'var(--teal-700)' }}>{k.status === 'used' ? 'Använt' : k.reservedOrderId ? 'Reserverat' : 'I lager'}</span>
           </div>
         ))}
         {isLoading && <div className="kl-empty">Laddar…</div>}
