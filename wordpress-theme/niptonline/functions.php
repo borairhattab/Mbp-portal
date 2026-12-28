@@ -9,6 +9,7 @@ require get_template_directory() . '/niptonline-clinics.php';
 require get_template_directory() . '/niptonline-provio-sync.php';
 require get_template_directory() . '/landing-components.php';
 require get_template_directory() . '/faktakollen-template.php';
+require get_template_directory() . '/geo-no.php';
 
 add_action( 'wp_enqueue_scripts', 'niptonline_assets' );
 function niptonline_assets() {
@@ -71,19 +72,39 @@ function niptonline_html_lang_dir() {
 }
 
 /**
+ * Flaggor (SVG) för språkväxlaren: svenska, norska (leder till norska sajten) och engelska.
+ * Arabiska sidan visas inte längre i växlaren (beslut 2026-12-25).
+ */
+function niptonline_flag_svg( $code ) {
+    $a = 'width="20" height="13" viewBox="%s" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"';
+    switch ( $code ) {
+        case 'sv':
+            return '<svg ' . sprintf( $a, '0 0 16 10' ) . '><rect width="16" height="10" fill="#006AA7"/><rect x="5" width="2" height="10" fill="#FECC00"/><rect y="4" width="16" height="2" fill="#FECC00"/></svg>';
+        case 'no':
+            return '<svg ' . sprintf( $a, '0 0 22 16' ) . '><rect width="22" height="16" fill="#BA0C2F"/><rect x="6" width="4" height="16" fill="#fff"/><rect y="6" width="22" height="4" fill="#fff"/><rect x="7" width="2" height="16" fill="#00205B"/><rect y="7" width="22" height="2" fill="#00205B"/></svg>';
+        default: // en
+            return '<svg ' . sprintf( $a, '0 0 60 30' ) . '><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#C8102E" stroke-width="2"/><path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/><path d="M30 0V30M0 15H60" stroke="#C8102E" stroke-width="6"/></svg>';
+    }
+}
+
+/**
  * Minimal segmenterad språkbadge i headern, under mina sidor-ikonen/
  * kassaikonen (design B av tre förslag, godkänd av ägaren 2026-10-05).
- * Alla tre språk alltid synliga, aktuellt språk markerat.
+ * Från 2026-12 med flaggor i stället för SV/EN/AR: svenska, norska och engelska.
  */
 function niptonline_lang_badge() {
-    $current = is_page( 'en' ) ? 'en' : ( is_page( 'ar' ) ? 'ar' : 'sv' );
-    $langs   = [ 'sv' => [ '/', 'SV' ], 'en' => [ '/en/', 'EN' ], 'ar' => [ '/ar/', 'AR' ] ];
+    $current = is_page( 'en' ) ? 'en' : 'sv';
+    $langs   = [
+        'sv' => [ home_url( '/' ), 'Svenska', 'sv' ],
+        'no' => [ niptonline_no_site_url(), 'Norsk – til den norske siden', 'nb' ],
+        'en' => [ home_url( '/en/' ), 'English', 'en' ],
+    ];
     echo '<div class="nipt-lang-badge">';
     foreach ( $langs as $code => $l ) {
         if ( $code === $current ) {
-            echo '<span class="nipt-lang-seg active">' . esc_html( $l[1] ) . '</span>';
+            echo '<span class="nipt-lang-seg nipt-lang-flag active" title="' . esc_attr( $l[1] ) . '" aria-label="' . esc_attr( $l[1] ) . '" aria-current="true">' . niptonline_flag_svg( $code ) . '</span>';
         } else {
-            echo '<a class="nipt-lang-seg" href="' . esc_url( home_url( $l[0] ) ) . '">' . esc_html( $l[1] ) . '</a>';
+            echo '<a class="nipt-lang-seg nipt-lang-flag" href="' . esc_url( $l[0] ) . '" hreflang="' . esc_attr( $l[2] ) . '" title="' . esc_attr( $l[1] ) . '" aria-label="' . esc_attr( $l[1] ) . '">' . niptonline_flag_svg( $code ) . '</a>';
         }
     }
     echo '</div>';
@@ -545,15 +566,15 @@ function niptonline_head_meta() {
 }
 
 /**
- * hreflang-alternates mellan startsidan och dess engelska/arabiska
- * motsvarigheter. Skrivs bara ut på dessa tre sidor.
+ * hreflang-alternates mellan startsidan och dess engelska/norska
+ * motsvarigheter. Skrivs bara ut på startsidan och /en/ (arabiska sidan är borttagen ur växlare och hreflang).
  */
 add_action( 'wp_head', 'niptonline_hreflang', 1 );
 function niptonline_hreflang() {
-    if ( ! is_front_page() && ! is_page( 'en' ) && ! is_page( 'ar' ) ) return;
+    if ( ! is_front_page() && ! is_page( 'en' ) ) return;
     echo '<link rel="alternate" hreflang="sv" href="' . esc_url( home_url( '/' ) ) . '">' . "\n";
     echo '<link rel="alternate" hreflang="en" href="' . esc_url( home_url( '/en/' ) ) . '">' . "\n";
-    echo '<link rel="alternate" hreflang="ar" href="' . esc_url( home_url( '/ar/' ) ) . '">' . "\n";
+    echo '<link rel="alternate" hreflang="nb-NO" href="' . esc_url( niptonline_no_site_url() ) . '">' . "\n";
     echo '<link rel="alternate" hreflang="x-default" href="' . esc_url( home_url( '/' ) ) . '">' . "\n";
 }
 

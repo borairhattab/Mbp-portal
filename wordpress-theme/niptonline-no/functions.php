@@ -539,14 +539,14 @@ function niptonline_head_meta() {
  * hreflang-alternates mellan startsidan och dess engelska/arabiska
  * motsvarigheter. Skrivs bara ut på dessa tre sidor.
  */
-// NO: inga en/ar-varianter, hreflang mellan domänerna bestäms senare.
-// add_action( 'wp_head', 'niptonline_hreflang', 1 );
+// NO: bara startsidan har hreflang, mot svenska sajten (ömsesidigt med svenska temat). Osynligt för besökare.
+// Byts mot de riktiga domänadresserna när niptonline.no finns.
+add_action( 'wp_head', 'niptonline_hreflang', 1 );
 function niptonline_hreflang() {
-    if ( ! is_front_page() && ! is_page( 'en' ) && ! is_page( 'ar' ) ) return;
-    echo '<link rel="alternate" hreflang="sv" href="' . esc_url( home_url( '/' ) ) . '">' . "\n";
-    echo '<link rel="alternate" hreflang="en" href="' . esc_url( home_url( '/en/' ) ) . '">' . "\n";
-    echo '<link rel="alternate" hreflang="ar" href="' . esc_url( home_url( '/ar/' ) ) . '">' . "\n";
-    echo '<link rel="alternate" hreflang="x-default" href="' . esc_url( home_url( '/' ) ) . '">' . "\n";
+    if ( ! is_front_page() ) return;
+    echo '<link rel="alternate" hreflang="nb-NO" href="' . esc_url( home_url( '/' ) ) . '">' . "\n";
+    echo '<link rel="alternate" hreflang="sv" href="https://niptonline.se/">' . "\n";
+    echo '<link rel="alternate" hreflang="x-default" href="https://niptonline.se/">' . "\n";
 }
 
 /* ---------- Favicon / webbplatsikon ----------
