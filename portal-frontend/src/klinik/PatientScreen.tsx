@@ -23,8 +23,9 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
   const [err, setErr] = useState('')
   const [pnrEdit, setPnrEdit] = useState<string | null>(null)   // null = visar numret, text = rättar
   const [pnrErr, setPnrErr] = useState('')
-  const saved = p?.prekit && kit === '' ? p.prekit : ''   // sparat kit som gäller (inget annat osparat val)
-  const chosen = kit || p?.prekit || ''   // kit som används vid registrering: det valda, annars det som sparats i förväg
+  const [kitErr, setKitErr] = useState('')   // fel i kortet Provkit (spara, skanna)
+  const saved = p?.prekit ?? ''   // kitet som är sparat för patienten; provtagningen registreras alltid med det
+  const chosen = kit || saved   // visas i rullistan: osparat val, annars det sparade
 
   const refresh = (next: Patient) => {
     qc.setQueryData(['patient', id], next)
@@ -36,14 +37,14 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
     onError: e => { setMsg(''); setErr((e as Error).message) },
   })
   const sample = useMutation({
-    mutationFn: (scannedKit?: string) => clinicApi.sample(id, scannedKit ?? chosen, idOk),
+    mutationFn: () => clinicApi.sample(id, saved, idOk),
     onSuccess: next => { setConfirming(false); setErr(''); setKit(''); refresh(next) },
     onError: e => { setConfirming(false); setErr((e as Error).message); void qc.invalidateQueries({ queryKey: ['kits'] }) },
   })
   const reserve = useMutation({
     mutationFn: (k: string) => clinicApi.prekit(id, k),
-    onSuccess: next => { setKit(''); setErr(''); refresh(next) },
-    onError: e => { setErr((e as Error).message); void qc.invalidateQueries({ queryKey: ['kits'] }) },
+    onSuccess: next => { setKit(''); setKitErr(''); refresh(next) },
+    onError: e => { setKitErr((e as Error).message); void qc.invalidateQueries({ queryKey: ['kits'] }) },
   })
   const fixPnr = useMutation({
     mutationFn: (v: string) => clinicApi.setPnr(id, v),
@@ -60,15 +61,11 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
   const free = (kitsQ.data?.kits ?? []).filter(k => k.status === 'assigned' && (!k.reservedOrderId || k.reservedOrderId === id)).map(k => k.kitId)
   // Skanning registrerar provtagningen direkt (legitimationen måste vara bockad, annars är knappen låst).
   // Fel kit? "Ångra registreringen" och skanna eller välj rätt kit igen.
+  // Skanning sparar kitet i förväg (samma som Spara kit). Provtagningen registreras först med knappen Registrera provtagning.
   const onScan = (code: string) => {
     setScanOpen(false)
-    if (!free.includes(code)) { setErr(`Provkit ${code} finns inte bland era lediga kit. Skanna igen eller välj i listan.`); return }
-    // Finns ett sparat kit är skanningen en kontroll mot det: stämmer det går man vidare till bekräftelsen, annars stoppas det.
-    if (saved) {
-      if (code !== saved) { setErr(`Du skannade ${code}, men sparat för patienten är ${saved}. Kontrollera att du har rätt kit, eller ta bort det sparade kitet och välj om.`); return }
-      setErr(''); setConfirming(true); return
-    }
-    setErr(''); sample.mutate(code)
+    if (!free.includes(code)) { setKitErr(`Provkit ${code} finns inte bland era lediga kit, eller är sparat för en annan patient. Skanna igen eller välj i listan.`); return }
+    setKit(''); setKitErr(''); reserve.mutate(code)
   }
 
   if (isLoading) return <div className="kl-empty">Laddar…</div>
@@ -126,16 +123,18 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
           <h2>Provkit</h2>
           {p.prekit && kit === '' && free.includes(p.prekit) && <div className="kl-info" role="status">Sparat i förväg: <strong className="mono">{p.prekit}</strong>. Provtagningen är <strong>inte</strong> registrerad än.</div>}
           {p.prekit && kitsQ.data && !free.includes(p.prekit) && <div className="kl-err" role="alert">Det sparade kitet {p.prekit} finns inte längre bland era lediga kit. Välj ett annat.</div>}
-          {!p.prekit && <div style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>Du kan välja provkit i förväg och spara det. Då är kitet reserverat för patienten, och du behöver bara trycka Registrera när provet är taget.</div>}
+          {!p.prekit && <div style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>Välj provkit i listan eller skanna det, och spara. Då är kitet reserverat för patienten. Provtagningen registrerar du längre ner när provet är taget.</div>}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-            <select className="kl-select mono" style={{ flex: '1 1 220px', minWidth: 0, width: 'auto' }} aria-label="Provkit-ID" value={chosen} onChange={e => { setKit(e.target.value); setErr('') }}>
+            <select className="kl-select mono" style={{ flex: '1 1 220px', minWidth: 0, width: 'auto' }} aria-label="Provkit-ID" value={chosen} onChange={e => { setKit(e.target.value); setKitErr('') }}>
               <option value="">{free.length ? 'Välj provkit-ID' : 'Inga lediga kit'}</option>
               {free.map(k => <option key={k} value={k}>{k}</option>)}
             </select>
             <button className="kl-sec" disabled={!kit || kit === p.prekit || reserve.isPending} onClick={() => reserve.mutate(kit)}>{reserve.isPending ? 'Sparar…' : 'Spara kit'}</button>
+            <button className="kl-sec" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} disabled={reserve.isPending} onClick={() => setScanOpen(true)}><Camera size={18} aria-hidden />Skanna och spara</button>
             {p.prekit && <button className="kl-link" disabled={reserve.isPending} onClick={() => { setKit(''); reserve.mutate('') }}>Ta bort sparat kit</button>}
           </div>
-          {kit !== '' && kit !== p.prekit && <div style={{ fontSize: 13, color: '#8F2A24' }}>Valet är inte sparat än. Tryck Spara kit, eller Registrera provtagning längre ner om provet redan är taget.</div>}
+          {kit !== '' && kit !== p.prekit && <div style={{ fontSize: 13, color: '#8F2A24' }}>Valet är inte sparat än. Tryck Spara kit.</div>}
+          {kitErr && <div className="kl-err" role="alert">{kitErr}</div>}
         </div>
       )}
 
@@ -156,14 +155,11 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
           <div><span className="kl-chip" style={{ background: 'var(--green-bg)', color: 'var(--green-fg)' }}>Hälsodeklaration ifylld</span></div>
           <h2>Registrera provtagning</h2>
           <label className="kl-check"><input type="checkbox" checked={idOk} onChange={e => setIdOk(e.target.checked)} /><span>Jag har kontrollerat patientens legitimation mot personnumret ovan.</span></label>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-            <button className="kl-sec" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} disabled={!idOk || sample.isPending} title={idOk ? undefined : 'Bocka först i att du kontrollerat legitimationen'} onClick={() => setScanOpen(true)}><Camera size={18} aria-hidden />{saved ? 'Skanna kitet för att kontrollera' : 'Skanna och registrera'}</button>
-          </div>
           <div style={{ fontSize: 13, color: 'var(--ink-soft)' }}>{saved
-            ? <>Sparat kit: <strong className="mono">{saved}</strong>. Tryck Registrera provtagning när provet är taget. Du kan också skanna kitet för att kontrollera att det är rätt.</>
-            : <>Kit: {chosen ? <strong className="mono">{chosen}</strong> : 'inget valt än, välj i rutan Provkit ovan'}. Skanna registrerar provtagningen direkt. Registrera provtagning bekräftar du på nästa steg.</>}</div>
+            ? <>Provkit: <strong className="mono">{saved}</strong> (sparat). Du bekräftar på nästa steg.</>
+            : 'Spara först ett provkit i rutan Provkit ovan.'}</div>
           {err && <div className="kl-err" role="alert">{err}</div>}
-          <button className="kl-pri" disabled={!chosen || !idOk} onClick={() => setConfirming(true)}>Registrera provtagning</button>
+          <button className="kl-pri" disabled={!saved || !idOk || (kit !== '' && kit !== saved)} onClick={() => setConfirming(true)}>Registrera provtagning</button>
         </div>
       )}
 
@@ -171,9 +167,9 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
         <div className="kl-confirm">
           <h2 style={{ fontSize: 18 }}>Stämmer uppgifterna?</h2>
           <div><div style={{ fontWeight: 700, fontSize: 16 }}>{p.name}</div><div className="mono" style={{ fontSize: 13.5 }}>{p.pnr}</div></div>
-          <div><div style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>Provkit-ID</div><div className="mono" style={{ fontSize: 20, fontWeight: 700 }}>{chosen}</div></div>
+          <div><div style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>Provkit-ID</div><div className="mono" style={{ fontSize: 20, fontWeight: 700 }}>{saved}</div></div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button className="kl-pri" style={{ flex: '1 1 180px' }} disabled={sample.isPending} onClick={() => sample.mutate(undefined)}>{sample.isPending ? 'Registrerar…' : 'Prov taget'}</button>
+            <button className="kl-pri" style={{ flex: '1 1 180px' }} disabled={sample.isPending} onClick={() => sample.mutate()}>{sample.isPending ? 'Registrerar…' : 'Prov taget'}</button>
             <button className="kl-sec" disabled={sample.isPending} onClick={() => setConfirming(false)}>Avbryt</button>
           </div>
         </div>
