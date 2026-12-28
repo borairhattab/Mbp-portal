@@ -23,6 +23,7 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
   const [err, setErr] = useState('')
   const [pnrEdit, setPnrEdit] = useState<string | null>(null)   // null = visar numret, text = rättar
   const [pnrErr, setPnrErr] = useState('')
+  const saved = p?.prekit && kit === '' ? p.prekit : ''   // sparat kit som gäller (inget annat osparat val)
   const chosen = kit || p?.prekit || ''   // kit som används vid registrering: det valda, annars det som sparats i förväg
 
   const refresh = (next: Patient) => {
@@ -62,6 +63,11 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
   const onScan = (code: string) => {
     setScanOpen(false)
     if (!free.includes(code)) { setErr(`Provkit ${code} finns inte bland era lediga kit. Skanna igen eller välj i listan.`); return }
+    // Finns ett sparat kit är skanningen en kontroll mot det: stämmer det går man vidare till bekräftelsen, annars stoppas det.
+    if (saved) {
+      if (code !== saved) { setErr(`Du skannade ${code}, men sparat för patienten är ${saved}. Kontrollera att du har rätt kit, eller ta bort det sparade kitet och välj om.`); return }
+      setErr(''); setConfirming(true); return
+    }
     setErr(''); sample.mutate(code)
   }
 
@@ -151,9 +157,11 @@ export function PatientScreen({ id, onBack }: { id: number; onBack: () => void }
           <h2>Registrera provtagning</h2>
           <label className="kl-check"><input type="checkbox" checked={idOk} onChange={e => setIdOk(e.target.checked)} /><span>Jag har kontrollerat patientens legitimation mot personnumret ovan.</span></label>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-            <button className="kl-sec" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} disabled={!idOk || sample.isPending} title={idOk ? undefined : 'Bocka först i att du kontrollerat legitimationen'} onClick={() => setScanOpen(true)}><Camera size={18} aria-hidden />Skanna och registrera</button>
+            <button className="kl-sec" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} disabled={!idOk || sample.isPending} title={idOk ? undefined : 'Bocka först i att du kontrollerat legitimationen'} onClick={() => setScanOpen(true)}><Camera size={18} aria-hidden />{saved ? 'Skanna kitet för att kontrollera' : 'Skanna och registrera'}</button>
           </div>
-          <div style={{ fontSize: 13, color: 'var(--ink-soft)' }}>Kit: {chosen ? <strong className="mono">{chosen}</strong> : 'inget valt än, välj i rutan Provkit ovan'}. Skanna registrerar provtagningen direkt. Registrera provtagning bekräftar du på nästa steg.</div>
+          <div style={{ fontSize: 13, color: 'var(--ink-soft)' }}>{saved
+            ? <>Sparat kit: <strong className="mono">{saved}</strong>. Tryck Registrera provtagning när provet är taget. Du kan också skanna kitet för att kontrollera att det är rätt.</>
+            : <>Kit: {chosen ? <strong className="mono">{chosen}</strong> : 'inget valt än, välj i rutan Provkit ovan'}. Skanna registrerar provtagningen direkt. Registrera provtagning bekräftar du på nästa steg.</>}</div>
           {err && <div className="kl-err" role="alert">{err}</div>}
           <button className="kl-pri" disabled={!chosen || !idOk} onClick={() => setConfirming(true)}>Registrera provtagning</button>
         </div>
