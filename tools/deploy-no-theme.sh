@@ -10,7 +10,10 @@ cd "$(cd "$(dirname "$0")/.." && pwd)" || exit 2
 MODE="${1:-check}"
 NKEY="$HOME/.ssh/niptonline_portal"; NH="niptonline.se@ssh.simply.com"
 MKEY="$HOME/.ssh/mbp_portal"; MH="minablodprover.se@ssh.simply.com"
-NEWDIR="no-ny"; ND="public_html/$NEWDIR"; TH="$ND/wp-content/themes/niptonline"; PL="$ND/wp-content/plugins/niptonline-checkout"
+NEWDIR="no-ny"
+# Efter lanseringen ligger sajten i public_html/no (indexerbar, blog_public=1); under bygget i no-ny (noindex)
+if ssh -i "$HOME/.ssh/niptonline_portal" -o BatchMode=yes -o ConnectTimeout=30 niptonline.se@ssh.simply.com "test -f public_html/no/.mbp-no-install" 2>/dev/null; then NEWDIR="no"; fi
+ND="public_html/$NEWDIR"; TH="$ND/wp-content/themes/niptonline"; PL="$ND/wp-content/plugins/niptonline-checkout"
 LT="wordpress-theme/niptonline-no"; LN="wordpress-plugin/niptonline-checkout"
 SITE="https://minablodprover.se"; NIPT="https://niptonline.se"; API="$SITE/wp-json/mbp/v1"; NEWURL="$NIPT/$NEWDIR"
 SLUGS="nipt-pris sa-gar-det-till har-finns-vi kassa tack kontakt kopvillkor integritetspolicy cookie-policy vanliga-fragor om-oss om-nipt nipt-tillforlitlighet nipt-begransningar nipt-barnets-kon nipt-tvillingar privat-nipt jamfor-provpaket patientportalen nipt-process avslojande"
@@ -87,11 +90,12 @@ A=""; for i in 1 2 3; do A="$(snap)"; [ "$A" = "$BEFORE" ] && break; sleep 6; do
 [ "$A" = "$BEFORE" ] && ok "svenska sajterna, portalen, kassa, tack, partner-API och nya sajten svarar som före" || { echo "$A" | sed 's/^/  efter: /'; die "svaren skiljer från utgångsläget"; }
 pages_ok && ok "alla 21 undersidor svarar 200" || die "undersida svarar inte 200"
 H="$(curl -s -m 25 "$NEWURL/")"
-echo "$H" | grep -qi noindex && ok "noindex kvar" || die "noindex saknas"
+if [ "$NEWDIR" = "no" ]; then echo "$H" | grep -qiE '<meta name=.robots. content=.[^>]*noindex' && die "sajten är noindex efter lanseringen" || ok "sajten är indexerbar"; else echo "$H" | grep -qi noindex && ok "noindex kvar" || die "noindex saknas"; fi
 echo "$H" | grep -q NOK && ok "NOK visas" || die "NOK visas inte"
 echo "$H" | grep -qiE "niptonline\.no" && die "texten niptonline.no finns kvar på startsidan" || ok "ingen 'niptonline.no' i startsidans text"
 echo "$H" | grep -qE "[0-9] ?(SEK|kr)\b" && die "SEK-pris på startsidan" || ok "inga SEK-priser"
-[ "$(nk "cd $ND && wp --skip-plugins --skip-themes option get blog_public")" = "0" ] && ok "blog_public=0" || die "blog_public ändrad"
+WANT_BP=0; [ "$NEWDIR" = "no" ] && WANT_BP=1
+[ "$(nk "cd $ND && wp --skip-plugins --skip-themes option get blog_public")" = "$WANT_BP" ] && ok "blog_public=$WANT_BP" || die "blog_public ändrad"
 junk="$(nk "find $TH $PL -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
 echo; echo "KLART. Backup: $BK (niptonline)"
 echo "Återställ med: tools/deploy-no-theme.sh rollback $BK"

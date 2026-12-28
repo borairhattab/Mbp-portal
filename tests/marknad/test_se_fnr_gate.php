@@ -35,5 +35,12 @@ t( 'tio siffror med fel kontrollsiffra nekas med flagga', mbp_portal_niptonline_
 t( 'tomt nekas', mbp_portal_niptonline_pnr_accept( '', true ), null );
 t( 'för kort nekas', mbp_portal_niptonline_pnr_accept( '12345', true ), null );
 
+// Svenska kassans anrop får inte längre skicka vidare allow_fnr (undantaget ?fnr=1 är borttaget)
+$src = file_get_contents( $plugin_dir . '/includes/rest/niptonline-shop.php' );
+t( 'svenska kassan läser inte allow_fnr', preg_match( "/g\( 'allow_fnr' \)/", $src ), 0 );
+t( 'svenska kassan anropar pnr_accept med false', strpos( $src, 'mbp_portal_niptonline_pnr_accept( $pnr, false )' ) !== false, true );
+$js = file_get_contents( __DIR__ . '/../../wordpress-plugin/niptonline-checkout/assets/checkout.js' );
+t( 'checkout.js har inget fnr-undantag', preg_match( '/ALLOW_FNR|allow_fnr|fnr=1/', $js ), 0 );
+
 echo "\n$n kontroller, $fel fel\n";
 exit( $fel ? 1 : 0 );

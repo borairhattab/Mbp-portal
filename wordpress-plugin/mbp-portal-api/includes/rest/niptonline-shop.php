@@ -304,8 +304,9 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
             && ! preg_match( '/^\+[1-9]\d{7,14}$/', $phone_norm ) ) {
             return $err( 'Ange ett giltigt mobilnummer.' );
         }
-        // Svenskt personnummer. Undantag: en dold länk (?fnr=1) släpper igenom norskt fødselsnummer (11 siffror) på den svenska kassan.
-        $pnr_stored = mbp_portal_niptonline_pnr_accept( $pnr, $g( 'allow_fnr' ) === '1' );
+        // Svenskt personnummer. (Undantaget ?fnr=1/allow_fnr för norskt fødselsnummer på svenska kassan är borttaget vid
+        // lanseringen av norska sajten 2026-12; norska kunder använder norska kassan.)
+        $pnr_stored = mbp_portal_niptonline_pnr_accept( $pnr, false );
         if ( $pnr_stored === null ) {
             return $err( 'Ogiltigt personnummer. Formatet är ÅÅÅÅMMDD-XXXX.' );
         }
@@ -891,7 +892,7 @@ function mbp_portal_niptonline_ga_confirm( WP_REST_Request $req ) {
 
 /**
  * Personnumret som ska sparas, eller null om det inte godtas. Normalt 12 siffror (svenskt, Luhn-kontrollerat).
- * Med $allow_fnr (dold länk ?fnr=1 på svenska kassan) godtas även ett norskt fødselsnummer på 11 siffror, sparat som 11 siffror
+ * Med $allow_fnr (används av klinikportalen för norska ordrar, inte längre av svenska kassan) godtas även ett norskt fødselsnummer på 11 siffror, sparat som 11 siffror
  * (samma format som norska ordrar; portalens maskning och nedladdningskontrollen hanterar det).
  */
 function mbp_portal_niptonline_pnr_accept( string $pnr, bool $allow_fnr = false ): ?string {
