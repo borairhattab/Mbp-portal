@@ -5,6 +5,7 @@ import { Button } from '../ui/Button'
 import { BarcodeScannerModal } from '../ui/BarcodeScannerModal'
 import { clinicsApi, type ClinicDetails, type ClinicInfo, type ClinicUser } from '../../lib/api'
 import type { Order, PortalUser } from '../../types'
+import { noClinicLabel } from '../../lib/brands'
 import { buildReportXlsx, fmtKr, reportFileName } from '../../lib/clinicReport'
 import { BUSINESSES, businessLabel } from '../../lib/businesses'
 import { currentMonth, downloadBytes, monthLabel, shiftMonth, XLSX_MIME } from '../../lib/invoicing'
@@ -456,6 +457,27 @@ function AuditCard({ clinic }: { clinic: ClinicInfo }) {
   )
 }
 
+/** Vad patienten valde i kassan: klinik, hur provet tas och om hen vill ha hjälp med tidbokning (med egna önskemål). */
+function PatientChoice({ order }: { order: Order }) {
+  const c = order.noClinic
+  const label = noClinicLabel(order)
+  const how = c?.mode === 'other' ? 'Annan klinik i Sverige. Provkit skickas hem, patienten tar det med till kliniken.'
+    : c?.mode === 'clinic' ? 'Provtagning på kliniken, inget kit hem.' : ''
+  return (
+    <div style={{ background: 'var(--surface-2)', borderRadius: 12, padding: '12px 14px', margin: '10px 0 14px' }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)', marginBottom: 3 }}>Patientens val i kassan</div>
+      <div style={{ fontSize: 15, fontWeight: 700 }}>{label || 'Inget klinikval sparat på ordern'}</div>
+      {how && <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 2 }}>{how}</div>}
+      {c?.bookingHelp && (
+        <div style={{ marginTop: 10, fontSize: 13.5, padding: '9px 12px', borderRadius: 10, background: 'var(--amber-bg)', color: 'var(--amber-fg)', lineHeight: 1.5 }}>
+          <b>Patienten vill ha hjälp med tidbokning{label ? ` hos ${label}` : ''}.</b>
+          {c.bookingWishes && <div style={{ marginTop: 3, whiteSpace: 'pre-wrap' }}>Önskemål: {c.bookingWishes}</div>}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** Klinikval på en norsk order (patientens val i kassan sätter det automatiskt när kassan är byggd). Syns bara i personalportalen. */
 export function OrderClinicCard({ order }: { order: Order }) {
   const qc = useQueryClient()
@@ -474,6 +496,7 @@ export function OrderClinicCard({ order }: { order: Order }) {
   return (
     <Card>
       <h2 style={{ marginBottom: 4 }}>Klinik (klinikportalen)</h2>
+      <PatientChoice order={order} />
       <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginBottom: 12, lineHeight: 1.55 }}>
         Bara ordrar där patienten valt Kliniken i Strömstad syns i klinikportalen. Annan klinik eller ingen klinik: ordern hanteras här som vanligt, med kit hemskickat.
       </div>

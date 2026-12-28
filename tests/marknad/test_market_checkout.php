@@ -164,5 +164,20 @@ t( 'Strömstad med hjälp', $sv['steps'][1][1], 'Vi hjelper deg med å bestille 
 $sv0 = mbp_mt_order_email( 'customer_processing_order', [ 'first' => 'Kari', 'clinic' => true ] );
 t( 'Strömstad utan hjälp som förut', $sv0['steps'][1][1], 'Bestill time hos klinikken. Prøvetaking skjer bare på mandager.' );
 
+/* ---- klinikvalet till personalportalen (lista och orderdetalj) ---- */
+$mk = function ( array $m ): WC_Order { $o = new WC_Order(); $o->m = $m + [ '_mbp_brand' => 'niptonline', '_mbp_market' => 'NO' ]; return $o; };
+$GLOBALS['clinics'] = [ [ 'id' => 4, 'name' => 'Kliniken i Strömstad', 'active' => 1 ], [ 'id' => 5, 'name' => 'Annan klinikpost', 'active' => 1 ] ];
+$other = $mk( [ '_mbp_no_clinic_choice' => json_encode( [ 'mode' => 'other', 'id' => 'x', 'name' => 'SYNLAB Göteborg', 'ort' => 'Göteborg' ], JSON_UNESCAPED_UNICODE ), '_mbp_booking_help' => '1', '_mbp_booking_wishes' => 'Gärna förmiddag' ] );
+t( 'annan klinik: namn, ort, bokningshjälp och önskemål', mbp_no_clinic_choice_view( $other ), [ 'mode' => 'other', 'name' => 'SYNLAB Göteborg', 'ort' => 'Göteborg', 'bookingHelp' => true, 'bookingWishes' => 'Gärna förmiddag' ] );
+$str = $mk( [ '_mbp_no_clinic_choice' => json_encode( [ 'mode' => 'stromstad', 'id' => '', 'name' => 'Kliniken i Strömstad', 'ort' => 'Strömstad' ], JSON_UNESCAPED_UNICODE ), '_mbp_clinic_id' => 4 ] );
+t( 'Strömstad kopplad till klinik: mode clinic, ingen bokningshjälp', mbp_no_clinic_choice_view( $str ), [ 'mode' => 'clinic', 'name' => 'Kliniken i Strömstad', 'ort' => 'Strömstad', 'bookingHelp' => false, 'bookingWishes' => '' ] );
+$bytt = $mk( [ '_mbp_no_clinic_choice' => json_encode( [ 'mode' => 'stromstad', 'name' => 'Kliniken i Strömstad', 'ort' => 'Strömstad' ], JSON_UNESCAPED_UNICODE ), '_mbp_clinic_id' => 5 ] );
+t( 'personalen har bytt klinik på ordern: klinikens namn gäller, kassans ort tas bort', [ mbp_no_clinic_choice_view( $bytt )['name'], mbp_no_clinic_choice_view( $bytt )['ort'] ], [ 'Annan klinikpost', '' ] );
+$gammal = $mk( [] );
+t( 'norsk order utan sparat val', mbp_no_clinic_choice_view( $gammal ), [ 'mode' => '', 'name' => '', 'ort' => '', 'bookingHelp' => false, 'bookingWishes' => '' ] );
+$se = new WC_Order(); $se->m = [ '_mbp_brand' => 'niptonline', '_mbp_no_clinic_choice' => '{"mode":"other","name":"X"}' ];
+t( 'svenska ordrar får inget klinikval', mbp_no_clinic_choice_view( $se ), null );
+$GLOBALS['clinics'] = [];
+
 echo $fel === 0 ? "$n kontroller, 0 fel\n" : "$n kontroller, $fel fel\n";
 exit( $fel === 0 ? 0 : 1 );

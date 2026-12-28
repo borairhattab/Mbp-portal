@@ -150,6 +150,41 @@ function mbp_no_apply_to_order( WC_Order $order, array $clinic, array $help ): v
 }
 
 /**
+ * Patientens klinikval på en norsk order, till personalportalen (lista och orderdetalj). null för andra marknader.
+ *  - mode 'clinic': Strömstad-kliniken (klinikportalen), provtagning på plats, inget kit hem. Är ordern kopplad till en klinik
+ *    (personalen kan ha bytt) gäller klinikens namn, annars kassans val.
+ *  - mode 'other': annan klinik i Sverige, kit skickas hem. Namn och ort är det patienten valde i kassan.
+ *  - mode '': inget val sparat (ordrar lagda före klinikvalet fanns).
+ * Önskemålen är patientens egen text (högst 300 tecken) och visas bara som text i portalen.
+ */
+function mbp_no_clinic_choice_view( WC_Order $order ): ?array {
+    if ( mbp_portal_order_market( $order ) !== 'NO' ) return null;
+    $choice = json_decode( (string) $order->get_meta( '_mbp_no_clinic_choice' ), true );
+    $choice = is_array( $choice ) ? $choice : [];
+    $name   = trim( (string) ( $choice['name'] ?? '' ) );
+    $ort    = trim( (string) ( $choice['ort'] ?? '' ) );
+    $mode   = ( $choice['mode'] ?? '' ) === 'other' ? 'other' : ( $name !== '' ? 'clinic' : '' );
+
+    $cid = (int) $order->get_meta( '_mbp_clinic_id' );
+    if ( $cid > 0 && function_exists( 'mbp_clinic_get' ) ) {
+        $c = mbp_clinic_get( $cid );
+        if ( $c && trim( (string) $c['name'] ) !== '' ) {
+            $mode = 'clinic';
+            if ( trim( (string) $c['name'] ) !== $name ) $ort = '';
+            $name = trim( (string) $c['name'] );
+        }
+    }
+
+    return [
+        'mode'          => $mode,
+        'name'          => $name,
+        'ort'           => $ort,
+        'bookingHelp'   => $order->get_meta( '_mbp_booking_help' ) === '1',
+        'bookingWishes' => (string) $order->get_meta( '_mbp_booking_wishes' ),
+    ];
+}
+
+/**
  * När den norska ordern är betald: flagga den för personalen och lägg en händelse i klockan om patienten vill ha hjälp med tidbokning.
  * Flagga och händelse sätts först här så att övergivna kassasessioner aldrig syns.
  */

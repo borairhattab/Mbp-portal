@@ -217,6 +217,8 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'clinicSampledAt'     => $order->get_meta( '_mbp_clinic_sampled_at' ) ?: null,
         'clinicBookedAt'      => function_exists( 'mbp_clinic_booking_at' ) ? mbp_clinic_booking_at( $order ) : null,
         'clinicBookedBy'      => (string) $order->get_meta( '_mbp_clinic_booked_by' ) ?: null,
+        // Norska ordrar: klinikvalet från kassan (lista och orderdetalj) och om patienten vill ha hjälp med tidbokning.
+        'noClinic'            => function_exists( 'mbp_no_clinic_choice_view' ) ? mbp_no_clinic_choice_view( $order ) : null,
         'niptProcessSentAt'   => $order->get_meta( '_mbp_nipt_token_sent_at' ) ?: null,
         'niptLastSeenAt'      => $order->get_meta( '_mbp_nipt_last_seen_at' ) ?: null,
         'niptResultDeliveredAt' => $order->get_meta( '_mbp_nipt_result_delivered_at' ) ?: null,

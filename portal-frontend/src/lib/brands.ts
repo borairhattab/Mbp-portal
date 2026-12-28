@@ -38,6 +38,13 @@ export const SEGMENTS: { key: Segment; label: string; accent: string; soft: stri
 /** Norska niptonline-ordrar har en egen flik i orderlistan. */
 export const isNoOrder = (o: Order): boolean => o.brand === 'niptonline' && o.market === 'NO'
 
+/** "Klinik, Ort" för patientens klinikval på en norsk order (ort utelämnas om den redan står i namnet). Tom sträng om inget val finns. */
+export const noClinicLabel = (o: Order): string => {
+  const c = o.noClinic
+  if (!c || !c.name) return ''
+  return c.ort && !c.name.toLowerCase().includes(c.ort.toLowerCase()) ? `${c.name}, ${c.ort}` : c.name
+}
+
 /** Delen en order hör till i översikten (norska niptonline-ordrar är en egen del). */
 export const segmentOf = (o: Order): Segment => isNoOrder(o) ? 'niptonline_no' : brandOf(o)
 

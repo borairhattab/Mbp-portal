@@ -185,6 +185,15 @@ export interface AnalysisEntry {
   product_sku?: string
 }
 
+/** Klinikvalet i den norska kassan. mode: clinic = Strömstad-kliniken (klinikportalen), other = annan klinik i Sverige (kit hem), '' = inget val sparat. */
+export interface NoClinicChoice {
+  mode: 'clinic' | 'other' | ''
+  name: string
+  ort: string
+  bookingHelp: boolean
+  bookingWishes: string
+}
+
 export interface Order {
   /** 'NO' för norska niptonline-ordrar. */
   market?: 'SE' | 'NO'
@@ -250,6 +259,8 @@ export interface Order {
   /** Bokad tid hos kliniken ("ÅÅÅÅ-MM-DD TT:MM", lokal tid), satt av personalen. */
   clinicBookedAt?: string | null
   clinicBookedBy?: string | null
+  /** Norska ordrar: patientens klinikval i kassan och om hen vill ha hjälp med tidbokning. null för andra marknader. */
+  noClinic?: NoClinicChoice | null
   /** Provkit-ID (numret på kitet som skickats hem till patienten) – identifierar patienten hos labbet. */
   kitId?: string | null
   /** Tidigare (ersatta) provkit, nyast först. Kommentaren visas bara i orderns egen vy. */

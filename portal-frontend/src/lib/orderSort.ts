@@ -1,9 +1,9 @@
 import { Order } from '../types'
 import { parseTs } from './utils'
-import { brandOf, niptProgressStage } from './brands'
+import { brandOf, niptProgressStage, noClinicLabel } from './brands'
 
 /** Sortering av beställningslistan: vilken kolumn och åt vilket håll. */
-export type SortKey = 'number' | 'name' | 'product' | 'date' | 'total' | 'sampling' | 'delivered' | 'status'
+export type SortKey = 'number' | 'name' | 'product' | 'date' | 'total' | 'sampling' | 'delivered' | 'status' | 'clinic'
 export type SortDir = 'asc' | 'desc'
 export interface SortState { key: SortKey; dir: SortDir }
 
@@ -12,7 +12,7 @@ export const DEFAULT_SORT: SortState = { key: 'date', dir: 'desc' }
 /** Riktning vid första klicket på en kolumn (nyast/högst/rapporterat först, text A–Ö). Provsvar levererat: senast levererat överst. */
 export const FIRST_DIR: Record<SortKey, SortDir> = {
   number: 'desc', name: 'asc', product: 'asc',
-  date: 'desc', total: 'desc', sampling: 'desc', delivered: 'desc', status: 'asc',
+  date: 'desc', total: 'desc', sampling: 'desc', delivered: 'desc', status: 'asc', clinic: 'asc',
 }
 
 const collator = new Intl.Collator('sv', { sensitivity: 'base', numeric: true })
@@ -49,6 +49,7 @@ function valueOf(o: Order, key: SortKey): number | string | null {
       return isNaN(t) ? null : t
     }
     case 'status':   return statusRank(o)
+    case 'clinic':   return noClinicLabel(o) || null
   }
 }
 
