@@ -18,7 +18,7 @@ Enda platsen för vad som är öppet. Klart = ta bort raden (historiken finns i 
 - **Telefonkön:** röstklippet för "maxtid" saknas (övriga klipp är live).
 
 ## Beslut som väntar på ägaren
-- **VIKTIGT: data kvar efter "Avsluta ärende".** HD, personnummer, kunduppgifter, meddelanden och kön-PDF raderas aldrig på niptonline-ordrar. Beslut om radering/gallring saknas.
+- **Gallring (deployad 2026-12-30, läge DRY = raderar inget):** hälsodeklaration 30 dagar efter signerad journalföring, personnummer efter avslut (senast 12 mån), SMS/samtal/meddelanden 12 mån efter Avsluta ärende, order anonymiseras efter 7 år. Torrkörning 2026-12-30: 116 ordrar, 0 träffar (Vivi live sedan 12-15). Kvar: ägaren avslutar gamla ordrar, tar databasbackup och slår på `wp option update mbp_gallring_mode on` när torrkörningens siffror (`wp option get mbp_gallring_last`) setts. Meddelanden gallras bara på AVSLUTADE ärenden. Se `docs/gallring.md`.
 - **Gallring av chattmeddelanden** (`mbp_portal_messages`): inget raderas idag, reglerna är obestämda. Loggar sparas tills vidare för evigt (beslut 2026-11-26).
 - **Integritetspolicy niptonline.se (NÄSTA, Vivi Care är klart 2026-12-16):** textförslag med de ändringar vi diskuterat finns i `docs/integritetspolicy-ny-text-2026-12-16.md` (bygger på genomgången i `docs/integritetspolicy-uppdatering-2026-12.md`). Inget publicerat. Kvar: ägaren beslutar lagringstiderna (se filen), Google Ads-CSV-exporten tas bort först (se ovan), bekräfta biträdesavtal med 46elks och om Vivi Care själva notifierar patienter, DPO läser, gallring byggs, sedan publiceras sidan.
 - **niptonline AI-synlighet:** geoblocken stänger ute ChatGPT-/Claude-bottar, FAQ-/medicinsk schema och llms.txt saknas. Inget ändrat, beslut om bottar väntar.
