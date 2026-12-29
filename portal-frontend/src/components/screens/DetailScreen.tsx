@@ -3520,7 +3520,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     const nvTabs: NvTab[] = [
       { key: 'oversikt', label: 'Översikt', icon: 'checkCircle' },
       { key: 'kontakt',  label: 'Kontakt',  icon: 'sms', badge: unreadN },
-      ...(clinicTrack ? [] : [{ key: 'paket', label: 'Paket', icon: 'package' } as NvTab]),
+      { key: 'paket', label: 'Paket', icon: 'package' } as NvTab,
       { key: 'patient',  label: 'Patient',  icon: 'user' },
       { key: 'order',    label: 'Order',    icon: 'receipt' },
     ]
@@ -3608,7 +3608,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           </>))
       } else if (plan.step === 'dr') {
         todoItems.push(todoText('dr', clinicTrack
-          ? `Provtagningen är registrerad på kliniken. Läs hälsodeklarationen, för över den till Dr.Portal och markera Dr.Portal i åtgärdskortet. Ordern markeras då också som färdigbehandlad, utan mejl till patienten.${kitId ? '' : ' Provkit-ID saknas: fyll i det i åtgärdskortet först, annars färdigbehandlas inte ordern.'}`
+          ? `Provtagningen är registrerad på kliniken. Läs hälsodeklarationen, för över den till Dr.Portal och markera Dr.Portal i åtgärdskortet. Ordern markeras då också som färdigbehandlad, utan mejl till patienten.`
           : 'Provtagningen är rapporterad. Läs hälsodeklarationen, för över den till Dr.Portal och markera Dr.Portal i åtgärdskortet.',
           <Button variant="primary" icon="eye" loading={hdRevealLoading} onClick={handleRevealHd}>Visa hälsodeklarationen</Button>))
       } else if (plan.step === 'res') {

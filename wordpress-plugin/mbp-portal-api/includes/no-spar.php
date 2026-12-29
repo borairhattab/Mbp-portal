@@ -93,7 +93,7 @@ function mbp_no_after_booking_set( WC_Order $order, string $at, ?string $old = n
         'clinic'  => esc_html( $name ),
         'address' => esc_html( $addr !== '' ? $addr : 'Se klinikens side' ),
         'when'    => esc_html( mbp_no_when_text( $at ) ),
-        'bring'   => esc_html( $home_kit ? 'Ta med prøvesettet og gyldig legitimasjon (pass, førerkort eller nasjonalt ID-kort).' : 'Ta med gyldig legitimasjon (pass, førerkort eller nasjonalt ID-kort).' ),
+        'bring'   => esc_html( $home_kit ? 'Ta med prøvesettet, returposen for forsendelse til laboratoriet og gyldig legitimasjon (pass, førerkort eller nasjonalt ID-kort). Returposen trenger du for å sende prøven til laboratoriet etter prøvetakingen.' : 'Ta med gyldig legitimasjon (pass, førerkort eller nasjonalt ID-kort).' ),
         'changed' => esc_html( $old ? 'Tidspunktet er endret. Dette er den nye timen din.' : '' ),
     ];
     $link = function_exists( 'mbp_portal_nipt_get_current_link' ) ? (string) mbp_portal_nipt_get_current_link( $order ) : '';
