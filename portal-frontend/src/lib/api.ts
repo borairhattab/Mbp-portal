@@ -208,17 +208,25 @@ export const eventsApi = {
 /* ---------- Meddelanden ---------- */
 export const messagesApi = {
   list: (orderId: number) =>
-    get<{ status: import('../types').MessageThreadStatus; messages: import('../types').Message[]; autoDoctorMsg?: import('../types').AutoDoctorMsg }>(
+    get<import('../types').ThreadResponse & { autoDoctorMsg?: import('../types').AutoDoctorMsg }>(
       `/orders/${orderId}/messages`
     ),
 
   send: (orderId: number, text: string) =>
-    post<{ status: import('../types').MessageThreadStatus; messages: import('../types').Message[] }>(
+    post<import('../types').ThreadResponse>(
       `/orders/${orderId}/messages`, { text }
     ),
 
   close: (orderId: number) =>
     post<{ ok: boolean; status: 'closed' }>(`/orders/${orderId}/messages/close`),
+
+  /** Schemalägg ett meddelande. sendAt = "ÅÅÅÅ-MM-DD TT:MM" i svensk tid. */
+  schedule: (orderId: number, text: string, sendAt: string) =>
+    post<import('../types').ThreadResponse>(`/orders/${orderId}/messages/schedule`, { text, sendAt }),
+  cancelScheduled: (orderId: number, id: string) =>
+    post<import('../types').ThreadResponse>(`/orders/${orderId}/messages/scheduled/${id}/cancel`),
+  sendScheduledNow: (orderId: number, id: string) =>
+    post<import('../types').ThreadResponse>(`/orders/${orderId}/messages/scheduled/${id}/send-now`),
 
   /** Spärra / släpp det automatiska läkarmeddelandet för just den här ordern. */
   blockAutoDoctorMsg: (orderId: number) =>

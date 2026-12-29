@@ -70,6 +70,7 @@ require_once MBP_PORTAL_DIR . 'includes/rest/niptonline-shop.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/niptonline-resend-link.php';
 require_once MBP_PORTAL_DIR . 'includes/niptonline-shortlink.php';
 require_once MBP_PORTAL_DIR . 'includes/auto-messages.php';
+require_once MBP_PORTAL_DIR . 'includes/scheduled-messages.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/staff-nearest-clinics.php';
 require_once MBP_PORTAL_DIR . 'includes/postnord.php';
 require_once MBP_PORTAL_DIR . 'includes/postnord-shipments.php';
