@@ -69,7 +69,7 @@ Uppgifter delas endast vid behov, med tre typer av mottagare:
 
 **Egna personuppgiftsansvariga** (ansvarar själva för sin behandling):
 
-- **PostNord** transporterar provkitet och ditt prov. De uppgifter PostNord får för transporten behandlar PostNord enligt sin egen integritetspolicy, som du hittar på postnord.se (https://www.postnord.se/en/privacy-policy/).
+- **PostNord** transporterar provkitet och ditt prov. De uppgifter PostNord får för transporten behandlar PostNord enligt sin egen integritetspolicy, som du hittar i PostNords integritetsmeddelande (https://www.postnord.se/integritetsmeddelande/).
 - **46elks AB** förmedlar våra SMS och samtal. 46elks är teleoperatör och behandlar uppgifterna enligt lagen om elektronisk kommunikation och sin egen integritetspolicy.
 
 All behandling sker under sekretess enligt dataskyddslagstiftningen.
