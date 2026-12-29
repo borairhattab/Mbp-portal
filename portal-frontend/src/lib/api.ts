@@ -309,7 +309,6 @@ export const logsApi = {
     get<import('../types').AccessLogEntry[]>(`/logs?filter=${filter}&export=1`),
 }
 
-/* ---------- Google Ads offline-konverteringar ---------- */
 /* ---------- Närmaste provtagningsställen (samma data som patientens sida) ---------- */
 export interface NearClinic {
   id: string; name: string; addr: string; zip: string; ort: string; distanceKm: number
@@ -409,11 +408,6 @@ export const shipmentsApi = {
   }),
   link:    (id: number, orderNumber: string | null) => patch<Shipment>(`/shipments/${id}`, { orderNumber: orderNumber ?? '' }),
   labels:  (id: number) => get<ShipmentLabels>(`/shipments/${id}/labels`),
-}
-
-export const adsApi = {
-  preview: () => get<{ pending: number; conversionName: string; value: string }>('/ads/conversions'),
-  exportCsv: () => post<{ count: number; filename: string; csv: string }>('/ads/conversions'),
 }
 
 /* ---------- Vivi Care (journalföring, niptonline) ---------- */

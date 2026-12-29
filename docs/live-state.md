@@ -177,3 +177,5 @@ Deployat med `tools/deploy-no-install.sh` (tagg: den sista av `git tag --list 'l
 - Kupongen `norge1000` (id 3943) lagd i papperskorgen. Den var redan förbrukad (1/1) på order #3949, som behåller sin rabattrad. Optionen `mbp_no_fixed_coupons` innehåller fortfarande `["norge1000"]` (verkningslös utan kupong, städas vid lanseringen).
 - Backup: servern `mbp-backups/no-test-radering-20261229-215138` (order-3947.json, kupong-3943.json, sum3949-fore.txt). Backa: återställ ur papperskorgen i WooCommerce.
 
+## 2026-12-30: Google Ads-CSV-exporten borttagen (`tools/deploy-ads-csv-bort.sh`)
+Mu-pluginet `mbp-ads-conversions.php` (rutten `/mbp/v1/ads/conversions`) och fliken Inställningar > Google Ads (kortet "Köpsignal till Google Ads") är borta, enligt beslutet att inte rapportera något till Google. Ekonomi > Google Ads (annonskostnader, `/ads/ingest`), gclid på ordrar och annonsattribution är kvar och rörs inte. Backup av mu-pluginet på servern i `mbp-backups/ads-csv-bort-*`. Kvarvarande: `_mbp_gclid_exported_at` på gamla ordrar (ofarligt).
