@@ -141,3 +141,20 @@ export function surveyState(o: { niptSurveyDone?: boolean; niptSurveySentAt?: st
   if (o.niptSurveyDone) return 'answered'
   return o.niptSurveySentAt || o.niptSurveyShownAt ? 'sent' : 'not_sent'
 }
+
+/** Nuvarande svensk väggklocka som { date: 'ÅÅÅÅ-MM-DD', time: 'TT:MM' }. */
+export function stockholmNow(): { date: string; time: string } {
+  const p: Record<string, string> = {}
+  for (const x of tzParts.formatToParts(new Date())) if (x.type !== 'literal') p[x.type] = x.value
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` }
+}
+
+/** Nästa förekomst av kl. hh:00 i svensk tid: idag om klockan inte passerat, annars imorgon. Används som förslag vid schemaläggning. */
+export function nextAt(hour: number): { date: string; time: string } {
+  const now = stockholmNow()
+  const time = `${String(hour).padStart(2, '0')}:00`
+  if (now.time < time) return { date: now.date, time }
+  const [y, m, d] = now.date.split('-').map(Number)
+  const t = new Date(Date.UTC(y, m - 1, d + 1))
+  return { date: `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`, time }
+}

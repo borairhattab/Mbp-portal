@@ -15,6 +15,21 @@ export type MessageThreadStatus = 'open' | 'closed'
 export interface AutoDoctorMsg { state: 'pending' | 'blocked' | 'sent' | 'off'; at: string | null }
 export type MessageSender = 'patient' | 'staff'
 
+/** Ett schemalagt personalmeddelande som väntar på sin tid. Syns bara för personalen, patienten ser det först när det skickas. */
+export interface ScheduledMessage {
+  id: string
+  text: string
+  /** När det skickas (ISO med tidszon). */
+  sendAt: string
+  /** Vem som schemalade det. */
+  by: string
+  createdAt: string | null
+  /** Patienten har skrivit sedan meddelandet schemalades: kolla att svaret fortfarande passar. */
+  patientRepliedSince: boolean
+}
+/** Svar från meddelanderutterna: tråden och de väntande schemalagda meddelandena. */
+export interface ThreadResponse { status: MessageThreadStatus; messages: Message[]; scheduled?: ScheduledMessage[] }
+
 export interface OrderEvent {
   market?: 'SE' | 'NO'
   id: number
