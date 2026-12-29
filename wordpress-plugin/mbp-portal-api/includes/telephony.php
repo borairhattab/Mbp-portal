@@ -294,6 +294,7 @@ function mbp_tel_sms_first_name( string $raw ): string {
 }
 
 function mbp_tel_result_sms_text( WC_Order $order ): string {
+    if ( function_exists( 'mbp_no_result_sms_text' ) && ( $no = mbp_no_result_sms_text( $order ) ) !== null ) return $no;   // norska ordrar: fødselsnummer, 11 siffror
     $name = mbp_tel_sms_first_name( (string) $order->get_billing_first_name() );
     $hej  = $name !== '' ? 'Hej ' . $name . '!' : 'Hej!';
     return $hej . "\n"

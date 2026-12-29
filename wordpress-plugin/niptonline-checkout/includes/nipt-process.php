@@ -681,7 +681,7 @@ function mbp_nipt_render_assets(): void {
 
             steps.kit = {
                 state: data.paid ? 'completed' : 'active',
-                sub: ! data.paid ? 'Väntar på betalning' : ( data.kitShipped ? 'Test-kit skickat' : 'Förbereds för leverans' ),
+                sub: ! data.paid ? 'Väntar på betalning' : ( data.clinicTrack ? ( samplingDone ? 'Provtaget på kliniken' : 'Provtas på kliniken' ) : ( data.kitShipped ? 'Test-kit skickat' : 'Förbereds för leverans' ) ),
             };
             steps.hd = {
                 state: hdDone ? 'completed' : ( data.paid ? 'active' : 'locked' ),
@@ -769,7 +769,7 @@ function mbp_nipt_render_assets(): void {
             const timeline = [];
             timeline.push( { done: true, current: false, label: 'Beställning mottagen', date: data.orderCreated } );
             if ( data.paid ) timeline.push( { done: true, current: false, label: 'Betalning genomförd', date: data.paidAt } );
-            if ( data.kitShipped ) timeline.push( { done: true, current: false, label: 'Test-kit skickat', date: null } );
+            if ( data.kitShipped && ! data.clinicTrack ) timeline.push( { done: true, current: false, label: 'Test-kit skickat', date: null } );
             if ( data.hd.sentAt && ! hdDone ) timeline.push( { done: false, current: true, label: 'Hälsodeklaration skickad till dig', date: data.hd.sentAt } );
             if ( hdDone ) timeline.push( { done: true, current: false, label: 'Hälsodeklaration inskickad', date: data.hd.submittedAt } );
             if ( samplingDone ) timeline.push( { done: true, current: false, label: 'Provtagning registrerad', date: data.sampling.submittedAt } );
@@ -1240,7 +1240,7 @@ function mbp_nipt_render_assets(): void {
                 [ 'Ordernummer', '#' + data.orderNumber ],
                 [ 'Beställningsdatum', fmtDate( data.orderCreated ) ],
                 [ 'Betalning', data.paid ? 'Genomförd' : 'Väntar' ],
-                [ 'Leveransstatus', data.kitShipped ? 'Skickad' : 'Förbereds' ],
+                data.clinicTrack ? [ 'Provtagning', 'På kliniken' ] : [ 'Leveransstatus', data.kitShipped ? 'Skickad' : 'Förbereds' ],
             ];
             rows.forEach( ( [ label, value ] ) => {
                 const row = el( 'div', { class: 'mbp-nipt-detail-row' } );

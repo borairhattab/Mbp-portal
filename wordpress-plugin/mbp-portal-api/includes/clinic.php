@@ -417,6 +417,11 @@ function mbp_clinic_parse_booking( string $date, string $time, int $now ) {
 function mbp_clinic_patient_booking( WC_Order $order ): ?array {
     $at  = mbp_clinic_booking_at( $order );
     $cid = (int) $order->get_meta( '_mbp_clinic_id' );
+    // Norsk order med annan klinik (kit hem): ingen klinik i klinikportalen, men tiden personalen bokat visas på patientens sida.
+    if ( $at !== null && $cid <= 0 && function_exists( 'mbp_no_is_other_track' ) && mbp_no_is_other_track( $order ) && (string) $order->get_meta( '_mbp_sampling_status' ) !== 'submitted' ) {
+        [ $nm, $ad ] = mbp_no_booking_place( $order );
+        return [ 'at' => $at, 'clinic' => $nm, 'address' => $ad, 'country' => 'Sverige', 'providers' => [] ];
+    }
     if ( $at === null || $cid <= 0 || (string) $order->get_meta( '_mbp_clinic_sampled_at' ) !== '' ) return null;
     $clinic = mbp_clinic_get( $cid );
     if ( ! $clinic || ! (int) $clinic['active'] ) return null;

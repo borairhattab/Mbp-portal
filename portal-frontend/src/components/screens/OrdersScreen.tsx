@@ -114,7 +114,7 @@ function NoClinicCell({ o }: { o: Order }) {
       <div style={{ fontSize: 12, color: 'var(--ink-faint)' }}>
         {c?.mode === 'other' ? 'Kit hem, tar prov hos vald klinik' : c?.mode === 'clinic' ? 'Provtagning på kliniken' : ''}
       </div>
-      {c?.bookingHelp && (
+      {c?.bookingHelp && !o.clinicBookedAt && (
         <div title={c.bookingWishes ? `Önskemål: ${c.bookingWishes}` : 'Patienten vill ha hjälp med tidbokning'} style={{
           display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 11.5, fontWeight: 700,
           padding: '2px 9px 2px 7px', borderRadius: 999, background: 'var(--amber-bg)', color: 'var(--amber-fg)',

@@ -13,7 +13,7 @@ import { Modal, ConfirmModal } from '../ui/Modal'
 import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { userTitle } from '../../lib/userLabel'
 import { SmsModal, CallModal } from '../telephony/TelephonyModals'
-import { statusLabel, provStageKey, orderNo, isNoOrder } from '../../lib/brands'
+import { statusLabel, provStageKey, orderNo, isNoOrder, isClinicTrack, isOtherTrack, noClinicLabel } from '../../lib/brands'
 import { Order, PortalUser, STATUSES, EMAIL_TEMPLATES, OrderStatus, AnalysisEntry, Message, EVENT_TYPE_LABELS, ScheduledMessage, ThreadResponse, ProvitaliaInfo, PartnerEvent, ResultSmsPreview, KitHistoryEntry, CancelReason, AutoDoctorMsg } from '../../types'
 import { telephonyApi, packageChangeApi, pnrApi, ordersApi, healthDeclarationApi, samplingTimeApi, niptProcessApi, messagesApi, eventsApi, provitaliaApi, postnordApi, viviApi, SITE_BASE, financeApi } from '../../lib/api'
 import { kr, fmtDate, fmtDateTime, groupBy, daysAgoLabel } from '../../lib/utils'
@@ -590,7 +590,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     try {
       await ordersApi.updateStatus(order.id, status)
       onStatusChange(order.id, status)
-      flash(`Status ändrad till "${statusLabel(status, order.brand, STATUSES[status].label)}"`)
+      flash(`Status ändrad till "${statusLabel(status, order.brand, STATUSES[status].label, isClinicTrack(order))}"`)
     } catch (e: any) {
       flash(e?.message || 'Statusändringen misslyckades')
     } finally {
@@ -1039,8 +1039,14 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     try {
       const res = await ordersApi.setDrPortal(order.id, sent)
       setDrOverride({ at: res.drPortalAt, by: res.drPortalBy })
-      onStatusChange(order.id, order.status)
-      if (sent) showUndo('Markerad som överförd till Dr.Portal', () => handleDrPortal(false)); else { setUndoBar(null); flash('Markeringen ångrad') }
+      // Norska klinikordrar: Dr.Portal färdigbehandlar ordern i samma svep (utan mejl), servern svarar med nya statusen.
+      const newStatus = res.status ?? order.status
+      onStatusChange(order.id, newStatus)
+      if (sent) {
+        const doneToo = newStatus === 'fardighbehandlad' && order.status !== 'fardighbehandlad'
+        showUndo(doneToo ? 'Överförd till Dr.Portal. Ordern är färdigbehandlad (ingen mejl till patienten)' : 'Markerad som överförd till Dr.Portal', () => handleDrPortal(false))
+        if (res.warning) flash(res.warning)
+      } else { setUndoBar(null); flash(order.status === 'fardighbehandlad' && newStatus === 'behandlas' ? 'Markeringen ångrad. Ordern är tillbaka på Behandlas' : 'Markeringen ångrad') }
     } catch (e: any) {
       flash(e.message ?? 'Kunde inte spara markeringen')
     } finally {
@@ -1485,6 +1491,8 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     <>
             {/* Statusbrickor */}
             <StatusStrip>
+              {/* Norska klinikordrar (Strömstad) behöver ingen remiss i Giddir/LabPortalen och skickar inget kit. */}
+              {!isClinicTrack(order) && (
               <MarkTile
                 logo={giddirLogo} logoHeight={14} label="Giddir"
                 href="https://clinicx.giddir.com/login"
@@ -1493,7 +1501,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 at={remissAt} by={remissBy} saving={remissSaving}
                 onMark={() => handleRemissGiddir(true)} onUnmark={() => handleRemissGiddir(false)}
               />
+              )}
 
+              {!isClinicTrack(order) && (
               <MarkTile
                 logoHeight={14} label="LabPortalen"
                 href={LABPORTALEN_URL} onOpen={handleLabportalen}
@@ -1502,6 +1512,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 at={lpAt} by={lpBy} saving={lpSaving}
                 onMark={() => handleRemissLp(true)} onUnmark={() => handleRemissLp(false)}
               />
+              )}
 
               {isProvitaliaBrand && (
                 <RemisserTile
@@ -1514,14 +1525,14 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                 <MarkTile
                   logo={geneplanetIcon} logoHeight={16} label="Dr.Portal" brandText="Dr.Portal"
                   href="https://doctors.geneplanet.com/login"
-                  markText="Markera: Överförd till Dr.Portal" doneText="Överförd till Dr.Portal"
+                  markText={isClinicTrack(order) ? 'Markera: Överförd (färdigbehandlar ordern)' : 'Markera: Överförd till Dr.Portal'} doneText="Överförd till Dr.Portal"
                   stateDone="Överförd" stateTodo="Ej överförd"
                   at={drAt} by={drBy} saving={drSaving}
                   onMark={() => handleDrPortal(true)} onUnmark={() => handleDrPortal(false)}
                 />
               )}
 
-              {isNiptBrand && !order.giddir && !order.redacted && order.customer.shipTo && (() => {
+              {isNiptBrand && !order.giddir && !order.redacted && order.customer.shipTo && !isClinicTrack(order) && (() => {
                 const legacyBtn = (
                   <PostNordButton
                     shipTo={order.customer.shipTo!}
@@ -2936,8 +2947,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
         }
       >
         <p style={{ fontSize: 14, color: 'var(--ink-soft)', marginBottom: 14 }}>
-          "Provkit skickat" mejlar patienten att provkitet är på väg. Ordern får inte markeras som skickad innan Provkit-ID är registrerat,
-          annars vet vi inte vilket kit patienten fått. Fyll i numret på kitet som skickas.
+          {order && isClinicTrack(order)
+            ? '"Provtaget på kliniken" färdigbehandlar ordern utan mejl till patienten. Provkit-ID måste vara registrerat först, annars vet vi inte vilket kit som användes. Fyll i numret på kitet som användes på kliniken.'
+            : '"Provkit skickat" mejlar patienten att provkitet är på väg. Ordern får inte markeras som skickad innan Provkit-ID är registrerat, annars vet vi inte vilket kit patienten fått. Fyll i numret på kitet som skickas.'}
         </p>
         <form onSubmit={e => { e.preventDefault(); handleKitGuardSave() }}>
           <KitIdInput autoFocus value={kitGuardInput} onChange={setKitGuardInput} placeholder="Ange Provkit-ID" height={40} fontSize={15} />
@@ -3492,7 +3504,9 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
   const useNewView = usesNewOrderView(order.brand, oldView)
   // ── Ny arbetsvy (flikar). Använder samma delblock och modaler som gamla vyn. ──
   if (useNewView) {
-    const kitMissing = !kitId && order.payment.status === 'betald'
+    const clinicTrack = isClinicTrack(order)
+    const otherTrack  = isOtherTrack(order)
+    const kitMissing = !kitId && order.payment.status === 'betald' && !clinicTrack
       && (order.status === 'behandlas' || order.status === 'fardighbehandlad') && !order.giddir && !niptClosedAt
     const kitUrgent  = kitMissing && (order.status === 'fardighbehandlad' || samplingStatus === 'submitted')
     const canNewKit  = !!kitId && !niptClosedAt && !niptResultDeliveredAt
@@ -3506,7 +3520,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     const nvTabs: NvTab[] = [
       { key: 'oversikt', label: 'Översikt', icon: 'checkCircle' },
       { key: 'kontakt',  label: 'Kontakt',  icon: 'sms', badge: unreadN },
-      { key: 'paket',    label: 'Paket',    icon: 'package' },
+      ...(clinicTrack ? [] : [{ key: 'paket', label: 'Paket', icon: 'package' } as NvTab]),
       { key: 'patient',  label: 'Patient',  icon: 'user' },
       { key: 'order',    label: 'Order',    icon: 'receipt' },
     ]
@@ -3521,7 +3535,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       }>
         {(['behandlas', 'fardighbehandlad'] as OrderStatus[]).map(s => (
           <MenuItem key={s} icon={order.status === s ? 'check' : undefined} onClick={() => handleStatusChange(s)}>
-            {statusLabel(s, order.brand, STATUSES[s].label)}
+            {statusLabel(s, order.brand, STATUSES[s].label, isClinicTrack(order))}
           </MenuItem>
         ))}
         <MenuDivider />
@@ -3564,7 +3578,12 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       const plan = todoPlan({
         kitId, paid: order.payment.status === 'betald', remissAt, lpAt, status: order.status, clinicOrder: !!order.clinicId,
         hdSubmitted: hdStatus === 'submitted', samplingSubmitted: samplingStatus === 'submitted', drAt, resultDelivered: !!niptResultDeliveredAt,
+        noTrack: clinicTrack ? 'clinic' : otherTrack ? 'other' : null,
+        bookingOpen: !!order.noClinic?.bookingHelp && !order.clinicBookedAt && samplingStatus !== 'submitted' && !order.clinicSampledAt,
       })
+      if (plan.booking) todoItems.push(todoText('booking',
+        `Patienten vill ha hjälp med tidbokning${noClinicLabel(order) ? ` hos ${noClinicLabel(order)}` : ''}${order.noClinic?.bookingWishes ? `. Önskemål: ${order.noClinic.bookingWishes}` : ''}. Boka tiden och ange den under Patient > Bokad tid, så får patienten ett mejl med klinik, adress, datum och tid.`,
+        <Button variant="primary" icon="clock" onClick={() => setNvTab('patient')}>Ange bokad tid</Button>))
       if (plan.remiss) todoItems.push(todoText('remiss', `Skicka remissen i ${plan.remiss === 'both' ? 'Giddir och LabPortalen' : plan.remiss === 'giddir' ? 'Giddir' : 'LabPortalen'} och markera den i åtgärdskortet.`))
       if (plan.step === 'kit') {
         todoItems.push(todoText('kit', 'Skanna eller skriv in Provkit-ID i åtgärdskortet och utfärda fraktetiketten.'))
@@ -3576,15 +3595,21 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       } else if (plan.step === 'wait') {
         const waitHd = hdStatus !== 'submitted'
         todoItems.push(todoText('wait',
-          waitHd
+          clinicTrack
+            ? (waitHd
+                ? (hdStatus === 'sent' ? 'Väntar på att patienten fyller i hälsodeklarationen och att kliniken registrerar provtagning.' : 'Hälsodeklarationen är inte skickad. Patienten behöver den, och kliniken registrerar provtagningen.')
+                : 'Väntar på att kliniken registrerar provtagning. Efter det för du över hälsodeklarationen till Dr.Portal.')
+            : waitHd
             ? (hdStatus === 'sent' ? 'Väntar på att patienten fyller i hälsodeklarationen och registrerar provtagning.' : 'Hälsodeklarationen är inte skickad. Patienten behöver den och registrera provtagning.')
             : 'Väntar på att patienten registrerar provtagning. Efter det för du över hälsodeklarationen till Dr.Portal.',
           <>
             {waitHd && hdStatus === 'none' && <Button variant="secondary" icon="file" onClick={() => setHdSendOpen(true)}>Skicka hälsodeklaration</Button>}
-            {samplingStatus === 'none' && <Button variant="secondary" icon="clock" onClick={() => setSamplingSendOpen(true)}>Skicka förfrågan om provtagningstid</Button>}
+            {!clinicTrack && samplingStatus === 'none' && <Button variant="secondary" icon="clock" onClick={() => setSamplingSendOpen(true)}>Skicka förfrågan om provtagningstid</Button>}
           </>))
       } else if (plan.step === 'dr') {
-        todoItems.push(todoText('dr', 'Provtagningen är rapporterad. Läs hälsodeklarationen, för över den till Dr.Portal och markera Dr.Portal i åtgärdskortet.',
+        todoItems.push(todoText('dr', clinicTrack
+          ? `Provtagningen är registrerad på kliniken. Läs hälsodeklarationen, för över den till Dr.Portal och markera Dr.Portal i åtgärdskortet. Ordern markeras då också som färdigbehandlad, utan mejl till patienten.${kitId ? '' : ' Provkit-ID saknas: fyll i det i åtgärdskortet först, annars färdigbehandlas inte ordern.'}`
+          : 'Provtagningen är rapporterad. Läs hälsodeklarationen, för över den till Dr.Portal och markera Dr.Portal i åtgärdskortet.',
           <Button variant="primary" icon="eye" loading={hdRevealLoading} onClick={handleRevealHd}>Visa hälsodeklarationen</Button>))
       } else if (plan.step === 'res') {
         todoItems.push(todoText('res', 'Hälsodeklarationen är överförd. När provsvaret kommit från Life Genomics och du rapporterat det, bekräfta här.',
@@ -3696,6 +3721,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           )}
           {kitUrgent && <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--danger)', marginTop: 4 }}>Saknas fast kitet är skickat eller provet lämnat. Fyll i nu.</div>}
           {kitMissing && !kitUrgent && <div style={{ fontSize: 12.5, color: 'var(--amber-fg)', marginTop: 4 }}>Provkit-ID saknas. Fyll i det innan du väljer Provkit skickat.</div>}
+          {clinicTrack && !kitId && <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 4 }}>Sköterskan sätter Provkit-ID när provet tas. Fyll i det här om det krånglar i klinikportalen.</div>}
         </div>
         <div style={{ ...lab, marginTop: 4 }}>Handläggning</div>
         {statusTiles}
@@ -3705,7 +3731,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     const mejlaMenu = (
       <Menu width={290} align="left" trigger={<Button variant="secondary" icon="mail" iconRight="chevDown">Mejla patient</Button>}>
         <MenuItem icon="send" onClick={() => setNiptSendOpen(true)}>{niptProcessSentAt ? 'Skicka ny NIPT-processlänk' : 'Skicka NIPT-processlänk'}</MenuItem>
-        <MenuItem icon="clock" onClick={() => setSamplingSendOpen(true)}>Skicka förfrågan om provtagningstid</MenuItem>
+        {!clinicTrack && <MenuItem icon="clock" onClick={() => setSamplingSendOpen(true)}>Skicka förfrågan om provtagningstid</MenuItem>}
         {(hdStatus === 'none' || hdStatus === 'sent') && (
           <MenuItem icon="file" onClick={() => setHdSendOpen(true)}>{hdStatus === 'sent' ? 'Skicka hälsodeklaration igen' : 'Skicka hälsodeklaration'}</MenuItem>
         )}
@@ -4004,7 +4030,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
       {/* Åtgärdskort: ansvarig läkare, Provkit-ID, knappar och statusbrickor samlade i ett kort */}
       {(() => {
         // niptonline: betald order som inte är avslutad men saknar Provkit-ID. Rött om kitet redan är skickat / prov lämnat.
-        const kitMissing = isNiptBrand && !kitId && order.payment.status === 'betald'
+        const kitMissing = isNiptBrand && !kitId && order.payment.status === 'betald' && !isClinicTrack(order)
           && (order.status === 'behandlas' || order.status === 'fardighbehandlad') && !order.giddir && !niptClosedAt
         const kitUrgent  = kitMissing && (order.status === 'fardighbehandlad' || samplingStatus === 'submitted')
         const canNewKit  = isNiptBrand && !!kitId && !niptClosedAt && !niptResultDeliveredAt
@@ -4137,7 +4163,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                       icon={order.status === s ? 'check' : undefined}
                       onClick={() => handleStatusChange(s)}
                     >
-                      {statusLabel(s, order.brand, STATUSES[s].label)}
+                      {statusLabel(s, order.brand, STATUSES[s].label, isClinicTrack(order))}
                     </MenuItem>
                   ))}
                   <MenuDivider />

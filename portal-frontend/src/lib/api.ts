@@ -121,7 +121,7 @@ export const ordersApi = {
     post<{ postnordAt: string | null; postnordBy: string | null }>(`/orders/${id}/postnord`, { sent }),
 
   setDrPortal: (id: number, sent: boolean) =>
-    post<{ drPortalAt: string | null; drPortalBy: string | null }>(`/orders/${id}/dr-portal`, { sent }),
+    post<{ drPortalAt: string | null; drPortalBy: string | null; status?: import('../types').OrderStatus; warning?: string | null }>(`/orders/${id}/dr-portal`, { sent }),
 
   assign: (id: number, user_id: number | null) =>
     post<import('../types').Order>(`/orders/${id}/assign`, { user_id }),

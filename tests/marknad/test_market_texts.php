@@ -52,7 +52,7 @@ t( 'okänd nyckel ger null', mbp_mt_mail( $no, 'finns_inte', [] ), null );
 
 /* Alla mallar är kompletta och norska */
 $keys = array_keys( mbp_mt_mail_templates() );
-t( 'alla elva mejlmallar finns', count( $keys ), 11 );
+t( 'alla tolv mejlmallar finns', count( $keys ), 12 );
 $bad = []; $sv_words = [ 'hälsodeklaration', 'personnummer', 'Hej ', 'Vänliga', 'provtagning', 'provsvar', 'Din remiss', 'läkare', 'beställning' ];
 foreach ( $keys as $k ) {
     $m = mbp_mt_mail( $no, $k, [ 'first' => 'Kari', 'link' => 'https://niptonline.no/nipt-process/?token=abc' ] );

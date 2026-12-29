@@ -468,7 +468,12 @@ function PatientChoice({ order }: { order: Order }) {
       <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)', marginBottom: 3 }}>Patientens val i kassan</div>
       <div style={{ fontSize: 15, fontWeight: 700 }}>{label || 'Inget klinikval sparat på ordern'}</div>
       {how && <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 2 }}>{how}</div>}
-      {c?.bookingHelp && (
+      {c?.bookingHelp && order.clinicBookedAt && (
+        <div style={{ marginTop: 10, fontSize: 13.5, padding: '9px 12px', borderRadius: 10, background: 'var(--green-bg)', color: 'var(--green-fg)', lineHeight: 1.5 }}>
+          <b>Hjälp med bokning: tid bokad {bookedText(order.clinicBookedAt)}.</b>
+        </div>
+      )}
+      {c?.bookingHelp && !order.clinicBookedAt && (
         <div style={{ marginTop: 10, fontSize: 13.5, padding: '9px 12px', borderRadius: 10, background: 'var(--amber-bg)', color: 'var(--amber-fg)', lineHeight: 1.5 }}>
           <b>Patienten vill ha hjälp med tidbokning{label ? ` hos ${label}` : ''}.</b>
           {c.bookingWishes && <div style={{ marginTop: 3, whiteSpace: 'pre-wrap' }}>Önskemål: {c.bookingWishes}</div>}
@@ -512,7 +517,7 @@ export function OrderClinicCard({ order }: { order: Order }) {
           {msg && <span role="status" style={{ fontSize: 13, color: 'var(--ink-soft)' }}>{msg}</span>}
         </div>
       )}
-      {current > 0 && !sampled && <OrderBooking order={order} />}
+      {(current > 0 || order.noClinic?.mode === 'other') && !sampled && <OrderBooking order={order} />}
     </Card>
   )
 }
@@ -541,9 +546,9 @@ function OrderBooking({ order }: { order: Order }) {
   }
   return (
     <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
-      <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>Bokad tid hos kliniken</h3>
+      <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>Bokad tid hos {order.clinicId ? 'kliniken' : 'vald klinik'}</h3>
       <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginBottom: 10, lineHeight: 1.55 }}>
-        Ange tiden när den är bokad, av dig eller av patienten. Den syns för sjuksköterskan i klinikportalen och sorterar listan. Provtagning sker bara på mandagar.
+        Ange tiden när den är bokad, av dig eller av patienten. {order.clinicId ? 'Den syns för sjuksköterskan i klinikportalen och sorterar listan. ' : ''}Patienten får ett mejl med klinikens namn, adress, datum och tid, och ser tiden på sin sida. Provtagning sker bara på mandagar.
       </div>
       {cur && <div style={{ fontSize: 14, marginBottom: 10 }}><strong>{bookedText(cur)}</strong>{order.clinicBookedBy ? <span style={{ color: 'var(--ink-faint)' }}> · satt av {order.clinicBookedBy}</span> : null}</div>}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>

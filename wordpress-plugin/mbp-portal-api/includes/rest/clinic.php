@@ -387,6 +387,7 @@ function mbp_clinic_route_booking( WP_REST_Request $req ) {
     $order->add_order_note( sprintf( 'Bokad tid hos kliniken satt av %s (%s): %s%s.', $cname, $label, $at, $old ? ' (var ' . $old . ')' : '' ), false );
     $order->save();
     mbp_clinic_audit( $user, 'BOOKING_SET', $order->get_id(), $at . ( $old ? ' (var ' . $old . ')' : '' ) );
+    if ( function_exists( 'mbp_no_after_booking_set' ) ) mbp_no_after_booking_set( $order, $at, $old );   // norska ordrar: bokningsmejl + släck bokningshjälp
     return rest_ensure_response( [ 'bookedAt' => $at ] );
 }
 
@@ -909,7 +910,9 @@ function mbp_clinic_staff_order_booking( WP_REST_Request $req ) {
     $order = wc_get_order( (int) $req['id'] );
     if ( ! $order || is_a( $order, 'WC_Order_Refund' ) || $order->get_meta( '_mbp_brand' ) !== 'niptonline' ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Ordern hittades inte.', 404 );
     $cid = (int) $order->get_meta( '_mbp_clinic_id' );
-    if ( $cid <= 0 ) return mbp_clinic_err( 'mbp_clinic_no_clinic', 'Ordern har ingen vald klinik. Välj klinik först.', 409 );
+    // Annan klinik (kit hem): ingen klinik i klinikportalen, men personalen kan ändå boka åt patienten (valet från kassan gäller).
+    $other = $cid <= 0 && function_exists( 'mbp_no_is_other_track' ) && mbp_no_is_other_track( $order );
+    if ( $cid <= 0 && ! $other ) return mbp_clinic_err( 'mbp_clinic_no_clinic', 'Ordern har ingen vald klinik. Välj klinik först.', 409 );
     if ( (string) $order->get_meta( '_mbp_clinic_sampled_at' ) !== '' ) return mbp_clinic_err( 'mbp_clinic_sampled', 'Kliniken har redan registrerat provtagning på ordern.', 409 );
     if ( in_array( $order->get_status(), [ 'cancelled', 'refunded', 'failed' ], true ) ) return mbp_clinic_err( 'mbp_clinic_closed', 'Ordern är avbruten eller återbetald.', 409 );
     $operator = mbp_portal_get_current_user();
@@ -920,7 +923,7 @@ function mbp_clinic_staff_order_booking( WP_REST_Request $req ) {
         $order->delete_meta_data( '_mbp_clinic_booked_at' ); $order->delete_meta_data( '_mbp_clinic_booked_by' ); $order->delete_meta_data( '_mbp_clinic_booked_set_at' );
         $order->add_order_note( sprintf( 'Bokad tid hos kliniken borttagen av %s (var %s).', $operator['name'], $old ), false );
         $order->save();
-        mbp_clinic_audit( null, 'BOOKING_CLEARED', $order->get_id(), 'Var ' . $old, $cid, 'staff:' . $operator['name'] );
+        if ( $cid > 0 ) mbp_clinic_audit( null, 'BOOKING_CLEARED', $order->get_id(), 'Var ' . $old, $cid, 'staff:' . $operator['name'] );
         mbp_portal_write_extended_log( 'KLINIK-TID-BORTTAGEN', $order->get_id(), $operator );
         return rest_ensure_response( [ 'bookedAt' => null, 'bookedBy' => null ] );
     }
@@ -933,7 +936,8 @@ function mbp_clinic_staff_order_booking( WP_REST_Request $req ) {
     $order->update_meta_data( '_mbp_clinic_booked_set_at', current_time( 'mysql' ) );
     $order->add_order_note( sprintf( 'Bokad tid hos kliniken satt av %s: %s%s.', $operator['name'], $at, $old ? ' (var ' . $old . ')' : '' ), false );
     $order->save();
-    mbp_clinic_audit( null, 'BOOKING_SET', $order->get_id(), $at . ( $old ? ' (var ' . $old . ')' : '' ), $cid, 'staff:' . $operator['name'] );
+    if ( $cid > 0 ) mbp_clinic_audit( null, 'BOOKING_SET', $order->get_id(), $at . ( $old ? ' (var ' . $old . ')' : '' ), $cid, 'staff:' . $operator['name'] );
     mbp_portal_write_extended_log( 'KLINIK-TID-SATT', $order->get_id(), $operator );
+    if ( function_exists( 'mbp_no_after_booking_set' ) ) mbp_no_after_booking_set( $order, $at, $old );   // norska ordrar: bokningsmejl + släck bokningshjälp
     return rest_ensure_response( [ 'bookedAt' => $at, 'bookedBy' => (string) $operator['name'] ] );
 }

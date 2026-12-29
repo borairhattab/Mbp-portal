@@ -488,7 +488,8 @@ function mbp_portal_send_patient_mail(
 	string $outro_html,
 	string $subject_mbp,
 	string $subject_nipt = '',
-	string $key = ''
+	string $key = '',
+	array $tpl_vars = array()
 ): bool {
 	// Ingen portalfunktion får mejla en Provitalia-patient – all kontakt går via Provitalia.
 	if ( mbp_portal_is_provitalia_order( $order ) ) {
@@ -498,7 +499,7 @@ function mbp_portal_send_patient_mail(
 	// Norska ordrar: texten byts mot den norska mallen för $key (market-texts.php). Svenska ordrar och mejl utan nyckel är oförändrade.
 	$is_no = false;
 	if ( $key !== '' && function_exists( 'mbp_mt_mail' ) ) {
-		$no_tpl = mbp_mt_mail( $order, $key, array( 'first' => (string) $order->get_billing_first_name(), 'onum' => (string) $order->get_order_number(), 'link' => $btn_url ) );
+		$no_tpl = mbp_mt_mail( $order, $key, array_merge( $tpl_vars, array( 'first' => (string) $order->get_billing_first_name(), 'onum' => (string) $order->get_order_number(), 'link' => $btn_url ) ) );
 		if ( $no_tpl ) {
 			$is_no        = true;
 			$heading      = $no_tpl['heading'];

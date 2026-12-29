@@ -24,3 +24,17 @@ t('hemkit utan Provkit-ID: kit först', { kitId: '' }, 'kit', null)
 t('obetald utan Provkit-ID går vidare', { kitId: null, paid: false, remissAt: 'x', lpAt: 'x' }, 'kitsent', null)
 t('Dr.Portal klar: provsvar', { status: 'fardighbehandlad', remissAt: 'x', lpAt: 'x', hdSubmitted: true, samplingSubmitted: true, drAt: 'x' }, 'res', null)
 t('provsvar levererat: val', { status: 'fardighbehandlad', remissAt: 'x', lpAt: 'x', hdSubmitted: true, samplingSubmitted: true, drAt: 'x', resultDelivered: true }, 'choices', null)
+// Norska spår (2026-12-29)
+const tb = (n: string, i: Partial<TodoInput>, step: string, remiss: string | null, booking: boolean) => {
+  const r = todoPlan({ ...base, ...i }); const ok = r.step === step && r.remiss === remiss && r.booking === booking
+  console.log((ok ? '  ok   ' : '  FAIL ') + n + (ok ? '' : `  fick ${r.step}/${r.remiss}/${r.booking}`)); if (!ok) process.exitCode = 1
+}
+const strom = { clinicOrder: true, noTrack: 'clinic' as const }
+tb('Strömstad: aldrig remiss (Giddir/LabPortalen behövs inte)', { ...strom, hdSubmitted: true, samplingSubmitted: true }, 'dr', null, false)
+tb('Strömstad utan Provkit-ID: inget kit-steg i Att göra (fältet finns kvar i åtgärdskortet)', { ...strom, kitId: null }, 'wait', null, false)
+tb('Strömstad, bokningshjälp utan tid: egen rad', { ...strom, bookingOpen: true }, 'wait', null, true)
+tb('Strömstad efter Dr.Portal: provsvar', { ...strom, status: 'fardighbehandlad', hdSubmitted: true, samplingSubmitted: true, drAt: 'x' }, 'res', null, false)
+tb('annan klinik: remissen spärrar som svenskt hemkit', { noTrack: 'other' }, 'remiss', 'both', false)
+tb('annan klinik utan kit-ID: kit först + bokningshjälp', { noTrack: 'other', kitId: null, bookingOpen: true }, 'kit', null, true)
+tb('annan klinik, remiss klar: Provkit skickat', { noTrack: 'other', remissAt: 'x', lpAt: 'x' }, 'kitsent', null, false)
+tb('annan klinik efter Provkit skickat, remiss saknas: remissen visas bredvid', { noTrack: 'other', status: 'fardighbehandlad', hdSubmitted: true, samplingSubmitted: true }, 'dr', 'both', false)
