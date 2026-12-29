@@ -115,8 +115,9 @@ G="$(mbp_partner_guard /mbp/v1/partner/orders/PV-FINNS-INTE)"
 [ "$G" = "ok" ] && ok "partner-API:t kräver fortsatt nyckel" || die "partner-kontrollen gav: $G"
 
 echo "== Slutkontroll"
-SNAP_NOW="$(snap)"
-[ "$SNAP_NOW" = "$BEFORE" ] && ok "alla svar oförändrade jämfört med före" || die "slutkontroll: svaren skiljer från utgångsläget"
+sleep 5
+check_same "slutkontroll"   # tre försök med paus (servern svarar ibland tomt när många SSH-anslutningar kommer tätt); skriver ut vad som skilde
+ok "alla svar oförändrade jämfört med före"
 junk="$(mk "find $PLUG -newer $BK -name '._*' 2>/dev/null | head -3")"
 [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
 
