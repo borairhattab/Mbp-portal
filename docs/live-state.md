@@ -170,3 +170,9 @@ Personalportalen: Inställningar > Avtal har kolumnen "Kliniken har öppnat" och
 Egen installation på niptonline.se: mapp `public_html/no-ny` (markör `.mbp-no-install`), tabeller med prefixet `no_` i samma databas, tema `niptonline` = `wordpress-theme/niptonline-no` (länkar uppslagna), plugin `niptonline-checkout`, konstanter `NIPTCO_MARKET=NO`, `NIPTONLINE_LITE`, 22 sidor, `blog_public=0`. Adress under bygget: `https://niptonline.se/no-ny/` (flyttas till `/no/` vid lanseringen, då ändras även live-sync-sökvägarna). Admin: användaren `nositeadmin`, lösenordet sätts av ägaren själv. Complianz (gratis) är kopierat men INTE aktiverat, ställs in i admin. Provio-kliniklistan kopierades en gång (två options-rader); nattlig synk körs i den nya sajten med samma Provio-nyckel.
 Samtidigt: `templates/kassa-no.php` på svenska sajten (bokningshjälp förbockad i dolda `/no/kassa/`).
 Deployat med `tools/deploy-no-install.sh` (tagg: den sista av `git tag --list 'live-20261226*'`; backup: `mbp-backups/no-install-<datum-tid>` på niptonline.se; backa: `tools/deploy-no-install.sh rollback <backupmapp>`, tar bara bort mappen (markör) och `no_`-tabellerna och återställer kassa-no.php).
+
+## 2026-12-29: norska testorder och kupong bort
+- Order #3947 (ägarens egen testorder "Borair Test", 14,98 NOK, kupongen `norgetest`, fullt återbetald) lagd i papperskorgen (WooCommerce, kan återställas i 30 dagar). Den riktiga norska kundordern #3949 är orörd (kontrollsumma före/efter identisk).
+- Kupongen `norge1000` (id 3943) lagd i papperskorgen. Den var redan förbrukad (1/1) på order #3949, som behåller sin rabattrad. Optionen `mbp_no_fixed_coupons` innehåller fortfarande `["norge1000"]` (verkningslös utan kupong, städas vid lanseringen).
+- Backup: servern `mbp-backups/no-test-radering-20261229-215138` (order-3947.json, kupong-3943.json, sum3949-fore.txt). Backa: återställ ur papperskorgen i WooCommerce.
+
