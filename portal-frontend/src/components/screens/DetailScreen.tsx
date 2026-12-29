@@ -28,6 +28,7 @@ import { LinkedShipments } from './ShipmentsScreen'
 import { StatusTile, StatusStrip, TileMenuButton, EditIconButton } from './StatusTile'
 import { NvSection, NvTabBar, NvDrawer, NvTab, NvTabKey, usesNewOrderView } from './OrderWorkView'
 import { ScheduleBar, ScheduledList } from './ScheduledMessages'
+import { todoPlan } from '../../lib/todoPlan'
 import { ViviJournalModal, VIVI_LOW_RISK_TEXT, VIVI_HIGH_RISK_TEXT } from './ViviJournalModal'
 
 /** Hur ofta en öppen meddelandetråd hämtas om (bara medan fliken syns). */
@@ -3557,15 +3558,22 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           <Button variant="primary" icon="sms" onClick={() => setNvTab('kontakt')}>Svara patienten</Button>
         </div>
       )
-      // Nästa steg i processen, i den ordning det brukar ske. Bara det första som är aktuellt visas.
-      if (!kitId && order.payment.status === 'betald') {
+      // Nästa steg i processen, i den ordning det brukar ske. Bara det första som är aktuellt visas (se lib/todoPlan.ts).
+      // Remissen spärrar bara kedjan för hemskickade kit som väntar på "Provkit skickat". Annars (klinikorder, eller ordern har
+      // gått vidare) visas den som egen rad vid sidan av nästa steg, så att t.ex. Dr.Portal inte döljs bakom den.
+      const plan = todoPlan({
+        kitId, paid: order.payment.status === 'betald', remissAt, lpAt, status: order.status, clinicOrder: !!order.clinicId,
+        hdSubmitted: hdStatus === 'submitted', samplingSubmitted: samplingStatus === 'submitted', drAt, resultDelivered: !!niptResultDeliveredAt,
+      })
+      if (plan.remiss) todoItems.push(todoText('remiss', `Skicka remissen i ${plan.remiss === 'both' ? 'Giddir och LabPortalen' : plan.remiss === 'giddir' ? 'Giddir' : 'LabPortalen'} och markera den i åtgärdskortet.`))
+      if (plan.step === 'kit') {
         todoItems.push(todoText('kit', 'Skanna eller skriv in Provkit-ID i åtgärdskortet och utfärda fraktetiketten.'))
-      } else if (!remissAt || !lpAt) {
-        todoItems.push(todoText('remiss', `Skicka remissen i ${!remissAt && !lpAt ? 'Giddir och LabPortalen' : !remissAt ? 'Giddir' : 'LabPortalen'} och markera den i åtgärdskortet.`))
-      } else if (order.status === 'behandlas') {
+      } else if (plan.step === 'remiss') {
+        // redan tillagd ovan
+      } else if (plan.step === 'kitsent') {
         todoItems.push(todoText('kitsent', 'Provkitet är klart att skickas. Markera Provkit skickat när fraktetiketten är gjord.',
           <Button variant="primary" loading={statusLoading} onClick={() => handleStatusChange('fardighbehandlad')}>Provkit skickat</Button>))
-      } else if (hdStatus !== 'submitted' || samplingStatus !== 'submitted') {
+      } else if (plan.step === 'wait') {
         const waitHd = hdStatus !== 'submitted'
         todoItems.push(todoText('wait',
           waitHd
@@ -3575,10 +3583,10 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             {waitHd && hdStatus === 'none' && <Button variant="secondary" icon="file" onClick={() => setHdSendOpen(true)}>Skicka hälsodeklaration</Button>}
             {samplingStatus === 'none' && <Button variant="secondary" icon="clock" onClick={() => setSamplingSendOpen(true)}>Skicka förfrågan om provtagningstid</Button>}
           </>))
-      } else if (!drAt) {
+      } else if (plan.step === 'dr') {
         todoItems.push(todoText('dr', 'Provtagningen är rapporterad. Läs hälsodeklarationen, för över den till Dr.Portal och markera Dr.Portal i åtgärdskortet.',
           <Button variant="primary" icon="eye" loading={hdRevealLoading} onClick={handleRevealHd}>Visa hälsodeklarationen</Button>))
-      } else if (!niptResultDeliveredAt) {
+      } else if (plan.step === 'res') {
         todoItems.push(todoText('res', 'Hälsodeklarationen är överförd. När provsvaret kommit från Life Genomics och du rapporterat det, bekräfta här.',
           <Button variant="primary" icon="sms" onClick={() => setNiptResultOpen(true)}>Markera provsvar rapporterat</Button>))
       } else {
