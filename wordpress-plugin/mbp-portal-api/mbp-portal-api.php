@@ -66,6 +66,7 @@ require_once MBP_PORTAL_DIR . 'includes/vivi-care.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/deviations.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/niptonline-order-status.php';
 require_once MBP_PORTAL_DIR . 'includes/niptonline-attribution.php';
+require_once MBP_PORTAL_DIR . 'includes/gallring.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/niptonline-shop.php';
 require_once MBP_PORTAL_DIR . 'includes/rest/niptonline-resend-link.php';
 require_once MBP_PORTAL_DIR . 'includes/niptonline-shortlink.php';

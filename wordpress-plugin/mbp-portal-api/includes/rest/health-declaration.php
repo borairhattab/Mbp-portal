@@ -268,6 +268,23 @@ function mbp_portal_hd_reveal( WP_REST_Request $req ): WP_REST_Response|WP_Error
     ] );
 }
 
+/**
+ * Tar bort hälsodeklarationens data och åtkomstnycklar på ordern och märker den raderad. Sparar INTE ordern.
+ * Delas av knappen "Radera hälsodeklaration" och den automatiska gallringen (includes/gallring.php).
+ */
+function mbp_portal_hd_remove_data( WC_Order $order ): string {
+    $order->delete_meta_data( '_mbp_hd_enc' );
+    $order->delete_meta_data( '_mbp_hd_token_hash' );
+    $order->delete_meta_data( '_mbp_hd_token_expires' );
+    $order->delete_meta_data( '_mbp_hd_reopened_at' );
+    $order->delete_meta_data( '_mbp_hd_patient_access' );
+
+    $deleted_at = current_time( 'mysql' );
+    $order->update_meta_data( '_mbp_hd_status', 'deleted' );
+    $order->update_meta_data( '_mbp_hd_deleted_at', $deleted_at );
+    return $deleted_at;
+}
+
 function mbp_portal_hd_delete( WP_REST_Request $req ): WP_REST_Response|WP_Error {
     $order = wc_get_order( (int) $req['id'] );
     if ( ! $order || is_a( $order, 'WC_Order_Refund' ) ) {
@@ -279,15 +296,7 @@ function mbp_portal_hd_delete( WP_REST_Request $req ): WP_REST_Response|WP_Error
         return rest_ensure_response( [ 'ok' => true, 'already' => true ] );
     }
 
-    $order->delete_meta_data( '_mbp_hd_enc' );
-    $order->delete_meta_data( '_mbp_hd_token_hash' );
-    $order->delete_meta_data( '_mbp_hd_token_expires' );
-    $order->delete_meta_data( '_mbp_hd_reopened_at' );
-    $order->delete_meta_data( '_mbp_hd_patient_access' );
-
-    $deleted_at = current_time( 'mysql' );
-    $order->update_meta_data( '_mbp_hd_status', 'deleted' );
-    $order->update_meta_data( '_mbp_hd_deleted_at', $deleted_at );
+    $deleted_at = mbp_portal_hd_remove_data( $order );
     $order->save();
 
     $operator = mbp_portal_get_current_user();
