@@ -74,8 +74,8 @@
       <div class="eyebrow reveal" style="margin-bottom:16px;">Hvorfor prisen er som den er</div>
       <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.22;margin-bottom:20px;">En digital modell, ikke en billigere analyse</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Vi har ingen venteliste og ikke noe køsystem. Du bestiller selv, velger klinikk i Sverige og gir blodprøven der.</p>
-        <p>Det er denne modellen som gjør prisen mulig — ikke en enklere analyse. Prøven din analyseres på det samme Swedac-akkrediterte laboratoriet uansett hvilken pakke du velger. Forskjellen mellom pakkene er hvor mange kromosomavvik analysen omfatter, ingenting annet.</p>
+        <p>Vi har ingen venteliste og ikke noe køsystem. Du bestiller selv, velger klinikk i Sverige og tar blodprøven der.</p>
+        <p>Det er denne modellen som gjør prisen mulig – ikke en enklere analyse. Prøven din analyseres på det samme Swedac-akkrediterte laboratoriet uansett hvilken pakke du velger. Forskjellen mellom pakkene er hvor mange kromosomavvik analysen omfatter, ingenting annet.</p>
       </div>
     </div>
   </section>

@@ -11,7 +11,7 @@
         Les om NIPT og tilstandene testen screener for
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.6;">
-        Saklige, rolige fakta på vanlig norsk — om syndromene NIPT Pro screener for, og om NIPT som metode. Ingenting her erstatter en samtale med jordmor, lege eller genetisk veileder.
+        Saklige, rolige fakta på vanlig norsk – om syndromene NIPT Pro screener for, og om NIPT som metode. Ingenting her erstatter en samtale med jordmor, lege eller genetisk veileder.
       </p>
     </div>
   </section>
@@ -25,15 +25,15 @@
       <?php
       $fkl_groups = array(
         'Vanlige trisomier'                    => array(
-          array( 'downs-syndrom-trisomi-21', 'Downs syndrom', 'Trisomi 21 — det vanligste kromosomavviket.' ),
-          array( 'edwards-syndrom-trisomi-18', 'Edwards syndrom', 'Trisomi 18 — fakta og støtte.' ),
-          array( 'pataus-syndrom-trisomi-13', 'Pataus syndrom', 'Trisomi 13 — hva det er og hva et resultat betyr.' ),
+          array( 'downs-syndrom-trisomi-21', 'Downs syndrom', 'Trisomi 21 – det vanligste kromosomavviket.' ),
+          array( 'edwards-syndrom-trisomi-18', 'Edwards syndrom', 'Trisomi 18 – fakta og støtte.' ),
+          array( 'pataus-syndrom-trisomi-13', 'Pataus syndrom', 'Trisomi 13 – hva det er og hva et resultat betyr.' ),
         ),
         'Kjønnskromosomavvik'               => array(
-          array( 'turners-syndrom', 'Turners syndrom', '45,X — ofte med god prognose.' ),
-          array( 'klinefelters-syndrom', 'Klinefelters syndrom', '47,XXY — ofte milde symptomer.' ),
-          array( 'trippel-x-47-xxx', 'Trippel X', '47,XXX — ofte ingen tydelige tegn.' ),
-          array( 'xyy-47-xyy', 'XYY', '47,XYY — ofte udiagnostisert.' ),
+          array( 'turners-syndrom', 'Turners syndrom', '45,X – ofte med god prognose.' ),
+          array( 'klinefelters-syndrom', 'Klinefelters syndrom', '47,XXY – ofte milde symptomer.' ),
+          array( 'trippel-x-47-xxx', 'Trippel X', '47,XXX – ofte ingen tydelige tegn.' ),
+          array( 'xyy-47-xyy', 'XYY', '47,XYY – ofte udiagnostisert.' ),
         ),
         'Sjeldne trisomier og monosomier'   => array(
           array( 'trisomi-16', 'Trisomi 16', 'Vanlig ved tidlige spontanaborter.' ),

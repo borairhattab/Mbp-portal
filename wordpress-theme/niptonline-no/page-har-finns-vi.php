@@ -34,7 +34,7 @@ niptonline_guide_section();
       <div style="max-width:700px;margin:0 auto 28px;text-align:center;">
         <h3 style="font-size:21px;line-height:1.3;margin-bottom:12px;">Andre klinikker</h3>
         <p style="font-size:17px;line-height:1.6;">Velger du en klinikk i kartet, får du prøvesettet levert gratis hjem til deg i Norge. Husk å ta det med til prøvetakingen.</p>
-        <p style="margin-top:14px;font-size:15px;line-height:1.6;color:#6e1f3b;font-weight:600;">Mange klinikker har drop-in, men noen krever timebestilling — sjekk dette nøye før du reiser.</p>
+        <p style="margin-top:14px;font-size:15px;line-height:1.6;color:#6e1f3b;font-weight:600;">Mange klinikker har drop-in, men noen krever timebestilling – sjekk dette nøye før du reiser.</p>
       </div>
       <style>
         /* 2026-10-13: skalningen (transform:scale + z-index) är borttagen. Den
@@ -130,7 +130,7 @@ niptonline_guide_section();
           <?php
         /* Djuplänk från kliniklistorna: ?klinik=<provio-id> öppnar den platsen
            direkt i kartan, med öppettider och bokning. Parametern är tom tills
-           vi fått plats-id:n från Provio — då börjar den fungera av sig själv. */
+           vi fått plats-id:n från Provio – då börjar den fungera av sig själv. */
         $nipt_sel = isset( $_GET['klinik'] ) ? sanitize_text_field( wp_unslash( $_GET['klinik'] ) ) : '';
         ?>
         <?php /* 2026-11-15: data-services-exclude döljer Göteborgskliniken (konkurrent; unik "Näsprov"). Se niptonline_clinic_blocked_ids(). */ ?>
@@ -161,7 +161,7 @@ niptonline_guide_section();
           function hideFallback(){ if(fb){ fb.hidden = true; fb.style.display = 'none'; } }
           function showFallback(){
             if(!fb){ return; }
-            /* Har besökaren redan godkänt är cookies inte orsaken — visa då en
+            /* Har besökaren redan godkänt är cookies inte orsaken – visa då en
                annan text och ingen cookieknapp. */
             var ok = hasConsent();
             if(fbH){ fbH.textContent = ok ? 'Kartet kunne ikke lastes' : 'Kartet kunne ikke vises'; }
@@ -171,8 +171,8 @@ niptonline_guide_section();
             fb.hidden = false;
           }
 
-          /* Kartan är klar när målet fått höjd. Observatören lever tills dess —
-             även efter 6 s-fallbacken — så att en karta som laddas EFTER att
+          /* Kartan är klar när målet fått höjd. Observatören lever tills dess –
+             även efter 6 s-fallbacken – så att en karta som laddas EFTER att
              besökaren godkänt cookies i efterhand döljer både spinnern och
              förklaringsrutan (tidigare låg rutan kvar ovanpå kartan). */
           function fit(){
@@ -194,7 +194,7 @@ niptonline_guide_section();
             showFallback();
           }
           /* Sista utväg efter 6 s: har cookie-blockeraren stoppat Provios script
-             har ingenting renderats — visa en förklaring i stället för en tom
+             har ingenting renderats – visa en förklaring i stället för en tom
              ruta eller en evig spinner. */
           failTimer = setTimeout(giveUp, 6000);
 
@@ -221,11 +221,11 @@ niptonline_guide_section();
              hover-hide-mobile). */
 
           /* 2026-10-08: data-selected-id (ovan) sätter bara kartans nål/zoom
-             vid första sidladdningen — vänsterkolumnens klinikkort (med
+             vid första sidladdningen – vänsterkolumnens klinikkort (med
              öppettider och bokning) öppnas INTE av det ensamt, bekräftat av
              ägaren vid test. Provios embed.js exponerar en separat,
              postMessage-baserad metod (ProvioMap.selectLocation(id)) som
-             motsvarar ett riktigt klick i listan — den kallas här efter att
+             motsvarar ett riktigt klick i listan – den kallas här efter att
              iframen signalerat att den är klar ('ready'-eventet), eftersom
              ett anrop innan dess inte skulle hinna fram till rätt vy. */
           var niptSelId = <?php echo wp_json_encode( $nipt_sel ); ?>;

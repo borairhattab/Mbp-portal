@@ -288,7 +288,7 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
               <span>Prøven tas i Strömstad, du trenger ikke prøvesett hjem</span>
             </div>
             <div class="niptco-sum-row free" id="niptco-lab-row">
-              <span>Alt er inkludert: prøvetaking, frakt av prøvesett og prøve, legevurdering og oppfølging</span>
+              <span>Inkludert i prisen: prøvetaking, frakt av prøvesett og prøve, analyse, legevurdering og oppfølging</span>
             </div>
           </div>
 

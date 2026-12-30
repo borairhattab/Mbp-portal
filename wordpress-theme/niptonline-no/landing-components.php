@@ -37,10 +37,10 @@ function niptonline_is_landing_page() {
  * överens (ägarkrav 2026-10-25). Texten är den som redan var publicerad på /vanliga-fragor/.
  */
 function niptonline_text_avvikande_svar() {
-    return 'Din ansvarlige lege kontakter deg via pasientportalen og avtaler et digitalt videomøte for å gå gjennom resultatet i ro og mak. Legen gir deg støtte til neste steg i kontakten med helsetjenesten der du bor — vanligvis invasiv prøvetaking (morkakeprøve eller fostervannsprøve) og genetisk veiledning — for å bekrefte eller avkrefte funnet. Du bestemmer selv om og når du vil gå videre. Ved sjeldne avvik, som mikrodelesjoner, viser den bekreftende prøven seg ofte å være normal.';
+    return 'Legen din kontakter deg via pasientportalen og avtaler et digitalt videomøte for å gå gjennom resultatet i ro og mak. Legen gir deg støtte til neste steg i kontakten med helsetjenesten der du bor – vanligvis invasiv prøvetaking (morkakeprøve eller fostervannsprøve) og genetisk veiledning – for å bekrefte eller avkrefte funnet. Du bestemmer selv om og når du vil gå videre. Ved sjeldne avvik, som mikrodelesjoner, viser den bekreftende prøven seg ofte å være normal.';
 }
 
-/* Sammenligningstabellen Norge/Sverige — brukes på forsiden og på /privat-nipt/. */
+/* Sammenligningstabellen Norge/Sverige – brukes på forsiden og på /privat-nipt/. */
 function niptonline_jamforelse_tabell() {
     ?>
       <style>@media(max-width:520px){.nipt-jmf{font-size:12.5px!important}.nipt-jmf th,.nipt-jmf td{padding-left:6px!important;padding-right:6px!important}}</style>
@@ -147,7 +147,7 @@ function niptonline_price_block( array $a = [] ) {
     $a = $a + [ 'compact' => false, 'matchline' => false ];
     niptonline_tier_switch();
     if ( $a['compact'] ) {
-        echo '<p class="tier-includes-note nipt-compact-only">Inkludert i prisen: prøvesett, analyse og legesvar. Gratis hjemlevering av prøvesettet til Norge.</p>';
+        echo '<p class="tier-includes-note nipt-compact-only">Inkludert i prisen: prøvesett, analyse og prøvesvar fra lege. Gratis hjemlevering av prøvesettet til Norge.</p>';
     }
     ?>
       <div class="tier-grid<?php echo $a['compact'] ? ' tier-grid--compact' : ''; ?>" data-active="single">
@@ -159,7 +159,7 @@ function niptonline_price_block( array $a = [] ) {
         * Påvisning av Y-kromosom angir «minst én gutt» eller «bare jenter». Ved tvillingsvangerskap kan kjønnet ikke bestemmes for hvert foster, og kjønnskromosomavvik er ikke med.
       </p>
     <?php if ( $a['matchline'] ) : ?>
-      <p class="tier-foot">Ultralyd er ikke inkludert — det er en egen undersøkelse i svangerskapsomsorgen.</p>
+      <p class="tier-foot">Ultralyd er ikke inkludert – det er en egen undersøkelse i svangerskapsomsorgen.</p>
     <?php endif;
 }
 
@@ -170,7 +170,7 @@ function niptonline_steps_section( $id = 'hur-funkar', $pad = '90px' ) {
     $steps = [
         [ 'timeline-step1.jpg', 'Bestilling',              'Bestill og betal',                            'Med kort eller Klarna' ],
         [ 'timeline-step3.jpg', 'Prøvetaking på klinikk',  'Velg klinikk og ta blodprøven',               'I Strömstad på mandager, eller et annet sted i Sverige' ],
-        [ 'ai-svar.jpg',       'Svar i pasientportalen',   'Svaret sendes til pasientportalen din',           'Egen ansvarlig lege gjennom hele prosessen' ],
+        [ 'ai-svar.jpg',       'Svar i pasientportalen',   'Svaret sendes til pasientportalen din',           'Legen din følger deg gjennom hele prosessen' ],
     ];
     ?>
   <!-- SÅ FUNGERAR DET -->
@@ -195,7 +195,7 @@ function niptonline_steps_section( $id = 'hur-funkar', $pad = '90px' ) {
       </div>
 
       <div class="reveal" style="display:flex;align-items:center;justify-content:center;gap:26px;margin-top:12px;flex-wrap:wrap;">
-        <a href="#priser" class="pill-btn nipt-btn nipt-btn--primary"<?php echo niptonline_umami_attrs( 'se_paket_och_priser', [ 'plats' => 'steg' ] ); ?>>Bestill din test</a>
+        <a href="#priser" class="pill-btn nipt-btn nipt-btn--primary"<?php echo niptonline_umami_attrs( 'se_paket_och_priser', [ 'plats' => 'steg' ] ); ?>>Bestill NIPT</a>
         <a href="<?php echo esc_url( home_url( '/sa-gar-det-till/' ) ); ?>" class="text-link">Se hele tidslinjen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
     </div>
@@ -210,10 +210,10 @@ function niptonline_guide_box() {
         <h3>Usikker på hvilken pakke du skal velge?</h3>
         <p>Alle pakker analyserer samme blodprøve på samme laboratorium. Forskjellen er hvor mange kromosomavvik analysen omfatter.</p>
         <ul>
-          <li><strong>Basic</strong> — du vil vite om de tre vanligste trisomiene: Downs, Edwards og Pataus syndrom.</li>
-          <li><strong>Standard</strong> — du vil i tillegg vite om kjønnskromosomavvik, som Turners og Klinefelters syndrom.</li>
-          <li><strong>Pro</strong> — du vil ha den mest omfattende analysen, med trisomi 9, 16 og 22 samt 92 mikrodelesjonssyndromer.</li>
-          <li><strong>Twins Basic eller Twins Pro</strong> — du venter tvillinger. Analysen fungerer annerledes da, og kjønnskromosomavvik kan ikke vurderes.</li>
+          <li><strong>Basic</strong> – for deg som ønsker screening for de tre vanligste trisomiene: Downs, Edwards og Pataus syndrom.</li>
+          <li><strong>Standard</strong> – for deg som også ønsker screening for kjønnskromosomavvik, som Turners og Klinefelters syndrom.</li>
+          <li><strong>Pro</strong> – du vil ha den mest omfattende analysen, med trisomi 9, 16 og 22 samt 92 mikrodelesjonssyndromer.</li>
+          <li><strong>Twins Basic eller Twins Pro</strong> – du venter tvillinger. Analysen fungerer annerledes da, og kjønnskromosomavvik kan ikke vurderes.</li>
         </ul>
         <p class="nipt-guide-f">Du kan bytte pakke helt fram til betalingen i kassen.</p>
       </div>
