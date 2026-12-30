@@ -47,7 +47,9 @@ for f in $PFILES $NEWF; do [ -f "$LP/$f" ] && "$PHPB" -l "$LP/$f" >/dev/null 2>&
 [ ! -f "$LP/$OLDF" ] && ok "gamla attributionsfilen är borttagen lokalt" || fail_pre "gamla filen finns kvar lokalt"
 for f in "$LSE_JS" "$LNO_JS" "$LCO_JS"; do
   node --check "$f" 2>/dev/null && ok "node --check: $f" || fail_pre "JS-fel: $f"
-  ! grep -q "ATTR_ENABLED\|attrTouch\|attr_first" "$f" && grep -q "niptco_gclid" "$f" && ok "$f: attribution borta, gclid kvar" || fail_pre "$f: fel innehåll"
+  # Den norska byggsajten har ingen gclid-lagring längre (egen ändring 2026-12-30); där räcker det att attributionen är borta.
+  if [ "$f" = "$LNO_JS" ]; then NEED=""; else NEED="niptco_gclid"; fi
+  ! grep -q "ATTR_ENABLED\|attrTouch\|attr_first" "$f" && { [ -z "$NEED" ] || grep -q "$NEED" "$f"; } && ok "$f: attribution borta${NEED:+, gclid kvar}" || fail_pre "$f: fel innehåll"
 done
 JS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' portal-frontend/dist/index.html | head -1)"
 CSS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.css' portal-frontend/dist/index.html | head -1)"
@@ -133,7 +135,8 @@ done <<< "$NFILES"
 sleep 3
 for u in "$NIPT/wp-content/themes/niptonline/assets/js/site.js" "$NIPT/wp-content/plugins/niptonline-checkout/assets/checkout.js" "$NEWURL/wp-content/themes/niptonline/assets/js/site.js"; do
   t="$(curl -s -m 25 "$u")"
-  echo "$t" | grep -q "niptco_gclid" && ! echo "$t" | grep -q "ATTR_ENABLED\|attr_first\|attrTouch" && ok "live: $(echo "$u" | sed 's#https://niptonline.se##') – gclid kvar, attribution borta" || die "fel innehåll via HTTP: $u"
+  NEED="niptco_gclid"; case "$u" in "$NEWURL"*) NEED="";; esac
+  { [ -z "$NEED" ] || echo "$t" | grep -q "$NEED"; } && [ -n "$t" ] && ! echo "$t" | grep -q "ATTR_ENABLED\|attr_first\|attrTouch" && ok "live: $(echo "$u" | sed 's#https://niptonline.se##') – attribution borta" || die "fel innehåll via HTTP: $u"
 done
 
 echo "== Slutkontroll"
