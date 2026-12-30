@@ -60,7 +60,7 @@
         <li style="margin-bottom:0;"><strong>Annonsklicks-ID från Google Ads (gclid, på iOS gbraid eller wbraid)</strong> — rättslig grund: <strong>ditt samtycke</strong> (cookies för marknadsföring). Du kan återkalla samtycket när som helst via cookieinställningarna.</li>
       </ul>
       <p style="margin-bottom:28px;">
-        Personnummer och hälsouppgifter räknas som känsliga personuppgifter enligt GDPR artikel 9 och hanteras med extra skydd — se punkt 6.
+        Hälsouppgifter är en särskild kategori av personuppgifter enligt GDPR artikel 9. Personnummer är inte i sig en särskild kategori, men både hälsouppgifter och personnummer hanteras med extra skydd — se punkt 6.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">4. Vem delar vi dina uppgifter med?</h2>
