@@ -114,6 +114,17 @@ add_filter( 'cmplz_known_script_tags', function ( $tags ) {
     return $tags;
 } );
 
+/**
+ * Cookie-sidan (Complianz): tillsynsmyndighet.
+ * Complianz norska mall hänvisar till Datatilsynet. Vi är ett svenskt bolag, så
+ * tillsynsmyndigheten är IMY (ägaren 2026-12-30), samma som i personvernerklæringen.
+ */
+add_filter( 'cmplz_document_html', function ( $html ) {
+    return is_string( $html )
+        ? str_replace( '(Datatilsynet)', '(Integritetsskyddsmyndigheten, IMY, i Sverige)', $html )
+        : $html;
+} );
+
 /* =====================================================================
  * SEO: titlar, meta descriptions, Open Graph och strukturerad data
  * Tillagt 2026-09-29 (Fas 17). Sajten saknade tidigare allt detta —
