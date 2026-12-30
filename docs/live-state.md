@@ -179,3 +179,13 @@ Deployat med `tools/deploy-no-install.sh` (tagg: den sista av `git tag --list 'l
 
 ## 2026-12-30: Google Ads-CSV-exporten borttagen (`tools/deploy-ads-csv-bort.sh`)
 Mu-pluginet `mbp-ads-conversions.php` (rutten `/mbp/v1/ads/conversions`) och fliken Inställningar > Google Ads (kortet "Köpsignal till Google Ads") är borta, enligt beslutet att inte rapportera något till Google. Ekonomi > Google Ads (annonskostnader, `/ads/ingest`), gclid på ordrar och annonsattribution är kvar och rörs inte. Backup av mu-pluginet på servern i `mbp-backups/ads-csv-bort-*`. Kvarvarande: `_mbp_gclid_exported_at` på gamla ordrar (ofarligt).
+
+## 2026-12-30: norska sajtens cookie-sida (Complianz, databasen på no-ny)
+Cookie-sidan på `niptonline.se/no-ny/cookie-policy/` hade ingen cookielista ("Plasserte cookies" tom). Ägaren körde synk mot cookiedatabase.org och tog bort statistikkategorin (`compile_statistics` = no) och la till tjänsten Google maps. Därefter, på ägarens begäran, av Claude i tabellerna `no_cmplz_cookies` och `no_cmplz_services` (bara norska sajtens prefix `no_`, inte svenska sajten):
+- Cookie "Google Maps API" (marknadsföring, en + nb) kopplad till tjänsten Google maps (id 11/12, integritetslänk satt till Googles); gör att kartan syns i avsnitt 6.
+- `niptco_pkg` beskriven som funktionell ("husker valgt pakke i kassen").
+- `ilbSettingsMode`, `niptco_gclid` och `umami.disabled` markerade som borttagna (`deleted`=1, raderades inte): den första kommer inte från vår kod (skanningsrester), den andra är borttagen kod (se nedan), den tredje är Umamis egen opt-out-flagga.
+- Complianz cookiecache (`cmplz_cookies`) och `cmplz_transients` rensade (bara cacher).
+- Backup av båda tabellerna som JSON: servern `~/mbp-backups/no-complianz-<datum-tid>` (niptonline.se; mappen skapades 2026-12-30 kl 02:31 serverns tid, `ls ~/mbp-backups | grep no-complianz`). Backa: läs JSON-filerna och skriv tillbaka raderna.
+- Samtidigt (kod, live-tagg från 2026-12-30 kl 03:31, se `git tag --list 'live-20261230*'`): GCLID-lagringen ur `wordpress-theme/niptonline-no/assets/js/site.js` borttagen. Den norska sajten har ingen annonsspårning, vilket personvernerklæringen säger.
+Kvar: Datatilsynet står som tillsynsmyndighet på cookie-sidan men IMY i personvernerklæringen (jurist/DPO avgör). Respect-DNT är på i Norge men av i Sverige.
