@@ -28,9 +28,9 @@
       <div class="eyebrow reveal" style="margin-bottom:16px;">Hva akkrediteringen innebærer</div>
       <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.22;margin-bottom:20px;">Kontrollert av en uavhengig myndighet</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Swedac er Sveriges nasjonale akkrediteringsorgan. At et laboratorium er akkreditert etter <strong>ISO 15189</strong> — standarden for medisinske laboratorier — betyr at virksomheten kontrolleres løpende av Swedac, at hver analyse kan spores fra prøverør til svar, og at kompetansekrav, utstyr og metoder er dokumentert og kontrollert.</p>
+        <p>Swedac er Sveriges nasjonale akkrediteringsorgan. At et laboratorium er akkreditert etter <strong>ISO 15189</strong> – standarden for medisinske laboratorier – betyr at virksomheten kontrolleres løpende av Swedac, at hver analyse kan spores fra prøverør til svar, og at kompetansekrav, utstyr og metoder er dokumentert og kontrollert.</p>
         <p>Akkrediteringen er altså ikke noe laboratoriet utsteder til seg selv. Den er et myndighetsvedtak som vurderes på nytt, og som kan trekkes tilbake hvis kravene ikke oppfylles.</p>
-        <p>Analysen utføres av vår samarbeidspartner <strong>Life Genomics</strong> i Gøteborg, som har utført titusenvis av NIPT siden 2014 og er Sveriges eneste privateide akkrediterte NIPT-laboratorium.</p>
+        <p>Analysen utføres av vår samarbeidspartner <strong>Life Genomics</strong> i Gøteborg, som har utført titusenvis av NIPT-tester siden 2014 og er Sveriges eneste privateide akkrediterte NIPT-laboratorium.</p>
       </div>
     </div>
   </section>
@@ -44,7 +44,7 @@
       <div style="display:flex;flex-direction:column;">
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">1. Prøvetakingen</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Blodprøven tas på ett av over <?php echo (int) niptonline_n_total(); ?> prøvetakingssteder i Sverige. Alt som trengs ligger i prøvesettet — enten det ligger klart på klinikken i Strömstad eller du har fått det hjem — inkludert merking og forhåndsbetalt returfrakt.</p>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Blodprøven tas på ett av over <?php echo (int) niptonline_n_total(); ?> prøvetakingssteder i Sverige. Alt som trengs ligger i prøvesettet – enten det ligger klart på klinikken i Strömstad eller du har fått det hjem – inkludert merking og forhåndsbetalt returfrakt.</p>
         </div>
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">2. Transporten</h3>
@@ -70,8 +70,8 @@
   <section style="padding:0 0 76px;">
     <div class="wrap" style="max-width:760px;">
       <div class="reveal" style="background:var(--white);border:1px solid var(--mist);border-left:3px solid var(--rose);border-radius:var(--r-card-sm);padding:26px 28px;">
-        <h3 style="font-family:var(--font-serif);font-size:19px;line-height:1.3;color:var(--ink);margin:0 0 10px;">NIPT er en screeningtest — ikke en diagnose</h3>
-        <p style="font-size:14.5px;line-height:1.65;margin:0 0 12px;">Et akkreditert laboratorium øker påliteligheten i analysen, men endrer ikke hva en screeningtest er. NIPT vurderer sannsynligheten for visse kromosomavvik. Et avvikende resultat må alltid bekreftes med en diagnostisk prøve — morkakeprøve eller fostervannsprøve — før man trekker noen konklusjoner.</p>
+        <h3 style="font-family:var(--font-serif);font-size:19px;line-height:1.3;color:var(--ink);margin:0 0 10px;">NIPT er en screeningtest – ikke en diagnose</h3>
+        <p style="font-size:14.5px;line-height:1.65;margin:0 0 12px;">Et akkreditert laboratorium øker påliteligheten i analysen, men endrer ikke hva en screeningtest er. NIPT vurderer sannsynligheten for visse kromosomavvik. Et avvikende resultat må alltid bekreftes med en diagnostisk prøve – morkakeprøve eller fostervannsprøve – før man trekker noen konklusjoner.</p>
         <p style="font-size:14.5px;line-height:1.65;margin:0;">Testen erstatter ikke ultralydundersøkelser og kan ikke oppdage alle genetiske tilstander eller misdannelser.</p>
       </div>
     </div>

@@ -37,12 +37,12 @@
       <p style="margin-bottom:10px;">Etter bestillingen:</p>
       <ol style="margin:0 0 12px;padding-left:20px;">
         <li style="margin-bottom:8px;">Du velger klinikk i Sverige. Velger du klinikken i Strömstad, ligger prøvesettet klart der. Velger du en annen klinikk, sender vi prøvesettet hjem til deg med post.</li>
-        <li style="margin-bottom:8px;">Du tar blodprøven på en av de tilknyttede klinikkene våre i Sverige (se <a href="<?php echo esc_url( home_url( '/har-finns-vi/' ) ); ?>">Her finner du oss</a>) — eller hos din egen helsetilbyder i Sverige. Prøvetaking kan tidligst skje fra svangerskapsuke 10+0. <strong>Blodprøven må tas i Sverige.</strong> Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser.</li>
-        <li style="margin-bottom:8px;">Etter prøvetakingen leverer du selv prøven hos et PostNord-ombud i Sverige. Prøven sendes videre til samarbeidspartneren vår, et uavhengig, akkreditert laboratorium, for analyse. Før analysen påbegynnes, må du signere laboratoriets eget samtykkeskjema, som sendes til deg på e-post separat — analysen påbegynnes ikke før det er signert.</li>
+        <li style="margin-bottom:8px;">Du tar blodprøven på en av de tilknyttede klinikkene våre i Sverige (se <a href="<?php echo esc_url( home_url( '/har-finns-vi/' ) ); ?>">Her finner du oss</a>) – eller hos din egen helsetilbyder i Sverige. Prøvetaking kan tidligst skje fra svangerskapsuke 10+0. <strong>Blodprøven må tas i Sverige.</strong> Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser.</li>
+        <li style="margin-bottom:8px;">Etter prøvetakingen leverer du selv prøven hos et PostNord-ombud i Sverige. Prøven sendes videre til samarbeidspartneren vår, et uavhengig, akkreditert laboratorium, for analyse. Før analysen påbegynnes, må du signere laboratoriets eget samtykkeskjema, som sendes til deg på e-post separat – analysen påbegynnes ikke før det er signert.</li>
         <li style="margin-bottom:0;">Prøvesvaret ditt leveres vanligvis innen 6–10 virkedager via den krypterte pasientportalen vår.</li>
       </ol>
       <p style="margin-bottom:28px;">
-        Du må fylle ut helseerklæringen riktig og fullstendig — uten den kan ikke prøven analyseres.
+        Du må fylle ut helseerklæringen riktig og fullstendig – uten den kan ikke prøven analyseres.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">4. Betaling</h2>
@@ -52,12 +52,12 @@
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">5. Levering</h2>
       <p style="margin-bottom:28px;">
-        Hvis du velger en annen klinikk enn Strömstad, sender vi prøvesettet med post til den adressen i Norge du oppga ved bestillingen. Prøvesettet sendes innen 24 timer etter gjennomført bestilling. Frakt, toll og eventuelle andre avgifter ved innførsel til Norge er inkludert i prisen. Hvis du velger klinikken i Strömstad, trenger du ikke prøvesett hjem — settet ligger klart på klinikken.
+        Hvis du velger en annen klinikk enn Strömstad, sender vi prøvesettet med post til den adressen i Norge du oppga ved bestillingen. Prøvesettet sendes innen 24 timer etter gjennomført bestilling. Frakt, toll og eventuelle andre avgifter ved innførsel til Norge er inkludert i prisen. Hvis du velger klinikken i Strömstad, trenger du ikke prøvesett hjem – settet ligger klart på klinikken.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">6. Angrerett</h2>
       <p style="margin-bottom:10px;">
-        Du har som utgangspunkt rett til å angre kjøpet innen 14 dager fra du har mottatt prøvesettet, i samsvar med den svenske lagen om distansavtal og avtal utanför affärslokaler (distansavtalslagen).
+        Du har som utgangspunkt rett til å angre kjøpet innen 14 dager fra du har mottatt prøvesettet, i samsvar med den svenske distansavtalslagen (lag 2005:59 om distansavtal och avtal utanför affärslokaler).
       </p>
       <p style="margin-bottom:10px;">
         Hvis du gir oss beskjed innen 14 dager etter at du har mottatt prøvesettet om at du ikke vil gå videre med prøvetakingen, betaler vi tilbake hele kjøpesummen.
@@ -89,7 +89,7 @@
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">10. Endringer i vilkårene</h2>
       <p style="margin-bottom:28px;">
-        Vi kan komme til å endre disse vilkårene. Endringer gjelder for kjøp som gjøres etter at den oppdaterte versjonen er publisert — tidligere kjøp reguleres av vilkårene som gjaldt på kjøpstidspunktet.
+        Vi kan komme til å endre disse vilkårene. Endringer gjelder for kjøp som gjøres etter at den oppdaterte versjonen er publisert – tidligere kjøp reguleres av vilkårene som gjaldt på kjøpstidspunktet.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">11. Gjeldende lov og tvister</h2>

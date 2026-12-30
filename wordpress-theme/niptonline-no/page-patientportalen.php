@@ -32,7 +32,7 @@
           <p class="pp-done-b">Hvis det finnes en bestilling knyttet til adressen, har vi sendt lenken dit. Sjekk gjerne søppelposten hvis e-posten lar vente på seg.</p>
         </div>
 
-        <p class="pp-note">Av sikkerhetsgrunner sendes lenken alltid til e-postadressen som ble brukt ved bestillingen — aldri til en annen adresse.</p>
+        <p class="pp-note">Av sikkerhetsgrunner sendes lenken alltid til e-postadressen som ble brukt ved bestillingen – aldri til en annen adresse.</p>
       </div>
 
       <p class="reveal" style="margin-top:28px;font-size:14px;line-height:1.65;color:var(--body-text);text-align:center;">
