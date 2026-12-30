@@ -52,7 +52,7 @@
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">En tvilling som ikke utviklet seg videre</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Har svangerskapet startet som et tvillingsvangerskap der det ene anlegget ikke utviklet seg videre, kan DNA fra det bli værende i blodet en tid og påvirke analysen. Oppgi det i bestillingen hvis du vet at dette gjelder deg, så har legen din den opplysningen.</p>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Har svangerskapet startet som et tvillingsvangerskap der det ene fosteret sluttet å utvikle seg, kan DNA fra det bli værende i blodet en tid og påvirke analysen. Oppgi det i bestillingen hvis du vet at dette gjelder deg, så har legen din den opplysningen.</p>
         </div>
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);border-bottom:1px solid var(--mist);">
