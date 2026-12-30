@@ -157,7 +157,7 @@
 
           <label class="niptco-consent">
             <input type="checkbox" id="niptco-agree" name="agree" required>
-            <span>Jag har läst och godkänner <a href="/kopvillkor/" target="_blank" rel="noopener">köpvillkoren</a> och <a href="/integritetspolicy/" target="_blank" rel="noopener">integritetspolicyn</a>, och samtycker till att provet analyseras av Life Genomics.</span>
+            <span>Jag har läst och godkänner <a href="/kjopsvilkar/" target="_blank" rel="noopener">köpvillkoren</a> och <a href="/personvern/" target="_blank" rel="noopener">integritetspolicyn</a>, och samtycker till att provet analyseras av Life Genomics.</span>
           </label>
           <p class="niptco-msg" data-msg="agree" style="text-align:left;"></p>
         </div>

@@ -26,12 +26,12 @@ html.has-nipt-pkg .nipt-cart-link{display:inline-flex}
     $nipt_nav = [
       'om-oss'          => 'Om oss',
       'om-nipt'         => 'Om NIPT',
-      'sa-gar-det-till' => 'Slik fungerer det',
-      'har-finns-vi'    => 'Her finner du oss',
+      'slik-fungerer-det' => 'Slik fungerer det',
+      'her-finner-du-oss'    => 'Her finner du oss',
       'nipt-pris'       => 'Priser',
-      'jamfor-provpaket' => 'Sammenlign pakker',
+      'sammenlign-pakker' => 'Sammenlign pakker',
       'faktakollen'     => 'Faktasjekken',
-      'vanliga-fragor'  => 'Vanlige spørsmål',
+      'vanlige-sporsmal'  => 'Vanlige spørsmål',
     ];
     function niptonline_nav_links( $nav ) {
       foreach ( $nav as $slug => $label ) :
@@ -71,7 +71,7 @@ html.has-nipt-pkg .nipt-cart-link{display:inline-flex}
       <div class="nipt-mobile-actions">
         <div class="nipt-actions-stack">
           <div class="nipt-actions-row">
-            <a href="<?php echo esc_url( home_url( '/patientportalen/' ) ); ?>" class="nipt-account-link" aria-label="Mine sider – pasientportalen" title="Mine sider"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" stroke="currentColor" stroke-width="1.7"/><path d="M4.9 20.2c.7-3.5 3.6-5.6 7.1-5.6s6.4 2.1 7.1 5.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></a>
+            <a href="<?php echo esc_url( home_url( '/pasientportalen/' ) ); ?>" class="nipt-account-link" aria-label="Mine sider – pasientportalen" title="Mine sider"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" stroke="currentColor" stroke-width="1.7"/><path d="M4.9 20.2c.7-3.5 3.6-5.6 7.1-5.6s6.4 2.1 7.1 5.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></a>
             <?php niptonline_cta_group( 'pill-sm' ); ?>
           </div>
         </div>
@@ -87,7 +87,7 @@ html.has-nipt-pkg .nipt-cart-link{display:inline-flex}
       <aside class="nipt-nav-aside">
         <p class="eyebrow">Veiledning</p>
         <p class="nipt-nav-aside-h">Usikker på hvilken pakke som passer?</p>
-        <a class="nipt-nav-aside-link" href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>">Sammenlign pakker &rarr;</a>
+        <a class="nipt-nav-aside-link" href="<?php echo esc_url( home_url( '/sammenlign-pakker/' ) ); ?>">Sammenlign pakker &rarr;</a>
         <span class="nipt-nav-aside-mark" aria-hidden="true"></span>
       </aside>
     </div>

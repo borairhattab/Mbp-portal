@@ -16,7 +16,7 @@ NPLUG="public_html/wp-content/plugins/niptonline-checkout"; LN="wordpress-plugin
 NEWDIR="no-ny"; ND="public_html/$NEWDIR"; PREFIX="no_"
 SITE="https://minablodprover.se"; NIPT="https://niptonline.se"; API="$SITE/wp-json/mbp/v1"; NEWURL="$NIPT/$NEWDIR"
 SEC="templates/kassa-no.php"
-SLUGS="nipt-pris sa-gar-det-till har-finns-vi kassa tack kontakt kopvillkor integritetspolicy cookie-policy vanliga-fragor om-oss om-nipt nipt-tillforlitlighet nipt-begransningar nipt-barnets-kon nipt-tvillingar privat-nipt jamfor-provpaket patientportalen nipt-process avslojande"
+SLUGS="nipt-pris slik-fungerer-det her-finner-du-oss kassa tack kontakt kjopsvilkar personvern cookie-policy vanlige-sporsmal om-oss om-nipt nipt-treffsikkerhet nipt-begrensninger nipt-barnets-kjonn nipt-tvillinger privat-nipt sammenlign-pakker pasientportalen nipt-process avslojande"
 mk()  { ssh -i "$MKEY" -o BatchMode=yes -o ConnectTimeout=30 "$MH" "$@"; }
 nk()  { ssh -i "$NKEY" -o BatchMode=yes -o ConnectTimeout=30 "$NH" "$@"; }
 nup() { scp -q -i "$NKEY" -o BatchMode=yes "$1" "$NH:$2"; }

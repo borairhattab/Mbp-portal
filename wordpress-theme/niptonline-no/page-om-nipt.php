@@ -13,7 +13,7 @@
         </p>
         <div class="hero-anim-3" style="display:flex;align-items:center;gap:26px;margin-top:34px;flex-wrap:wrap;">
           <a href="<?php echo esc_url( home_url( '/' ) ); ?>#priser" class="pill-btn pill-rose">Bestill NIPT</a>
-          <a href="<?php echo esc_url( home_url( '/sa-gar-det-till/' ) ); ?>" class="text-link">Slik foregår det <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a href="<?php echo esc_url( home_url( '/slik-fungerer-det/' ) ); ?>" class="text-link">Slik foregår det <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
       </div>
       <div class="reveal" style="border-radius:var(--r-card);overflow:hidden;height:480px;">
@@ -138,13 +138,13 @@
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">NIPT i Norge eller i Sverige</h3>
           <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Uten henvisning, fra 5 290 NOK.</p>
         </a>
-        <?php if ( niptonline_has_page( 'nipt-tvillingar' ) ) : ?>
-        <a href="<?php echo esc_url( home_url( '/nipt-tvillingar/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
+        <?php if ( niptonline_has_page( 'nipt-tvillinger' ) ) : ?>
+        <a href="<?php echo esc_url( home_url( '/nipt-tvillinger/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">NIPT ved tvillinger</h3>
           <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Twins Basic og Twins Pro.</p>
         </a>
         <?php endif; ?>
-        <a href="<?php echo esc_url( home_url( '/nipt-begransningar/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
+        <a href="<?php echo esc_url( home_url( '/nipt-begrensninger/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">Begrensninger ved NIPT</h3>
           <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Hva testen ikke kan oppdage.</p>
         </a>
@@ -154,15 +154,15 @@
           <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Tidligste mulige tidspunkt.</p>
         </a>
         <?php endif; ?>
-        <a href="<?php echo esc_url( home_url( '/nipt-tillforlitlighet/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
+        <a href="<?php echo esc_url( home_url( '/nipt-treffsikkerhet/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">Hvor pålitelig er NIPT?</h3>
           <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Treffsikkerhet forklart.</p>
         </a>
-        <a href="<?php echo esc_url( home_url( '/nipt-barnets-kon/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
+        <a href="<?php echo esc_url( home_url( '/nipt-barnets-kjonn/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">Kan NIPT vise barnets kjønn?</h3>
           <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Gratis tilvalg i alle pakker.</p>
         </a>
-        <a href="<?php echo esc_url( home_url( '/vanliga-fragor/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
+        <a href="<?php echo esc_url( home_url( '/vanlige-sporsmal/' ) ); ?>" class="card-lift" style="display:block;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;text-decoration:none;">
           <h3 style="font-size:15px;font-family:var(--font-sans);font-weight:700;color:var(--ink);margin:0;">Vanlige spørsmål</h3>
           <p style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--body-text);">Alle spørsmål og svar samlet.</p>
         </a>

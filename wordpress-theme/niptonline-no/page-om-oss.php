@@ -154,7 +154,7 @@
       <h2 class="heading-lg" style="font-size:32px;line-height:1.2;color:var(--white);">Vi er her for deg</h2>
       <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Har du spørsmål om testen, bestillingen eller noe annet? Send oss en e-post – vi svarer innen 24 timer, alle dager hele året.</p>
       <a href="mailto:info@niptonline.se" class="pill-btn pill-white" style="margin-top:30px;">info@niptonline.se</a>
-      <p style="margin:18px 0 0;"><a href="<?php echo esc_url( home_url( '/patientportalen/' ) ); ?>" style="font-size:14px;font-weight:600;color:var(--white);text-decoration:underline;">Til pasientportalen &rarr;</a></p>
+      <p style="margin:18px 0 0;"><a href="<?php echo esc_url( home_url( '/pasientportalen/' ) ); ?>" style="font-size:14px;font-weight:600;color:var(--white);text-decoration:underline;">Til pasientportalen &rarr;</a></p>
       <p style="margin:30px auto 0;max-width:460px;font-size:14px;line-height:1.65;color:rgba(255,255,255,0.72);font-style:italic;">Obs! Har du bestilt NIPT og trenger å kontakte oss, er det enklest via pasientportalen. Der kan du skrive melding direkte til legen din. Lenken til pasientportalen finner du i ordrebekreftelsen du fikk på e-post.</p>
     </div>
   </section>

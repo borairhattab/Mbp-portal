@@ -63,7 +63,7 @@ get_header(); ?>
           </div>
           <h3 class="h-benefit" style="font-size:17px;line-height:1.3;">Velg klinikk</h3>
           <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">Velg klinikk i Sverige. I Strömstad (kun mandager) ligger prøvesettet klart for deg. Til andre klinikker får du det sendt gratis hjem til Norge – husk å ta det med til prøvetakingen. Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser.</p>
-          <a class="text-link" href="<?php echo esc_url( home_url( '/har-finns-vi/#karta' ) ); ?>" style="margin-top:12px;font-size:13.5px;">Se klinikkene på kartet →</a>
+          <a class="text-link" href="<?php echo esc_url( home_url( '/her-finner-du-oss/#karta' ) ); ?>" style="margin-top:12px;font-size:13.5px;">Se klinikkene på kartet →</a>
         </div>
         <div class="mobile-step-card" style="scroll-snap-align:center;flex:0 0 78%;max-width:300px;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:18px;box-sizing:border-box;">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
@@ -128,7 +128,7 @@ get_header(); ?>
             <div class="eyebrow" id="panel-eyebrow">Steg 1 av 4</div>
             <h2 style="font-size:24px;line-height:1.25;margin-top:8px;" id="panel-title">Bestill og betal</h2>
             <p style="margin-top:10px;font-size:14px;line-height:1.6;color:var(--body-text);" id="panel-desc">Velg prøvepakke og betal med kort eller Klarna. Du får en bekreftelse på e-post og tilgang til din egen pasientportal.</p>
-            <a class="text-link" id="panel-link" href="<?php echo esc_url( home_url( '/har-finns-vi/#karta' ) ); ?>" style="margin-top:14px;display:none;">Se klinikkene på kartet →</a>
+            <a class="text-link" id="panel-link" href="<?php echo esc_url( home_url( '/her-finner-du-oss/#karta' ) ); ?>" style="margin-top:14px;display:none;">Se klinikkene på kartet →</a>
           </div>
         </div>
 

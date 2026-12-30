@@ -66,7 +66,7 @@ function niptonline_render_faktakollen_syndrom_page( $slug ) {
 				<p class="fkl-cta-b">NIPT kan screene for denne tilstanden. Hvilke avvik som er med, avhenger av hvilken prøvepakke du velger. Vi sender prøvesettet innen 24 timer, og det finnes over 150 prøvetakingssteder i Sverige.</p>
 				<div class="fkl-cta-links">
 					<a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn pill-rose pill-sm">Se prøvepakker &amp; priser</a>
-					<a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" class="text-link">Sammenlign hva som er med <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+					<a href="<?php echo esc_url( home_url( '/sammenlign-pakker/' ) ); ?>" class="text-link">Sammenlign hva som er med <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
 				</div>
 			</div>
 

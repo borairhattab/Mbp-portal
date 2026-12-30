@@ -21,7 +21,7 @@
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">1. Om vilkårene</h2>
       <p style="margin-bottom:28px;">
-        Disse vilkårene gjelder for kjøp av prøvepakker og tjenester via niptonline.se («vi», «oss»), som drives av <strong>Galenius Health AB</strong> (org.nr. 559522-9054), et svensk selskap. Ved å gjennomføre et kjøp godtar du disse vilkårene. Les også <a href="<?php echo esc_url( home_url( '/integritetspolicy/' ) ); ?>">personvernerklæringen</a> vår for informasjon om hvordan vi behandler personopplysningene dine.
+        Disse vilkårene gjelder for kjøp av prøvepakker og tjenester via niptonline.se («vi», «oss»), som drives av <strong>Galenius Health AB</strong> (org.nr. 559522-9054), et svensk selskap. Ved å gjennomføre et kjøp godtar du disse vilkårene. Les også <a href="<?php echo esc_url( home_url( '/personvern/' ) ); ?>">personvernerklæringen</a> vår for informasjon om hvordan vi behandler personopplysningene dine.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">2. Bestilling og priser</h2>
@@ -37,7 +37,7 @@
       <p style="margin-bottom:10px;">Etter bestillingen:</p>
       <ol style="margin:0 0 12px;padding-left:20px;">
         <li style="margin-bottom:8px;">Du velger klinikk i Sverige. Velger du klinikken i Strömstad, ligger prøvesettet klart der. Velger du en annen klinikk, sender vi prøvesettet hjem til deg med post.</li>
-        <li style="margin-bottom:8px;">Du tar blodprøven på en av de tilknyttede klinikkene våre i Sverige (se <a href="<?php echo esc_url( home_url( '/har-finns-vi/' ) ); ?>">Her finner du oss</a>) – eller hos din egen helsetilbyder i Sverige. Prøvetaking kan tidligst skje fra svangerskapsuke 10+0. <strong>Blodprøven må tas i Sverige.</strong> Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser.</li>
+        <li style="margin-bottom:8px;">Du tar blodprøven på en av de tilknyttede klinikkene våre i Sverige (se <a href="<?php echo esc_url( home_url( '/her-finner-du-oss/' ) ); ?>">Her finner du oss</a>) – eller hos din egen helsetilbyder i Sverige. Prøvetaking kan tidligst skje fra svangerskapsuke 10+0. <strong>Blodprøven må tas i Sverige.</strong> Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser.</li>
         <li style="margin-bottom:8px;">Etter prøvetakingen leverer du selv prøven hos et PostNord-ombud i Sverige. Prøven sendes videre til samarbeidspartneren vår, et uavhengig, akkreditert laboratorium, for analyse. Før analysen påbegynnes, må du signere laboratoriets eget samtykkeskjema, som sendes til deg på e-post separat – analysen påbegynnes ikke før det er signert.</li>
         <li style="margin-bottom:0;">Prøvesvaret ditt leveres vanligvis innen 6–10 virkedager via den krypterte pasientportalen vår.</li>
       </ol>

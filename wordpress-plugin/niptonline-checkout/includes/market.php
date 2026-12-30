@@ -81,7 +81,7 @@ function niptco_config_no(): array {
 		'clinics'       => niptco_get_clinic_list(),
 		// Orterna närmast gränsen först (ägarens ordning 2026-12-21), sedan resten i bokstavsordning. Strömstad är kliniken i klinikportalen.
 		'priorityOrts'  => [ 'Karlstad', 'Östersund', 'Hede', 'Kiruna', 'Stockholm', 'Göteborg' ],
-		'mapUrl'        => home_url( defined( 'NIPTCO_MAP_PATH' ) ? NIPTCO_MAP_PATH : '/har-finns-vi/' ),
+		'mapUrl'        => home_url( defined( 'NIPTCO_MAP_PATH' ) ? NIPTCO_MAP_PATH : '/her-finner-du-oss/' ),
 		'kitFeeDefault' => 0, // används bara om paketsvaret saknar kit_fee; frakten ingår i priset
 		'stromstad'     => [
 			'address'    => defined( 'NIPTCO_STROMSTAD_ADDRESS' ) ? (string) NIPTCO_STROMSTAD_ADDRESS : '',

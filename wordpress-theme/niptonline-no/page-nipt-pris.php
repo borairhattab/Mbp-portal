@@ -31,7 +31,7 @@
       </p>
 
       <p class="reveal" style="margin-top:18px;">
-        <a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" class="text-link">Se nøyaktig hva som er med i hver pakke <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a href="<?php echo esc_url( home_url( '/sammenlign-pakker/' ) ); ?>" class="text-link">Se nøyaktig hva som er med i hver pakke <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </p>
     </div>
   </section>
@@ -92,7 +92,7 @@
       <h2 class="heading-lg reveal" style="font-size:30px;margin-bottom:28px;">Det du lurer på om prisen</h2>
       <div class="reveal"><div id="faq-list"></div></div>
       <p class="reveal" style="margin-top:28px;">
-        <a href="<?php echo esc_url( home_url( '/vanliga-fragor/' ) ); ?>" class="pill-btn pill-rose">Flere vanlige spørsmål</a>
+        <a href="<?php echo esc_url( home_url( '/vanlige-sporsmal/' ) ); ?>" class="pill-btn pill-rose">Flere vanlige spørsmål</a>
       </p>
     </div>
   </section>

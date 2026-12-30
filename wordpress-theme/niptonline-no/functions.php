@@ -96,7 +96,7 @@ add_theme_support( 'post-thumbnails' );
 
 
 /**
- * Complianz (2026-09-16): registrera Provio-kartan (/har-finns-vi/) mot
+ * Complianz (2026-09-16): registrera Provio-kartan (/her-finner-du-oss/) mot
  * den BEFINTLIGA "Google Maps"-tjänsten i Complianz (samma slug som
  * integrations/services/google-maps.php använder), inte som en egen ny
  * tjänst – kartan visar faktiskt Google Maps, Provio är bara mellanhanden.
@@ -137,7 +137,7 @@ add_filter( 'cmplz_document_html', function ( $html ) {
 /**
  * Paketpriser på ett enda ställe, för strukturerad data.
  *
- * Priskorten (startsidan, /nipt-pris/, /har-finns-vi/, stadssidorna) renderas alla
+ * Priskorten (startsidan, /nipt-pris/, /her-finner-du-oss/, stadssidorna) renderas alla
  * av niptonline_tier_cards() ur den här listan (2026-10-25). Jämförelsetabellen i
  * front-page.php och page-jamfor-provpaket.php är fortfarande hårdkodad, och det
  * DEBITERADE priset hämtas live från minablodprover.se. Vid prisändring: uppdatera
@@ -405,11 +405,11 @@ function niptonline_seo_meta() {
             'title' => 'NIPT i Norge eller i Sverige? Slik er forskjellen',
             'desc'  => 'NIPT i Norge undersøker trisomi 13, 18 og 21. I Sverige kan du få utvidet analyse med kjønnskromosomer, kjønn og mikrodelesjoner. Fra 5 290 NOK.',
         ],
-        'nipt-tvillingar' => [
+        'nipt-tvillinger' => [
             'title' => 'NIPT ved tvillinger – Twins Basic og Twins Pro',
             'desc'  => 'NIPT kan tas ved tvillingsvangerskap fra uke 10+0. Twins Basic 5 290 NOK, Twins Pro 7 490 NOK. Slik skiller analysen seg: kjønn per foster og kjønnskromosomavvik.',
         ],
-        'nipt-begransningar' => [
+        'nipt-begrensninger' => [
             'title' => 'Begrensninger ved NIPT – hva testen ikke kan oppdage',
             'desc'  => 'NIPT er en screeningtest, ikke en diagnose. Lav føtal fraksjon, mosaikk, tvillinger og hva som ligger utenfor testens rekkevidde – forklart før du bestiller.',
         ],
@@ -417,11 +417,11 @@ function niptonline_seo_meta() {
             'title' => 'Fra hvilken uke kan man ta NIPT? Uke 10+0',
             'desc'  => 'NIPT kan tas fra fullført svangerskapsuke 10 (10+0) og resten av svangerskapet. Slik henger føtal fraksjon og ultralyd sammen i tid.',
         ],
-        'nipt-tillforlitlighet' => [
+        'nipt-treffsikkerhet' => [
             'title' => 'Hvor pålitelig er NIPT? Treffsikkerhet forklart',
             'desc'  => 'NIPT oppdager omtrent 99 % av Downs syndrom med svært få falske alarmer. Slik fungerer treffsikkerheten, og hvorfor et avvikende svar alltid bekreftes.',
         ],
-        'nipt-barnets-kon' => [
+        'nipt-barnets-kjonn' => [
             'title' => 'Kan NIPT vise barnets kjønn? Slik fungerer det',
             'desc'  => 'NIPT kan vise barnets kjønn fra uke 10+0 ved å analysere Y-kromosommateriale. Gratis tilvalg i alle pakkene, med blodprøve i Sverige. Slik er det ved tvillinger.',
         ],
@@ -429,19 +429,19 @@ function niptonline_seo_meta() {
             'title' => 'Hva er NIPT? Blodprøve for kromosomavvik og kjønn',
             'desc'  => 'NIPT er en blodprøve fra svangerskapsuke 10+0 som vurderer sannsynligheten for kromosomavvik. Slik fungerer den, hva den viser og hva et svar betyr.',
         ],
-        'sa-gar-det-till' => [
+        'slik-fungerer-det' => [
             'title' => 'Slik går det til – fra bestilling til NIPT-svar',
             'desc'  => 'Fire steg: bestill og betal, velg klinikk i Sverige, ta blodprøven og få svaret i pasientportalen innen 6–10 virkedager.',
         ],
-        'har-finns-vi' => [
+        'her-finner-du-oss' => [
             'title' => 'NIPT-prøvetaking i Sverige – Strömstad og over ' . niptonline_n_total() . ' andre steder',
             'desc'  => 'Velg klinikk for NIPT i Sverige. I Strömstad (mandager) trenger du ikke prøvesett hjem; velger du en annen klinikk, sender vi det til deg.',
         ],
-        'jamfor-provpaket' => [
+        'sammenlign-pakker' => [
             'title' => 'Sammenlign NIPT-pakker – Basic, Standard og Pro',
             'desc'  => 'Se nøyaktig hva som er med i hver prøvepakke: trisomier, kjønnskromosomavvik, 92 mikrodelesjonssyndromer og tvillingalternativer. Priser fra 5 290 NOK.',
         ],
-        'vanliga-fragor' => [
+        'vanlige-sporsmal' => [
             'title' => 'Vanlige spørsmål om NIPT for gravide i Norge',
             'desc'  => 'Svar om NIPT i Sverige for norske kvinner: regler, klinikk, prøvesett, pris, svar og oppfølging hjemme.',
         ],
@@ -453,12 +453,12 @@ function niptonline_seo_meta() {
             'title' => 'Faktasjekken – syndromer og kromosomavvik forklart',
             'desc'  => 'Saklige fakta på vanlig norsk om syndromene og kromosomavvikene NIPT kan oppdage – fra Downs syndrom til sjeldne mikrodelesjoner.',
         ],
-        'patientportalen' => [
+        'pasientportalen' => [
             'title' => 'Pasientportalen – følg NIPT-undersøkelsen din',
             'desc'  => 'Følg undersøkelsen din, les prøvesvaret og skriv til legen din. Her kan du også få lenken din sendt på nytt.',
         ],
-        'kopvillkor'       => [ 'title' => 'Kjøpsvilkår',       'desc' => 'Vilkår for kjøp av NIPT hos Nipt Online: bestilling, priser, levering, angrerett og tilbakebetaling.' ],
-        'integritetspolicy'=> [ 'title' => 'Personvern',         'desc' => 'Slik behandler Nipt Online personopplysningene og helseopplysningene dine.' ],
+        'kjopsvilkar'       => [ 'title' => 'Kjøpsvilkår',       'desc' => 'Vilkår for kjøp av NIPT hos Nipt Online: bestilling, priser, levering, angrerett og tilbakebetaling.' ],
+        'personvern'=> [ 'title' => 'Personvern',         'desc' => 'Slik behandler Nipt Online personopplysningene og helseopplysningene dine.' ],
         'cookie-policy'    => [ 'title' => 'Informasjonskapsler', 'desc' => 'Slik bruker Nipt Online informasjonskapsler.' ],
         'en' => [
             'title' => 'NIPT in Sweden – Swedac-accredited analysis',
@@ -739,9 +739,9 @@ function niptonline_no_sample_warning( $extra_class = '' ) {
  */
 function niptonline_lite_pages() {
   return [
-    'nipt-pris', 'sa-gar-det-till', 'har-finns-vi', 'kassa', 'tack', 'kontakt', 'kopvillkor', 'integritetspolicy',
-    'cookie-policy', 'vanliga-fragor', 'om-oss', 'om-nipt', 'nipt-tillforlitlighet', 'nipt-begransningar',
-    'nipt-barnets-kon', 'nipt-tvillingar', 'privat-nipt', 'jamfor-provpaket', 'patientportalen', 'nipt-process', 'avslojande',
+    'nipt-pris', 'slik-fungerer-det', 'her-finner-du-oss', 'kassa', 'tack', 'kontakt', 'kjopsvilkar', 'personvern',
+    'cookie-policy', 'vanlige-sporsmal', 'om-oss', 'om-nipt', 'nipt-treffsikkerhet', 'nipt-begrensninger',
+    'nipt-barnets-kjonn', 'nipt-tvillinger', 'privat-nipt', 'sammenlign-pakker', 'pasientportalen', 'nipt-process', 'avslojande',
   ];
 }
 function niptonline_has_page( $slug ) {
@@ -1018,7 +1018,7 @@ function niptonline_lab_block( $link = true ) {
 /**
  * Renderar provpaketskorten från niptonline_packages().
  *
- * Används av startsidan, /nipt-pris/, /har-finns-vi/ och stadssidorna. Priser, namn och
+ * Används av startsidan, /nipt-pris/, /her-finner-du-oss/ och stadssidorna. Priser, namn och
  * köplänkar (/kassa/?paket=<slug>) kommer bara härifrån. Jämförelsetabellen i
  * page-jamfor-provpaket.php är fortfarande hårdkodad och bör på sikt läsa från samma källa.
  *
@@ -1206,7 +1206,7 @@ function niptonline_ort_names( $key ) {
 function niptonline_clinic_link( $c ) {
     if ( ! empty( $c['id'] ) ) {
         return [
-            'url'      => esc_url( home_url( '/har-finns-vi/?klinik=' . rawurlencode( $c['id'] ) . '#provio-map' ) ),
+            'url'      => esc_url( home_url( '/her-finner-du-oss/?klinik=' . rawurlencode( $c['id'] ) . '#provio-map' ) ),
             'external' => false,
             'label'    => 'Vis på kartet – åpningstider og bestilling',
         ];

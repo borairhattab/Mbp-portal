@@ -19,7 +19,7 @@ $groups = [
     [ 'q' => 'Kan jeg ta prøven i Norge med prøvesettet fra dere?',
       'a' => 'Nei, ikke hvis du vil ha utvidet NIPT. Blodprøven må tas hos en klinikk i Sverige. Vi samarbeider dessverre ikke med noen klinikk i Norge. Bruker du prøvesettet vårt til å ta prøven i Norge, kan vi etter gjeldende regelverk ikke tilby analyse utover trisomi 21, 18 og 13.' ],
     [ 'q' => 'Hvor tar jeg blodprøven?',
-      'a' => 'På en klinikk i Sverige som du velger selv. I Strömstad tar vi prøver kun på mandager, og det finnes også prøvetakingssteder mange andre steder i Sverige. Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser. ' . $link( '/har-finns-vi/', 'Her finner du oss' ) . '.' ],
+      'a' => 'På en klinikk i Sverige som du velger selv. I Strömstad tar vi prøver kun på mandager, og det finnes også prøvetakingssteder mange andre steder i Sverige. Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser. ' . $link( '/her-finner-du-oss/', 'Her finner du oss' ) . '.' ],
     [ 'q' => 'Hvordan får jeg prøvesettet?',
       'a' => 'Velger du Strömstad, ligger prøvesettet klart for deg på klinikken. Velger du en annen klinikk, får du det sendt gratis hjem til Norge. Husk å ta det med til prøvetakingen i Sverige.' ],
     [ 'q' => 'Hvordan kommer prøven til laboratoriet?',
@@ -36,7 +36,7 @@ $groups = [
     [ 'q' => 'Er NIPT en diagnostisk test?',
       'a' => 'Nei, NIPT er en screeningtest, ikke en diagnostisk test. Den erstatter ikke medisinsk rådgivning, diagnose, ultralyd eller behandling. Ved forhøyet risiko bør svaret bekreftes med en diagnostisk prøve.' ],
     [ 'q' => 'Hva er forskjellen på prøvepakkene?',
-      'a' => 'Basic dekker de tre vanligste trisomiene. Standard legger til kjønnskromosomavvik. Pro er den mest omfattende analysen, med flere kromosomavvik og mikrodelesjonssyndromer. Venter du tvillinger, velger du Twins Basic eller Twins Pro. ' . $link( '/jamfor-provpaket/', 'Sammenlign prøvepakkene' ) . '.' ],
+      'a' => 'Basic dekker de tre vanligste trisomiene. Standard legger til kjønnskromosomavvik. Pro er den mest omfattende analysen, med flere kromosomavvik og mikrodelesjonssyndromer. Venter du tvillinger, velger du Twins Basic eller Twins Pro. ' . $link( '/sammenlign-pakker/', 'Sammenlign prøvepakkene' ) . '.' ],
   ] ],
 
   [ 'title' => 'Prøvetaking, betaling og levering', 'items' => [
@@ -49,7 +49,7 @@ $groups = [
     [ 'q' => 'Hvor analyseres prøven?',
       'a' => 'Hos samarbeidspartneren vår Life Genomics i Gøteborg – Sveriges eneste privateide akkrediterte NIPT-laboratorium, akkreditert av Swedac etter ISO 15189.' ],
     [ 'q' => 'Hvor kan man ta prøven?',
-      'a' => 'På over ' . $steder . ' prøvetakingssteder på over ' . $orter . ' steder i hele Sverige. ' . $link( '/har-finns-vi/', 'Finn en klinikk' ) . '.' ],
+      'a' => 'På over ' . $steder . ' prøvetakingssteder på over ' . $orter . ' steder i hele Sverige. ' . $link( '/her-finner-du-oss/', 'Finn en klinikk' ) . '.' ],
   ] ],
 
   [ 'title' => 'Pris', 'items' => [
@@ -99,7 +99,7 @@ $groups = [
     [ 'q' => 'Når passer det ikke med NIPT?',
       'a' => 'NIPT kan ikke utføres ved: svangerskapsuke under 10+0, svangerskap med 3 eller flere fostre, vanishing twin syndrome (kan godkjennes hvis utviklingsstansen skjedde før uke 8 og det har gått minst 8 uker), blodoverføring med hvite blodceller siste året, cellulær immunterapi med eksogent DNA hvis det har gått mindre enn 4 uker, stamcellebehandling, benmargs- eller organtransplantasjon, aktiv kreftsykdom, eller hvis en av foreldrene har en unormal karyotype. Testens pålitelighet kan bli lavere ved høy BMI.' ],
     [ 'q' => 'Kan man ta NIPT ved tvillingsvangerskap?',
-      'a' => 'Ja. Vi har to egne prøvepakker for tvillinger, Twins Basic og Twins Pro, som begge analyserer trisomi 13, 18 og 21. To ting er annerledes enn ved ett foster: kjønnskromosomavvik kan ikke analyseres, og kjønnet kan bare oppgis som «bare jenter» eller «minst én gutt». Mikrodelesjonen 22q11.2 (DiGeorges syndrom) er med i Twins Pro. ' . ( niptonline_has_page( 'nipt-tvillingar' ) ? $link( '/nipt-tvillingar/', 'Les mer om NIPT ved tvillinger' ) . '.' : '' ) ],
+      'a' => 'Ja. Vi har to egne prøvepakker for tvillinger, Twins Basic og Twins Pro, som begge analyserer trisomi 13, 18 og 21. To ting er annerledes enn ved ett foster: kjønnskromosomavvik kan ikke analyseres, og kjønnet kan bare oppgis som «bare jenter» eller «minst én gutt». Mikrodelesjonen 22q11.2 (DiGeorges syndrom) er med i Twins Pro. ' . ( niptonline_has_page( 'nipt-tvillinger' ) ? $link( '/nipt-tvillinger/', 'Les mer om NIPT ved tvillinger' ) . '.' : '' ) ],
     [ 'q' => 'Kan IVF påvirke NIPT?',
       'a' => 'Laboratoriet må vite om det er gjort IVF, særlig ved donert egg, slik at prøven kan vurderes etter riktig analyseprosedyre. Sikkerheten og kvaliteten på resultatet påvirkes ikke.' ],
     [ 'q' => 'Kan jeg ta NIPT hvis jeg er blitt gravid med eggdonasjon?',
@@ -109,7 +109,7 @@ $groups = [
     [ 'id' => 'behover-jag-remiss-for-nipt', 'q' => 'Trenger jeg henvisning?',
       'a' => 'Nei. Du bestiller NIPT selv direkte hos oss – du trenger ingen henvisning fra lege eller jordmor. Gå likevel til de vanlige kontrollene; NIPT erstatter ikke svangerskapsomsorgen, men er et tillegg du velger selv.' ],
     [ 'q' => 'Hvordan går jeg frem hvis jeg vil ta NIPT?',
-      'a' => 'Bestill hos Nipt Online og velg klinikk i Sverige. ' . $link( '/sa-gar-det-till/', 'Slik går det til' ) . '.' ],
+      'a' => 'Bestill hos Nipt Online og velg klinikk i Sverige. ' . $link( '/slik-fungerer-det/', 'Slik går det til' ) . '.' ],
     [ 'q' => 'Hva bør man tenke på før man tar NIPT?',
       'a' => 'Det er opp til deg om du vil ta testen. Valget kan vekke vanskelige følelser og etiske spørsmål om hva man gjør hvis svaret ikke blir som man håper.' ],
   ] ],
@@ -120,7 +120,7 @@ $groups = [
     [ 'q' => 'Kan NIPT analysere mikrodelesjoner?',
       'a' => 'Ja. Vi analyserer 92 ulike mikrodelesjons- og mikroduplikasjonssyndromer, inkludert 22q11.2 (DiGeorges syndrom). Velg da Pro-pakken.' ],
     [ 'id' => 'kan-nipt-visa-barnets-kon-2', 'q' => 'Kan NIPT vise barnets kjønn?',
-      'a' => 'Ja. NIPT kan påvise om det finnes Y-kromosommateriale i prøven, fra samme tidspunkt som de andre resultatene (10+0). Kjønnsbestemmelse er et gratis tilvalg i alle pakkene. Ved tvillingsvangerskap kan svaret bare oppgis som «bare jenter» eller «minst én gutt». ' . $link( '/nipt-barnets-kon/', 'Les mer' ) . '.' ],
+      'a' => 'Ja. NIPT kan påvise om det finnes Y-kromosommateriale i prøven, fra samme tidspunkt som de andre resultatene (10+0). Kjønnsbestemmelse er et gratis tilvalg i alle pakkene. Ved tvillingsvangerskap kan svaret bare oppgis som «bare jenter» eller «minst én gutt». ' . $link( '/nipt-barnets-kjonn/', 'Les mer' ) . '.' ],
     [ 'q' => 'Kan man se sannsynligheten for ADHD med NIPT?',
       'a' => 'Nei, testen er ikke laget for å oppdage ADHD.' ],
     [ 'q' => 'Hva er trisomi?',

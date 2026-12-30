@@ -442,7 +442,7 @@ get_header(); ?>
         </div>
       </div>
       <p class="reveal" style="margin-top:32px;">
-        <a href="<?php echo esc_url( home_url( '/vanliga-fragor/' ) ); ?>" class="pill-btn pill-rose">Flere vanlige spørsmål</a>
+        <a href="<?php echo esc_url( home_url( '/vanlige-sporsmal/' ) ); ?>" class="pill-btn pill-rose">Flere vanlige spørsmål</a>
       </p>
     </div>
   </section>

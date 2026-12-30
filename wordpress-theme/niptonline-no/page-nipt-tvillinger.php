@@ -39,7 +39,7 @@
         </div>
       </div>
       <p class="reveal" style="margin-top:22px;">
-        <a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" class="text-link">Se hele sammenligningen med ett foster <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a href="<?php echo esc_url( home_url( '/sammenlign-pakker/' ) ); ?>" class="text-link">Se hele sammenligningen med ett foster <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </p>
     </div>
   </section>

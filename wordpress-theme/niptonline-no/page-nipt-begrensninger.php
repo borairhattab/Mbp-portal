@@ -57,7 +57,7 @@
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);border-bottom:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">Tvillingsvangerskap</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Ved tvillinger kan kjønnskromosomavvik ikke vurderes i det hele tatt, og kjønnet kan ikke bestemmes for hvert foster. Et avvikende resultat kan ikke alltid knyttes til et bestemt foster. <?php if ( niptonline_has_page( 'nipt-tvillingar' ) ) : ?><a href="<?php echo esc_url( home_url( '/nipt-tvillingar/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">Les mer om NIPT ved tvillinger</a>.<?php endif; ?></p>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Ved tvillinger kan kjønnskromosomavvik ikke vurderes i det hele tatt, og kjønnet kan ikke bestemmes for hvert foster. Et avvikende resultat kan ikke alltid knyttes til et bestemt foster. <?php if ( niptonline_has_page( 'nipt-tvillinger' ) ) : ?><a href="<?php echo esc_url( home_url( '/nipt-tvillinger/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">Les mer om NIPT ved tvillinger</a>.<?php endif; ?></p>
         </div>
 
       </div>
@@ -73,7 +73,7 @@
         <ul style="margin:14px 0 0;padding-left:20px;">
           <li style="margin-bottom:8px;">Strukturelle misdannelser, for eksempel hjertefeil eller ryggmargsbrokk. De oppdages med ultralyd, ikke med blodprøve.</li>
           <li style="margin-bottom:8px;">Enkeltgensykdommer, som cystisk fibrose eller muskeldystrofi.</li>
-          <li style="margin-bottom:8px;">Kromosomavvik som ligger utenfor pakken du har valgt. Hvilke som er med, går frem av <a href="<?php echo esc_url( home_url( '/jamfor-provpaket/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">sammenligningen</a>.</li>
+          <li style="margin-bottom:8px;">Kromosomavvik som ligger utenfor pakken du har valgt. Hvilke som er med, går frem av <a href="<?php echo esc_url( home_url( '/sammenlign-pakker/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">sammenligningen</a>.</li>
           <li style="margin-bottom:0;">Forhold som oppstår senere i svangerskapet.</li>
         </ul>
         <p style="margin-top:16px;"><strong>NIPT erstatter derfor ikke ultralyd</strong>, og heller ikke den ordinære svangerskapsomsorgen. Du går til dine vanlige kontroller hos jordmor eller fastlege som vanlig.</p>

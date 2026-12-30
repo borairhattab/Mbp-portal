@@ -288,7 +288,7 @@ niptonline_landing_cta( [
 ?>
 
 <script>
-/* Djuplänk /har-finns-vi/#karta (t.ex. från "Så går det till"): se till att sidan faktiskt hamnar vid kartan
+/* Djuplänk /her-finner-du-oss/#karta (t.ex. från "Så går det till"): se till att sidan faktiskt hamnar vid kartan
    även när layouten ändras efter laddning (bilder, priskort, smooth scroll). */
 (function () {
   if (location.hash !== '#karta') return;

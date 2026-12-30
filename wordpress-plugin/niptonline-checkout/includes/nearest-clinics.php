@@ -94,7 +94,7 @@ function niptco_nearest_clinics( array $clinics, float $lat, float $lng, int $li
 			'phone'      => (string) ( $c['phone'] ?? '' ),
 			'tel'        => (string) ( $c['tel'] ?? '' ),
 			'bookUrl'    => ( stripos( $book, 'https://' ) === 0 ) ? $book : '',
-			'mapUrl'     => $id !== '' ? home_url( '/har-finns-vi/?klinik=' . rawurlencode( $id ) . '#provio-map' ) : '',
+			'mapUrl'     => $id !== '' ? home_url( ( ( function_exists( 'niptco_market' ) && 'NO' === niptco_market() ) ? '/her-finner-du-oss/' : '/har-finns-vi/' ) . '?klinik=' . rawurlencode( $id ) . '#provio-map' ) : '',
 			'_d'         => $dist,
 		];
 	}

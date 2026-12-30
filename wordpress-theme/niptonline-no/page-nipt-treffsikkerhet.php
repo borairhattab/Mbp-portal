@@ -39,7 +39,7 @@
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Treffsikkerhet og sannsynlighet er to forskjellige ting</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
         <p>At testen finner 99 prosent av tilfellene og sjelden gir falske positive svar, er det som gjør den treffsikker. Men <strong>hvor stor andel av et avvikende svar som senere viser seg å stemme, er ikke en fast egenskap ved testen.</strong> Det avhenger også av hvor vanlig tilstanden er i din situasjon, blant annet av alderen din – det samme testresultatet betyr derfor ulike ting for ulike personer.</p>
-        <p>Derfor bekreftes et avvikende resultat alltid med en diagnostisk prøve før noen beslutninger tas. <a href="<?php echo esc_url( home_url( '/nipt-begransningar/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">Les mer om begrensningene ved NIPT</a>.</p>
+        <p>Derfor bekreftes et avvikende resultat alltid med en diagnostisk prøve før noen beslutninger tas. <a href="<?php echo esc_url( home_url( '/nipt-begrensninger/' ) ); ?>" style="color:var(--rose-deep);font-weight:600;">Les mer om begrensningene ved NIPT</a>.</p>
       </div>
     </div>
   </section>
