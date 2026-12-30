@@ -97,7 +97,7 @@
         Svensk lag tillämpas på dessa villkor. Vid en eventuell tvist försöker vi alltid nå en överenskommelse med dig direkt.
       </p>
       <p style="margin-bottom:28px;">
-        Om vi inte kommer överens kan du vända dig till <strong>Allmänna reklamationsnämnden (ARN)</strong>, arn.se, eller använda EU-kommissionens plattform för tvistlösning online: <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener">ec.europa.eu/consumers/odr</a>.
+        Om vi inte kommer överens kan du vända dig till <strong>Allmänna reklamationsnämnden (ARN)</strong>, arn.se.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">12. Kontakt</h2>
