@@ -52,7 +52,7 @@
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">5. Levering</h2>
       <p style="margin-bottom:28px;">
-        Hvis du velger en annen klinikk enn Strömstad, sender vi prøvesettet med post til den adressen i Norge du oppga ved bestillingen. Frakten er inkludert i prisen. Hvis du velger klinikken i Strömstad, trenger du ikke prøvesett hjem — settet ligger klart på klinikken.
+        Hvis du velger en annen klinikk enn Strömstad, sender vi prøvesettet med post til den adressen i Norge du oppga ved bestillingen. Prøvesettet sendes innen 24 timer etter gjennomført bestilling. Frakt, toll og eventuelle andre avgifter ved innførsel til Norge er inkludert i prisen. Hvis du velger klinikken i Strömstad, trenger du ikke prøvesett hjem — settet ligger klart på klinikken.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">6. Angrerett</h2>
