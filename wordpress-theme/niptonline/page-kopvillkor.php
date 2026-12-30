@@ -97,7 +97,7 @@
         Svensk lag tillämpas på dessa villkor. Vid en eventuell tvist försöker vi alltid nå en överenskommelse med dig direkt.
       </p>
       <p style="margin-bottom:28px;">
-        Om vi inte kommer överens kan du ta upp saken med oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a>. Är du inte nöjd med vårt svar kan du vända dig till <strong>Inspektionen för vård och omsorg (IVO)</strong>, ivo.se. Har du drabbats av en patientskada kan du anmäla den till vår försäkringsgivare Folksam. Kontakta oss, så hjälper vi dig. Frågor om personuppgifter kan du ta upp med vårt dataskyddsombud på <a href="mailto:dpo@niptonline.se">dpo@niptonline.se</a> eller lämna till Integritetsskyddsmyndigheten (IMY). Tvister som inte kan lösas på annat sätt prövas av svensk domstol.
+        Om vi inte kommer överens kan du ta upp saken med oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a>. Är du inte nöjd med vårt svar kan du vända dig till <strong>Inspektionen för vård och omsorg (IVO)</strong>, ivo.se. Har du drabbats av en patientskada kan du anmäla den till vår patient- och ansvarsförsäkring hos Folksam. Kontakta oss, så hjälper vi dig. Frågor om personuppgifter kan du ta upp med vårt dataskyddsombud på <a href="mailto:dpo@niptonline.se">dpo@niptonline.se</a> eller lämna till Integritetsskyddsmyndigheten (IMY). Tvister som inte kan lösas på annat sätt prövas av svensk domstol.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">12. Kontakt</h2>
