@@ -80,7 +80,7 @@ $groups = [
     [ 'q' => 'Hvordan fungerer NIPT?',
       'a' => 'Under svangerskapet inneholder morens blod korte DNA-biter fra fosteret og morkaken. NIPT analyserer dette DNA-et for å vurdere sannsynligheten for Downs syndrom (trisomi 21) og andre kromosomavvik, som Edwards syndrom (trisomi 18) og Pataus syndrom (trisomi 13). Før blodprøven bør det gjøres en ultralyd for å fastslå svangerskapsuke og antall fostre.' ],
     [ 'id' => 'hur-sakert-ar-nipt', 'q' => 'Hvor sikker er NIPT?',
-      'a' => 'NIPT oppdager 99 % av tilfellene av Downs syndrom, og påvisningen for Edwards og Pataus syndrom er tilsvarende. Det er bare en vanlig blodprøve fra armen, uten risiko for fosteret eller svangerskapet. Life Genomics kan gi opptil 12 ganger færre falske prøvesvar enn enkelte andre merker. NIPT stiller ikke en diagnose — et avvikende svar bekreftes alltid med en diagnostisk prøve.' ],
+      'a' => 'NIPT oppdager 99 % av tilfellene av Downs syndrom, og påvisningen for Edwards og Pataus syndrom er tilsvarende. Det er bare en vanlig blodprøve fra armen, uten risiko for fosteret eller svangerskapet. Life Genomics oppgir svært høy spesifisitet (over 99,9 %), og dermed færre falske prøvesvar enn enkelte andre NIPT-merker. NIPT stiller ikke en diagnose — et avvikende svar bekreftes alltid med en diagnostisk prøve.' ],
     [ 'q' => 'Er det forskjell på ulike NIPT-tester?',
       'a' => 'Ja, det finnes flere merker av NIPT med ulik spesifisitet og sensitivitet. Ikke alle tilbyr kjønnskromosomavvik, mikrodelesjoner eller måling av føtal fraksjon, noe som skiller merkene betydelig.' ],
     [ 'q' => 'Hva er føtal fraksjon?',
