@@ -1028,7 +1028,7 @@ function niptonline_tier_cards( $lang = 'sv', array $args = [] ) {
     $compact       = ! empty( $args['compact'] );
     $watermark = '<svg class="tier-watermark" viewBox="0 0 200 200" width="180" height="180" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M92 20c-24 9-40 33-40 60 0 18 7 33 19 43-12 3-21 14-21 26 0 16 13 27 28 27h15c18 0 34-15 34-33v-10c16-5 28-20 28-38 0-22-18-40-40-40-5 0-11 1-15 4" /><circle cx="97" cy="52" r="10" fill="#ffffff" stroke="none" /></svg>';
     $cta_word      = 'sv' === $lang ? 'Bestill' : ( 'en' === $lang ? 'Order' : 'اطلب' );
-    $unit          = 'sv' === $lang ? 'NOK' : ( 'en' === $lang ? 'SEK' : 'كرونة سويدية' ); // NO-SJEKK: NOK-priser saknas, därför visas SEK
+    $unit          = 'sv' === $lang ? 'NOK' : ( 'en' === $lang ? 'SEK' : 'كرونة سويدية' );
     $thousands_sep = 'sv' === $lang ? ' ' : ',';
     $eyebrow_txt   = 'sv' === $lang ? 'NIPT-pakke' : ( 'en' === $lang ? 'NIPT package' : 'باقة NIPT' );
     $inclusive_txt = 'sv' === $lang ? 'Prøvetaking, analyse og legesvar er inkludert' : ( 'en' === $lang ? 'Everything included in the price' : 'كل شيء مشمول في السعر' );

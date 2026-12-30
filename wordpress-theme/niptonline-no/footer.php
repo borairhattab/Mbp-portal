@@ -44,7 +44,6 @@ function niptonline_page_href( $slug ) {
         <div class="eyebrow" style="color:rgba(255,255,255,0.4);margin-bottom:16px;">Kontakt</div>
         <div style="display:flex;flex-direction:column;gap:11px;">
           <a href="<?php echo niptonline_page_href( 'kontakt' ); ?>" style="font-size:13px;color:rgba(255,255,255,0.75);">Kontakt</a>
-          <?php /* NO-SJEKK: norsk e-postadress? info@niptonline.no finns inte än. */ ?>
           <a href="mailto:info@niptonline.se" style="font-size:13px;color:rgba(255,255,255,0.75);">info@niptonline.se</a>
           <a href="<?php echo niptonline_page_href( 'patientportalen' ); ?>" style="font-size:13px;color:rgba(255,255,255,0.75);">Pasientportalen</a>
           <p style="font-size:12px;line-height:1.6;color:rgba(255,255,255,0.5);margin:0;font-style:italic;">Obs! Har du bestilt NIPT og trenger å komme i kontakt med oss, gjør du det enklest via pasientportalen. Der kan du skrive direkte til din ansvarlige lege.</p>
