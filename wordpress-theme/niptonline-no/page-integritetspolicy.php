@@ -3,125 +3,142 @@
 <!-- HERO -->
   <section style="padding:40px 0 30px;text-align:center;">
     <div class="wrap" style="max-width:700px;margin:0 auto;">
-      <div class="eyebrow hero-anim-1" style="justify-content:center;display:flex;margin-bottom:20px;">Integritet</div>
+      <div class="eyebrow hero-anim-1" style="justify-content:center;display:flex;margin-bottom:20px;">Personvern</div>
       <h1 class="display-h hero-anim-2" style="font-size:40px;line-height:1.15;letter-spacing:-0.01em;">
-        Integritetspolicy
+        Personvernerklæring
       </h1>
       <p class="hero-anim-3" style="margin-top:18px;font-size:16px;line-height:1.6;">
-        Så behandlar vi dina personuppgifter när du använder niptonline.se.
+        Slik behandler vi personopplysningene dine når du bruker niptonline.se.
       </p>
     </div>
   </section>
 
-  <!-- INNEHÅLL -->
+  <!-- INNHOLD -->
   <section style="padding:0 0 90px;">
     <div class="wrap" style="max-width:720px;margin:0 auto;font-size:15px;line-height:1.7;color:var(--body-text);">
 
-      <p style="margin-bottom:32px;"><em>Senast uppdaterad: 2026-10-28</em></p>
+      <p style="margin-bottom:32px;"><em>Sist oppdatert: 30.12.2026</em></p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">1. Vem är personuppgiftsansvarig?</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">1. Hvem er behandlingsansvarlig?</h2>
       <p style="margin-bottom:14px;">
-        <strong>Galenius Health AB</strong> (org.nr 559522-9054) driver niptonline.se och är personuppgiftsansvarig för behandlingen av dina personuppgifter när du beställer eller genomför en NIPT-undersökning. Vi hanterar all information i enlighet med Dataskyddsförordningen (GDPR), Patientdatalagen (2008:355), Patientsäkerhetslagen (2010:659) samt övrig tillämplig svensk lagstiftning. Har du frågor om hur vi hanterar dina uppgifter, kontakta oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a>.
+        <strong>Galenius Health AB</strong> (org.nr. 559522-9054) driver niptonline.se og er behandlingsansvarlig for behandlingen av personopplysningene dine når du bestiller eller gjennomfører en NIPT-undersøkelse. Vi er et svensk helseforetak, og behandlingen skjer i Sverige. Vi behandler all informasjon i samsvar med personvernforordningen (GDPR), den svenske patientdataloven (2008:355), den svenske patientsikkerhetsloven (2010:659) og øvrig gjeldende svensk lovgivning. Har du spørsmål om hvordan vi behandler opplysningene dine, kan du kontakte oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a>.
       </p>
       <p style="margin-bottom:28px;">
-        Vi har utsett ett dataskyddsombud som arbetar med frågor om vår efterlevnad av dataskyddsreglerna. Du når dataskyddsombudet på <a href="mailto:dpo@niptonline.se">dpo@niptonline.se</a>.
+        Vi har utpekt et personvernombud som arbeider med spørsmål om hvordan vi følger personvernreglene. Du når personvernombudet på <a href="mailto:dpo@niptonline.se">dpo@niptonline.se</a>.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">2. Vilka uppgifter samlar vi in?</h2>
-      <p style="margin-bottom:10px;">Beroende på hur du använder tjänsten samlar vi in:</p>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">2. Hvilke opplysninger samler vi inn?</h2>
+      <p style="margin-bottom:10px;">Avhengig av hvordan du bruker tjenesten, samler vi inn:</p>
       <ul style="margin:0 0 28px;padding-left:20px;">
-        <li style="margin-bottom:8px;"><strong>Kontaktuppgifter:</strong> namn, e-postadress, telefonnummer, leveransadress.</li>
-        <li style="margin-bottom:8px;"><strong>Personnummer</strong> — krävs för korrekt provsvar och journalföring.</li>
-        <li style="margin-bottom:8px;"><strong>Hälsouppgifter</strong> — dina svar i hälsodeklarationen (t.ex. graviditetsvecka, tidigare graviditeter, relevant sjukdomshistorik) samt resultatet av din NIPT-analys.</li>
-        <li style="margin-bottom:8px;"><strong>Betalningsuppgifter</strong> — kortuppgifter hanteras direkt av vår betalningsleverantör Stripe och lagras aldrig av oss (se punkt 4).</li>
-        <li style="margin-bottom:8px;"><strong>Meddelanden</strong> du skickar till oss via patientportalen, t.ex. frågor till ansvarig läkare.</li>
-        <li style="margin-bottom:8px;"><strong>Enkätsvar</strong> — om du väljer att svara på vår enkät efter att du fått ditt provsvar: dina svar (betyg, valda alternativ och eventuella egna kommentarer) och datumet för svaret. Enkäten är frivillig och dina svar kopplas inte till din beställning. Vi noterar bara <em>att</em> du har besvarat enkäten, inte vad du svarat. Om du själv kryssar i att vi får visa ditt omdöme på webbplatsen sparar vi också den ålder du anger.</li>
-        <li style="margin-bottom:8px;"><strong>Besök i patientportalen</strong> — tidpunkten för ditt senaste besök på din sida i patientportalen. Vi sparar bara den senaste tidpunkten, ingen historik över dina besök.</li>
-        <li style="margin-bottom:8px;"><strong>Annonsuppgifter</strong> — om du kommer till oss via en Google Ads-annons och har godkänt cookies för marknadsföring: vilken annonskampanj, vilket annonssökord (det sökord vi valt för annonsen, inte vad du själv sökt på) och vilken sida du kom till, för ditt första och ditt senaste annonsklick, samt tidpunkten. Se punkt 3 och 7.</li>
-        <li style="margin-bottom:0;"><strong>Tekniska uppgifter</strong> — anonym besöksstatistik: vilka sidor som besöks (via verktyget Umami) hur många gånger varje paket väljs i kassan (räknas på vår egen server som ett antal per timme, utan koppling till dig som person) samt vilka orter och provtagningsställen som visas eller väljs i kartan och listorna (via Umami, utan koppling till dig som person). Ingen cookie sätts för statistiken. Om du kommer till webbplatsen via en av våra annonser i Google sparar vi annonsens kampanjuppgifter (kampanj-ID, det sökord annonsen bygger på, matchningstyp och den sida du först kom till) tillfälligt i webbläsarens sessionslagring (sessionStorage) på din enhet och skickar dem till Umami, så att vi kan se vilka annonser och sökord som leder till besök. Uppgifterna innehåller inga personuppgifter och raderas automatiskt när du stänger fliken. Vi sparar annonsens sökord, aldrig vad du själv sökte efter. Statistiken kan inte kopplas till dig som person. Vi annonserar i Googles sökresultat (Google Ads). När du klickar på en av våra annonser lägger Google till ett annonsklicks-ID (gclid) i webbadressen. Det sparas — på din enhet i högst 90 dagar och tillsammans med din beställning — bara om du har godkänt cookies för marknadsföring. Vi rapporterar inga köp eller andra händelser tillbaka till Google. Ingen mätning sker på bekräftelsesidan efter köp. Övriga cookies styrs via vår cookiebanner, se vår <a href="<?php echo esc_url( home_url( '/cookie-policy/' ) ); ?>">cookiepolicy</a> för detaljer.</li>
+        <li style="margin-bottom:8px;"><strong>Kontaktopplysninger:</strong> navn, e-postadresse, telefonnummer, leveringsadresse.</li>
+        <li style="margin-bottom:8px;"><strong>Fødselsnummer</strong> — kreves for riktig prøvesvar, henvisning og journalføring.</li>
+        <li style="margin-bottom:8px;"><strong>Helseopplysninger</strong> — svarene dine i helseerklæringen (for eksempel termindato og svangerskapsuke, tidligere svangerskap, relevant sykehistorie) og resultatet av NIPT-analysen din.</li>
+        <li style="margin-bottom:8px;"><strong>Betalingsopplysninger</strong> — kortopplysninger håndteres direkte av betalingsleverandøren vår Stripe og lagres aldri hos oss (se punkt 4).</li>
+        <li style="margin-bottom:8px;"><strong>Meldinger</strong> du sender oss via pasientportalen, for eksempel spørsmål til ansvarlig lege.</li>
+        <li style="margin-bottom:8px;"><strong>SMS og samtaler</strong> — hvis du oppgir telefonnummeret ditt, sender vi SMS om bestillingen din, for eksempel når prøvesettet er sendt og når prøvesvaret er klart. Personalet vårt kan også ringe deg eller svare på SMS-ene dine. Vi lagrer telefonnummeret, SMS-teksten (kryptert), tidspunktet og om meldingen kom frem. Prøvesvar og fødselsnummer sendes aldri i SMS. Samtaler tas ikke opp. Hvis du ringer oss, kan vi se telefonnummeret ditt og koble det til bestillingen din, slik at vi kan hjelpe deg raskere. Hvis alle er opptatt, kan du velge å bli oppringt. Da lagrer vi nummeret ditt midlertidig i en kø som slettes når saken er behandlet.</li>
+        <li style="margin-bottom:8px;"><strong>Leveringsopplysninger</strong> — for å sende prøvesettet og ta imot prøven din i retur gir vi navnet, adressen, telefonnummeret og e-postadressen din til PostNord (se punkt 4).</li>
+        <li style="margin-bottom:8px;"><strong>Journal</strong> — når ansvarlig lege har ført helseerklæringen din over til journalen, opprettes det en journalpost i journalsystemet vårt Vivi Care. Journalposten inneholder svarene dine i helseerklæringen, en eventuell henvisning og legens vurdering.</li>
+        <li style="margin-bottom:8px;"><strong>Prøvesvar og fosterets kjønn som PDF eller digital avsløring</strong> — hvis du får prøvesvaret eller fosterets kjønn som PDF eller digital avsløring, lagrer vi dem kryptert midlertidig (se punkt 7). Du kan selv lage en lenke som du deler med pårørende. Den som har lenken, kan se avsløringen i 7 dager, uten fødselsnummer.</li>
+        <li style="margin-bottom:8px;"><strong>Henvisning</strong> — hvis du har fått en allmennhenvisning fra oss, lagrer vi den midlertidig som kryptert PDF, slik at du kan hente den.</li>
+        <li style="margin-bottom:8px;"><strong>Spørreundersøkelse</strong> — hvis du velger å svare på spørreundersøkelsen vår etter at du har fått prøvesvaret: svarene dine (vurdering, valgte alternativer og eventuelle egne kommentarer) og datoen for svaret. Undersøkelsen er frivillig, og svarene dine kobles ikke til bestillingen din. Vi noterer bare <em>at</em> du har besvart undersøkelsen, ikke hva du har svart. Hvis du selv krysser av for at vi kan vise omtalen din på nettsiden, lagrer vi også alderen du oppgir.</li>
+        <li style="margin-bottom:8px;"><strong>Besøk i pasientportalen</strong> — tidspunktet for det siste besøket ditt på siden din i pasientportalen. Vi lagrer bare det siste tidspunktet, ingen historikk over besøkene dine.</li>
+        <li style="margin-bottom:0;"><strong>Tekniske opplysninger</strong> — anonym besøksstatistikk: hvilke sider som besøkes (via verktøyet Umami), samt hvilke steder og prøvetakingssteder som vises eller velges i kartet og listene (via Umami, uten kobling til deg som person). Det settes ingen informasjonskapsel for statistikken, og statistikken kan ikke kobles til deg som person. Vi sporer ikke hvilke annonser du har sett eller klikket på. Øvrige informasjonskapsler styres via cookie-banneret vårt. Se <a href="<?php echo esc_url( home_url( '/cookie-policy/' ) ); ?>">informasjonskapselerklæringen</a> vår for detaljer.</li>
       </ul>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">3. Varför behandlar vi dina uppgifter, och med vilket lagstöd?</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">3. Hvorfor behandler vi opplysningene dine, og på hvilket grunnlag?</h2>
       <ul style="margin:0 0 12px;padding-left:20px;">
-        <li style="margin-bottom:8px;"><strong>Hantera och administrera din beställning</strong> (namn, kontaktuppgifter, leveransadress) — rättslig grund: <strong>fullgörande av avtal</strong>.</li>
-        <li style="margin-bottom:8px;"><strong>Utfärda remiss, ta emot provsvar och föra journal enligt Patientdatalagen</strong> (personnummer, hälsodeklaration, provresultat) — rättslig grund: <strong>rättslig förpliktelse</strong> som vårdgivare. Ingen marknadsföringsbehandling sker utan ditt uttryckliga samtycke.</li>
-        <li style="margin-bottom:8px;"><strong>Bokföring och skattelagstiftning</strong> (betalningshistorik) — rättslig grund: <strong>rättslig förpliktelse</strong>.</li>
-        <li style="margin-bottom:8px;"><strong>Enkät för att utvärdera och förbättra tjänsten</strong> — när ditt provsvar levererats kan vår personal skicka dig ett mejl med en inbjudan till en frivillig enkät. Mejlet innehåller bara inbjudan. Dina svar sammanställs utan koppling till din beställning och ses bara av verksamhetens ägare. Rättslig grund: <strong>berättigat intresse</strong> att följa upp och förbättra kvaliteten på tjänsten.</li>
-        <li style="margin-bottom:8px;"><strong>Visa ditt omdöme på webbplatsen</strong> — bara om du själv kryssar i att du godkänner det i enkäten. Då kan ditt svar på frågan ”Vad var bäst?” visas på niptonline.se tillsammans med din ålder, till exempel ”Kvinna, 40 år”, aldrig med namn eller något annat som pekar ut dig. Verksamhetens ägare läser och godkänner varje omdöme innan det visas. Rättslig grund: <strong>ditt uttryckliga samtycke</strong>, som du kan återkalla när som helst genom att mejla <a href="mailto:info@niptonline.se">info@niptonline.se</a>. Då tar vi bort omdömet från webbplatsen. Eftersom omdömet visas offentligt bör du inte skriva något du inte vill ska vara synligt för andra.</li>
-        <li style="margin-bottom:8px;"><strong>Följa upp ditt ärende i patientportalen</strong> — vi sparar tidpunkten för ditt senaste besök på din sida så att vår personal kan se om du hunnit ta del av information, ditt provsvar eller enkäten innan vi eventuellt kontaktar dig. Tidpunkten ses bara av vår personal. Rättslig grund: <strong>berättigat intresse</strong> att kunna hantera och följa upp ärenden.</li>
-        <li style="margin-bottom:8px;"><strong>Anonym besöksstatistik för att förbättra webbplatsen och utvärdera våra annonser</strong> — rättslig grund: <strong>berättigat intresse</strong>. Statistiken är aggregerad och kan inte kopplas till dig som person.</li>
-        <li style="margin-bottom:8px;"><strong>Annonsklicks-ID från Google Ads (gclid, på iOS gbraid eller wbraid)</strong> — rättslig grund: <strong>ditt samtycke</strong> (cookies för marknadsföring). Du kan återkalla samtycket när som helst via cookieinställningarna.</li>
-        <li style="margin-bottom:0;"><strong>Mäta resultatet av våra annonser (kampanj och sökord)</strong> — för att se vilka annonser som leder till beställningar sparar vi, kopplat till din beställning, de annonsuppgifter som beskrivs i punkt 2. Vi sparar inte vad du själv sökt på. Rättslig grund: <strong>ditt samtycke</strong> (cookies för marknadsföring), som du kan återkalla när som helst via cookieinställningarna. Uppgifterna ses bara av verksamhetens ägare och delas inte med någon annan. Godkänner du inte marknadsföringscookies sparas inget av detta.</li>
+        <li style="margin-bottom:8px;"><strong>Håndtere og administrere bestillingen din</strong> (navn, kontaktopplysninger, leveringsadresse) — behandlingsgrunnlag: <strong>oppfyllelse av avtale</strong>.</li>
+        <li style="margin-bottom:8px;"><strong>Gi deg beskjed om bestillingen din via SMS, e-post og telefon</strong> — for eksempel når prøvesettet er sendt og når prøvesvaret er klart, svar på spørsmålene dine og tilbakeringing hvis du har valgt det i telefonkøen — behandlingsgrunnlag: <strong>oppfyllelse av avtale</strong>. Vi sender ingen markedsføring via SMS.</li>
+        <li style="margin-bottom:8px;"><strong>Levering av prøvesett og retur av prøve</strong> — vi gir navnet, adressen, telefonnummeret og e-postadressen din til PostNord for transporten — behandlingsgrunnlag: <strong>oppfyllelse av avtale</strong>.</li>
+        <li style="margin-bottom:8px;"><strong>Utstede henvisning, motta prøvesvar og føre journal etter patientdataloven</strong> (fødselsnummer, helseerklæring, henvisning, legens vurdering og prøveresultat) — behandlingsgrunnlag: <strong>rettslig forpliktelse</strong> som helsetilbyder. Journalen føres i journalsystemet Vivi Care. Det skjer ingen markedsføringsbehandling uten ditt uttrykkelige samtykke.</li>
+        <li style="margin-bottom:8px;"><strong>Levering av prøvesvar og fosterets kjønn som PDF eller digital avsløring</strong> — behandlingsgrunnlag: <strong>oppfyllelse av avtale</strong>, og for helseopplysningene at vi <strong>yter helsehjelp</strong>.</li>
+        <li style="margin-bottom:8px;"><strong>Bokføring og skattelovgivning</strong> (betalingshistorikk) — behandlingsgrunnlag: <strong>rettslig forpliktelse</strong>.</li>
+        <li style="margin-bottom:8px;"><strong>Spørreundersøkelse for å evaluere og forbedre tjenesten</strong> — når prøvesvaret ditt er levert, kan personalet vårt sende deg en e-post med en invitasjon til en frivillig spørreundersøkelse. E-posten inneholder bare invitasjonen. Svarene dine sammenstilles uten kobling til bestillingen din og leses bare av virksomhetens eier. Behandlingsgrunnlag: <strong>berettiget interesse</strong> i å følge opp og forbedre kvaliteten på tjenesten.</li>
+        <li style="margin-bottom:8px;"><strong>Vise omtalen din på nettsiden</strong> — bare hvis du selv krysser av for at du godkjenner det i spørreundersøkelsen. Da kan svaret ditt på spørsmålet «Hva var best?» vises på niptonline.se sammen med alderen din, for eksempel «Kvinne, 40 år», aldri med navn eller noe annet som peker ut deg. Virksomhetens eier leser og godkjenner hver omtale før den vises. Behandlingsgrunnlag: <strong>ditt uttrykkelige samtykke</strong>, som du kan trekke tilbake når som helst ved å sende e-post til <a href="mailto:info@niptonline.se">info@niptonline.se</a>. Da fjerner vi omtalen fra nettsiden. Siden omtalen vises offentlig, bør du ikke skrive noe du ikke vil at andre skal kunne se.</li>
+        <li style="margin-bottom:8px;"><strong>Følge opp saken din i pasientportalen</strong> — vi lagrer tidspunktet for det siste besøket ditt på siden din slik at personalet vårt kan se om du har rukket å lese informasjon, prøvesvaret eller spørreundersøkelsen før vi eventuelt kontakter deg. Tidspunktet ses bare av personalet vårt. Behandlingsgrunnlag: <strong>berettiget interesse</strong> i å kunne håndtere og følge opp saker.</li>
+        <li style="margin-bottom:0;"><strong>Anonym besøksstatistikk for å forbedre nettsiden</strong> — behandlingsgrunnlag: <strong>berettiget interesse</strong>. Statistikken er samlet og kan ikke kobles til deg som person.</li>
       </ul>
       <p style="margin-bottom:28px;">
-        Personnummer och hälsouppgifter räknas som känsliga personuppgifter enligt GDPR artikel 9 och hanteras med extra skydd — se punkt 6.
+        Fødselsnummer og helseopplysninger regnes som særlige kategorier av personopplysninger etter GDPR artikkel 9 og behandles med ekstra beskyttelse — se punkt 6.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">4. Vem delar vi dina uppgifter med?</h2>
-      <p style="margin-bottom:10px;">Uppgifter delas endast vid behov, med två typer av mottagare:</p>
-      <p style="margin-bottom:6px;"><strong>Personuppgiftsbiträden</strong> (agerar enbart på vår instruktion):</p>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">4. Hvem deler vi opplysningene dine med?</h2>
+      <p style="margin-bottom:10px;">Opplysninger deles bare ved behov, med tre typer mottakere:</p>
+      <p style="margin-bottom:6px;"><strong>Databehandlere</strong> (handler bare etter våre instruksjoner og under databehandleravtale):</p>
       <ul style="margin:0 0 18px;padding-left:20px;">
-        <li style="margin-bottom:8px;">Tekniska leverantörer (IT-system, journalföring, webbanalys),</li>
-        <li style="margin-bottom:0;">Betalningsleverantörer (t.ex. Stripe).</li>
+        <li style="margin-bottom:8px;"><strong>Vivi Care</strong> (journalsystemet der journalen din føres),</li>
+        <li style="margin-bottom:8px;"><strong>Stripe</strong> (betaling),</li>
+        <li style="margin-bottom:8px;"><strong>LabPortalen og Giddir</strong> (henvisningshåndtering),</li>
+        <li style="margin-bottom:8px;"><strong>Provio Nordic AB</strong>, som formidler prøvetaking gjennom et nettverk av prøvetakingsklinikker. Klinikkene i Provios nettverk omfattes av avtalen vår med Provio og får bare de opplysningene som trengs for prøvetakingen,</li>
+        <li style="margin-bottom:8px;"><strong>prøvetakingsklinikker utenfor Provios nettverk</strong> som vi samarbeider med, for eksempel klinikken i Strömstad. Med dem har vi egne databehandleravtaler, og de får bare de opplysningene som trengs for prøvetakingen,</li>
+        <li style="margin-bottom:0;">øvrige tekniske leverandører (drift, e-post, IT-systemer og anonym nettanalyse).</li>
       </ul>
-      <p style="margin-bottom:6px;"><strong>Gemensamt personuppgiftsansvariga</strong> (vi delar ansvaret för behandlingen tillsammans):</p>
+      <p style="margin-bottom:6px;"><strong>Felles behandlingsansvarlige</strong> (vi deler ansvaret for behandlingen):</p>
+      <ul style="margin:0 0 18px;padding-left:20px;">
+        <li style="margin-bottom:0;">Laboratoriet (Life Genomics AB) som utfører den medisinske analysen. For denne delen av behandlingen er Galenius Health AB og laboratoriet felles behandlingsansvarlige etter GDPR artikkel 26. Før analysen påbegynnes, sender laboratoriet deg et eget samtykkeskjema på e-post, atskilt fra bestillingen hos oss — analysen påbegynnes ikke før det er signert. Samtykket beskriver ansvarsfordelingen mellom oss nærmere, og laboratoriets egen personverninformasjon styrer hvordan de ellers behandler opplysningene dine under analysen. Du kan henvende deg til oss eller til laboratoriet for å utøve rettighetene dine når det gjelder denne behandlingen.</li>
+      </ul>
+      <p style="margin-bottom:6px;"><strong>Egne behandlingsansvarlige</strong> (er selv ansvarlige for sin behandling):</p>
       <ul style="margin:0 0 12px;padding-left:20px;">
-        <li style="margin-bottom:0;">Laboratoriet som utför den medicinska analysen. För den delen av behandlingen är Galenius Health AB och laboratoriet gemensamt personuppgiftsansvariga enligt artikel 26 GDPR. Innan analysen påbörjas mailar laboratoriet ett eget samtyckesformulär till dig, separat från beställningen hos oss — analysen påbörjas inte förrän det är signerat. Samtycket beskriver ansvarsfördelningen mellan oss närmare, och laboratoriets egen integritetsinformation styr hur de i övrigt hanterar dina uppgifter under analysen. Du kan vända dig till oss eller till laboratoriet för att utöva dina rättigheter avseende denna behandling.</li>
+        <li style="margin-bottom:8px;"><strong>PostNord</strong> transporterer prøvesettet og prøven din. Opplysningene PostNord får for transporten, behandler PostNord etter sin egen personvernerklæring, som du finner i <a href="https://www.postnord.no/personvernerklaering" target="_blank" rel="noopener">PostNords personvernerklæring</a>.</li>
+        <li style="margin-bottom:0;"><strong>46elks AB</strong> formidler SMS-ene og samtalene våre. 46elks er teleoperatør og behandler opplysningene etter svensk lov om elektronisk kommunikasjon og sin egen personvernerklæring.</li>
       </ul>
       <p style="margin-bottom:28px;">
-        All behandling sker under sekretess enligt dataskyddslagstiftningen.
+        All behandling skjer under taushetsplikt etter personvernlovgivningen.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">5. Överförs dina uppgifter utanför EU/EES?</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">5. Overføres opplysningene dine utenfor EU/EØS?</h2>
       <p style="margin-bottom:28px;">
-        Vissa av våra leverantörer kan behandla uppgifter i, eller överföra uppgifter till, länder utanför EU/EES. I dessa fall säkerställer vi att överföringen skyddas genom EU-kommissionens standardavtalsklausuler eller motsvarande skyddsåtgärder.
+        Vi tar sikte på at opplysningene dine holdes innenfor EU/EØS. Journalsystemet Vivi Care behandler opplysningene dine i Sverige. Laboratoriet overfører ikke opplysninger til land utenfor EU/EØS, og SMS og samtaler via 46elks behandles innenfor EU. Enkelte av leverandørene våre, for eksempel betalingsleverandøren Stripe og leverandører av IT- og støttesystemer, inngår i konsern med virksomhet utenfor EU/EØS eller bruker underleverandører der. Når opplysninger overføres i slike tilfeller, beskyttes de av EU-kommisjonens standardkontraktsklausuler eller tilsvarende sikkerhetstiltak. Du kan be om en kopi av sikkerhetstiltakene via <a href="mailto:dpo@niptonline.se">dpo@niptonline.se</a>.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">6. Hur skyddar vi dina uppgifter?</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">6. Hvordan beskytter vi opplysningene dine?</h2>
       <p style="margin-bottom:28px;">
-        Ditt personnummer och dina svar i hälsodeklarationen krypteras redan i kassan/portalen innan de sparas, och kan bara läsas av behörig personal. All trafik till webbplatsen sker krypterat (HTTPS), i linje med Socialstyrelsens och IVO:s krav. Kommunikation med laboratoriet sker via krypterade anslutningar och under personuppgiftsbiträdesavtal. Åtkomsten till känsliga uppgifter är begränsad till personal som behöver den för att utföra sitt arbete. Enkätsvar krypteras innan de sparas och kan bara läsas av verksamhetens ägare.
+        Fødselsnummeret ditt, svarene dine i helseerklæringen, meldingene dine og eventuelle avvik krypteres allerede i kassen og portalen før de lagres, og kan bare leses av personale med tilgang. All trafikk til nettsiden skjer kryptert (HTTPS), i tråd med kravene fra den svenske Socialstyrelsen og IVO. Journalen din føres i journalsystemet Vivi Care, der journaler krypteres både under overføring og under lagring. Kommunikasjonen med laboratoriet skjer via krypterte forbindelser. Tilgangen til sensitive opplysninger er begrenset til personale som trenger dem for å utføre arbeidet sitt, og vi logger hvem som åpner en bestilling og når. Prøvetakingsklinikker får bare de opplysningene som trengs for prøvetakingen. Klinikker utenfor Provios nettverk får tilgang til klinikkportalen vår først når de har undertegnet databehandleravtale med oss. Svar på spørreundersøkelsen krypteres før de lagres og kan bare leses av virksomhetens eier.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">7. Hur länge sparar vi dina uppgifter?</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">7. Hvor lenge lagrer vi opplysningene dine?</h2>
       <p style="margin-bottom:28px;">
-        Vårddokumentation sparas enligt Patientdatalagen, normalt minst 10 år efter senaste anteckning. Övriga uppgifter (kontakt, beställningar) sparas endast så länge det krävs för ändamålet ovan eller enligt lag — bokföringsunderlag i sju år enligt bokföringslagen. Uppgifter som endast grundar sig på samtycke (t.ex. vissa cookies) sparas till dess du återkallar samtycket. Anonym besöksstatistik innehåller inget som identifierar dig och sparas hos Umami i högst sex månader. Annonsens kampanjuppgifter i webbläsarens sessionslagring raderas när du stänger fliken. Annonsklicks-ID (gclid) i din webbläsare sparas i högst 90 dagar. Annonsuppgifter som kopplats till din beställning (kampanj, sökord, landningssida) sparas i högst 24 månader och Googles annonsklicks-ID på beställningen i högst 90 dagar, och raderas därefter automatiskt; i din webbläsare sparas de i högst 90 dagar. Paketräknaren på vår egen server sparar endast antal per timme. Enkätsvar sparas så länge de behövs för att utvärdera och förbättra tjänsten. Ett omdöme som visas på webbplatsen visas tills du ber oss ta bort det eller tills vi själva tar bort det. Tidpunkten för ditt senaste besök i patientportalen sparas på din beställning och hanteras som övriga beställningsuppgifter.
+        Journalen din i Vivi Care (helseerklæring, henvisning og legens vurdering) lagres etter den svenske patientdataloven, normalt i minst 10 år etter siste notat. Vår egen kopi av helseerklæringen din sletter vi automatisk 30 dager etter at journalposten din er opprettet og signert. Fødselsnummeret ditt i pasientportalen slettes når journalposten er signert og saken din er avsluttet, senest 12 måneder etter at journalposten ble opprettet. Prøvesvar-PDF og henvisning slettes 7 dager etter at du har hentet dem, og senest 30 dager etter opplasting. Fosterets kjønn og kjønns-PDF slettes 7 dager etter at du har åpnet dem, senest etter 60 dager. En lenke som du deler med pårørende, gjelder i 7 dager. Kundeopplysninger på fraktsedler som er opprettet manuelt, ryddes automatisk 30 dager etter levering, senest 90 dager etter at fraktseddelen ble opprettet. Plassen din i telefonkøen slettes når saken er behandlet. SMS, samtalelogg og meldinger i pasientportalen lagres i 12 måneder etter at saken er avsluttet, slik at vi kan hjelpe deg hvis noe skulle dukke opp etter fødselen, og slettes deretter. Opplysninger om bestillingen din (navn, kontaktopplysninger, betaling) lagres til utgangen av det sjuende året etter kjøpet etter den svenske bokføringsloven, og anonymiseres deretter. Laboratoriets lagringstider går frem av samtykkeskjemaet du får fra laboratoriet. Øvrige opplysninger lagres bare så lenge det er nødvendig for formålene ovenfor eller kreves ved lov. Opplysninger som bare bygger på samtykke (for eksempel enkelte informasjonskapsler), lagres til du trekker samtykket tilbake. Anonym besøksstatistikk inneholder ikke noe som identifiserer deg og lagres hos Umami i høyst seks måneder. Svar på spørreundersøkelsen lagres så lenge de trengs for å evaluere og forbedre tjenesten. En omtale som vises på nettsiden, vises til du ber oss fjerne den eller til vi selv fjerner den. Tidspunktet for det siste besøket ditt i pasientportalen lagres på bestillingen din og behandles som øvrige bestillingsopplysninger.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">8. Dina rättigheter</h2>
-      <p style="margin-bottom:10px;">Du har rätt att:</p>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">8. Rettighetene dine</h2>
+      <p style="margin-bottom:10px;">Du har rett til å:</p>
       <ul style="margin:0 0 12px;padding-left:20px;">
-        <li style="margin-bottom:8px;">få veta vilka uppgifter vi har om dig och begära ett registerutdrag,</li>
-        <li style="margin-bottom:8px;">begära rättelse av felaktiga uppgifter,</li>
-        <li style="margin-bottom:8px;">begära radering, i den mån vi inte är skyldiga att spara uppgifterna (t.ex. enligt patientdatalagen eller bokföringslagen),</li>
-        <li style="margin-bottom:8px;">begära begränsning av behandlingen eller invända mot den,</li>
-        <li style="margin-bottom:8px;">få ut dina uppgifter i ett maskinläsbart format (dataportabilitet), och</li>
-        <li style="margin-bottom:0;">återkalla ett lämnat samtycke när som helst, utan att det påverkar behandling som redan skett.</li>
+        <li style="margin-bottom:8px;">få vite hvilke opplysninger vi har om deg og be om innsyn,</li>
+        <li style="margin-bottom:8px;">be om retting av uriktige opplysninger,</li>
+        <li style="margin-bottom:8px;">be om sletting, i den grad vi ikke er forpliktet til å lagre opplysningene (for eksempel etter patientdataloven eller bokføringsloven),</li>
+        <li style="margin-bottom:8px;">be om begrenset behandling eller protestere mot behandlingen,</li>
+        <li style="margin-bottom:8px;">få utlevert opplysningene dine i et maskinlesbart format (dataportabilitet), og</li>
+        <li style="margin-bottom:0;">trekke tilbake et gitt samtykke når som helst, uten at det påvirker behandling som allerede har skjedd.</li>
       </ul>
-      <p style="margin-bottom:28px;">
-        Eftersom enkätsvaren inte är kopplade till din beställning kan vi inte på egen hand hitta just dina svar. Vill du att ett enkätsvar eller ett omdöme på webbplatsen tas bort, mejla oss och beskriv det (till exempel vad du skrev och ungefär när), så tar vi bort det.
+      <p style="margin-bottom:14px;">
+        Vi fører journal i Vivi Care, og hvis du ønsker et utdrag av journalen din, sender du oss en e-post på <a href="mailto:info@niptonline.se">info@niptonline.se</a>. Journalen din inneholder helseerklæringen din, prøveresultatet ditt, eventuell henvisning og legens vurdering.
       </p>
       <p style="margin-bottom:28px;">
-        Du har också rätt att lämna klagomål till <strong>Integritetsskyddsmyndigheten (IMY)</strong> om du anser att vi behandlar dina uppgifter felaktigt.
+        Siden svarene på spørreundersøkelsen ikke er koblet til bestillingen din, kan vi ikke selv finne akkurat dine svar. Hvis du vil at et svar på spørreundersøkelsen eller en omtale på nettsiden skal fjernes, send oss en e-post og beskriv den (for eksempel hva du skrev og omtrent når), så fjerner vi den.
       </p>
-
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">9. Automatiserat beslutsfattande</h2>
       <p style="margin-bottom:28px;">
-        Vi använder inget automatiserat beslutsfattande. Alla beslut som rör din undersökning och ditt provsvar fattas av vårdpersonal — provsvar bedöms alltid manuellt, och vid avvikande resultat erbjuds du alltid uppföljande rådgivning.
+        Du har også rett til å klage til <strong>Integritetsskyddsmyndigheten (IMY)</strong>, det svenske tilsynet for personvern, hvis du mener at vi behandler opplysningene dine feil.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">10. Cookies</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">9. Automatiserte avgjørelser</h2>
       <p style="margin-bottom:28px;">
-        Läs mer om vilka cookies vi använder och hur du styr ditt samtycke i vår <a href="<?php echo esc_url( home_url( '/cookie-policy/' ) ); ?>">cookiepolicy</a>.
+        Vi bruker ingen automatiserte avgjørelser. Alle avgjørelser som gjelder undersøkelsen din og prøvesvaret ditt, treffes av helsepersonell — prøvesvar vurderes alltid manuelt, og ved avvikende resultat tilbys du alltid oppfølgende rådgivning.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">11. Ändringar av policyn</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">10. Informasjonskapsler</h2>
       <p style="margin-bottom:28px;">
-        Vi kan uppdatera den här policyn, exempelvis vid ändrad lagstiftning eller nya leverantörer. Väsentliga ändringar meddelas på webbplatsen. Datumet högst upp visar när policyn senast uppdaterades.
+        Les mer om hvilke informasjonskapsler vi bruker og hvordan du styrer samtykket ditt, i <a href="<?php echo esc_url( home_url( '/cookie-policy/' ) ); ?>">informasjonskapselerklæringen</a> vår.
+      </p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">11. Endringer i erklæringen</h2>
+      <p style="margin-bottom:28px;">
+        Vi kan oppdatere denne erklæringen, for eksempel ved endret lovgivning eller nye leverandører. Vesentlige endringer varsles på nettsiden. Datoen øverst viser når erklæringen sist ble oppdatert.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">12. Kontakt</h2>
       <p style="margin-bottom:0;">
-        Har du frågor om den här policyn eller vill utöva någon av dina rättigheter, kontakta oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a> eller vårt dataskyddsombud på <a href="mailto:dpo@niptonline.se">dpo@niptonline.se</a>.
+        Har du spørsmål om denne erklæringen eller vil utøve noen av rettighetene dine, kan du kontakte oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a> eller personvernombudet vårt på <a href="mailto:dpo@niptonline.se">dpo@niptonline.se</a>.
       </p>
 
     </div>
