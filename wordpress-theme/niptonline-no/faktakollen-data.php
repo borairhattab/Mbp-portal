@@ -1,6 +1,6 @@
 <?php
-// NO-SJEKK: svenska patientföreningar och 1177 är ersatta med generella formuleringar och Helsenorge.
-// Lägg in verifierade norska organisationer före publicering. Statistiken från Socialstyrelsen gäller Sverige.
+// Svenska patientföreningar och 1177 är ersatta med generella formuleringar och Helsenorge. Inga fler
+// patientorganisationer läggs in (ägaren 2026-12-30). Statistiken från Socialstyrelsen gäller Sverige.
 /**
  * Faktakollen – strukturerad innehållsdata för de 20 syndrom-sidorna.
  * Läses av niptonline_render_faktakollen_syndrom() i functions.php.

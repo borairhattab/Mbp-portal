@@ -65,3 +65,6 @@ När `har-finns-vi` översätts: dess lokala FAQ-frågor måste börja likadant 
 ## Ordvalg (besluttet 2026-12-20)
 
 - Ikke bruk «privat» om NIPT på den norske siden. Skriv «NIPT» / «NIPT i Norge eller i Sverige». Gjelder også sidene som gjenstår å oversette. «Privateide» om laboratoriet (eierskap) står.
+
+## Status NO-SJEKK (2026-12-30)
+Stängda: 24-timmarslöftet (= kitet skickas inom 24 h), e-postadress (info@niptonline.se), jämförande påståendet "12 ganger" (ersatt med labbets egen formulering, spesifisitet över 99,9 %), toll och Klarna (ägaren: lösta), patientorganisationer (inga fler). Kvar: produktdata/schema.org (`functions.php`, görs efter lansering), språkgranskning av norsk person, jurist/DPO på personvern och köpvillkor.

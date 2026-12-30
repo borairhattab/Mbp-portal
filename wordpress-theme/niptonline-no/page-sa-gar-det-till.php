@@ -1,5 +1,4 @@
 <?php
-// NO-SJEKK: Strömstad og øvrige svenske klinikker. Ikke bygget/avklart: klinikkvalg for norske kunder, frakt og toll for prøvesett til Norge. Betaling er omtalt som kort eller Klarna (Klarna for norske kunder er ikke satt opp ennå).
 get_header(); ?>
 
 <style>
