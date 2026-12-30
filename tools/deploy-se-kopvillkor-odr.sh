@@ -1,6 +1,6 @@
 #!/bin/bash
-# Driftsättning: tar bort länken till EU:s nedlagda ODR-plattform ur köpvillkoren på niptonline.se.
-#   Tema niptonline: page-kopvillkor.php (punkt 11). ARN-hänvisningen står kvar.
+# Driftsättning: tar bort länken till EU:s nedlagda ODR-plattform och ARN ur köpvillkoren på niptonline.se och hänvisar till rätt instanser (punkt 11).
+#   Tema niptonline: page-kopvillkor.php (punkt 11). ARN-hänvisningen ersätts av IVO, Folksam, dataskyddsombud/IMY och svensk domstol.
 # Bara en temafil. Ingen databas, inga plugins, inget på minablodprover.se.
 #
 #   tools/deploy-se-kopvillkor-odr.sh check | deploy | rollback <tidsstämpel>
@@ -12,7 +12,7 @@ NKEY="$HOME/.ssh/niptonline_portal"; NH="niptonline.se@ssh.simply.com"
 NIPT="https://niptonline.se"
 TH="public_html/wp-content/themes/niptonline"; LT="wordpress-theme/niptonline"
 F="page-kopvillkor.php"
-NEW='</strong>, arn.se'
+NEW='Inspektionen för vård och omsorg'
 OLD='ec.europa.eu/consumers/odr'
 nk()  { ssh -i "$NKEY" -o BatchMode=yes -o ConnectTimeout=30 "$NH" "$@"; }
 nup() { scp -q -i "$NKEY" -o BatchMode=yes "$1" "$NH:$2"; }
@@ -28,7 +28,7 @@ pre_ok=1; fail_pre() { bad "$*"; pre_ok=0; }
 
 echo "== Förkontroller"
 [ -f "$LT/$F" ] && ok "finns lokalt: $F" || fail_pre "saknas lokalt: $F"
-grep -q "$NEW" "$LT/$F" && ok "nya ARN-meningen finns lokalt" || fail_pre "nya ARN-meningen saknas lokalt"
+grep -q "$NEW" "$LT/$F" && ok "nya tvistlösningstexten finns lokalt" || fail_pre "nya tvistlösningstexten saknas lokalt"
 grep -q "$OLD" "$LT/$F" && fail_pre "ODR-länken finns kvar lokalt" || ok "ODR-länken är borta lokalt"
 snap() { echo "home=$(http $NIPT/)"; echo "privat=$(http $NIPT/privat-nipt/)"; echo "begr=$(http $NIPT/nipt-begransningar/)"; echo "kassa=$(http $NIPT/kassa/)"; echo "villkor=$(http $NIPT/kopvillkor/)"; }
 echo "== Utgångsläge på live (före)"; BEFORE="$(snap)"; echo "$BEFORE" | sed 's/^/  /'
@@ -61,7 +61,7 @@ sleep 6; flush || die "kunde inte rensa sidans cache"
 ok "cachen rensad för /kopvillkor/"; sleep 2; check_same "efter uppladdning"; ok "startsida, privat-nipt, begränsningar, kassa och köpvillkor svarar 200"
 for p in kopvillkor/; do
   h="$(page "$NIPT/$p")"
-  echo "$h" | grep -q -E "$NEW" && ok "/$p visar nya ARN-meningen" || die "/$p visar inte nya ARN-meningen (cache?)"
+  echo "$h" | grep -q -E "$NEW" && ok "/$p visar nya tvistlösningstexten" || die "/$p visar inte nya tvistlösningstexten (cache?)"
   echo "$h" | grep -q -E "$OLD" && die "/$p visar fortfarande ODR-länken" || ok "/$p: ODR-länken borta"
 done
 echo; echo "KLART. Backup-tidsstämpel: $TS   (återställ med: tools/deploy-se-kopvillkor-odr.sh rollback $TS)"
