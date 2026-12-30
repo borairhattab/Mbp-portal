@@ -52,8 +52,7 @@
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Bestill i god tid</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
         <p>Tidlig ultralyd anbefales før blodprøven, for å fastslå svangerskapsuke og antall fostre — men det er ikke et krav. Valget er ditt, og du kan ta NIPT uten.</p>
-        <?php /* NO-SJEKK: stämmer "24 timmar + postgång" för Norge? Kit via Strömstad eller post med tull. */ ?>
-        <p>Vi sender testsettet innen 24 timer etter bestillingen, men posttiden kommer i tillegg. Bestill derfor gjerne noen dager før du vil ta prøven, slik at settet rekker frem i tide til riktig uke.</p>
+        <p>Vi sender testsettet innen 24 timer etter bestillingen, men posttiden kommer i tillegg. Bestill derfor gjerne noen dager før du vil ta prøven, slik at settet rekker frem i tide til riktig uke. Velger du klinikken i Strömstad, ligger settet klart der, og du slipper ventetiden på posten.</p>
       </div>
     </div>
   </section>

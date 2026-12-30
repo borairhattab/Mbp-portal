@@ -35,7 +35,6 @@
     </div>
   </section>
 
-<?php // NO-SJEKK: "prøvesettet du har fått hjem" stämmer inte för den som tar provet i Strömstad; 24-timmarslöftet (CTA) ej beslutat för Norge. ?>
   <!-- PROVETS VÄG -->
   <section style="padding:70px 0;">
     <div class="wrap" style="max-width:760px;">
@@ -45,7 +44,7 @@
       <div style="display:flex;flex-direction:column;">
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">1. Prøvetakingen</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Blodprøven tas på ett av over <?php echo (int) niptonline_n_total(); ?> prøvetakingssteder i Sverige. Alt som trengs ligger i prøvesettet du har fått hjem, inkludert merking og forhåndsbetalt returfrakt.</p>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Blodprøven tas på ett av over <?php echo (int) niptonline_n_total(); ?> prøvetakingssteder i Sverige. Alt som trengs ligger i prøvesettet — enten det ligger klart på klinikken i Strömstad eller du har fått det hjem — inkludert merking og forhåndsbetalt returfrakt.</p>
         </div>
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">2. Transporten</h3>
@@ -83,7 +82,7 @@
     <div class="wrap" style="text-align:center;max-width:600px;margin:0 auto;">
       <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Klar?</div>
       <h2 class="heading-lg" style="font-size:32px;line-height:1.2;color:var(--white);">Bestill NIPT i dag</h2>
-      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Vi sender prøvesettet innen 24 timer. Svar i pasientportalen din innen 6–10 virkedager.</p>
+      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Prøvesettet sendes innen 24 timer etter bestillingen, eller ligger klart på klinikken i Strömstad. Svar i pasientportalen din innen 6–10 virkedager.</p>
       <a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn pill-white" style="margin-top:30px;">Se prøvepakker &amp; priser</a>
     </div>
   </section>
