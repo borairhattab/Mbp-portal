@@ -30,10 +30,10 @@ NFILES="$NW/themes/niptonline/assets/js/site.js|$LSE_JS
 $NW/plugins/niptonline-checkout/assets/checkout.js|$LCO_JS
 $NNW/themes/niptonline/assets/js/site.js|$LNO_JS
 $NNW/plugins/niptonline-checkout/assets/checkout.js|$LCO_JS"
-mk()  { ssh -i "$MKEY" -o BatchMode=yes -o ConnectTimeout=30 "$MH" "$@"; }
-up()  { scp -q -i "$MKEY" -o BatchMode=yes "$1" "$MH:$2"; }
-nk()  { ssh -i "$NKEY" -o BatchMode=yes -o ConnectTimeout=30 "$NH" "$@"; }
-nup() { scp -q -i "$NKEY" -o BatchMode=yes "$1" "$NH:$2"; }
+mk()  { ssh -n -i "$MKEY" -o BatchMode=yes -o ConnectTimeout=30 "$MH" "$@"; }
+up()  { scp -q -i "$MKEY" -o BatchMode=yes "$1" "$MH:$2" </dev/null; }
+nk()  { ssh -n -i "$NKEY" -o BatchMode=yes -o ConnectTimeout=30 "$NH" "$@"; }
+nup() { scp -q -i "$NKEY" -o BatchMode=yes "$1" "$NH:$2" </dev/null; }
 ok()  { echo "  ok    $*"; }
 bad() { echo "  FEL   $*"; }
 http() { curl -s -o /dev/null -m 20 -w "%{http_code}" "$1"; }
