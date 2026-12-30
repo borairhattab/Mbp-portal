@@ -51,8 +51,8 @@ $nipt_priv_faq = [
   'Trenger jeg henvisning for å bestille NIPT?' => 'Nei. Du bestiller NIPT selv direkte – du trenger ingen henvisning fra lege eller jordmor.',
   'Hva koster NIPT?' => 'Fra 5 290 NOK hos Nipt Online. Blodprøvetaking, analyse og prøvesvar via lege er inkludert. Prøvesettet ligger klart for deg i Strömstad eller sendes gratis hjem til deg i Norge. Reisen til Sverige dekker du selv.',
   'Kan man få NIPT gratis?' => 'Det offentlige i Norge tilbyr gratis NIPT for trisomi 13, 18 og 21 til dem som er 35 år eller eldre ved termin, eller som har en annen indikasjon. Spør jordmor eller fastlege om hva som gjelder for deg.',
-  'Må jeg fortelle jordmoren at jeg har tatt NIPT?' => 'Du bestemmer selv, men det er en god idé. Jordmor eller fastlege har nytte av informasjonen videre i svangerskapet, særlig hvis resultatet viser økt sannsynlighet.',
-  'Hva skjer hvis resultatet viser økt sannsynlighet?' => niptonline_text_avvikande_svar(),
+  'Må jeg fortelle jordmoren at jeg har tatt NIPT?' => 'Du bestemmer selv, men det er en god idé. Jordmor eller fastlege har nytte av informasjonen videre i svangerskapet, særlig hvis resultatet viser forhøyet risiko.',
+  'Hva skjer hvis resultatet viser forhøyet risiko?' => niptonline_text_avvikande_svar(),
 ];
 ?>
 

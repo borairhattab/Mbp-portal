@@ -27,14 +27,14 @@ $groups = [
     [ 'q' => 'Får jeg oppfølging hvis svaret er avvikende?',
       'a' => 'Ja. Legen din går gjennom svaret med deg i et digitalt videomøte og støtter deg til neste steg i kontakten med helsetjenesten der du bor. Prøvesvaret finner du i pasientportalen, så du kan ta det med deg dit.' ],
     [ 'q' => 'Må jeg fortelle jordmoren at jeg har tatt NIPT?',
-      'a' => 'Du bestemmer selv, men det er en god idé. Jordmor eller fastlege har nytte av informasjonen videre i svangerskapet, særlig hvis resultatet viser økt sannsynlighet.' ],
+      'a' => 'Du bestemmer selv, men det er en god idé. Jordmor eller fastlege har nytte av informasjonen videre i svangerskapet, særlig hvis resultatet viser forhøyet risiko.' ],
   ] ],
 
   [ 'title' => 'Om testen', 'items' => [
     [ 'q' => 'Hva er NIPT?',
       'a' => 'NIPT (Non-Invasive Prenatal Testing) er en blodprøve som analyserer fritt føtalt DNA i den gravides blod for å vurdere sannsynligheten for visse kromosomavvik hos fosteret.' ],
     [ 'q' => 'Er NIPT en diagnostisk test?',
-      'a' => 'Nei, NIPT er en screeningtest, ikke en diagnostisk test. Den erstatter ikke medisinsk rådgivning, diagnose, ultralyd eller behandling. Ved økt sannsynlighet bør svaret bekreftes med en diagnostisk prøve.' ],
+      'a' => 'Nei, NIPT er en screeningtest, ikke en diagnostisk test. Den erstatter ikke medisinsk rådgivning, diagnose, ultralyd eller behandling. Ved forhøyet risiko bør svaret bekreftes med en diagnostisk prøve.' ],
     [ 'q' => 'Hva er forskjellen på prøvepakkene?',
       'a' => 'Basic dekker de tre vanligste trisomiene. Standard legger til kjønnskromosomavvik. Pro er den mest omfattende analysen, med flere kromosomavvik og mikrodelesjonssyndromer. Venter du tvillinger, velger du Twins Basic eller Twins Pro. ' . $link( '/jamfor-provpaket/', 'Sammenlign prøvepakkene' ) . '.' ],
   ] ],
@@ -66,7 +66,7 @@ $groups = [
   ] ],
 
   [ 'title' => 'Etter at du har fått svaret', 'items' => [
-    [ 'q' => 'Hva skjer hvis testen viser økt sannsynlighet?',
+    [ 'q' => 'Hva skjer hvis testen viser forhøyet risiko?',
       'a' => esc_html( niptonline_text_avvikande_svar() ) ],
     [ 'id' => 'efter-provsvaret-vad-hander-sen', 'q' => 'Hva skjer hvis svaret viser lav risiko?',
       'a' => 'Det er det vanligste utfallet. Da trenger du ikke å gjøre noe mer – du fortsetter i den vanlige svangerskapsomsorgen.' ],
@@ -86,7 +86,7 @@ $groups = [
     [ 'q' => 'Hva er føtal fraksjon?',
       'a' => 'Føtal fraksjon er andelen av fosterets DNA i forhold til kvinnens DNA i blodprøven. Den øker vanligvis gjennom svangerskapet og påvirkes av blant annet infeksjon, kroppsvekt og biologiske forskjeller. Life Genomics har kvalitetskontroller for føtal fraksjon for å sikre at det er nok foster-DNA til et pålitelig resultat. Ikke alle NIPT-merker måler føtal fraksjon, noe som kan gi feil resultater basert bare på morens eget DNA.' ],
     [ 'q' => 'Hvordan ser prøvesvaret ut?',
-      'a' => 'De fleste får et resultat med «lav risiko for trisomi» og en risikoverdi, for eksempel 1/10 000, som tolkes som svært lav sannsynlighet for Downs, Pataus eller Edwards syndrom. Ved et avvikende resultat hjelper legen din deg med å tolke det.' ],
+      'a' => 'De fleste får et resultat med «lav risiko for trisomi» og en risikoverdi, for eksempel 1/10 000, som tolkes som svært lav risiko for Downs, Pataus eller Edwards syndrom. Ved et avvikende resultat hjelper legen din deg med å tolke det.' ],
     [ 'q' => 'Hvor lenge lagres blodet mitt?',
       'a' => 'Henvisningen ved NIPT-prøvetaking kan inneholde et valg om å lagre blod for kvalitetssikring. Life Genomics garanterer at det ikke skjer forskning eller utvikling på innsamlet blod. Øvrig prøvemateriale håndteres etter laboratoriets rutiner og eventuelt samtykke.' ],
   ] ],
@@ -141,7 +141,7 @@ $groups = [
     [ 'q' => 'Hva er invasiv prøvetaking?',
       'a' => 'Invasiv prøvetaking betyr vanligvis fostervannsprøve eller morkakeprøve. Ved fostervannsprøve stikkes en nål inn i livmoren gjennom magen for å hente ut fostervann med celler fra fosteret. Morkakeprøve fungerer på tilsvarende måte. Begge innebærer en liten risiko for spontanabort og tas derfor vanligvis først etter et avvikende NIPT-svar.' ],
     [ 'q' => 'Når anbefales invasiv fosterdiagnostikk?',
-      'a' => 'Viser NIPT høy sannsynlighet for et avvik, anbefales invasiv prøvetaking for å få et sikkert svar. Det kan forekomme trisomimosaikk (en blanding av normale og avvikende celler), som kan gi et falskt positivt NIPT-svar selv om fosteret er friskt. Hvor stor andel av de avvikende svarene som bekreftes av den invasive prøven, varierer med typen avvik og med alder, og er høyest for trisomi 21.' ],
+      'a' => 'Viser NIPT høy risiko for et avvik, anbefales invasiv prøvetaking for å få et sikkert svar. Det kan forekomme trisomimosaikk (en blanding av normale og avvikende celler), som kan gi et falskt positivt NIPT-svar selv om fosteret er friskt. Hvor stor andel av de avvikende svarene som bekreftes av den invasive prøven, varierer med typen avvik og med alder, og er høyest for trisomi 21.' ],
     [ 'id' => 'genetisk-vagledning-vid-nipt', 'q' => 'Hva er genetisk veiledning, og når trengs det?',
       'a' => 'Genetisk veiledning er samtaler med en spesialisert rådgiver eller lege som hjelper deg å forstå hva et prøvesvar betyr, både før og etter en test. Hvis resultatet ditt er avvikende, går legen din hos oss gjennom det med deg i et digitalt videomøte og støtter deg videre til helsetjenesten der du bor. Du kan alltid nå legen din via meldingsfunksjonen i pasientportalen.' ],
     [ 'id' => 'orolig-infor-fostertest', 'q' => 'Er du urolig for fostertesten?',

@@ -13,7 +13,7 @@ $nipt_front_faq = [
   'Er testen farlig for meg eller barnet mitt?' => 'Nei. NIPT er en vanlig blodprøve fra armen og innebærer ingen risiko for spontanabort, i motsetning til invasive tester som fostervannsprøve.',
   'Hvor lang tid tar det før jeg får svar?' => 'Testresultatet leveres normalt innen 6–10 virkedager via din krypterte pasientportal.',
   'Hva er forskjellen mellom prøvepakkene?' => 'Basic dekker de tre vanligste trisomiene. Standard legger til kjønnskromosomavvik. Pro er vår mest dyptgående analyse, med flere kromosomavvik og mikrodelesjonssyndromer. Venter du tvillinger, velger du Twins Basic eller Twins Pro i stedet.',
-  'Hva skjer hvis testen viser økt sannsynlighet?' => niptonline_text_avvikande_svar(),
+  'Hva skjer hvis testen viser forhøyet risiko?' => niptonline_text_avvikande_svar(),
 ];
 // Leveranslöfte (kit inom 24 h) och jämförande siffror: se docs/niptonline-no-oversettelse.md.
 get_header(); ?>
@@ -157,7 +157,7 @@ get_header(); ?>
       <?php niptonline_price_block(); ?>
 
       <p class="reveal" style="max-width:720px;margin-top:12px;font-size:13px;line-height:1.6;color:var(--body-text);">
-        NIPT er en screeningtest, ikke en diagnostisk test, og erstatter ikke medisinsk rådgivning, diagnose, ultralyd eller behandling. Prøvetakingen utføres på en av våre samarbeidende prøvetakingsklinikker, og analysen gjøres hos vår samarbeidspartner Life Genomics i Gøteborg. Ved økt sannsynlighet går vi gjennom svaret i et legemøte og gir deg støtte til neste steg i kontakten med helsetjenesten der du bor.
+        NIPT er en screeningtest, ikke en diagnostisk test, og erstatter ikke medisinsk rådgivning, diagnose, ultralyd eller behandling. Prøvetakingen utføres på en av våre samarbeidende prøvetakingsklinikker, og analysen gjøres hos vår samarbeidspartner Life Genomics i Gøteborg. Ved forhøyet risiko går vi gjennom svaret i et legemøte og gir deg støtte til neste steg i kontakten med helsetjenesten der du bor.
       </p>
 
       <div class="reveal nipt-incl-grid" style="display:grid;grid-template-columns:1.25fr 0.75fr;gap:24px;align-items:start;margin-top:40px;">

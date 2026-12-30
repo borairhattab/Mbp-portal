@@ -60,7 +60,7 @@
         </div>
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);border-bottom:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">5. Svaret</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Resultatet leveres i din krypterte pasientportal innen 6–10 virkedager. Ved økt sannsynlighet avtaler legen din et digitalt møte for å gå gjennom svaret og neste steg.</p>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Resultatet leveres i din krypterte pasientportal innen 6–10 virkedager. Ved forhøyet risiko avtaler legen din et digitalt møte for å gå gjennom svaret og neste steg.</p>
         </div>
       </div>
     </div>

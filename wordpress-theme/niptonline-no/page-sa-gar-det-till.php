@@ -83,7 +83,7 @@ get_header(); ?>
             <img src="<?php echo NIPT_THEME_URL; ?>/assets/images/ai-svar.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">
           </div>
           <h3 class="h-benefit" style="font-size:17px;line-height:1.3;">Prøven analyseres og du får svaret</h3>
-          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">Blodprøven din analyseres hos samarbeidspartneren vår Life Genomics med den nyeste NIPT-teknologien. Svaret leveres i din krypterte pasientportal innen 6–10 virkedager. Ved forhøyet sannsynlighet avtaler vi en digital legetime for å gå gjennom resultatet og planlegge neste steg.</p>
+          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">Blodprøven din analyseres hos samarbeidspartneren vår Life Genomics med den nyeste NIPT-teknologien. Svaret leveres i din krypterte pasientportal innen 6–10 virkedager. Ved forhøyet risiko avtaler vi en digital legetime for å gå gjennom resultatet og planlegge neste steg.</p>
         </div>
 
           </div>

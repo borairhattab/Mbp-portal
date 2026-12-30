@@ -17,7 +17,7 @@
       <div class="reveal" style="background:var(--white);border:1px solid var(--mist);border-left:3px solid var(--rose);border-radius:var(--r-card-sm);padding:26px 28px;">
         <h2 style="font-family:var(--font-serif);font-size:21px;line-height:1.3;color:var(--ink);margin:0 0 12px;">Det viktigste først: NIPT er en screeningtest</h2>
         <p style="font-size:14.5px;line-height:1.65;margin:0 0 12px;">NIPT vurderer <strong>sannsynligheten</strong> for visse kromosomavvik. Den gir ingen diagnose. Et avvikende resultat betyr ikke at fosteret har tilstanden – det må alltid bekreftes med en diagnostisk prøve, morkakeprøve eller fostervannsprøve, før man trekker noen konklusjoner.</p>
-        <p style="font-size:14.5px;line-height:1.65;margin:0;">De aller fleste får svar om lav sannsynlighet.</p>
+        <p style="font-size:14.5px;line-height:1.65;margin:0;">De aller fleste får svar om lav risiko.</p>
       </div>
     </div>
   </section>
@@ -87,7 +87,7 @@
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:18px;">En test du forstår, er en bedre test</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
         <p>Vår rolle er å gi deg et pålitelig grunnlag – ikke å ta beslutninger for deg. Da må du vite både hva testen kan og hvor grensene går, før du bestiller.</p>
-        <p>Viser svaret ditt økt sannsynlighet, blir du kontaktet av legen din til et digitalt møte, der legen går gjennom hva resultatet betyr og veileder deg videre – vanligvis til genetisk veiledning og supplerende prøvetaking.</p>
+        <p>Viser svaret ditt forhøyet risiko, blir du kontaktet av legen din til et digitalt møte, der legen går gjennom hva resultatet betyr og veileder deg videre – vanligvis til genetisk veiledning og supplerende prøvetaking.</p>
       </div>
     </div>
   </section>
@@ -108,7 +108,7 @@ $nipt_page_faq = [
   'Hvorfor kan morkaken gi et misvisende svar?' => 'NIPT analyserer arvestoff fra morkaken, ikke direkte fra fosteret. I sjeldne tilfeller er morkakens kromosomer forskjellige fra fosterets – mosaikk – og analysen gjenspeiler da morkaken. Det er en av grunnene til at avvikende svar alltid bekreftes med en diagnostisk prøve.',
   'Kan NIPT oppdage misdannelser?' => 'Nei. Strukturelle misdannelser som hjertefeil eller ryggmargsbrokk oppdages med ultralyd, ikke med blodprøve. NIPT erstatter ikke ultralydundersøkelser.',
   'Kan NIPT oppdage alle genetiske tilstander?' => 'Nei. NIPT screener for kromosomavvik, ikke for enkeltgensykdommer som cystisk fibrose eller muskeldystrofi. Hvilke kromosomavvik som er med, avhenger dessuten av hvilken pakke du velger.',
-  'Hva skjer hvis svaret mitt viser økt sannsynlighet?' => niptonline_text_avvikande_svar(),
+  'Hva skjer hvis svaret mitt viser forhøyet risiko?' => niptonline_text_avvikande_svar(),
 ];
 ?>
 <?php niptonline_faq_schema( $nipt_page_faq ); ?>

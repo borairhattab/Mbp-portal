@@ -9,6 +9,7 @@ require get_template_directory() . '/niptonline-clinics.php';
 require get_template_directory() . '/niptonline-provio-sync.php';
 require get_template_directory() . '/landing-components.php';
 require get_template_directory() . '/faktakollen-template.php';
+require get_template_directory() . '/cmplz-fixes.php';
 
 add_action( 'wp_enqueue_scripts', 'niptonline_assets' );
 function niptonline_assets() {
@@ -868,7 +869,7 @@ function niptonline_included_block( $lang = 'sv' ) {
         'Forhåndsbetalt returfrakt',
         'Analyse på Swedac-akkreditert laboratorium',
         'Du får en lege hos oss som følger deg',
-        'Oppfølging ved økt sannsynlighet',
+        'Oppfølging ved forhøyet risiko',
     ];
     ?>
     <div class="nipt-incl">
