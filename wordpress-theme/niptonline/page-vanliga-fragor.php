@@ -139,7 +139,7 @@
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">Hur länge sparas mitt blod?</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Remissen vid NIPT-provtagning kan innehålla ett alternativ för att spara blod för kvalitetssäkring. Life Genomics garanterar att ingen forskning eller utveckling sker på insamlat blod. Majoriteten av överblivet blod destrueras oavsett, och allt blod destrueras efter utgiven rapport om sparande inte godkändes.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Remissen vid NIPT-provtagning kan innehålla ett alternativ för att spara blod för kvalitetssäkring. Life Genomics garanterar att ingen forskning eller utveckling sker på insamlat blod. Övrigt provmaterial hanteras enligt laboratoriets rutiner och eventuellt samtycke.</p>
           </div>
           <div class="faq-item">
             <div class="faq-q" style="display:flex;align-items:center;justify-content:space-between;padding:22px 2px;cursor:pointer;">
@@ -159,7 +159,7 @@
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">Kan alla ta NIPT?</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Från vecka 10+0 kan i princip alla blivande mammor ta NIPT. Undantag: trillingar eller fler, om ett tvillingfoster avlider, blodtransfusion senaste året, donerat organ eller stamceller, aktiv cancer, eller om en förälder har en kromosomavvikelse. Vid pågående infektion bör man vänta tills man är frisk.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Från vecka 10+0 kan i princip alla blivande mammor ta NIPT. Undantag: trillingar eller fler, om ett tvillingfoster avlider, blodtransfusion senaste året, organ- eller stamcellstransplantation, aktiv cancer, eller om en förälder har en kromosomavvikelse. Vid pågående infektion bör man vänta tills man är frisk.</p>
           </div>
                               <div class="faq-item">
             <div class="faq-q" style="display:flex;align-items:center;justify-content:space-between;padding:22px 2px;cursor:pointer;">
@@ -180,7 +180,7 @@
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">Kan IVF påverka KUB och NIPT?</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Vid färsk IVF påverkas halterna av beta-hCG och PAPP-A, vilket kan ge ett felaktigt högt KUB-riskvärde. KUB-programvaran kompenserar för IVF, och det är viktigt att meddela om det rör sig om en IVF-graviditet. Med NIPT hos Life Genomics måste labbet veta om IVF gjordes, särskilt vid donerat ägg då ytterligare DNA är inblandat. Säkerhet och resultatkvalitet påverkas inte.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Vid färsk IVF påverkas halterna av beta-hCG och PAPP-A, vilket kan ge ett felaktigt högt KUB-riskvärde. KUB-programvaran kompenserar för IVF, och det är viktigt att meddela om det rör sig om en IVF-graviditet. Med NIPT hos Life Genomics måste labbet veta om IVF gjordes, särskilt vid donerat ägg, så att provet kan bedömas enligt rätt analysrutin. Säkerhet och resultatkvalitet påverkas inte.</p>
           </div>
           <div class="faq-item">
             <div class="faq-q" style="display:flex;align-items:center;justify-content:space-between;padding:22px 2px;cursor:pointer;">
@@ -270,14 +270,14 @@
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">Vad är invasiv provtagning?</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Invasiv provtagning syftar ofta på fostervattenprov eller moderkaksprov. Fostervattenprov innebär att en nål sticks in i livmodern via magen för att suga ut vatten med fostrets celler. Moderkaksprov fungerar likvärdigt. Båda test innebär en ökad risk för missfall (0,5–1 %) och bör därför inte göras som förstahandsval, utan först efter ett positivt NIPT-resultat.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Invasiv provtagning syftar ofta på fostervattenprov eller moderkaksprov. Fostervattenprov innebär att en nål sticks in i livmodern via magen för att suga ut fostervatten med fostrets celler. Moderkaksprov fungerar likvärdigt. Båda ingreppen innebär en liten risk för missfall och görs därför vanligtvis först efter ett avvikande NIPT-resultat.</p>
           </div>
           <div class="faq-item">
             <div class="faq-q" style="display:flex;align-items:center;justify-content:space-between;padding:22px 2px;cursor:pointer;">
               <h3 style="font-size:16px;font-family:var(--font-sans);font-weight:600;color:var(--ink);margin:0;padding-right:20px;">När rekommenderas invasiv fosterdiagnostik?</h3>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><path d="M6 9L12 15L18 9" stroke="var(--body-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Om NIPT visar hög sannolikhet för avvikelse rekommenderas invasiv provtagning för säker konstatering. Den gravida kan ha trisomi-mosaicism (en blandning av normala och avvikande celler), vilket kan ge ett falskt positivt NIPT trots ett friskt foster. I ungefär 8 av 10 fall visar det sig stämma överens med den invasiva provtagningen — andelen varierar bland annat med ålder.</p>
+            <p class="faq-a" style="display:none;padding:0 2px 24px;font-size:14px;line-height:1.6;max-width:640px;color:var(--body-text);">Om NIPT visar hög sannolikhet för avvikelse rekommenderas invasiv provtagning för säker konstatering. Den gravida kan ha trisomi-mosaicism (en blandning av normala och avvikande celler), vilket kan ge ett falskt positivt NIPT trots ett friskt foster. Hur stor andel av de avvikande svaren som bekräftas av den invasiva provtagningen varierar med typ av avvikelse och med ålder, och är högst för trisomi 21.</p>
           </div>
           </div>
         </div>
