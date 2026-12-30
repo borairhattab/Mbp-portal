@@ -3,106 +3,106 @@
 <!-- HERO -->
   <section style="padding:40px 0 30px;text-align:center;">
     <div class="wrap" style="max-width:700px;margin:0 auto;">
-      <div class="eyebrow hero-anim-1" style="justify-content:center;display:flex;margin-bottom:20px;">Villkor</div>
+      <div class="eyebrow hero-anim-1" style="justify-content:center;display:flex;margin-bottom:20px;">Vilkår</div>
       <h1 class="display-h hero-anim-2" style="font-size:40px;line-height:1.15;letter-spacing:-0.01em;">
-        Köpvillkor
+        Kjøpsvilkår
       </h1>
       <p class="hero-anim-3" style="margin-top:18px;font-size:16px;line-height:1.6;">
-        Villkor för köp av provpaket via niptonline.se.
+        Vilkår for kjøp av prøvepakker via niptonline.se.
       </p>
     </div>
   </section>
 
-  <!-- INNEHÅLL -->
+  <!-- INNHOLD -->
   <section style="padding:0 0 90px;">
     <div class="wrap" style="max-width:720px;margin:0 auto;font-size:15px;line-height:1.7;color:var(--body-text);">
 
-      <p style="margin-bottom:32px;"><em>Fastställd: 2026-09-19</em></p>
+      <p style="margin-bottom:32px;"><em>Fastsatt: 30.12.2026</em></p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">1. Om villkoren</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">1. Om vilkårene</h2>
       <p style="margin-bottom:28px;">
-        Dessa villkor gäller för köp av provpaket och tjänster via niptonline.se ("vi", "oss"), som drivs av <strong>Galenius Health AB</strong> (org.nr 559522-9054). Genom att genomföra ett köp godkänner du dessa villkor. Läs även vår <a href="<?php echo esc_url( home_url( '/integritetspolicy/' ) ); ?>">integritetspolicy</a> för information om hur vi behandlar dina personuppgifter.
+        Disse vilkårene gjelder for kjøp av prøvepakker og tjenester via niptonline.se («vi», «oss»), som drives av <strong>Galenius Health AB</strong> (org.nr. 559522-9054), et svensk selskap. Ved å gjennomføre et kjøp godtar du disse vilkårene. Les også <a href="<?php echo esc_url( home_url( '/integritetspolicy/' ) ); ?>">personvernerklæringen</a> vår for informasjon om hvordan vi behandler personopplysningene dine.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">2. Beställning och priser</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">2. Bestilling og priser</h2>
       <ul style="margin:0 0 28px;padding-left:20px;">
-        <li style="margin-bottom:8px;">Du måste vara 18 år eller äldre för att beställa.</li>
-        <li style="margin-bottom:8px;">En orderbekräftelse skickas till din e-postadress efter genomfört köp.</li>
-        <li style="margin-bottom:8px;">Vi förbehåller oss rätten att neka eller avbryta en beställning, till exempel vid misstanke om felaktiga uppgifter eller bedrägeri.</li>
-        <li style="margin-bottom:8px;">Priserna på niptonline.se är <strong>momsfria</strong>, i enlighet med undantaget för sjukvård i mervärdesskattelagen.</li>
-        <li style="margin-bottom:0;">Vi reserverar oss för felaktig prisinformation orsakad av skriv- eller systemfel. Ett sådant fel korrigeras så snart det upptäcks.</li>
+        <li style="margin-bottom:8px;">Du må være 18 år eller eldre for å bestille.</li>
+        <li style="margin-bottom:8px;">En ordrebekreftelse sendes til e-postadressen din etter gjennomført kjøp.</li>
+        <li style="margin-bottom:8px;">Vi forbeholder oss retten til å avslå eller avbryte en bestilling, for eksempel ved mistanke om uriktige opplysninger eller svindel.</li>
+        <li style="margin-bottom:8px;">Prisene på niptonline.se er oppgitt i norske kroner (NOK) og er <strong>uten merverdiavgift</strong>, i samsvar med unntaket for helsetjenester i den svenske merverdiavgiftsloven (mervärdesskattelagen).</li>
+        <li style="margin-bottom:0;">Vi tar forbehold om feil i prisopplysninger som skyldes skrive- eller systemfeil. Slike feil rettes så snart de oppdages.</li>
       </ul>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">3. Så genomförs testet</h2>
-      <p style="margin-bottom:10px;">Efter din beställning:</p>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">3. Slik gjennomføres testen</h2>
+      <p style="margin-bottom:10px;">Etter bestillingen:</p>
       <ol style="margin:0 0 12px;padding-left:20px;">
-        <li style="margin-bottom:8px;">Provkitet skickas hem till dig med post.</li>
-        <li style="margin-bottom:8px;">Du bokar tid eller besöker en av våra anslutna kliniker (se <a href="<?php echo esc_url( home_url( '/har-finns-vi/' ) ); ?>">Här finns vi</a>) — eller din egen vårdgivare — för att lämna blodprovet. Provtagning kan tidigast ske från graviditetsvecka 10+0.</li>
-        <li style="margin-bottom:8px;">Provet skickas till vår samarbetspartner, ett fristående, ackrediterat laboratorium, för analys. Innan analysen påbörjas behöver du signera laboratoriets eget samtyckesformulär, som mailas till dig separat — analysen påbörjas inte förrän det är signerat.</li>
-        <li style="margin-bottom:0;">Ditt provsvar levereras vanligtvis inom 6–10 arbetsdagar via vår krypterade patientportal.</li>
+        <li style="margin-bottom:8px;">Du velger klinikk i Sverige. Velger du klinikken i Strömstad, ligger prøvesettet klart der. Velger du en annen klinikk, sender vi prøvesettet hjem til deg med post.</li>
+        <li style="margin-bottom:8px;">Du tar blodprøven på en av de tilknyttede klinikkene våre i Sverige (se <a href="<?php echo esc_url( home_url( '/har-finns-vi/' ) ); ?>">Her finner du oss</a>) — eller hos din egen helsetilbyder i Sverige. Prøvetaking kan tidligst skje fra svangerskapsuke 10+0. <strong>Blodprøven må tas i Sverige.</strong> Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser.</li>
+        <li style="margin-bottom:8px;">Etter prøvetakingen leverer du selv prøven hos et PostNord-ombud i Sverige. Prøven sendes videre til samarbeidspartneren vår, et uavhengig, akkreditert laboratorium, for analyse. Før analysen påbegynnes, må du signere laboratoriets eget samtykkeskjema, som sendes til deg på e-post separat — analysen påbegynnes ikke før det er signert.</li>
+        <li style="margin-bottom:0;">Prøvesvaret ditt leveres vanligvis innen 6–10 virkedager via den krypterte pasientportalen vår.</li>
       </ol>
       <p style="margin-bottom:28px;">
-        Du måste fylla i hälsodeklarationen korrekt och fullständigt — utan den kan provet inte analyseras.
+        Du må fylle ut helseerklæringen riktig og fullstendig — uten den kan ikke prøven analyseres.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">4. Betalning</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">4. Betaling</h2>
       <p style="margin-bottom:28px;">
-        Betalning sker i samband med beställningen via kort eller Klarna, genom vår betalningsleverantör Stripe. Vi lagrar aldrig dina fullständiga kortuppgifter.
+        Betaling skjer i forbindelse med bestillingen, med kort eller Klarna, gjennom betalingsleverandøren vår Stripe. Vi lagrer aldri de fullstendige kortopplysningene dine.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">5. Leverans</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">5. Levering</h2>
       <p style="margin-bottom:28px;">
-        Vi levererar provkit inom hela Sverige med post till den adress du angivit vid beställning. Kitet skickas inom 24 timmar efter genomförd beställning. Frakt ingår i priset.
+        Hvis du velger en annen klinikk enn Strömstad, sender vi prøvesettet med post til den adressen i Norge du oppga ved bestillingen. Prøvesettet sendes innen 24 timer etter gjennomført bestilling. Frakt, toll og eventuelle andre avgifter ved innførsel til Norge er inkludert i prisen. Hvis du velger klinikken i Strömstad, trenger du ikke prøvesett hjem — settet ligger klart på klinikken.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">6. Ångerrätt</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">6. Angrerett</h2>
       <p style="margin-bottom:10px;">
-        Du har som utgångspunkt rätt att ångra ditt köp inom 14 dagar från det att du mottagit provkitet, i enlighet med lagen om distansavtal och avtal utanför affärslokaler.
-      </p>
-      <p style="margin-bottom:10px;">
-        Om du meddelar oss inom 14 dagar efter att du mottagit provkitet att du inte vill gå vidare med provtagningen, återbetalar vi hela köpesumman.
-      </p>
-      <p style="margin-bottom:28px;">
-        Ångerrätten gäller <strong>inte</strong> om förseglingen på provkitet är bruten eller provet redan skickats in för analys, eftersom kitet då inte längre kan återlämnas i oanvänt skick.
-      </p>
-
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">7. Reklamation</h2>
-      <p style="margin-bottom:10px;">
-        Genom köpet är du införstådd med att alla medicinska analyser, inklusive NIPT, kan ge falskt positiva eller falskt negativa svar. NIPT är ett screeningtest, inte ett diagnostiskt test.
+        Du har som utgangspunkt rett til å angre kjøpet innen 14 dager fra du har mottatt prøvesettet, i samsvar med den svenske lagen om distansavtal og avtal utanför affärslokaler (distansavtalslagen).
       </p>
       <p style="margin-bottom:10px;">
-        Om ditt prov inte kan analyseras (t.ex. på grund av för låg fetal fraktion) erbjuds du ett nytt prov utan extra kostnad. Om även det nya provet är inkonklusivt (så kallad no-call) har du rätt till återbetalning motsvarande 100 % av inköpspriset.
+        Hvis du gir oss beskjed innen 14 dager etter at du har mottatt prøvesettet om at du ikke vil gå videre med prøvetakingen, betaler vi tilbake hele kjøpesummen.
       </p>
       <p style="margin-bottom:28px;">
-        Du har alltid rätt att reklamera enligt konsumentköplagens bestämmelser inom tre år från köpet.
+        Angreretten gjelder <strong>ikke</strong> hvis forseglingen på prøvesettet er brutt eller prøven allerede er sendt inn til analyse, fordi settet da ikke lenger kan leveres tilbake i ubrukt stand.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">8. Produktinformation</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">7. Reklamasjon</h2>
+      <p style="margin-bottom:10px;">
+        Ved å kjøpe tjenesten forstår du at alle medisinske analyser, inkludert NIPT, kan gi falsk positive eller falsk negative svar. NIPT er en screeningtest, ikke en diagnostisk test.
+      </p>
+      <p style="margin-bottom:10px;">
+        Hvis prøven din ikke kan analyseres (for eksempel på grunn av for lav føtal fraksjon), tilbys du en ny prøve uten ekstra kostnad. Hvis også den nye prøven er inkonklusiv (såkalt no-call), har du rett til tilbakebetaling tilsvarende 100 % av kjøpesummen.
+      </p>
       <p style="margin-bottom:28px;">
-        Vi reserverar oss för eventuella skriv- eller bildfel samt ändringar av provpaketens innehåll eller pris. Allt innehåll på niptonline.se, inklusive text, bilder och grafik, tillhör Galenius Health AB eller används med tillstånd och får inte kopieras utan medgivande.
+        Du har alltid rett til å reklamere etter bestemmelsene i den svenske konsumentköplagen innen tre år fra kjøpet.
+      </p>
+
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">8. Produktinformasjon</h2>
+      <p style="margin-bottom:28px;">
+        Vi tar forbehold om eventuelle skrive- eller bildefeil og endringer i innholdet i eller prisen på prøvepakkene. Alt innhold på niptonline.se, inkludert tekst, bilder og grafikk, tilhører Galenius Health AB eller brukes med tillatelse og må ikke kopieres uten samtykke.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">9. Force majeure</h2>
       <p style="margin-bottom:28px;">
-        Vi ansvarar inte för förseningar eller brister i leverans som beror på omständigheter utanför vår kontroll, till exempel naturkatastrofer, myndighetsbeslut, arbetsmarknadskonflikter eller avbrott i post- eller labbverksamhet.
+        Vi er ikke ansvarlige for forsinkelser eller mangler i leveransen som skyldes forhold utenfor vår kontroll, for eksempel naturkatastrofer, myndighetsvedtak, arbeidskonflikter eller avbrudd i post- eller laboratorievirksomhet.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">10. Ändringar av villkoren</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">10. Endringer i vilkårene</h2>
       <p style="margin-bottom:28px;">
-        Vi kan komma att ändra dessa villkor. Ändringar gäller för köp som görs efter att den uppdaterade versionen publicerats — tidigare köp regleras av de villkor som gällde vid köptillfället.
+        Vi kan komme til å endre disse vilkårene. Endringer gjelder for kjøp som gjøres etter at den oppdaterte versjonen er publisert — tidligere kjøp reguleres av vilkårene som gjaldt på kjøpstidspunktet.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">11. Tillämplig lag och tvister</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">11. Gjeldende lov og tvister</h2>
       <p style="margin-bottom:10px;">
-        Svensk lag tillämpas på dessa villkor. Vid en eventuell tvist försöker vi alltid nå en överenskommelse med dig direkt.
+        Svensk lov gjelder for disse vilkårene. Ved en eventuell tvist forsøker vi alltid å komme til enighet med deg direkte.
       </p>
       <p style="margin-bottom:28px;">
-        Om vi inte kommer överens kan du vända dig till <strong>Allmänna reklamationsnämnden (ARN)</strong>, arn.se, eller använda EU-kommissionens plattform för tvistlösning online: <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener">ec.europa.eu/consumers/odr</a>.
+        Hvis vi ikke blir enige, kan du ta saken opp med oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a>. Er du ikke fornøyd med svaret vårt, kan du henvende deg til den svenske <strong>Inspektionen för vård och omsorg (IVO)</strong>, ivo.se. Har du blitt påført en pasientskade, kan du melde den til pasient- og ansvarsforsikringen vår hos Folksam. Kontakt oss, så hjelper vi deg. Spørsmål om personopplysninger kan du ta opp med personvernombudet vårt på <a href="mailto:dpo@niptonline.se">dpo@niptonline.se</a> eller sende til det svenske personverntilsynet Integritetsskyddsmyndigheten (IMY). Tvister som ikke kan løses på annen måte, avgjøres av svensk domstol.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">12. Kontakt</h2>
       <p style="margin-bottom:0;">
-        Har du frågor om dessa villkor eller ditt köp, kontakta oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a>.
+        Har du spørsmål om disse vilkårene eller kjøpet ditt, kan du kontakte oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a>.
       </p>
 
     </div>
