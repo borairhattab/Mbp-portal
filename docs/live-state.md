@@ -192,3 +192,6 @@ Cookie-sidan på `niptonline.se/no-ny/cookie-policy/` hade ingen cookielista ("P
 - Backup av båda tabellerna som JSON: servern `~/mbp-backups/no-complianz-<datum-tid>` (niptonline.se; mappen skapades 2026-12-30 kl 02:31 serverns tid, `ls ~/mbp-backups | grep no-complianz`). Backa: läs JSON-filerna och skriv tillbaka raderna.
 - Samtidigt (kod, live-tagg från 2026-12-30 kl 03:31, se `git tag --list 'live-20261230*'`): GCLID-lagringen ur `wordpress-theme/niptonline-no/assets/js/site.js` borttagen. Den norska sajten har ingen annonsspårning, vilket personvernerklæringen säger.
 Kvar: Datatilsynet står som tillsynsmyndighet på cookie-sidan men IMY i personvernerklæringen (jurist/DPO avgör). Respect-DNT är på i Norge men av i Sverige.
+
+## 2026-12-30: integritetspolicyn utan annonsuppgifter på beställningen (`tools/deploy-se-policy-annonser.sh`)
+Efter att annonsattributionen togs bort ur koden (se ovan) är raderna om annonsuppgifter på beställningen (punkt 2 och 3) och meningen om 24 månaders lagring (punkt 7) borttagna ur `page-integritetspolicy.php`. Gclid på beställningen (90 dagar) står kvar. Ägarens OK 2026-12-30. Backup: `mbp-backups/integritetspolicy-annonser-<tidsstämpel>` på niptonline-servern; backa med `tools/deploy-se-policy-annonser.sh rollback <tidsstämpel>`.
