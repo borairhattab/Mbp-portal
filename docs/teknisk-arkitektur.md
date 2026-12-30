@@ -38,7 +38,7 @@ Kärnidén: **en** WooCommerce-installation och **en** portal för båda varumä
 | wp-admin | Ja – används för ordrar, produkter, rapporter | Ja, separat – används för innehåll (sidor), cookie-banner, statistikruta |
 | Tema | Blocksy 2.1.35 + barntema `Blocksy-child` (+ Elementor) | Eget tema `niptonline` (84 filer, byggt för projektet) |
 | Egna plugins | `mbp-portal-api` 1.0.0, `mbp-pnr-secure` 1.1.0, `mbp-tack-giddir` 1.0.0 | `niptonline-checkout` 0.10.10 |
-| Mu-plugins | `mbp-pnr-report` (rapportsidan), `mbp-ads-conversions`, `mbp-log-test`, `noindex-integritetspolicy` | `niptonline-umami-session-utm`, `noindex-integritetspolicy` |
+| Mu-plugins | `mbp-pnr-report` (rapportsidan), `mbp-log-test`, `noindex-integritetspolicy` | `niptonline-umami-session-utm`, `noindex-integritetspolicy` |
 | Övriga plugins | WooPayments 10.7.1, WooCommerce Stripe Gateway 10.9.0, Complianz, iubenda, Easy WP SMTP, Jetpack, Code Snippets, GTM Server Side, Google Listings & Ads, WPForms, Loco Translate m.fl. | Complianz, Easy WP SMTP, W3 Total Cache, SVG Support |
 | Betalning | **WooPayments** (kort + Klarna) | **Stripe** (eget konto, egen integration – se 4) |
 | Hosting | Simply.com (SSH `ssh.simply.com`, WP i `public_html`) | Simply.com (SSH `ssh.simply.com`, WP i `/var/www/niptonline.se/public_html`) |
@@ -162,7 +162,7 @@ Vad som jämförs (status 2026-10-23: allt identiskt):
 |---|---|
 | MBP: plugin `mbp-portal-api` | `wordpress-plugin/mbp-portal-api/` (undantag: `data/klinisk-kemi.json`, se `analyskatalog.md`) |
 | MBP: plugins `mbp-tack-giddir`, `mbp-pnr-secure` | `wordpress-plugin/mbp-tack-giddir/`, `wordpress-plugin/mbp-pnr-secure/` |
-| MBP: mu-plugins (`mbp-pnr-report`, `mbp-ads-conversions`, …) | `wordpress-plugin/mu-plugins/` |
+| MBP: mu-plugins (`mbp-pnr-report`, …) | `wordpress-plugin/mu-plugins/` |
 | MBP: barntema `Blocksy-child` | `wordpress-theme/Blocksy-child/` |
 | niptonline.se: plugin `niptonline-checkout` | `wordpress-plugin/niptonline-checkout/` |
 | niptonline.se: tema `niptonline` | `wordpress-theme/niptonline/` |

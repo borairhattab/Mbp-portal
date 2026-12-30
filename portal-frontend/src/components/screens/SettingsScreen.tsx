@@ -8,7 +8,7 @@ import { Modal, ConfirmModal } from '../ui/Modal'
 import { Menu, MenuItem, MenuDivider } from '../ui/Menu'
 import { OtpInput } from '../ui/OtpInput'
 import { PortalUser, Role, AccessLogEntry, CatalogEntry } from '../../types'
-import { usersApi, logsApi, catalogApi, authApi, adsApi, partnerKeysApi, partnerWebhookApi, provitaliaApi, PartnerKey } from '../../lib/api'
+import { usersApi, logsApi, catalogApi, authApi, partnerKeysApi, partnerWebhookApi, provitaliaApi, PartnerKey } from '../../lib/api'
 import { PaketScreen } from './PaketScreen'
 import { DeviationsScreen } from './DeviationsScreen'
 import { InvoicingScreen } from './InvoicingScreen'
@@ -21,7 +21,7 @@ import { AvtalTab } from './AvtalTab'
 import { userTitle } from '../../lib/userLabel'
 import { fmtDateTime, parseTs, TZ, KATEGORIER, MATERIAL_OPTIONS } from '../../lib/utils'
 
-type Tab = 'anvandare' | 'sakerhet' | 'atkomstlogg' | 'provkatalog' | 'ads' | 'partner' | 'provpaket' | 'avvikelser' | 'fakturering' | 'utskick' | 'postnord' | 'ekonomi' | 'vivi' | 'kliniker' | 'avtal'
+type Tab = 'anvandare' | 'sakerhet' | 'atkomstlogg' | 'provkatalog' | 'partner' | 'provpaket' | 'avvikelser' | 'fakturering' | 'utskick' | 'postnord' | 'ekonomi' | 'vivi' | 'kliniker' | 'avtal'
 
 interface Props {
   currentUser: PortalUser
@@ -34,10 +34,10 @@ interface Props {
 export function SettingsScreen({ currentUser, flash, onLogout, onOpenOrder, deviationCount = 0 }: Props) {
   // Aktiv flik sparas i sessionStorage så att refresh landar på samma flik.
   const [tab, setTabState] = useState<Tab>(() => {
-    const ownerTabs: Tab[] = ['anvandare', 'provkatalog', 'ads', 'partner', 'fakturering', 'utskick', 'postnord', 'ekonomi', 'vivi', 'avtal']
+    const ownerTabs: Tab[] = ['anvandare', 'provkatalog', 'partner', 'fakturering', 'utskick', 'postnord', 'ekonomi', 'vivi', 'avtal']
     try {
       const saved = sessionStorage.getItem('mbp_settings_tab') as Tab | null
-      if (saved && ['anvandare', 'sakerhet', 'atkomstlogg', 'provkatalog', 'ads', 'partner', 'provpaket', 'avvikelser', 'fakturering', 'ekonomi', 'vivi', 'kliniker', 'avtal'].includes(saved)
+      if (saved && ['anvandare', 'sakerhet', 'atkomstlogg', 'provkatalog', 'partner', 'provpaket', 'avvikelser', 'fakturering', 'ekonomi', 'vivi', 'kliniker', 'avtal'].includes(saved)
           && (currentUser.role === 'agare' || !ownerTabs.includes(saved))) return saved
     } catch { /* ignore */ }
     return currentUser.role === 'agare' ? 'anvandare' : 'sakerhet'
@@ -56,7 +56,6 @@ export function SettingsScreen({ currentUser, flash, onLogout, onOpenOrder, devi
     { key: 'sakerhet',    label: 'Säkerhet & 2FA' },
     { key: 'atkomstlogg', label: 'Åtkomstlogg' },
     { key: 'provkatalog', label: 'Provkatalog',    ownerOnly: true },
-    { key: 'ads',         label: 'Google Ads',     ownerOnly: true },
     { key: 'partner',     label: 'Partner-API',    ownerOnly: true },
     { key: 'utskick',     label: 'Automatiska utskick', ownerOnly: true },
     { key: 'postnord',    label: 'PostNord',       ownerOnly: true },
@@ -106,7 +105,6 @@ export function SettingsScreen({ currentUser, flash, onLogout, onOpenOrder, devi
       {tab === 'sakerhet'    && <SecurityTab currentUser={currentUser} flash={flash} />}
       {tab === 'atkomstlogg' && <LogTab />}
       {tab === 'provkatalog' && currentUser.role === 'agare' && <CatalogTab flash={flash} />}
-      {tab === 'ads' && currentUser.role === 'agare' && <AdsTab flash={flash} />}
       {tab === 'partner' && currentUser.role === 'agare' && <PartnerTab flash={flash} />}
       {tab === 'utskick' && currentUser.role === 'agare' && <AutoMessagesTab flash={flash} />}
       {tab === 'postnord' && currentUser.role === 'agare' && <PostNordTab flash={flash} />}
@@ -134,64 +132,6 @@ export function SettingsScreen({ currentUser, flash, onLogout, onOpenOrder, devi
         </div>
       )}
     </div>
-  )
-}
-
-/* ===== Google Ads – offline-konverteringar ===== */
-function AdsTab({ flash }: { flash: (msg: string) => void }) {
-  const qc = useQueryClient()
-  const { data, isLoading } = useQuery({ queryKey: ['adsConversions'], queryFn: adsApi.preview })
-  const [busy, setBusy] = useState(false)
-
-  const download = async () => {
-    setBusy(true)
-    try {
-      const res = await adsApi.exportCsv()
-      if (!res.count) { flash('Inga nya konverteringar att exportera'); return }
-      const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url; a.download = res.filename
-      document.body.appendChild(a); a.click(); a.remove()
-      URL.revokeObjectURL(url)
-      qc.invalidateQueries({ queryKey: ['adsConversions'] })
-      flash(res.count + ' konverteringar exporterade')
-    } catch (e: any) { flash(e.message ?? 'Kunde inte skapa filen') } finally { setBusy(false) }
-  }
-
-  return (
-    <Card>
-      <h2 style={{ marginBottom: 6 }}>Köpsignal till Google Ads</h2>
-      <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.6, marginBottom: 18, maxWidth: 640 }}>
-        Skapar en fil som du själv laddar upp i Google Ads, så att Ads kan se vilka annonsklick som ledde till ett köp
-        (per kampanj och sökord). <strong>Inget skickas automatiskt</strong> – inget lämnar systemet förrän du laddar upp filen.
-      </p>
-
-      <div style={{ background: 'var(--surface-2)', borderRadius: 12, padding: '14px 16px', marginBottom: 18, fontSize: 13, lineHeight: 1.65, maxWidth: 640 }}>
-        <div style={{ fontWeight: 700, marginBottom: 6 }}>Det här ingår i filen</div>
-        Annonsklickets ID (gclid), tidpunkten för köpet och ett fast värde ({data?.value ?? '1'} kr) med namnet <span className="mono">{data?.conversionName ?? 'Kop import'}</span>.<br />
-        <strong>Ingår inte:</strong> namn, e-post, ordernummer, paket, ordervärde eller andra personuppgifter.
-        Värdet är medvetet fast eftersom priset annars skulle avslöja paketet (till exempel tvillingar).
-        Bara köp där besökaren godkänt marknadsföring har ett klick-ID.
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 22 }}>
-        <div>
-          <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1 }}>{isLoading ? '–' : data?.pending ?? 0}</div>
-          <div style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 4 }}>nya köp att exportera</div>
-        </div>
-        <Button variant="primary" icon="download" loading={busy} disabled={!data?.pending} onClick={download}>
-          Ladda ner konverteringsfil
-        </Button>
-      </div>
-
-      <div style={{ fontSize: 13, color: 'var(--ink-soft)', lineHeight: 1.7, maxWidth: 640 }}>
-        <div style={{ fontWeight: 700, color: 'var(--ink)', marginBottom: 4 }}>Så laddar du upp</div>
-        1. I Google Ads: Mål, Konverteringar, Uppladdningar, Ny uppladdning, välj CSV-filen.<br />
-        2. Konverteringsåtgärden i Ads måste heta exakt <span className="mono">{data?.conversionName ?? 'Kop import'}</span> (typ: importera klick).<br />
-        3. Ladda upp inom 90 dagar efter klicket. Redan exporterade köp tas inte med igen.
-      </div>
-    </Card>
   )
 }
 
