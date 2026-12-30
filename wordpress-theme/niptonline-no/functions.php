@@ -262,7 +262,7 @@ function niptonline_packages( $lang = 'sv' ) {
 function niptonline_seo_meta() {
     return [
         '_front' => [
-            'title' => 'NiptOnline – NIPT for gravide i Norge | Akkreditert analyse i Sverige',
+            'title' => 'Nipt Online – NIPT for gravide i Norge | Akkreditert analyse i Sverige',
             'desc'  => 'Prøvesettet sendes innen 24 timer. Prøvetaking på over ' . niptonline_n_total() . ' steder i Sverige, analyse i Gøteborg. Svar 6–10 virkedager. Fra 5 290 NOK – prøvetaking er inkludert.',
         ],
         'nipt-pris' => [
@@ -446,7 +446,7 @@ function niptonline_seo_meta() {
             'desc'  => 'Svar om NIPT i Sverige for norske kvinner: regler, klinikk, prøvesett, pris, svar og oppfølging hjemme.',
         ],
         'om-oss' => [
-            'title' => 'Om NiptOnline – digital fosterdiagnostikk',
+            'title' => 'Om Nipt Online – digital fosterdiagnostikk',
             'desc'  => 'NIPT for gravide i Norge: digital bestilling og svar, blodprøve i Sverige og analyse på akkreditert laboratorium i Gøteborg.',
         ],
         'faktakollen' => [
@@ -493,16 +493,16 @@ function niptonline_is_noindex() {
 add_filter( 'pre_get_document_title', 'niptonline_document_title', 20 );
 function niptonline_document_title( $title ) {
     if ( $seo = niptonline_current_seo() ) {
-        return $seo['title'] . ( is_front_page() ? '' : ' | NiptOnline' );
+        return $seo['title'] . ( is_front_page() ? '' : ' | Nipt Online' );
     }
     // Faktakollens syndromsidor: beskrivande suffix i stället för bara sidnamnet.
     if ( is_page() && get_post_parent( get_queried_object_id() ) ) {
         $parent = get_post_parent( get_queried_object_id() );
         if ( $parent && $parent->post_name === 'faktakollen' ) {
-            return get_the_title() . ': symptomer, årsak og hva NIPT viser | NiptOnline';
+            return get_the_title() . ': symptomer, årsak og hva NIPT viser | Nipt Online';
         }
     }
-    if ( is_page() ) return get_the_title() . ' | NiptOnline';
+    if ( is_page() ) return get_the_title() . ' | Nipt Online';
     return $title;
 }
 
