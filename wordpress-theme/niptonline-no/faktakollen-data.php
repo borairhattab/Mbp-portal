@@ -12,7 +12,7 @@ function niptonline_faktakollen_disclaimer_html() {
 		<p class="fkl-disclaimer-h">NIPT er en screeningtest – ikke en diagnose.</p>
 		<p>NIPT beregner sannsynligheten for en tilstand ved å analysere arvestoff fra morkaken i den gravides blod. De aller fleste får svar om lav sannsynlighet.</p>
 		<p>Et <strong>avvikende resultat betyr ikke at fosteret har tilstanden.</strong> Det må alltid bekreftes med en diagnostisk prøve – morkakeprøve (CVS) eller fostervannsprøve (amniocentese) – før man trekker noen konklusjoner.</p>
-		<p>Ved et avvikende resultat blir du kontaktet av din ansvarlige lege til et digitalt videomøte, der legen veileder deg videre til neste steg – vanligvis genetisk veiledning og supplerende prøvetaking. Screening for mikrodelesjoner er mindre godt utprøvd enn screening for trisomi 21, 18 og 13, med flere falske alarmer – en bekreftende prøve er derfor særlig viktig der.</p>
+		<p>Ved et avvikende resultat blir du kontaktet av legen din til et digitalt videomøte, der legen veileder deg videre til neste steg – vanligvis genetisk veiledning og supplerende prøvetaking. Screening for mikrodelesjoner er mindre godt utprøvd enn screening for trisomi 21, 18 og 13, med flere falske alarmer – en bekreftende prøve er derfor særlig viktig der.</p>
 	</div>';
 }
 

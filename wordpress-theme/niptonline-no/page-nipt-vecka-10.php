@@ -7,7 +7,7 @@
         Fra hvilken uke kan man ta NIPT?
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.65;">
-        Fra fullført svangerskapsuke 10 (10+0) og deretter gjennom resten av svangerskapet. Her er grunnen — og hvor NIPT passer inn blant de andre undersøkelsene.
+        Fra fullført svangerskapsuke 10 (10+0) og deretter gjennom resten av svangerskapet. Her er grunnen – og hvor NIPT passer inn blant de andre undersøkelsene.
       </p>
     </div>
   </section>
@@ -16,7 +16,7 @@
     <div class="wrap" style="max-width:760px;">
       <div class="reveal" style="background:var(--white);border:1px solid var(--mist);border-left:3px solid var(--rose);border-radius:var(--r-card-sm);padding:26px 28px;">
         <h2 style="font-family:var(--font-serif);font-size:21px;line-height:1.3;color:var(--ink);margin:0 0 12px;">Hvorfor akkurat uke 10+0?</h2>
-        <p style="font-size:14.5px;line-height:1.65;margin:0;">Grunnen er den føtale fraksjonen — andelen av fosterets DNA i blodet. Den øker gjennom svangerskapet og når vanligvis et tilstrekkelig nivå for et pålitelig resultat først rundt 10+0. Derfor er det det tidligste tidspunktet NIPT kan tas, uansett hvilken pakke du velger.</p>
+        <p style="font-size:14.5px;line-height:1.65;margin:0;">Grunnen er den føtale fraksjonen – andelen av fosterets DNA i blodet. Den øker gjennom svangerskapet og når vanligvis et tilstrekkelig nivå for et pålitelig resultat først rundt 10+0. Derfor er det det tidligste tidspunktet NIPT kan tas, uansett hvilken pakke du velger.</p>
       </div>
     </div>
   </section>
@@ -40,7 +40,7 @@
         </div>
         <div class="reveal" style="padding:18px 0;border-top:1px solid rgba(33,36,59,0.1);border-bottom:1px solid rgba(33,36,59,0.1);">
           <h3 class="h-benefit" style="font-size:16px;">Uke 18–20</h3>
-          <p style="margin-top:6px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Den strukturelle ultralydundersøkelsen — en egen undersøkelse som NIPT verken erstatter eller foregriper.</p>
+          <p style="margin-top:6px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Den strukturelle ultralydundersøkelsen – en egen undersøkelse som NIPT verken erstatter eller foregriper.</p>
         </div>
       </div>
     </div>
@@ -51,7 +51,7 @@
       <div class="eyebrow reveal" style="margin-bottom:14px;">Praktisk</div>
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Bestill i god tid</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Tidlig ultralyd anbefales før blodprøven, for å fastslå svangerskapsuke og antall fostre — men det er ikke et krav. Valget er ditt, og du kan ta NIPT uten.</p>
+        <p>Tidlig ultralyd anbefales før blodprøven, for å fastslå svangerskapsuke og antall fostre – men det er ikke et krav. Valget er ditt, og du kan ta NIPT uten.</p>
         <p>Vi sender testsettet innen 24 timer etter bestillingen, men posttiden kommer i tillegg. Bestill derfor gjerne noen dager før du vil ta prøven, slik at settet rekker frem i tide til riktig uke. Velger du klinikken i Strömstad, ligger settet klart der, og du slipper ventetiden på posten.</p>
       </div>
     </div>
@@ -67,10 +67,10 @@
 
 <?php
 $nipt_page_faq = [
-  'Fra hvilken uke kan man ta NIPT?' => 'Fra fullført svangerskapsuke 10 (10+0) og deretter gjennom resten av svangerskapet. Grunnen er den føtale fraksjonen — andelen av fosterets DNA i blodet — som vanligvis når et tilstrekkelig nivå for pålitelig analyse først rundt 10+0.',
+  'Fra hvilken uke kan man ta NIPT?' => 'Fra fullført svangerskapsuke 10 (10+0) og deretter gjennom resten av svangerskapet. Grunnen er den føtale fraksjonen – andelen av fosterets DNA i blodet – som vanligvis når et tilstrekkelig nivå for pålitelig analyse først rundt 10+0.',
   'Hvorfor kan man ikke ta NIPT tidligere?' => 'Analysen krever en viss mengde fritt føtalt DNA i blodet (føtal fraksjon). Den øker gjennom svangerskapet og er sjelden tilstrekkelig før uke 10+0. Life Genomics NIPT har kvalitetskontroller for føtal fraksjon for å sikre et pålitelig resultat.',
   'Hvor lenge kan man vente med å ta NIPT?' => 'NIPT kan i praksis tas når som helst etter 10+0 gjennom resten av svangerskapet.',
-  'Må jeg ta ultralyd før NIPT?' => 'Det anbefales, for å fastslå svangerskapsuke og antall fostre før blodprøven — men det er ikke et krav. Valget er ditt, og du kan ta NIPT uten.',
+  'Må jeg ta ultralyd før NIPT?' => 'Det anbefales, for å fastslå svangerskapsuke og antall fostre før blodprøven – men det er ikke et krav. Valget er ditt, og du kan ta NIPT uten.',
   'Hvor lang tid går det før jeg får svar?' => 'Vanligvis 6–10 virkedager fra blodprøven er tatt, deretter er svaret tilgjengelig i pasientportalen din.',
   'Når bør jeg bestille testsettet?' => 'Vi sender testsettet innen 24 timer etter bestilling, men posttiden kommer i tillegg. Bestill gjerne noen dager før du vil ta prøven, slik at settet rekker frem i tide.',
 ];

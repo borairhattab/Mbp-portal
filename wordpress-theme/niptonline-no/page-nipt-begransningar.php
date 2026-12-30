@@ -7,7 +7,7 @@
         Begrensninger ved NIPT
       </h1>
       <p class="hero-anim-3" style="margin-top:20px;font-size:17px;line-height:1.65;">
-        NIPT er en av de mest treffsikre screeningtestene som finnes for kromosomavvik. Men den har grenser, og de er verdt å forstå før du bestiller — ikke etterpå.
+        NIPT er en av de mest treffsikre screeningtestene som finnes for kromosomavvik. Men den har grenser, og de er verdt å forstå før du bestiller – ikke etterpå.
       </p>
     </div>
   </section>
@@ -16,7 +16,7 @@
     <div class="wrap" style="max-width:760px;">
       <div class="reveal" style="background:var(--white);border:1px solid var(--mist);border-left:3px solid var(--rose);border-radius:var(--r-card-sm);padding:26px 28px;">
         <h2 style="font-family:var(--font-serif);font-size:21px;line-height:1.3;color:var(--ink);margin:0 0 12px;">Det viktigste først: NIPT er en screeningtest</h2>
-        <p style="font-size:14.5px;line-height:1.65;margin:0 0 12px;">NIPT vurderer <strong>sannsynligheten</strong> for visse kromosomavvik. Den gir ingen diagnose. Et avvikende resultat betyr ikke at fosteret har tilstanden — det må alltid bekreftes med en diagnostisk prøve, morkakeprøve eller fostervannsprøve, før man trekker noen konklusjoner.</p>
+        <p style="font-size:14.5px;line-height:1.65;margin:0 0 12px;">NIPT vurderer <strong>sannsynligheten</strong> for visse kromosomavvik. Den gir ingen diagnose. Et avvikende resultat betyr ikke at fosteret har tilstanden – det må alltid bekreftes med en diagnostisk prøve, morkakeprøve eller fostervannsprøve, før man trekker noen konklusjoner.</p>
         <p style="font-size:14.5px;line-height:1.65;margin:0;">De aller fleste får svar om lav sannsynlighet.</p>
       </div>
     </div>
@@ -28,8 +28,8 @@
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Treffsikkerhet og sannsynlighet er to forskjellige ting</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
         <p>NIPT finner omtrent 99 prosent av tilfellene av trisomi 21 og gir falskt positive svar i størrelsesorden 0,1 prosent. Det er det som gjør metoden treffsikker.</p>
-        <p>Men <strong>hvor stor andel av de avvikende svarene som senere viser seg å stemme, er ikke en fast egenskap ved testen.</strong> Det avhenger også av hvor vanlig tilstanden er i din situasjon — blant annet av alderen din. Samme testresultat betyr derfor forskjellige ting for forskjellige personer.</p>
-        <p>Derfor bekreftes et avvikende resultat alltid med en diagnostisk prøve. Din ansvarlige lege går gjennom hva akkurat ditt svar innebærer i et digitalt møte, før du må ta stilling til noe.</p>
+        <p>Men <strong>hvor stor andel av de avvikende svarene som senere viser seg å stemme, er ikke en fast egenskap ved testen.</strong> Det avhenger også av hvor vanlig tilstanden er i din situasjon – blant annet av alderen din. Samme testresultat betyr derfor forskjellige ting for forskjellige personer.</p>
+        <p>Derfor bekreftes et avvikende resultat alltid med en diagnostisk prøve. Legen din går gjennom hva akkurat ditt svar innebærer i et digitalt møte, før du må ta stilling til noe.</p>
       </div>
     </div>
   </section>
@@ -42,12 +42,12 @@
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">For lite foster-DNA (lav føtal fraksjon)</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Analysen krever en viss mengde fritt føtalt DNA i blodet. Er andelen for lav, kan prøven ikke analyseres — vanligst tidlig i svangerskapet eller ved høyere BMI. Da får du tilbud om en ny prøve uten kostnad, og blir også den inkonklusiv, har du rett til full refusjon.</p>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">Analysen krever en viss mengde fritt føtalt DNA i blodet. Er andelen for lav, kan prøven ikke analyseres – vanligst tidlig i svangerskapet eller ved høyere BMI. Da får du tilbud om en ny prøve uten kostnad, og blir også den inkonklusiv, har du rett til full refusjon.</p>
         </div>
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">DNA-et kommer fra morkaken</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">NIPT analyserer arvestoff fra morkaken, ikke direkte fra fosteret. I sjeldne tilfeller er morkakens kromosomer forskjellige fra fosterets — såkalt mosaikk — og analysen gjenspeiler da morkaken snarere enn barnet. Det er en av grunnene til at et avvikende svar alltid skal bekreftes.</p>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">NIPT analyserer arvestoff fra morkaken, ikke direkte fra fosteret. I sjeldne tilfeller er morkakens kromosomer forskjellige fra fosterets – såkalt mosaikk – og analysen gjenspeiler da morkaken snarere enn barnet. Det er en av grunnene til at et avvikende svar alltid skal bekreftes.</p>
         </div>
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
@@ -69,7 +69,7 @@
       <div class="eyebrow reveal" style="margin-bottom:14px;">Utenfor testens rekkevidde</div>
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:20px;">Dette oppdager NIPT ikke</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>NIPT screener for kromosomavvik — avvik i antall kromosomer, og i de større pakkene også visse strukturelle avvik som delesjoner og duplikasjoner. Utenfor dette ligger blant annet:</p>
+        <p>NIPT screener for kromosomavvik – avvik i antall kromosomer, og i de større pakkene også visse strukturelle avvik som delesjoner og duplikasjoner. Utenfor dette ligger blant annet:</p>
         <ul style="margin:14px 0 0;padding-left:20px;">
           <li style="margin-bottom:8px;">Strukturelle misdannelser, for eksempel hjertefeil eller ryggmargsbrokk. De oppdages med ultralyd, ikke med blodprøve.</li>
           <li style="margin-bottom:8px;">Enkeltgensykdommer, som cystisk fibrose eller muskeldystrofi.</li>
@@ -86,8 +86,8 @@
       <div class="eyebrow reveal" style="margin-bottom:14px;">Hvorfor vi skriver dette</div>
       <h2 class="heading-lg reveal" style="font-size:28px;line-height:1.24;margin-bottom:18px;">En test du forstår, er en bedre test</h2>
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
-        <p>Vår rolle er å gi deg et pålitelig grunnlag — ikke å ta beslutninger for deg. Da må du vite både hva testen kan og hvor grensene går, før du bestiller.</p>
-        <p>Viser svaret ditt økt sannsynlighet, blir du kontaktet av din ansvarlige lege til et digitalt møte, der legen går gjennom hva resultatet betyr og veileder deg videre — vanligvis til genetisk veiledning og supplerende prøvetaking.</p>
+        <p>Vår rolle er å gi deg et pålitelig grunnlag – ikke å ta beslutninger for deg. Da må du vite både hva testen kan og hvor grensene går, før du bestiller.</p>
+        <p>Viser svaret ditt økt sannsynlighet, blir du kontaktet av legen din til et digitalt møte, der legen går gjennom hva resultatet betyr og veileder deg videre – vanligvis til genetisk veiledning og supplerende prøvetaking.</p>
       </div>
     </div>
   </section>
@@ -102,10 +102,10 @@
 
 <?php
 $nipt_page_faq = [
-  'Er NIPT en diagnostisk test?' => 'Nei. NIPT er en screeningtest som vurderer sannsynlighet. Et avvikende resultat må alltid bekreftes med en diagnostisk prøve — morkakeprøve eller fostervannsprøve — før man trekker noen konklusjoner.',
-  'Hvor sikkert er et avvikende svar?' => 'NIPT finner omtrent 99 prosent av tilfellene av trisomi 21 og gir falskt positive svar i størrelsesorden 0,1 prosent. Men hvor stor andel av de avvikende svarene som senere viser seg å stemme, er ikke en fast egenskap ved testen — det avhenger også av hvor vanlig tilstanden er i din situasjon, blant annet av alderen din.',
+  'Er NIPT en diagnostisk test?' => 'Nei. NIPT er en screeningtest som vurderer sannsynlighet. Et avvikende resultat må alltid bekreftes med en diagnostisk prøve – morkakeprøve eller fostervannsprøve – før man trekker noen konklusjoner.',
+  'Hvor sikkert er et avvikende svar?' => 'NIPT finner omtrent 99 prosent av tilfellene av trisomi 21 og gir falskt positive svar i størrelsesorden 0,1 prosent. Men hvor stor andel av de avvikende svarene som senere viser seg å stemme, er ikke en fast egenskap ved testen – det avhenger også av hvor vanlig tilstanden er i din situasjon, blant annet av alderen din.',
   'Hva skjer hvis prøven ikke kan analyseres?' => 'Det skyldes oftest for lav føtal fraksjon, altså for lite foster-DNA i blodet. Du får da tilbud om en ny prøve uten ekstra kostnad, og blir også den inkonklusiv, har du rett til refusjon tilsvarende 100 prosent av kjøpesummen.',
-  'Hvorfor kan morkaken gi et misvisende svar?' => 'NIPT analyserer arvestoff fra morkaken, ikke direkte fra fosteret. I sjeldne tilfeller er morkakens kromosomer forskjellige fra fosterets — mosaikk — og analysen gjenspeiler da morkaken. Det er en av grunnene til at avvikende svar alltid bekreftes med en diagnostisk prøve.',
+  'Hvorfor kan morkaken gi et misvisende svar?' => 'NIPT analyserer arvestoff fra morkaken, ikke direkte fra fosteret. I sjeldne tilfeller er morkakens kromosomer forskjellige fra fosterets – mosaikk – og analysen gjenspeiler da morkaken. Det er en av grunnene til at avvikende svar alltid bekreftes med en diagnostisk prøve.',
   'Kan NIPT oppdage misdannelser?' => 'Nei. Strukturelle misdannelser som hjertefeil eller ryggmargsbrokk oppdages med ultralyd, ikke med blodprøve. NIPT erstatter ikke ultralydundersøkelser.',
   'Kan NIPT oppdage alle genetiske tilstander?' => 'Nei. NIPT screener for kromosomavvik, ikke for enkeltgensykdommer som cystisk fibrose eller muskeldystrofi. Hvilke kromosomavvik som er med, avhenger dessuten av hvilken pakke du velger.',
   'Hva skjer hvis svaret mitt viser økt sannsynlighet?' => niptonline_text_avvikande_svar(),

@@ -112,7 +112,7 @@
     }
   };
 
-  function kr(n) { return Math.round(n).toLocaleString("nb-NO") + " kr"; }
+  function kr(n) { return Math.round(n).toLocaleString("nb-NO") + " NOK"; }
   function cents(n) { return Math.round(n * 100); }
   function showError(msg) {
     els.error.textContent = msg;
