@@ -98,7 +98,7 @@ DB_BEFORE="$(retry_db)"; [ -n "$DB_BEFORE" ] && ok "klinikdata före: $DB_BEFORE
 if [ "$pre_ok" -ne 1 ]; then echo; echo "FÖRKONTROLLERNA MISSLYCKADES – inget har laddats upp."; exit 1; fi
 if [ "$MODE" = "check" ]; then echo; echo "Allt klart för driftsättning (läsläge, inget uppladdat)."; exit 0; fi
 
-TS="$(date +%Y%m%d-%H%M%S)"; BK="mbp-backups/att-gora-klinikorder-$TS"
+TS="$(date +%Y%m%d-%H%M%S)"; BK="mbp-backups/no-spar-$TS"
 rollback() {
   local b="$1" f cmd=""
   echo "== ÅTERSTÄLLER från $b"
@@ -153,10 +153,11 @@ for f in $NFILES; do
 done
 nk "grep -q 'data.clinicTrack' $NPLUG/includes/nipt-process.php" && ok "nya patientsidan ligger på niptonline" || die "nya nipt-process.php ligger inte på niptonline"
 echo "== De nya funktionerna ska vara laddade på MBP (läser bara)"
-FN="$(mk "cd public_html && wp eval 'echo (function_exists(\"mbp_no_is_clinic_track\")?\"fn\":\"nofn\") . (has_filter(\"woocommerce_email_enabled_customer_completed_order\",\"mbp_no_completed_mail_enabled\")?\"+filter\":\"-filter\");' 2>/dev/null" 2>/dev/null | tail -1)"
-[ "$FN" = "fn+filter" ] && ok "no-spar.php laddad och mejlfiltret på plats ($FN)" || die "funktionerna/filtret saknas på live ($FN)"
+FNB64="$(printf '%s' '<?php echo "NOSPAR:" . (function_exists("mbp_no_is_clinic_track") ? "fn" : "nofn") . (has_filter("woocommerce_email_enabled_customer_completed_order","mbp_no_completed_mail_enabled") ? "+filter" : "-filter") . ":NOSPAR";' | base64 | tr -d '\n')"
+FN="$(mk "f=/tmp/mbp_nospar_\$\$.php; echo $FNB64 | base64 -d > \$f && cd public_html && wp eval-file \$f 2>/dev/null | grep -o 'NOSPAR:[^:]*:NOSPAR'; rm -f \$f" 2>/dev/null | head -1)"
+[ "$FN" = "NOSPAR:fn+filter:NOSPAR" ] && ok "no-spar.php laddad och mejlfiltret på plats ($FN)" || die "funktionerna/filtret saknas på live ($FN)"
 echo "== Slutkontroll"; check_same "slutkontroll"; ok "sajt, portal och niptonline oförändrade"
 [ "$(routes_state)" = "$(printf 'clinic_me=401\nclinic_patients=401\nstaff_clinics=401\norder_booking=401')" ] && ok "klinikrutterna fortfarande på plats" || die "klinikrutterna svarar inte som väntat efter frontend"
 junk="$(mk "find $MPLUG $PORTAL -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer" || bad "macOS-skräp: $junk"
-echo; echo "KLART. Backup: $BK   (återställ med: tools/deploy-att-gora-klinikorder.sh rollback $BK)"
+echo; echo "KLART. Backup: $BK   (återställ med: tools/deploy-no-spar.sh rollback $BK)"
 echo "Läsprov (rör ingen riktig patient): öppna en norsk order med bokningshjälp och kolla att Att göra visar raden Ange bokad tid."
