@@ -27,7 +27,7 @@ Designförslag (mockups med påhittade siffror): artifact "Ny dashboard – desi
 
 **Data som redan finns (kan återanvändas):**
 - Orders: `total`, `totalTax`, `shipping`, `totalRefunded`, `refunds[]`, `items[]` (namn, antal, belopp), `brand`, `status`, betalstatus, skapad-tid.
-- Annonsattribution (bara ägare): `fromAds`, kampanj och sökord per order (`_mbp_attr_*`, gclid). Funktionen är dock mörkt deployad/avstängd enligt `docs/annonsattribution-plan.md`: kolla läget innan vi bygger på den.
+- Annonser per order: bara `fromAds` (gclid på ordern). Kampanj och sökord per order finns inte: annonsattributionen togs bort 2026-12-30 (aldrig påslagen).
 - Provitalia: fakturarader med `totalCents`, `taxCents`, fakturerad ja/nej (`InvoicingScreen`).
 
 **Data som SAKNAS (måste byggas):**
@@ -109,7 +109,7 @@ Varje fas: PHP-tester (summering, avrundning, återbetalningar, saknade priser, 
 
 - Moms och periodisering ger fel siffror om de inte beslutas först.
 - Ordrar utan inköpspris får varning ("saknar inköpspris"), inte 0.
-- Annonsattributionen är avstängd/mörk: ROAS per kampanj bygger på den, så den behöver slås på (eller så räknar vi bara total annonskostnad mot total intäkt från annonsordrar via gclid).
+- ROAS per kampanj går inte att räkna (annonsattributionen är borttagen 2026-12-30): vi räknar total annonskostnad mot total intäkt från annonsordrar via gclid.
 - Partner-API:t: nya rutter ska följa samma regel som tidigare (inga kontroller med anrop utan nyckel, se `tools/lib-health.sh`).
 - Webbläsarens 1 000-ordersgräns: därför servern i fas 2.
 

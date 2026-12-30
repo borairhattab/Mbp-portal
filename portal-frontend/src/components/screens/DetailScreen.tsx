@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect, useRef, Fragment } from 'react'
 import { useQueryClient, useQuery } from '@tanstack/react-query'
 import { Card } from '../ui/Card'
-import { AttributionCard } from '../ui/AttributionCard'
 import { NiptDeliveryCard } from './NiptDeliveryCard'
 import { Icon, IconName } from '../ui/Icon'
 import { Button } from '../ui/Button'
@@ -2709,13 +2708,6 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
     </>
   )
 
-  const rAds = (
-    <>
-          {/* Annonsattribution (servern skickar den bara till ägare) */}
-          {order.attribution && <AttributionCard attribution={order.attribution} />}
-    </>
-  )
-
   const rProv = (
     <>
           {/* Provtagning */}
@@ -3838,7 +3830,6 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
               <button type="button" onClick={() => onSetOldView(true)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--teal-700)', fontWeight: 600, cursor: 'pointer', font: 'inherit', textDecoration: 'underline' }}>Byt till gamla orderytan</button>
             </div>
           </NvSection>
-          {rAds}
           {rProv}
           {lNotes}
           {rHist}
@@ -4298,8 +4289,6 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
           {rHd}
 
           {rPay}
-
-          {rAds}
 
           {rProv}
           {rHist}

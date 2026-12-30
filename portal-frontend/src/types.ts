@@ -135,30 +135,6 @@ export const SEVERITY_LABELS: Record<DeviationSeverity, string> = {
   allvarlig: 'Allvarlig',
 }
 
-export interface AdTouch {
-  utm_source?: string
-  utm_medium?: string
-  /** Kampanj-id */
-  utm_campaign?: string
-  /** Annonsens sökord ({keyword}), aldrig besökarens egen sökning */
-  utm_term?: string
-  /** Matchtyp: e = exakt, p = fras, b = bred */
-  utm_content?: string
-  utm_adgroup?: string
-  utm_creative?: string
-  landing_path?: string
-  referrer_domain?: string
-  /** ISO 8601 UTC */
-  ts?: string
-  /** Typ av Google-klick-ID som sparades; själva värdet lämnar aldrig servern. */
-  clickId?: 'gclid' | 'gbraid' | 'wbraid' | null
-}
-
-export interface OrderAttribution {
-  first: AdTouch | null
-  last: AdTouch | null
-}
-
 export interface PortalUser {
   id: number
   name: string
@@ -310,11 +286,6 @@ export interface Order {
   fromAds?: boolean
   /** Ekonomi: markerad som test, räknas inte i översiktens siffror (sätts av ägare). */
   financeExcluded?: boolean
-  /** Första/sista annonsklicket (kampanj, sökord, landningssida). Servern skickar det bara till ägare; annars null/saknas. */
-  attribution?: OrderAttribution | null
-  /** Kampanj-id och sökord för orderlistan (sista klicket, annars första). Bara ägare. */
-  adCampaign?: string | null
-  adTerm?: string | null
   niptProcessSentAt: string | null
   niptLastSeenAt?: string | null
   niptResultDeliveredAt: string | null
