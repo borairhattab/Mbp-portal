@@ -3,7 +3,7 @@
 #   Tema niptonline: page-integritetspolicy.php. Ägarens OK 2026-12-30 (annonsattributionen är borttagen ur koden).
 # Bara en temafil. Ingen databas, inga plugins, inget på minablodprover.se.
 #
-#   tools/deploy-se-integritetspolicy.sh check | deploy | rollback <tidsstämpel>
+#   tools/deploy-se-policy-annonser.sh check | deploy | rollback <tidsstämpel>
 # Kör via tools/ship.sh.
 set -u
 cd "$(cd "$(dirname "$0")/.." && pwd)" || exit 2
@@ -64,5 +64,5 @@ for p in integritetspolicy/; do
   echo "$h" | grep -q -E "$NEW" && ok "/$p visar nya meningen" || die "/$p visar inte nya meningen (cache?)"
   echo "$h" | grep -q -E "$OLD" && die "/$p visar fortfarande gamla meningen" || ok "/$p: gamla meningen borta"
 done
-echo; echo "KLART. Backup-tidsstämpel: $TS   (återställ med: tools/deploy-se-integritetspolicy.sh rollback $TS)"
+echo; echo "KLART. Backup-tidsstämpel: $TS   (återställ med: tools/deploy-se-policy-annonser.sh rollback $TS)"
 echo "Kör nu: tools/live-sync.sh check"
