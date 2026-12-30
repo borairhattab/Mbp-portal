@@ -1,6 +1,6 @@
 # Integritetspolicy niptonline.se: textförslag efter Vivi Care (2026-12-16)
 
-Status: **förslag, inget publicerat.** Gäller `wordpress-theme/niptonline/page-integritetspolicy.php` (nu "Senast uppdaterad 2026-10-28"). Bygger på genomgången i `integritetspolicy-uppdatering-2026-12.md` och ägarens beslut (bara niptonline.se, inget till Google, Life Genomics gemensamt ansvarig art. 26, Vivi Care = journalsystem med biträdesavtal Galenius–Vivi Care, PostNord egen ansvarig).
+Status: **ersatt av `integritetspolicy-slutlig-text-2026-12-30.md`, som publicerades 2026-12-30.** Det här var förslaget. Gäller `wordpress-theme/niptonline/page-integritetspolicy.php` (nu "Senast uppdaterad 2026-10-28"). Bygger på genomgången i `integritetspolicy-uppdatering-2026-12.md` och ägarens beslut (bara niptonline.se, inget till Google, Life Genomics gemensamt ansvarig art. 26, Vivi Care = journalsystem med biträdesavtal Galenius–Vivi Care, PostNord egen ansvarig).
 
 **Så läser du:** per punkt står vad som ska läggas till eller bytas ut. Text i **[hakparentes]** är beslut som ägaren måste ta innan publicering. Punkterna 1, 8, 9, 10, 11 och 12 i policyn ändras inte (utom datumet).
 

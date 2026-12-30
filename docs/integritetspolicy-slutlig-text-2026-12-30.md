@@ -1,6 +1,6 @@
 # Integritetspolicy niptonline.se: slutlig text för granskning (2026-12-30)
 
-Status: **godkänd punkt för punkt av ägaren, ej publicerad.** Texten nedan är exakt den som `wordpress-theme/niptonline/page-integritetspolicy.php` får när policyn publiceras. Underlag: `integritetspolicy-uppdatering-2026-12.md` och beslutslistan i `integritetspolicy-ny-text-2026-12-16.md`. Gallringen som punkt 7 beskriver är byggd (`docs/gallring.md`) och står i läge dry tills ägaren slår på den.
+Status: **godkänd punkt för punkt av ägaren och PUBLICERAD 2026-12-30.** Texten nedan är exakt den som `wordpress-theme/niptonline/page-integritetspolicy.php` får när policyn publiceras. Underlag: `integritetspolicy-uppdatering-2026-12.md` och beslutslistan i `integritetspolicy-ny-text-2026-12-16.md`. Gallringen som punkt 7 beskriver är byggd (`docs/gallring.md`) och står i läge dry tills ägaren slår på den.
 
 Ändrat jämfört med den publicerade versionen (2026-10-28): punkt 2 (personnummer, förlossningsdatum, SMS och samtal, leveransuppgifter, journal, provsvar/kön, remiss), punkt 3 (SMS/mejl/telefon, leverans, journal i Vivi Care, leverans av provsvar), punkt 4 (tre typer av mottagare), punkt 5, punkt 6, punkt 7 (lagringstider enligt gallringen), punkt 8 (journalutdrag). Punkt 1 och 9-12 oförändrade.
 
