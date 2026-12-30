@@ -51,29 +51,7 @@ document.addEventListener('click', function (e) {
   });
 });
 
-// Google Ads GCLID – sparas bara om besökaren godkänt marknadsföring
-// (samma Complianz-kategori som Provio-kartan). Läses av checkout.js och
-// skickas med servern som en framtida Google Ads-koppling kan använda.
-// Ren bankning av data nu; ingen Ads-konto-koppling finns än.
-(function () {
-  var GCLID_KEY = 'niptco_gclid';
-  var gclid = new URLSearchParams(window.location.search).get('gclid');
-  if (!gclid) return;
-
-  function persist() {
-    try { localStorage.setItem(GCLID_KEY, JSON.stringify({ gclid: gclid, ts: Date.now() })); } catch (e) {}
-  }
-
-  if (typeof cmplz_has_consent === 'function' && cmplz_has_consent('marketing')) {
-    persist();
-    return;
-  }
-  // Marknadsföring inte godkänt ännu vid sidladdning – spara om/när
-  // besökaren godkänner senare under samma sidvisning.
-  document.addEventListener('cmplz_enable_category', function (e) {
-    if (e.detail && e.detail.category === 'marketing') persist();
-  });
-})();
+// NO: ingen annonsesporing. Den svenske sidens GCLID-lagring er fjernet (2026-12-30), så ingen annonse-ID lagres i nettleseren.
 
 document.addEventListener('DOMContentLoaded', function () {
   var observer = new IntersectionObserver(function (entries) {
