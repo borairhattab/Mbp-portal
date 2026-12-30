@@ -17,7 +17,7 @@
   <section style="padding:0 0 90px;">
     <div class="wrap" style="max-width:720px;margin:0 auto;font-size:15px;line-height:1.7;color:var(--body-text);">
 
-      <p style="margin-bottom:32px;"><em>Senast uppdaterad: 2026-10-28</em></p>
+      <p style="margin-bottom:32px;"><em>Senast uppdaterad: 2026-12-30</em></p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">1. Vem är personuppgiftsansvarig?</h2>
       <p style="margin-bottom:14px;">
@@ -31,10 +31,15 @@
       <p style="margin-bottom:10px;">Beroende på hur du använder tjänsten samlar vi in:</p>
       <ul style="margin:0 0 28px;padding-left:20px;">
         <li style="margin-bottom:8px;"><strong>Kontaktuppgifter:</strong> namn, e-postadress, telefonnummer, leveransadress.</li>
-        <li style="margin-bottom:8px;"><strong>Personnummer</strong> — krävs för korrekt provsvar och journalföring.</li>
-        <li style="margin-bottom:8px;"><strong>Hälsouppgifter</strong> — dina svar i hälsodeklarationen (t.ex. graviditetsvecka, tidigare graviditeter, relevant sjukdomshistorik) samt resultatet av din NIPT-analys.</li>
+        <li style="margin-bottom:8px;"><strong>Personnummer</strong> — krävs för korrekt provsvar, remiss och journalföring.</li>
+        <li style="margin-bottom:8px;"><strong>Hälsouppgifter</strong> — dina svar i hälsodeklarationen (t.ex. beräknat förlossningsdatum och graviditetsvecka, tidigare graviditeter, relevant sjukdomshistorik) samt resultatet av din NIPT-analys.</li>
         <li style="margin-bottom:8px;"><strong>Betalningsuppgifter</strong> — kortuppgifter hanteras direkt av vår betalningsleverantör Stripe och lagras aldrig av oss (se punkt 4).</li>
         <li style="margin-bottom:8px;"><strong>Meddelanden</strong> du skickar till oss via patientportalen, t.ex. frågor till ansvarig läkare.</li>
+        <li style="margin-bottom:8px;"><strong>SMS och samtal</strong> — om du ger oss ditt telefonnummer skickar vi SMS om din beställning, till exempel när provkitet skickats och när ditt provsvar är klart. Vår personal kan också ringa dig eller svara på dina SMS. Vi sparar telefonnumret, SMS-texten (krypterad), tidpunkten och om meddelandet kom fram. Provsvar och personnummer skickas aldrig i SMS. Samtal spelas inte in. Om du ringer oss kan vi se ditt telefonnummer och koppla det till din beställning, så att vi kan hjälpa dig snabbare. Om alla är upptagna kan du välja att bli uppringd. Då sparar vi ditt nummer tillfälligt i en kölista som tas bort när ärendet är hanterat.</li>
+        <li style="margin-bottom:8px;"><strong>Leveransuppgifter</strong> — för att skicka provkitet och ta emot ditt prov i retur lämnar vi ditt namn, din adress, ditt telefonnummer och din e-postadress till PostNord (se punkt 4).</li>
+        <li style="margin-bottom:8px;"><strong>Journal</strong> — när ansvarig läkare fört över din hälsodeklaration till journalen skapas en journalpost i vårt journalsystem Vivi Care. Journalposten innehåller dina svar i hälsodeklarationen, en eventuell remiss och läkarens bedömning.</li>
+        <li style="margin-bottom:8px;"><strong>Provsvar och fostrets kön som PDF eller digitalt avslöjande</strong> — om du får ditt provsvar eller fostrets kön som PDF eller digitalt avslöjande sparar vi dem krypterat tillfälligt (se punkt 7). Du kan själv skapa en länk som du delar med anhöriga. Den som har länken kan se avslöjandet i 7 dagar, utan personnummer.</li>
+        <li style="margin-bottom:8px;"><strong>Remiss</strong> — har du fått en allmänremiss från oss sparar vi den tillfälligt som krypterad PDF, så att du kan hämta den.</li>
         <li style="margin-bottom:8px;"><strong>Enkätsvar</strong> — om du väljer att svara på vår enkät efter att du fått ditt provsvar: dina svar (betyg, valda alternativ och eventuella egna kommentarer) och datumet för svaret. Enkäten är frivillig och dina svar kopplas inte till din beställning. Vi noterar bara <em>att</em> du har besvarat enkäten, inte vad du svarat. Om du själv kryssar i att vi får visa ditt omdöme på webbplatsen sparar vi också den ålder du anger.</li>
         <li style="margin-bottom:8px;"><strong>Besök i patientportalen</strong> — tidpunkten för ditt senaste besök på din sida i patientportalen. Vi sparar bara den senaste tidpunkten, ingen historik över dina besök.</li>
         <li style="margin-bottom:8px;"><strong>Annonsuppgifter</strong> — om du kommer till oss via en Google Ads-annons och har godkänt cookies för marknadsföring: vilken annonskampanj, vilket annonssökord (det sökord vi valt för annonsen, inte vad du själv sökt på) och vilken sida du kom till, för ditt första och ditt senaste annonsklick, samt tidpunkten. Se punkt 3 och 7.</li>
@@ -44,7 +49,10 @@
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">3. Varför behandlar vi dina uppgifter, och med vilket lagstöd?</h2>
       <ul style="margin:0 0 12px;padding-left:20px;">
         <li style="margin-bottom:8px;"><strong>Hantera och administrera din beställning</strong> (namn, kontaktuppgifter, leveransadress) — rättslig grund: <strong>fullgörande av avtal</strong>.</li>
-        <li style="margin-bottom:8px;"><strong>Utfärda remiss, ta emot provsvar och föra journal enligt Patientdatalagen</strong> (personnummer, hälsodeklaration, provresultat) — rättslig grund: <strong>rättslig förpliktelse</strong> som vårdgivare. Ingen marknadsföringsbehandling sker utan ditt uttryckliga samtycke.</li>
+        <li style="margin-bottom:8px;"><strong>Meddela dig om din beställning via SMS, mejl och telefon</strong> — till exempel när provkitet skickats och när ditt provsvar är klart, svar på dina frågor och återuppringning om du valt det i telefonkön — rättslig grund: <strong>fullgörande av avtal</strong>. Vi skickar ingen marknadsföring via SMS.</li>
+        <li style="margin-bottom:8px;"><strong>Leverans av provkit och retur av prov</strong> — vi lämnar ditt namn, din adress, ditt telefonnummer och din e-postadress till PostNord för transporten — rättslig grund: <strong>fullgörande av avtal</strong>.</li>
+        <li style="margin-bottom:8px;"><strong>Utfärda remiss, ta emot provsvar och föra journal enligt Patientdatalagen</strong> (personnummer, hälsodeklaration, remiss, läkarens bedömning och provresultat) — rättslig grund: <strong>rättslig förpliktelse</strong> som vårdgivare. Journalen förs i journalsystemet Vivi Care. Ingen marknadsföringsbehandling sker utan ditt uttryckliga samtycke.</li>
+        <li style="margin-bottom:8px;"><strong>Leverans av provsvar och fostrets kön som PDF eller digitalt avslöjande</strong> — rättslig grund: <strong>fullgörande av avtal</strong>, och för hälsouppgifterna att <strong>tillhandahålla vård</strong>.</li>
         <li style="margin-bottom:8px;"><strong>Bokföring och skattelagstiftning</strong> (betalningshistorik) — rättslig grund: <strong>rättslig förpliktelse</strong>.</li>
         <li style="margin-bottom:8px;"><strong>Enkät för att utvärdera och förbättra tjänsten</strong> — när ditt provsvar levererats kan vår personal skicka dig ett mejl med en inbjudan till en frivillig enkät. Mejlet innehåller bara inbjudan. Dina svar sammanställs utan koppling till din beställning och ses bara av verksamhetens ägare. Rättslig grund: <strong>berättigat intresse</strong> att följa upp och förbättra kvaliteten på tjänsten.</li>
         <li style="margin-bottom:8px;"><strong>Visa ditt omdöme på webbplatsen</strong> — bara om du själv kryssar i att du godkänner det i enkäten. Då kan ditt svar på frågan ”Vad var bäst?” visas på niptonline.se tillsammans med din ålder, till exempel ”Kvinna, 40 år”, aldrig med namn eller något annat som pekar ut dig. Verksamhetens ägare läser och godkänner varje omdöme innan det visas. Rättslig grund: <strong>ditt uttryckliga samtycke</strong>, som du kan återkalla när som helst genom att mejla <a href="mailto:info@niptonline.se">info@niptonline.se</a>. Då tar vi bort omdömet från webbplatsen. Eftersom omdömet visas offentligt bör du inte skriva något du inte vill ska vara synligt för andra.</li>
@@ -58,15 +66,24 @@
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">4. Vem delar vi dina uppgifter med?</h2>
-      <p style="margin-bottom:10px;">Uppgifter delas endast vid behov, med två typer av mottagare:</p>
-      <p style="margin-bottom:6px;"><strong>Personuppgiftsbiträden</strong> (agerar enbart på vår instruktion):</p>
+      <p style="margin-bottom:10px;">Uppgifter delas endast vid behov, med tre typer av mottagare:</p>
+      <p style="margin-bottom:6px;"><strong>Personuppgiftsbiträden</strong> (agerar enbart på vår instruktion och under biträdesavtal):</p>
       <ul style="margin:0 0 18px;padding-left:20px;">
-        <li style="margin-bottom:8px;">Tekniska leverantörer (IT-system, journalföring, webbanalys),</li>
-        <li style="margin-bottom:0;">Betalningsleverantörer (t.ex. Stripe).</li>
+        <li style="margin-bottom:8px;"><strong>Vivi Care</strong> (journalsystemet där din journal förs),</li>
+        <li style="margin-bottom:8px;"><strong>Stripe</strong> (betalning),</li>
+        <li style="margin-bottom:8px;"><strong>LabPortalen och Giddir</strong> (remisshantering),</li>
+        <li style="margin-bottom:8px;"><strong>Provio Nordic AB</strong>, som förmedlar provtagning genom ett nätverk av provtagningskliniker. Klinikerna i Provios nätverk omfattas av vårt avtal med Provio och får bara de uppgifter som behövs för provtagningen,</li>
+        <li style="margin-bottom:8px;"><strong>provtagningskliniker utanför Provios nätverk</strong> som vi samarbetar med. Med dem har vi egna biträdesavtal, och de får bara de uppgifter som behövs för provtagningen,</li>
+        <li style="margin-bottom:0;">övriga tekniska leverantörer (drift, e-post, IT-system och anonym webbanalys).</li>
       </ul>
       <p style="margin-bottom:6px;"><strong>Gemensamt personuppgiftsansvariga</strong> (vi delar ansvaret för behandlingen tillsammans):</p>
+      <ul style="margin:0 0 18px;padding-left:20px;">
+        <li style="margin-bottom:0;">Laboratoriet (Life Genomics AB) som utför den medicinska analysen. För den delen av behandlingen är Galenius Health AB och laboratoriet gemensamt personuppgiftsansvariga enligt artikel 26 GDPR. Innan analysen påbörjas mailar laboratoriet ett eget samtyckesformulär till dig, separat från beställningen hos oss — analysen påbörjas inte förrän det är signerat. Samtycket beskriver ansvarsfördelningen mellan oss närmare, och laboratoriets egen integritetsinformation styr hur de i övrigt hanterar dina uppgifter under analysen. Du kan vända dig till oss eller till laboratoriet för att utöva dina rättigheter avseende denna behandling.</li>
+      </ul>
+      <p style="margin-bottom:6px;"><strong>Egna personuppgiftsansvariga</strong> (ansvarar själva för sin behandling):</p>
       <ul style="margin:0 0 12px;padding-left:20px;">
-        <li style="margin-bottom:0;">Laboratoriet som utför den medicinska analysen. För den delen av behandlingen är Galenius Health AB och laboratoriet gemensamt personuppgiftsansvariga enligt artikel 26 GDPR. Innan analysen påbörjas mailar laboratoriet ett eget samtyckesformulär till dig, separat från beställningen hos oss — analysen påbörjas inte förrän det är signerat. Samtycket beskriver ansvarsfördelningen mellan oss närmare, och laboratoriets egen integritetsinformation styr hur de i övrigt hanterar dina uppgifter under analysen. Du kan vända dig till oss eller till laboratoriet för att utöva dina rättigheter avseende denna behandling.</li>
+        <li style="margin-bottom:8px;"><strong>PostNord</strong> transporterar provkitet och ditt prov. De uppgifter PostNord får för transporten behandlar PostNord enligt sin egen integritetspolicy, som du hittar i <a href="https://www.postnord.se/integritetsmeddelande/" target="_blank" rel="noopener">PostNords integritetsmeddelande</a>.</li>
+        <li style="margin-bottom:0;"><strong>46elks AB</strong> förmedlar våra SMS och samtal. 46elks är teleoperatör och behandlar uppgifterna enligt lagen om elektronisk kommunikation och sin egen integritetspolicy.</li>
       </ul>
       <p style="margin-bottom:28px;">
         All behandling sker under sekretess enligt dataskyddslagstiftningen.
@@ -74,17 +91,17 @@
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">5. Överförs dina uppgifter utanför EU/EES?</h2>
       <p style="margin-bottom:28px;">
-        Vissa av våra leverantörer kan behandla uppgifter i, eller överföra uppgifter till, länder utanför EU/EES. I dessa fall säkerställer vi att överföringen skyddas genom EU-kommissionens standardavtalsklausuler eller motsvarande skyddsåtgärder.
+        Vi strävar efter att dina uppgifter stannar inom EU/EES. Journalsystemet Vivi Care behandlar dina uppgifter i Sverige. Laboratoriet för inte över uppgifter till länder utanför EU/EES, och SMS och samtal via 46elks behandlas inom EU. Vissa av våra leverantörer, till exempel betalningsleverantören Stripe och leverantörer av IT- och supportsystem, ingår i koncerner med verksamhet utanför EU/EES eller använder underleverantörer där. När uppgifter förs över i sådana fall skyddas de genom EU-kommissionens standardavtalsklausuler eller motsvarande skyddsåtgärder. Du kan be om en kopia av skyddsåtgärderna via <a href="mailto:dpo@niptonline.se">dpo@niptonline.se</a>.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">6. Hur skyddar vi dina uppgifter?</h2>
       <p style="margin-bottom:28px;">
-        Ditt personnummer och dina svar i hälsodeklarationen krypteras redan i kassan/portalen innan de sparas, och kan bara läsas av behörig personal. All trafik till webbplatsen sker krypterat (HTTPS), i linje med Socialstyrelsens och IVO:s krav. Kommunikation med laboratoriet sker via krypterade anslutningar och under personuppgiftsbiträdesavtal. Åtkomsten till känsliga uppgifter är begränsad till personal som behöver den för att utföra sitt arbete. Enkätsvar krypteras innan de sparas och kan bara läsas av verksamhetens ägare.
+        Ditt personnummer, dina svar i hälsodeklarationen, dina meddelanden och eventuella avvikelser krypteras redan i kassan och portalen innan de sparas, och kan bara läsas av behörig personal. All trafik till webbplatsen sker krypterat (HTTPS), i linje med Socialstyrelsens och IVO:s krav. Din journal förs i journalsystemet Vivi Care, där journaler krypteras vid både överföring och lagring. Kommunikation med laboratoriet sker via krypterade anslutningar. Åtkomsten till känsliga uppgifter är begränsad till personal som behöver den för att utföra sitt arbete, och vi loggar vem som öppnar en beställning och när. Provtagningskliniker får bara de uppgifter som behövs för provtagningen. Kliniker utanför Provios nätverk får tillgång till vår klinikportal först när de skrivit under biträdesavtal med oss. Enkätsvar krypteras innan de sparas och kan bara läsas av verksamhetens ägare.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">7. Hur länge sparar vi dina uppgifter?</h2>
       <p style="margin-bottom:28px;">
-        Vårddokumentation sparas enligt Patientdatalagen, normalt minst 10 år efter senaste anteckning. Övriga uppgifter (kontakt, beställningar) sparas endast så länge det krävs för ändamålet ovan eller enligt lag — bokföringsunderlag i sju år enligt bokföringslagen. Uppgifter som endast grundar sig på samtycke (t.ex. vissa cookies) sparas till dess du återkallar samtycket. Anonym besöksstatistik innehåller inget som identifierar dig och sparas hos Umami i högst sex månader. Annonsens kampanjuppgifter i webbläsarens sessionslagring raderas när du stänger fliken. Annonsklicks-ID (gclid) i din webbläsare sparas i högst 90 dagar. Annonsuppgifter som kopplats till din beställning (kampanj, sökord, landningssida) sparas i högst 24 månader och Googles annonsklicks-ID på beställningen i högst 90 dagar, och raderas därefter automatiskt; i din webbläsare sparas de i högst 90 dagar. Paketräknaren på vår egen server sparar endast antal per timme. Enkätsvar sparas så länge de behövs för att utvärdera och förbättra tjänsten. Ett omdöme som visas på webbplatsen visas tills du ber oss ta bort det eller tills vi själva tar bort det. Tidpunkten för ditt senaste besök i patientportalen sparas på din beställning och hanteras som övriga beställningsuppgifter.
+        Din journal i Vivi Care (hälsodeklaration, remiss och läkarens bedömning) sparas enligt Patientdatalagen, normalt minst 10 år efter senaste anteckning. Vår egen kopia av din hälsodeklaration tar vi bort automatiskt 30 dagar efter att din journalpost skapats och signerats. Ditt personnummer i patientportalen tas bort när journalposten är signerad och ditt ärende avslutats, senast 12 månader efter att journalposten skapades. Provsvars-PDF och remiss raderas 7 dagar efter att du hämtat dem, och senast 30 dagar efter uppladdning. Fostrets kön och kön-PDF raderas 7 dagar efter att du öppnat dem, senast 60 dagar. En länk som du delar med anhöriga gäller i 7 dagar. Kunduppgifter på manuellt skapade fraktsedlar rensas automatiskt 30 dagar efter leverans, senast 90 dagar efter att fraktsedeln skapades. Din plats i telefonkön raderas när ärendet är hanterat. SMS, samtalslogg och meddelanden i patientportalen sparas i 12 månader efter att ärendet avslutats, så att vi kan hjälpa dig om något skulle komma upp efter förlossningen, och raderas därefter. Uppgifter om din beställning (namn, kontaktuppgifter, betalning) sparas till utgången av det sjunde året efter köpet enligt bokföringslagen, och anonymiseras därefter. Laboratoriets lagringstider framgår av samtyckesformuläret du får från laboratoriet. Övriga uppgifter sparas endast så länge det krävs för ändamålet ovan eller enligt lag. Uppgifter som endast grundar sig på samtycke (t.ex. vissa cookies) sparas till dess du återkallar samtycket. Anonym besöksstatistik innehåller inget som identifierar dig och sparas hos Umami i högst sex månader. Annonsens kampanjuppgifter i webbläsarens sessionslagring raderas när du stänger fliken. Annonsklicks-ID (gclid) i din webbläsare sparas i högst 90 dagar. Annonsuppgifter som kopplats till din beställning (kampanj, sökord, landningssida) sparas i högst 24 månader och Googles annonsklicks-ID på beställningen i högst 90 dagar, och raderas därefter automatiskt; i din webbläsare sparas de i högst 90 dagar. Paketräknaren på vår egen server sparar endast antal per timme. Enkätsvar sparas så länge de behövs för att utvärdera och förbättra tjänsten. Ett omdöme som visas på webbplatsen visas tills du ber oss ta bort det eller tills vi själva tar bort det. Tidpunkten för ditt senaste besök i patientportalen sparas på din beställning och hanteras som övriga beställningsuppgifter.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">8. Dina rättigheter</h2>
@@ -97,6 +114,9 @@
         <li style="margin-bottom:8px;">få ut dina uppgifter i ett maskinläsbart format (dataportabilitet), och</li>
         <li style="margin-bottom:0;">återkalla ett lämnat samtycke när som helst, utan att det påverkar behandling som redan skett.</li>
       </ul>
+      <p style="margin-bottom:14px;">
+        Vi journalför i Vivi Care, och om du önskar ett utdrag ur din journal mejlar du oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a>. Din journal innehåller din hälsodeklaration, ditt provresultat, eventuell remiss och läkarens bedömning.
+      </p>
       <p style="margin-bottom:28px;">
         Eftersom enkätsvaren inte är kopplade till din beställning kan vi inte på egen hand hitta just dina svar. Vill du att ett enkätsvar eller ett omdöme på webbplatsen tas bort, mejla oss och beskriv det (till exempel vad du skrev och ungefär när), så tar vi bort det.
       </p>
