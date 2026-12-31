@@ -72,7 +72,6 @@
       <p style="margin-bottom:6px;"><strong>Personuppgiftsbiträden</strong> (agerar enbart på vår instruktion och under biträdesavtal):</p>
       <ul style="margin:0 0 18px;padding-left:20px;">
         <li style="margin-bottom:8px;"><strong>Vivi Care</strong> (journalsystemet där din journal förs),</li>
-        <li style="margin-bottom:8px;"><strong>Stripe</strong> (betalning),</li>
         <li style="margin-bottom:8px;"><strong>LabPortalen och Giddir</strong> (remisshantering),</li>
         <li style="margin-bottom:8px;"><strong>Provio Nordic AB</strong>, som förmedlar provtagning genom ett nätverk av provtagningskliniker. Klinikerna i Provios nätverk omfattas av vårt avtal med Provio och får bara de uppgifter som behövs för provtagningen,</li>
         <li style="margin-bottom:8px;"><strong>provtagningskliniker utanför Provios nätverk</strong> som vi samarbetar med. Med dem har vi egna biträdesavtal, och de får bara de uppgifter som behövs för provtagningen,</li>
@@ -84,6 +83,7 @@
       </ul>
       <p style="margin-bottom:6px;"><strong>Egna personuppgiftsansvariga</strong> (ansvarar själva för sin behandling):</p>
       <ul style="margin:0 0 12px;padding-left:20px;">
+        <li style="margin-bottom:8px;"><strong>Stripe</strong> hanterar din betalning. Stripe är självständigt personuppgiftsansvarig för betalningsuppgifterna och behandlar dem enligt sin egen integritetspolicy. Vi lämnar till Stripe de uppgifter som behövs för betalningen, till exempel ditt namn och namnet på det du köper. Inga hälsodeklarationer, remisser, provsvar eller journaluppgifter lämnas till Stripe.</li>
         <li style="margin-bottom:8px;"><strong>PostNord</strong> transporterar provkitet och ditt prov. De uppgifter PostNord får för transporten behandlar PostNord enligt sin egen integritetspolicy, som du hittar i <a href="https://www.postnord.se/integritetsmeddelande/" target="_blank" rel="noopener">PostNords integritetsmeddelande</a>.</li>
         <li style="margin-bottom:0;"><strong>46elks AB</strong> förmedlar våra SMS och samtal. 46elks är teleoperatör och behandlar uppgifterna enligt lagen om elektronisk kommunikation och sin egen integritetspolicy.</li>
       </ul>

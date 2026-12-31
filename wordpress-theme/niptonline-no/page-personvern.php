@@ -71,7 +71,6 @@
       <p style="margin-bottom:6px;"><strong>Databehandlere</strong> (handler bare etter våre instruksjoner og under databehandleravtale):</p>
       <ul style="margin:0 0 18px;padding-left:20px;">
         <li style="margin-bottom:8px;"><strong>Vivi Care</strong> (journalsystemet der journalen din føres),</li>
-        <li style="margin-bottom:8px;"><strong>Stripe</strong> (betaling),</li>
         <li style="margin-bottom:8px;"><strong>LabPortalen og Giddir</strong> (henvisningshåndtering),</li>
         <li style="margin-bottom:8px;"><strong>Provio Nordic AB</strong>, som formidler prøvetaking gjennom et nettverk av prøvetakingsklinikker. Klinikkene i Provios nettverk omfattes av avtalen vår med Provio og får bare de opplysningene som trengs for prøvetakingen,</li>
         <li style="margin-bottom:8px;"><strong>prøvetakingsklinikker utenfor Provios nettverk</strong> som vi samarbeider med, for eksempel klinikken i Strömstad. Med dem har vi egne databehandleravtaler, og de får bare de opplysningene som trengs for prøvetakingen,</li>
@@ -83,6 +82,7 @@
       </ul>
       <p style="margin-bottom:6px;"><strong>Selvstendige behandlingsansvarlige</strong> (er selv ansvarlige for sin behandling):</p>
       <ul style="margin:0 0 12px;padding-left:20px;">
+        <li style="margin-bottom:8px;"><strong>Stripe</strong> håndterer betalingen din. Stripe er selvstendig behandlingsansvarlig for betalingsopplysningene og behandler dem etter sin egen personvernerklæring. Vi gir Stripe de opplysningene som trengs for betalingen, for eksempel navnet ditt og navnet på det du kjøper. Ingen helseerklæringer, henvisninger, prøvesvar eller journalopplysninger gis til Stripe.</li>
         <li style="margin-bottom:8px;"><strong>PostNord</strong> transporterer prøvesettet og prøven din. Opplysningene PostNord får for transporten, behandler PostNord etter sin egen personvernerklæring, som du finner i <a href="https://www.postnord.no/personvernerklaering" target="_blank" rel="noopener">PostNords personvernerklæring</a>.</li>
         <li style="margin-bottom:0;"><strong>46elks AB</strong> formidler SMS-ene og samtalene våre. 46elks er teleoperatør og behandler opplysningene etter svensk lov om elektronisk kommunikasjon og sin egen personvernerklæring.</li>
       </ul>

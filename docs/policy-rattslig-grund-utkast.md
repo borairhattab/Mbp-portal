@@ -69,3 +69,9 @@ Ej ändrat i utkastet (kräver eget beslut): hälsodeklarationens kryssruta i pa
         Galenius Health AB er en svensk helsetjenesteyter. Behandlingen av opplysningene dine styres av svensk lovgivning, blant annet patientdatalagen, patientlagen, patientsäkerhetslagen, hälso- och sjukvårdslagen og lagen om genetisk integritet. Det gjelder også selv om du bor i Norge.
 
 ##
+
+## J04: roller i punkt 4 (besvarat av verksamhetsägaren, utkast, ej deployat)
+- **Stripe** flyttas från personuppgiftsbiträden till egna personuppgiftsansvariga (självständigt ansvarig för betalningsuppgifterna). Texten säger att vi lämnar de uppgifter som behövs för betalningen, till exempel namn och namnet på det som köps, och att inga hälsodeklarationer, remisser, provsvar eller journaluppgifter lämnas.
+- **Oförändrat (stämmer med svaret):** Provio och klinikerna i dess nätverk samt egna kliniker (Strömstad) är biträden och för inte journal, Vivi Care biträde, LabPortalen och Giddir biträden med biträdesavtal, Life Genomics gemensamt ansvarig (art. 26), PostNord och 46elks egna ansvariga.
+- **Öppen punkt:** policyn säger att laboratoriets samtyckesformulär beskriver ansvarsfördelningen. Patientens formulär uppfyller informationsdelen av art. 26, men själva överenskommelsen mellan Galenius Health AB och Life Genomics ska finnas skriftligt. Bekräfta att den finns.
+- **Kvarstående kontrollpunkt (J03 §8):** transaktionsuppgifter tillsammans med produktnamn kan indirekt avslöja hälsouppgifter. Ingen teknisk ändring föreslås.
