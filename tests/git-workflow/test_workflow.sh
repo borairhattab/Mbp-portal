@@ -38,6 +38,10 @@ t "ocommitterat vägras" $(fails tools/ship.sh --no-deploy && echo 0 || echo 1)
 git add -A && git commit -qm "ändring i test1"
 t "deploy-skript saknas vägras" $(fails tools/ship.sh && echo 0 || echo 1)
 t "misslyckad deploy slår inte ihop" $(fails tools/ship.sh tools/dummy-deploy-fail.sh && [ "$(git rev-parse main)" != "$(git rev-parse HEAD)" ] && echo 0 || echo 1)
+printf '#!/bin/bash\necho "röd test"; exit 1\n' > tools/run-all-tests.sh; chmod +x tools/run-all-tests.sh; git add -A && git commit -qm "röd testkörning (tillfällig)"
+H0="$(git rev-parse main)"
+t "röda tester stoppar deploy före deploy-skriptet" $(OUT2="$(SHIP_OFFLINE=0 tools/ship.sh --skip-drift tools/dummy-deploy-ok.sh 2>&1)"; rc=$?; [ $rc != 0 ] && echo "$OUT2" | grep -q "testerna är röda" && ! echo "$OUT2" | grep -q "dummy deploy kördes" && [ "$(git rev-parse main)" = "$H0" ] && echo 0 || echo 1)
+git rm -q -f tools/run-all-tests.sh && git commit -qm "ta bort tillfällig testkörning"
 echo "x" > "$M/stray.txt"
 t "smutsig main-yta vägras" $(fails tools/ship.sh --no-deploy && echo 0 || echo 1)
 rm "$M/stray.txt"

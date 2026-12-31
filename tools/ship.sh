@@ -4,6 +4,7 @@
 #   tools/ship.sh <deploy-skript> [extra argument]   kör "<deploy-skript> deploy" och slår därefter ihop grenen i main
 #   tools/ship.sh --no-deploy                        bara sammanslagning till main (docs, verktyg, tester: inget går ut på live)
 #   --skip-drift                                     hoppa över kontrollen att live == main före deploy (undantag, loggas)
+#   --skip-tests                                     hoppa över tools/run-all-tests.sh före deploy (undantag, loggas)
 #
 # Före deploy kontrolleras: egen gren (inte main), allt committat, grenen innehåller senaste main, main-ytan ren,
 # inget annat deploy pågår (lås) och att live är identisk med main (ingen drift).
@@ -15,11 +16,12 @@ set -u
 cd "$(cd "$(dirname "$0")/.." && pwd)" || exit 2
 . tools/lib-git.sh
 
-NO_DEPLOY=0; SKIP_DRIFT=0; SCRIPT=""
+NO_DEPLOY=0; SKIP_DRIFT=0; SKIP_TESTS=0; SCRIPT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-deploy) NO_DEPLOY=1;;
     --skip-drift) SKIP_DRIFT=1;;
+    --skip-tests) SKIP_TESTS=1;;
     *) SCRIPT="$1"; shift; break;;
   esac; shift
 done
@@ -54,6 +56,14 @@ info "ok: låset taget"
 if [ "$NO_DEPLOY" = 0 ] && [ "$OFFLINE" != 1 ]; then
   if [ "$SKIP_DRIFT" = 1 ]; then warn "kontrollen live == main hoppas över (--skip-drift)"
   else tools/drift-check.sh main || die "live är inte identisk med main (drift). Åtgärda först enligt tools/drift-check.sh"; fi
+fi
+
+if [ "$NO_DEPLOY" = 0 ]; then
+  if [ "$SKIP_TESTS" = 1 ]; then warn "testerna hoppas över (--skip-tests)"
+  elif [ "$OFFLINE" != 1 ]; then
+    echo "== Tester (tools/run-all-tests.sh)"
+    tools/run-all-tests.sh || die "testerna är röda. Rätta felet och försök igen (undantag: --skip-tests, säg till ägaren först)"
+  fi
 fi
 
 if [ "$NO_DEPLOY" = 0 ]; then
