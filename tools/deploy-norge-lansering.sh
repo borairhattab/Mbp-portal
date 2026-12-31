@@ -34,7 +34,7 @@ case "$MODE" in
     B2="$(grep -o 'mbp-backups/se-norge-[0-9-]*' "$OUT2" | tail -1)"
     OUT3="$(mktemp)"; bash tools/deploy-se-fnr-bort.sh deploy 2>&1 | tee "$OUT3"; [ "${PIPESTATUS[0]}" = 0 ] || { echo; echo "STEG 3 MISSLYCKADES (och återställdes av sitt eget skript). Steg 1 och 2 ligger kvar och fungerar; ?fnr=1-undantaget finns kvar på svenska kassan. Kör tools/deploy-se-fnr-bort.sh deploy igen när felet rättats."; exit 1; }
     T3="$(grep -o 'rollback [0-9]\{8\}-[0-9]\{6\}' "$OUT3" | tail -1 | sed 's/rollback //')"
-    rm -f "$OUT0" "$OUT1" "$OUT2" "$OUT3"
+    rm -f "${OUT0:-}" "${OUT1:-}" "${OUT2:-}" "${OUT3:-}"
     echo; echo "LANSERINGEN KLAR. Återställ allt med: tools/deploy-norge-lansering.sh rollback $B1 $B2 $T3" ;;
   rollback)
     bash tools/deploy-se-fnr-bort.sh rollback "${4:?ange tidsstämpel för fnr-steget}"
