@@ -95,12 +95,18 @@
         Vi kan komme til å endre disse vilkårene. Endringer gjelder for kjøp som gjøres etter at den oppdaterte versjonen er publisert – tidligere kjøp reguleres av vilkårene som gjaldt på kjøpstidspunktet.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">11. Gjeldende lov og tvister</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">11. Lovvalg og tvisteløsning</h2>
       <p style="margin-bottom:10px;">
-        Svensk lov gjelder for disse vilkårene. Ved en eventuell tvist forsøker vi alltid å komme til enighet med deg direkte.
+        Galenius Health AB er en svensk helsetjenesteyter, og den medisinske virksomheten drives i samsvar med svensk helselovgivning.
+      </p>
+      <p style="margin-bottom:10px;">
+        Avtalen reguleres av svensk rett. Det begrenser ikke det vernet du som forbruker har etter ufravikelige forbrukervernregler i bostedslandet ditt, i den grad de ellers kommer til anvendelse.
+      </p>
+      <p style="margin-bottom:10px;">
+        Ved en eventuell tvist forsøker vi alltid å komme til enighet med deg direkte.
       </p>
       <p style="margin-bottom:28px;">
-        Hvis vi ikke blir enige, kan du ta saken opp med oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a>. Er du ikke fornøyd med svaret vårt, kan du henvende deg til den svenske <strong>Inspektionen för vård och omsorg (IVO)</strong>, ivo.se. Har du blitt påført en pasientskade, kan du melde den til pasient- og ansvarsforsikringen vår hos Folksam. Kontakt oss, så hjelper vi deg. Spørsmål om personopplysninger kan du ta opp med personvernombudet vårt på <a href="mailto:dpo@niptonline.se">dpo@niptonline.se</a> eller klage til Integritetsskyddsmyndigheten (IMY) i Sverige eller, hvis du bor i Norge, til Datatilsynet. Tvister som ikke kan løses på annen måte, avgjøres av svensk domstol.
+        Hvis vi ikke blir enige, kan du ta saken opp med oss på <a href="mailto:info@niptonline.se">info@niptonline.se</a>. Er du ikke fornøyd med svaret vårt, kan du henvende deg til den svenske <strong>Inspektionen för vård och omsorg (IVO)</strong>, ivo.se. Har du blitt påført en pasientskade, kan du melde den til pasient- og ansvarsforsikringen vår hos Folksam. Kontakt oss, så hjelper vi deg. Spørsmål om personopplysninger kan du ta opp med personvernombudet vårt på <a href="mailto:dpo@niptonline.se">dpo@niptonline.se</a> eller klage til Integritetsskyddsmyndigheten (IMY) i Sverige eller, hvis du bor i Norge, til Datatilsynet. Hvis en tvist ikke kan løses på annen måte, har du som forbruker rett til å reise søksmål ved en kompetent svensk domstol eller ved en kompetent domstol der du har bosted, i samsvar med gjeldende regler om verneting.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">12. Kontakt</h2>

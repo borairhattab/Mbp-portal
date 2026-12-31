@@ -82,3 +82,11 @@ Ej ändrat i utkastet (kräver eget beslut): hälsodeklarationens kryssruta i pa
 - Mina små justeringar mot svaret: meningen "NIPT är ett screeningtest, inte ett diagnostiskt test" behålls, och "kan inte analyseras" (t.ex. låg fetal fraktion) står kvar utöver "inkonklusivt" så att provet som inte går att analysera fortfarande ger omprov.
 - Tillämpas framåt (nya beställningar); retroaktiv inskränkning av tidigare avtal sker inte.
 - Öppet: (a) ångerrätten i punkt 6 hänvisar till distansavtalslagen men NIPT klassas nu som hälso- och sjukvård; kontrollera om punkt 6 ska beskrivas som lagstadgad eller som vårt eget åtagande; (b) återbetalning när omprov inte är lämpligt: BESLUTAT av verksamhetsägaren 2026-12-31: efter första provet kan patienten välja att inte ta omprov och får 100 % tillbaka; efter två provtagningar utan provsvar 100 % tillbaka. Inskrivet i punkt 7.
+
+## J08: köpvillkorens punkt 11, lag och domstol (besvarat av jurist/DPO, utkast, ej deployat)
+- Svensk lag behålls som avtalat lagval (beslutet 2026-12-20 står). Svensk sjukvårdslagstiftning reglerar vården.
+- "Prövas av svensk domstol" ersätts: konsumenten får väcka talan vid behörig svensk domstol eller vid behörig domstol där hen har hemvist (Luganokonventionen, art. 15-17; hemvist, inte medborgarskap).
+- Nytt villkorat förbehåll: lagvalet inskränker inte tvingande konsumentskyddsregler i bosättningslandet "i den mån de annars är tillämpliga". Det betyder inte att norsk lag blir huvudregel.
+- Behållet ur nuvarande punkt 11 (svaret föreslog ny text utan dem, men de är beslutade tidigare): dialog med oss, IVO, Folksam (patientskada), dataskyddsombud, IMY och (norska) Datatilsynet.
+- Samma text på svenska och norska. Rubriken: "Tillämplig lag och tvistelösning" / "Lovvalg og tvisteløsning".
+- Ej verifierat av mig: rättsfallshänvisningarna i svaret (inga hänvisningar står i den publika texten).
