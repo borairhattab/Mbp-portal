@@ -35,7 +35,7 @@ cookie_text() { curl -s -m 25 "$NO/cookie-policy/"; }
 
 rollback() {
   local b="$1"
-  case "$b" in /*) ;; *) b="$(nk "cd public_html/$b && pwd")" ;; esac
+  case "$b" in /*) ;; *) b="$(nk "cd $b && pwd")" ;; esac
   echo "== ÅTERSTÄLLER från $b"
   nk "cd public_html/no-ny && wp db import $b/cmplz-tabeller.sql && wp option update cmplz_options --format=json < $b/cmplz_options.json >/dev/null; wp option delete cmplz_transients" >/dev/null 2>&1 \
     && echo "  återställt: Complianz-tabeller och inställningar" || echo "  ÅTERSTÄLLNINGEN MISSLYCKADES – backup: $b"
@@ -63,9 +63,8 @@ TS="$(date +%Y%m%d-%H%M%S)"; BK="mbp-backups/no-cmplz-data-$TS"
 die() { bad "$*"; rollback "$BK"; exit 1; }
 
 echo "== Backup ($BK på niptonline)"
-nk "cd public_html && mkdir -p $BK && cd no-ny && wp db export ../$BK/cmplz-tabeller.sql --tables=no_cmplz_cookies,no_cmplz_services,no_cmplz_cookiebanners >/dev/null 2>&1 && wp option get cmplz_options --format=json > ../$BK/cmplz_options.json" && ok "backup klar" || { bad "backup misslyckades"; exit 1; }
-BK="public_html/$BK"
-# rollback() kör inne i public_html/no-ny, så peka på absolut sökväg
+# Backupen läggs i hemkatalogen (~/mbp-backups), ALDRIG under public_html: den innehåller Complianz-inställningar med en klienthemlighet.
+nk "mkdir -p $BK && cd public_html/no-ny && wp db export ~/$BK/cmplz-tabeller.sql --tables=no_cmplz_cookies,no_cmplz_services,no_cmplz_cookiebanners >/dev/null 2>&1 && wp option get cmplz_options --format=json > ~/$BK/cmplz_options.json && chmod 700 ~/$BK" && ok "backup klar" || { bad "backup misslyckades"; exit 1; }
 BK="$(nk "cd $BK && pwd")"
 
 echo "== Ändrar Complianz-data"
