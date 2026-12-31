@@ -1,6 +1,6 @@
 # Utkast: rättsliga grunder i integritetspolicyn (punkt 3), SE och NO
 
-Utkast efter svaret på J03 (DPO/jurist). **Inte deployat.** Lagens namn står utan paragrafnummer. Patientenkäten står på artikel 6.1 c (lagstadgad skyldighet att bedriva systematiskt kvalitetsarbete) och 6.1 e (enkäten är den metod vi valt för kvalitetsarbetet), enligt jurist/DPO; frivilligt omdöme på webbplatsen står kvar på uttryckligt samtycke (6.1 a). Öppna frågor till jurist/DPO: att 6.1 e gäller en privat, patientfinansierad vårdgivare;  om norska patienter påverkas.
+Utkast efter svaret på J03 (DPO/jurist). **Inte deployat.** Lagens namn står utan paragrafnummer. Patientenkäten står på artikel 6.1 c (lagstadgad skyldighet att bedriva systematiskt kvalitetsarbete) och 6.1 e (enkäten är den metod vi valt för kvalitetsarbetet), enligt jurist/DPO; frivilligt omdöme på webbplatsen står kvar på uttryckligt samtycke (6.1 a). Besvarat av jurist/DPO: 6.1 e gäller även för en privat, patientfinansierad vårdgivare och kräver inte att verksamheten är regionfinansierad. Kvar att bekräfta: att samma gäller patienter bosatta i Norge (behandlingen sker i Sverige enligt svensk lag).
 
 Ej ändrat i utkastet (kräver eget beslut): hälsodeklarationens kryssruta i patientflödet ("samtycker till att de behandlas ... raderas därefter permanent"), kassans kryssrutor, J04 (Stripe som biträde eller eget ansvar).
 
