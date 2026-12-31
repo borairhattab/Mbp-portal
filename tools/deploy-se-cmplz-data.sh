@@ -34,7 +34,7 @@ snap() {
   echo "policy=$(http $NIPT/integritetspolicy/)"; echo "cookie=$(http $NIPT/cookie-policy/)"; echo "partner_guard=$(guard)"
 }
 q()   { echo "$1" | nk "cd public_html && wp db query --skip-column-names"; }
-cookie_text() { curl -s -m 25 "$NIPT/cookie-policy/"; }
+cookie_text() { curl -s -m 25 -H "Cache-Control: no-cache" "$NIPT/cookie-policy/?cb=$(date +%s)$RANDOM"; }
 WPCLI='$_SERVER["HTTP_HOST"]="niptonline.se"; $_SERVER["REQUEST_URI"]="/"; define("DISABLE_WP_CRON",true); require "wp-load.php"; if(!function_exists("w3tc_flush_url")) exit(3);'
 flush() { nk "cd public_html && php -r '$WPCLI w3tc_flush_url(home_url(\"/cookie-policy/\"));'" >/dev/null 2>&1; }
 rollback() {
@@ -96,7 +96,18 @@ nk "cd public_html && wp option delete cmplz_transients >/dev/null 2>&1; wp eval
 flush; sleep 3
 
 echo; echo "== Efterkontroller"
-T="$(cookie_text)"
+T=""; for i in 1 2 3 4 5 6; do
+  T="$(cookie_text)"
+  echo "$T" | grep -q "väntar på utredning" || break
+  echo "  (försök $i: platshållaren syns ännu, väntar 10 s)"; sleep 10
+done
+if echo "$T" | grep -q "väntar på utredning"; then
+  echo "  --- diagnostik (utan att ändra något) ---"
+  echo "  rader i databasen nu:"
+  q "SELECT CONCAT(ID,' ',name,' ',language,' tjänst=',serviceID,' deleted=',deleted,' syfte=',purpose) FROM ${P}cmplz_cookies WHERE name IN ('_ga','_ga_HM9RDGY9R1','niptco_gclid','niptco_pkg','umami.disabled','ilbSettingsMode','WP_PREFERENCES_USER_1') ORDER BY name,language" | sed 's/^/    /'
+  echo "  tjänster: $(q "SELECT COUNT(*) FROM ${P}cmplz_services WHERE name='NIPT Online'")  skanning: $(nk "cd public_html && wp eval 'echo (int)get_option(\"cmplz_options\")[\"disable_automatic_cookiescan\"];'")"
+  echo "  text kring platshållaren:"; echo "$T" | sed 's/<[^>]*>/ /g' | tr -s ' \n' ' ' | grep -o ".\{160\}väntar på utredning.\{40\}" | head -3 | sed 's/^/    /'
+fi
 for s in "väntar på utredning" "Syfte under utredning" "_ga_HM9RDGY9R1" "ilbSettingsMode" "WP_PREFERENCES_USER_1" "umami.disabled" "wp-settings-time-1"; do
   echo "$T" | grep -q "$s" && die "'$s' syns fortfarande"
 done
