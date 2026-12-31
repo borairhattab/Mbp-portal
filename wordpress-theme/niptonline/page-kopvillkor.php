@@ -74,7 +74,7 @@
         En korrekt utförd undersökning berättigar inte till återbetalning enbart på grund av resultatet. Falskt positiva och falskt negativa resultat kan förekomma även när undersökningen har utförts korrekt.
       </p>
       <p style="margin-bottom:10px;">
-        Om ditt prov inte kan analyseras eller ger ett inkonklusivt resultat (t.ex. på grund av för låg fetal fraktion) erbjuder vi ett kostnadsfritt omprov. Om även det andra provet inte kan analyseras eller ger ett inkonklusivt resultat (så kallad no-call) återbetalar vi 100 % av det belopp du har betalat för NIPT-testet.
+        Om vi inte kan lämna ett provsvar efter första provet, eftersom provet inte kan analyseras eller ger ett inkonklusivt resultat (t.ex. på grund av för låg fetal fraktion), erbjuder vi ett kostnadsfritt omprov. Du kan också välja att inte ta något omprov och får då 100 % av det belopp du har betalat för NIPT-testet tillbaka. Om vi inte kan lämna ett provsvar efter två provtagningar (så kallad no-call) återbetalar vi 100 % av beloppet.
       </p>
       <p style="margin-bottom:28px;">
         Dessa villkor inskränker inte dina rättigheter enligt tillämplig lagstiftning.

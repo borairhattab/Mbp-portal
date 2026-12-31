@@ -74,7 +74,7 @@
         En korrekt utført undersøkelse gir ikke rett til tilbakebetaling alene på grunnlag av resultatet. Falske positive og falske negative resultater kan forekomme selv når undersøkelsen er utført korrekt.
       </p>
       <p style="margin-bottom:10px;">
-        Hvis prøven din ikke kan analyseres eller gir et inkonklusivt resultat (for eksempel på grunn av for lav føtal fraksjon), tilbyr vi en ny prøve uten ekstra kostnad. Hvis også den andre prøven ikke kan analyseres eller gir et inkonklusivt resultat (såkalt no-call), tilbakebetaler vi 100 % av beløpet du har betalt for NIPT-testen.
+        Hvis vi ikke kan gi deg et prøvesvar etter den første prøven, fordi prøven ikke kan analyseres eller gir et inkonklusivt resultat (for eksempel på grunn av for lav føtal fraksjon), tilbyr vi en ny prøve uten ekstra kostnad. Du kan også velge å ikke ta en ny prøve, og får da tilbake 100 % av beløpet du har betalt for NIPT-testen. Hvis vi ikke kan gi deg et prøvesvar etter to prøvetakinger (såkalt no-call), tilbakebetaler vi 100 % av beløpet.
       </p>
       <p style="margin-bottom:28px;">
         Disse vilkårene begrenser ikke rettighetene dine etter gjeldende lovgivning.
