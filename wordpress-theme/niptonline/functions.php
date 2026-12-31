@@ -92,6 +92,7 @@ function niptonline_flag_svg( $code ) {
  * Minimal segmenterad språkbadge i headern, under mina sidor-ikonen/
  * kassaikonen (design B av tre förslag, godkänd av ägaren 2026-10-05).
  * Från 2026-12 med flaggor i stället för SV/EN/AR: svenska, norska och engelska.
+ * Klick på en flagga loggas i Umami som händelsen sprakbyte (fran, till, sida), utan persondata.
  */
 function niptonline_lang_badge() {
     $current = is_page( 'en' ) ? 'en' : 'sv';
@@ -105,7 +106,7 @@ function niptonline_lang_badge() {
         if ( $code === $current ) {
             echo '<span class="nipt-lang-seg nipt-lang-flag active" title="' . esc_attr( $l[1] ) . '" aria-label="' . esc_attr( $l[1] ) . '" aria-current="true">' . niptonline_flag_svg( $code ) . '</span>';
         } else {
-            echo '<a class="nipt-lang-seg nipt-lang-flag" href="' . esc_url( $l[0] ) . '" hreflang="' . esc_attr( $l[2] ) . '" title="' . esc_attr( $l[1] ) . '" aria-label="' . esc_attr( $l[1] ) . '">' . niptonline_flag_svg( $code ) . '</a>';
+            echo '<a class="nipt-lang-seg nipt-lang-flag" href="' . esc_url( $l[0] ) . '" hreflang="' . esc_attr( $l[2] ) . '" title="' . esc_attr( $l[1] ) . '" aria-label="' . esc_attr( $l[1] ) . '"' . niptonline_umami_attrs( 'sprakbyte', [ 'fran' => $current, 'till' => $code ] ) . '>' . niptonline_flag_svg( $code ) . '</a>';
         }
     }
     echo '</div>';
