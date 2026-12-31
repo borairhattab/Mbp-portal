@@ -66,15 +66,18 @@
         Angreretten gjelder <strong>ikke</strong> hvis forseglingen på prøvesettet er brutt eller prøven allerede er sendt inn til analyse, fordi settet da ikke lenger kan leveres tilbake i ubrukt stand.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">7. Reklamasjon</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">7. Fullført tjeneste og tilbakebetaling</h2>
       <p style="margin-bottom:10px;">
-        Ved å kjøpe tjenesten forstår du at alle medisinske analyser, inkludert NIPT, kan gi falsk positive eller falsk negative svar. NIPT er en screeningtest, ikke en diagnostisk test.
+        NIPT er en medisinsk screeningundersøkelse og utgjør en helsetjeneste, ikke en diagnostisk test. Tjenesten anses som fullført når undersøkelsen er gjennomført, prøvesvaret er gjort tilgjengelig og eventuell medisinsk nødvendig informasjon og oppfølging er gitt.
       </p>
       <p style="margin-bottom:10px;">
-        Hvis prøven din ikke kan analyseres (for eksempel på grunn av for lav føtal fraksjon), tilbys du en ny prøve uten ekstra kostnad. Hvis også den nye prøven er inkonklusiv (såkalt no-call), har du rett til tilbakebetaling tilsvarende 100 % av kjøpesummen.
+        En korrekt utført undersøkelse gir ikke rett til tilbakebetaling alene på grunnlag av resultatet. Falske positive og falske negative resultater kan forekomme selv når undersøkelsen er utført korrekt.
+      </p>
+      <p style="margin-bottom:10px;">
+        Hvis prøven din ikke kan analyseres eller gir et inkonklusivt resultat (for eksempel på grunn av for lav føtal fraksjon), tilbyr vi en ny prøve uten ekstra kostnad. Hvis også den andre prøven ikke kan analyseres eller gir et inkonklusivt resultat (såkalt no-call), tilbakebetaler vi 100 % av beløpet du har betalt for NIPT-testen.
       </p>
       <p style="margin-bottom:28px;">
-        Du har alltid rett til å reklamere etter bestemmelsene i den svenske konsumentköplagen innen tre år fra kjøpet.
+        Disse vilkårene begrenser ikke rettighetene dine etter gjeldende lovgivning.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">8. Produktinformasjon</h2>

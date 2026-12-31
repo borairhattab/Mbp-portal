@@ -75,3 +75,10 @@ Ej ändrat i utkastet (kräver eget beslut): hälsodeklarationens kryssruta i pa
 - **Oförändrat (stämmer med svaret):** Provio och klinikerna i dess nätverk samt egna kliniker (Strömstad) är biträden och för inte journal, Vivi Care biträde, LabPortalen och Giddir biträden med biträdesavtal, Life Genomics gemensamt ansvarig (art. 26), PostNord och 46elks egna ansvariga.
 - **Life Genomics, art. 26:** verksamhetsägaren bekräftar att en skriftlig överenskommelse med Life Genomics finns. Patientens samtyckesformulär uppfyller informationsdelen. Klart.
 - **Kvarstående kontrollpunkt (J03 §8):** transaktionsuppgifter tillsammans med produktnamn kan indirekt avslöja hälsouppgifter. Ingen teknisk ändring föreslås.
+
+## J07: köpvillkorens punkt 7 (besvarat av jurist/DPO, utkast, ej deployat)
+- NIPT behandlas som hälso- och sjukvårdstjänst; provkitet är ett underordnat hjälpmedel. Hänvisningen till konsumentköplagen och "tre års reklamationsrätt" tas bort på båda språken. Ingen ny reklamationsfrist införs.
+- Ny punkt 7 "Fullgjord tjänst och återbetalning" (svenska) / "Fullført tjeneste og tilbakebetaling" (norska): tjänsten fullgjord när undersökning gjorts, provsvar tillgängligt och motiverad information/uppföljning lämnats; korrekt utförd undersökning ger inte återbetalning enbart på resultatet; falskt positiv/negativ är inte i sig fel; omprov och 100 % återbetalning vid två inkonklusiva behålls som egna utfästelser; patientens lagstadgade rättigheter inskränks inte.
+- Mina små justeringar mot svaret: meningen "NIPT är ett screeningtest, inte ett diagnostiskt test" behålls, och "kan inte analyseras" (t.ex. låg fetal fraktion) står kvar utöver "inkonklusivt" så att provet som inte går att analysera fortfarande ger omprov.
+- Tillämpas framåt (nya beställningar); retroaktiv inskränkning av tidigare avtal sker inte.
+- Öppet: (a) ångerrätten i punkt 6 hänvisar till distansavtalslagen men NIPT klassas nu som hälso- och sjukvård; kontrollera om punkt 6 ska beskrivas som lagstadgad eller som vårt eget åtagande; (b) återbetalning när omprov inte är medicinskt lämpligt (affärsbeslut).

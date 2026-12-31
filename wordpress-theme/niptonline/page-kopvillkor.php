@@ -66,15 +66,18 @@
         Ångerrätten gäller <strong>inte</strong> om förseglingen på provkitet är bruten eller provet redan skickats in för analys, eftersom kitet då inte längre kan återlämnas i oanvänt skick.
       </p>
 
-      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">7. Reklamation</h2>
+      <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">7. Fullgjord tjänst och återbetalning</h2>
       <p style="margin-bottom:10px;">
-        Genom köpet är du införstådd med att alla medicinska analyser, inklusive NIPT, kan ge falskt positiva eller falskt negativa svar. NIPT är ett screeningtest, inte ett diagnostiskt test.
+        NIPT är en medicinsk screeningundersökning och utgör en hälso- och sjukvårdstjänst, inte ett diagnostiskt test. Tjänsten anses fullgjord när undersökningen har genomförts, provsvaret har gjorts tillgängligt och eventuell medicinskt motiverad information och uppföljning har lämnats.
       </p>
       <p style="margin-bottom:10px;">
-        Om ditt prov inte kan analyseras (t.ex. på grund av för låg fetal fraktion) erbjuds du ett nytt prov utan extra kostnad. Om även det nya provet är inkonklusivt (så kallad no-call) har du rätt till återbetalning motsvarande 100 % av inköpspriset.
+        En korrekt utförd undersökning berättigar inte till återbetalning enbart på grund av resultatet. Falskt positiva och falskt negativa resultat kan förekomma även när undersökningen har utförts korrekt.
+      </p>
+      <p style="margin-bottom:10px;">
+        Om ditt prov inte kan analyseras eller ger ett inkonklusivt resultat (t.ex. på grund av för låg fetal fraktion) erbjuder vi ett kostnadsfritt omprov. Om även det andra provet inte kan analyseras eller ger ett inkonklusivt resultat (så kallad no-call) återbetalar vi 100 % av det belopp du har betalat för NIPT-testet.
       </p>
       <p style="margin-bottom:28px;">
-        Du har alltid rätt att reklamera enligt konsumentköplagens bestämmelser inom tre år från köpet.
+        Dessa villkor inskränker inte dina rättigheter enligt tillämplig lagstiftning.
       </p>
 
       <h2 class="heading-lg" style="font-size:22px;margin-bottom:14px;">8. Produktinformation</h2>
