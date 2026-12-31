@@ -1747,9 +1747,10 @@ function mbp_nipt_render_assets(): void {
             consentWrap.appendChild( consentInput );
             consentWrap.appendChild( el( 'label', {
                 for: 'mbp-nipt-hd-consent',
-                text: 'Jag intygar att uppgifterna är korrekta och samtycker till att de behandlas för att bedöma mitt provsvar i samband med denna beställning. Uppgifterna krypteras, granskas av ansvarig läkare/personal och raderas därefter permanent.',
+                text: 'Jag intygar att uppgifterna är korrekta och medger att en läkare bedömer dem i samband med mitt provsvar.',
             } ) );
             form.appendChild( consentWrap );
+            form.appendChild( el( 'p', { class: 'mbp-nipt-consent-note', style: 'font-size:13px;line-height:1.5;color:#555;margin:6px 0 16px;', text: 'Uppgifterna krypteras och granskas av ansvarig läkare eller personal. De förs in i din journal, som sparas enligt patientdatalagen. Se integritetspolicyn för mer information.' } ) );
 
             const errorBox = el( 'div', { class: 'mbp-nipt-form-error', style: 'display:none', role: 'alert' } );
             form.appendChild( errorBox );
@@ -1770,7 +1771,7 @@ function mbp_nipt_render_assets(): void {
                 }
 
                 if ( ! consentInput.checked ) {
-                    errorBox.textContent = 'Du måste bekräfta samtycket innan du kan skicka in formuläret.';
+                    errorBox.textContent = 'Du måste kryssa i rutan innan du kan skicka in formuläret.';
                     errorBox.style.display = 'block';
                     return;
                 }
