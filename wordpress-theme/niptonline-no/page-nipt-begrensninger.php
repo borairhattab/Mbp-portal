@@ -16,7 +16,7 @@
     <div class="wrap" style="max-width:760px;">
       <div class="reveal" style="background:var(--white);border:1px solid var(--mist);border-left:3px solid var(--rose);border-radius:var(--r-card-sm);padding:26px 28px;">
         <h2 style="font-family:var(--font-serif);font-size:21px;line-height:1.3;color:var(--ink);margin:0 0 12px;">Det viktigste først: NIPT er en screeningtest</h2>
-        <p style="font-size:14.5px;line-height:1.65;margin:0 0 12px;">NIPT vurderer <strong>sannsynligheten</strong> for visse kromosomavvik. Den gir ingen diagnose. Et avvikende resultat betyr ikke at fosteret har tilstanden – det må alltid bekreftes med en diagnostisk prøve, morkakeprøve eller fostervannsprøve, før man trekker noen konklusjoner.</p>
+        <p style="font-size:14.5px;line-height:1.65;margin:0 0 12px;">NIPT vurderer <strong>sannsynligheten</strong> for visse kromosomavvik. Den gir ingen diagnose. Et avvikende resultat betyr ikke at fosteret har tilstanden. Det må alltid bekreftes med en diagnostisk prøve (morkakeprøve eller fostervannsprøve) før det kan trekkes noen konklusjon.</p>
         <p style="font-size:14.5px;line-height:1.65;margin:0;">De aller fleste får svar om lav risiko.</p>
       </div>
     </div>
@@ -29,7 +29,7 @@
       <div class="content reveal" style="font-size:15px;line-height:1.7;">
         <p>NIPT finner omtrent 99 prosent av tilfellene av trisomi 21 og gir falskt positive svar i størrelsesorden 0,1 prosent. Det er det som gjør metoden treffsikker.</p>
         <p>Men <strong>hvor stor andel av de avvikende svarene som senere viser seg å stemme, er ikke en fast egenskap ved testen.</strong> Det avhenger også av hvor vanlig tilstanden er i din situasjon – blant annet av alderen din. Samme testresultat betyr derfor forskjellige ting for forskjellige personer.</p>
-        <p>Derfor bekreftes et avvikende resultat alltid med en diagnostisk prøve. Legen din går gjennom hva akkurat ditt svar innebærer i et digitalt møte, før du må ta stilling til noe.</p>
+        <p>Derfor skal et avvikende resultat alltid bekreftes med en diagnostisk prøve. En lege hos oss går gjennom hva svaret betyr for deg i et digitalt møte, før du må ta stilling til noe.</p>
       </div>
     </div>
   </section>
@@ -47,7 +47,7 @@
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
           <h3 class="h-benefit" style="font-size:16px;">DNA-et kommer fra morkaken</h3>
-          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">NIPT analyserer arvestoff fra morkaken, ikke direkte fra fosteret. I sjeldne tilfeller er morkakens kromosomer forskjellige fra fosterets – såkalt mosaikk – og analysen gjenspeiler da morkaken snarere enn barnet. Det er en av grunnene til at et avvikende svar alltid skal bekreftes.</p>
+          <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:var(--body-text);">NIPT analyserer arvestoff fra morkaken, ikke direkte fra fosteret. I sjeldne tilfeller er morkakens kromosomer forskjellige fra fosterets – såkalt mosaikk – og analysen gjenspeiler da morkaken i stedet for fosteret. Det er en av grunnene til at et avvikende svar alltid skal bekreftes.</p>
         </div>
 
         <div class="reveal" style="padding:20px 0;border-top:1px solid var(--mist);">
@@ -102,10 +102,10 @@
 
 <?php
 $nipt_page_faq = [
-  'Er NIPT en diagnostisk test?' => 'Nei. NIPT er en screeningtest som vurderer sannsynlighet. Et avvikende resultat må alltid bekreftes med en diagnostisk prøve – morkakeprøve eller fostervannsprøve – før man trekker noen konklusjoner.',
+  'Er NIPT en diagnostisk test?' => 'Nei. NIPT er en screeningtest som vurderer sannsynlighet. Et avvikende resultat må alltid bekreftes med en diagnostisk prøve (morkakeprøve eller fostervannsprøve) før det kan trekkes noen konklusjon.',
   'Hvor sikkert er et avvikende svar?' => 'NIPT finner omtrent 99 prosent av tilfellene av trisomi 21 og gir falskt positive svar i størrelsesorden 0,1 prosent. Men hvor stor andel av de avvikende svarene som senere viser seg å stemme, er ikke en fast egenskap ved testen – det avhenger også av hvor vanlig tilstanden er i din situasjon, blant annet av alderen din.',
   'Hva skjer hvis prøven ikke kan analyseres?' => 'Det skyldes oftest for lav føtal fraksjon, altså for lite foster-DNA i blodet. Du får da tilbud om en ny prøve uten ekstra kostnad, og blir også den inkonklusiv, har du rett til refusjon tilsvarende 100 prosent av kjøpesummen.',
-  'Hvorfor kan morkaken gi et misvisende svar?' => 'NIPT analyserer arvestoff fra morkaken, ikke direkte fra fosteret. I sjeldne tilfeller er morkakens kromosomer forskjellige fra fosterets – mosaikk – og analysen gjenspeiler da morkaken. Det er en av grunnene til at avvikende svar alltid bekreftes med en diagnostisk prøve.',
+  'Hvorfor kan morkaken gi et misvisende svar?' => 'NIPT analyserer arvestoff fra morkaken, ikke direkte fra fosteret. I sjeldne tilfeller er morkakens kromosomer forskjellige fra fosterets – mosaikk – og analysen gjenspeiler da morkaken. Det er en av grunnene til at et avvikende svar alltid skal bekreftes med en diagnostisk prøve.',
   'Kan NIPT oppdage misdannelser?' => 'Nei. Strukturelle misdannelser som hjertefeil eller ryggmargsbrokk oppdages med ultralyd, ikke med blodprøve. NIPT erstatter ikke ultralydundersøkelser.',
   'Kan NIPT oppdage alle genetiske tilstander?' => 'Nei. NIPT screener for kromosomavvik, ikke for enkeltgensykdommer som cystisk fibrose eller muskeldystrofi. Hvilke kromosomavvik som er med, avhenger dessuten av hvilken pakke du velger.',
   'Hva skjer hvis svaret mitt viser forhøyet risiko?' => niptonline_text_avvikande_svar(),
