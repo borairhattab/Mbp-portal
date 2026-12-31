@@ -111,11 +111,12 @@ Author: niptonline.se
     .nipt-lang-badge{display:inline-flex;align-items:center;height:22px;border-radius:9999px;background:var(--white);border:1px solid var(--mist);padding:2px;gap:2px;flex-shrink:0;}
     .nipt-lang-seg{height:18px;padding:0 8px;border-radius:9999px;font-family:var(--font-sans);font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--body-text);display:flex;align-items:center;text-decoration:none;}
     .nipt-lang-seg.active{background:var(--rose);color:var(--white);font-weight:700;}
-    /* Flaggor i språkväxlaren (svenska, norska, engelska). Aktuellt språk: full färg och ljus ring, övriga lite dämpade. */
-    .nipt-lang-flag{padding:0 5px;opacity:.78;}
+    /* Flaggor i språkväxlaren (svenska, norska, engelska): runda flaggor i en pill. Aktuellt språk har rosa ring, övriga lite dämpade. */
+    .nipt-lang-badge{height:auto;padding:3px 5px;gap:4px;}
+    .nipt-lang-flag{height:auto;padding:2px;border-radius:50%;opacity:.85;}
     .nipt-lang-flag:hover{opacity:1;}
-    .nipt-lang-flag.active{opacity:1;background:var(--mist);}
-    .nipt-lang-flag svg{width:20px;height:13px;display:block;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.14);}
+    .nipt-lang-flag.active{opacity:1;background:none;box-shadow:0 0 0 2px var(--rose);}
+    .nipt-lang-flag svg{width:22px;height:22px;display:block;border-radius:50%;box-shadow:none;}
     .nipt-no-pris{text-decoration:underline;}
     /* Mobil: badgen tas ur flödet och hängs under hamburgaren istället för
        under ikonraden – annars gör dess extra rad .nipt-actions-stack högre
@@ -123,10 +124,10 @@ Author: niptonline.se
        läser som att hela stacken (inkl. mina sidor-ikonen) ska flyttas uppåt. */
     @media (max-width:980px){
       .nipt-mobile-actions{position:relative;}
-      .nipt-lang-badge{position:absolute;top:100%;right:0;margin-top:5px;height:17px;padding:1px;}
-      .nipt-lang-seg{height:13px;padding:0 6px;font-size:8.5px;}
-      .nipt-lang-flag{padding:0 4px;}
-      .nipt-lang-flag svg{width:16px;height:10px;}
+      .nipt-lang-badge{position:absolute;top:100%;right:0;margin-top:5px;height:auto;padding:2px 3px;gap:2px;}
+      .nipt-lang-flag{padding:1px;}
+      .nipt-lang-flag.active{box-shadow:0 0 0 1.5px var(--rose);}
+      .nipt-lang-flag svg{width:16px;height:16px;}
     }
     .pill-rose{background:var(--rose);color:var(--white);}
     .pill-rose:hover{background:var(--rose-hover);}

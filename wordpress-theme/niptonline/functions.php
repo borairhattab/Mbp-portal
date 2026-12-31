@@ -2,7 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 define( 'NIPT_THEME_URL', get_template_directory_uri() );
-define( 'NIPT_THEME_VERSION', '1.38.7' );
+define( 'NIPT_THEME_VERSION', '1.38.8' );
 
 require get_template_directory() . '/faktakollen-data.php';
 require get_template_directory() . '/niptonline-clinics.php';
@@ -77,7 +77,7 @@ function niptonline_html_lang_dir() {
  * Arabiska sidan visas inte längre i växlaren (beslut 2026-12-25).
  */
 function niptonline_flag_svg( $code ) {
-    $a = 'width="20" height="13" viewBox="%s" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"';
+    $a = 'width="22" height="22" viewBox="%s" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"';
     switch ( $code ) {
         case 'sv':
             return '<svg ' . sprintf( $a, '0 0 16 10' ) . '><rect width="16" height="10" fill="#006AA7"/><rect x="5" width="2" height="10" fill="#FECC00"/><rect y="4" width="16" height="2" fill="#FECC00"/></svg>';
