@@ -1,6 +1,6 @@
 <?php
 /**
- * Delade komponenter för landningssidorna (/har-finns-vi/, stadssidorna) och startsidan.
+ * Delade komponenter för landningssidorna (/her-finner-du-oss/, stadssidorna) och startsidan.
  * Tillagt 2026-10-25 (branch feature/landningssidor).
  *
  * Allt som tidigare låg kopierat i startsidan och 27 stadsmallar definieras EN gång här:
@@ -25,7 +25,7 @@ function niptonline_svarstid() {
 function niptonline_is_landing_page() {
     static $slugs = null;
     if ( null === $slugs ) {
-        $slugs = array_merge( [ 'har-finns-vi' ], array_map( function ( $c ) { return 'nipt-' . $c; }, explode( ' ',
+        $slugs = array_merge( [ 'her-finner-du-oss' ], array_map( function ( $c ) { return 'nipt-' . $c; }, explode( ' ',
             'stockholm goteborg malmo uppsala vasteras orebro linkoping norrkoping kiruna helsingborg jonkoping umea gavle boras sodertalje eskilstuna kalmar karlstad lulea ostersund sundsvall skelleftea falun vaxjo karlskrona halmstad kristianstad skovde uddevalla' ) ) );
     }
     return is_page() && in_array( niptonline_page_name(), $slugs, true );
@@ -33,20 +33,20 @@ function niptonline_is_landing_page() {
 
 /**
  * Svaret på "Vad händer om testet visar förhöjd sannolikhet / avvikande svar?" – EN källa för
- * startsidans FAQ, landningssidornas FAQ och /vanliga-fragor/, så att svaren alltid stämmer
- * överens (ägarkrav 2026-10-25). Texten är den som redan var publicerad på /vanliga-fragor/.
+ * startsidans FAQ, landningssidornas FAQ och /vanlige-sporsmal/, så att svaren alltid stämmer
+ * överens (ägarkrav 2026-10-25). Texten är den som redan var publicerad på /vanlige-sporsmal/.
  */
 function niptonline_text_avvikande_svar() {
-    return 'Din ansvarlige lege kontakter deg via pasientportalen og avtaler et digitalt videomøte for å gå gjennom resultatet i ro og mak. Legen gir deg støtte til neste steg i kontakten med helsetjenesten der du bor — vanligvis invasiv prøvetaking (morkakeprøve eller fostervannsprøve) og genetisk veiledning — for å bekrefte eller avkrefte funnet. Du bestemmer selv om og når du vil gå videre. Ved sjeldne avvik, som mikrodelesjoner, viser den bekreftende prøven seg ofte å være normal.';
+    return 'Legen din kontakter deg via pasientportalen og avtaler et digitalt videomøte for å gå gjennom resultatet i ro og mak. Legen gir deg støtte til neste steg i kontakten med helsetjenesten der du bor – vanligvis invasiv prøvetaking (morkakeprøve eller fostervannsprøve) og genetisk veiledning – for å bekrefte eller avkrefte funnet. Du bestemmer selv om og når du vil gå videre. Ved sjeldne avvik, som mikrodelesjoner, viser den bekreftende prøven seg ofte å være normal.';
 }
 
-/* Sammenligningstabellen Norge/Sverige — brukes på forsiden og på /privat-nipt/. */
+/* Sammenligningstabellen Norge/Sverige – brukes på forsiden og på /privat-nipt/. */
 function niptonline_jamforelse_tabell() {
     ?>
       <style>@media(max-width:520px){.nipt-jmf{font-size:12.5px!important}.nipt-jmf th,.nipt-jmf td{padding-left:6px!important;padding-right:6px!important}}</style>
       <div class="reveal" style="overflow-x:auto;">
         <table class="nipt-jmf" style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;">
-          <thead><tr><th style="padding:10px 12px;"></th><th scope="col" style="padding:10px 12px;text-align:left;">NIPT i Norge</th><th scope="col" style="padding:10px 12px;text-align:left;background:var(--blush);">NiptOnline, i Sverige</th></tr></thead>
+          <thead><tr><th style="padding:10px 12px;"></th><th scope="col" style="padding:10px 12px;text-align:left;">NIPT i Norge</th><th scope="col" style="padding:10px 12px;text-align:left;background:var(--blush);">Nipt Online i Sverige</th></tr></thead>
           <tbody>
           <tr><th scope="row" style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;text-align:left;font-weight:600;color:var(--ink);">Trisomi 13, 18 og 21</th><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;color:var(--body-text);">Ja</td><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;background:var(--blush);color:var(--ink);">Ja</td></tr>
           <tr><th scope="row" style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;text-align:left;font-weight:600;color:var(--ink);">Kjønnskromosomavvik</th><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;color:var(--body-text);">Nei</td><td style="padding:13px 12px;border-top:1px solid var(--mist);vertical-align:top;background:var(--blush);color:var(--ink);">Ja, i Standard og Pro</td></tr>
@@ -147,7 +147,7 @@ function niptonline_price_block( array $a = [] ) {
     $a = $a + [ 'compact' => false, 'matchline' => false ];
     niptonline_tier_switch();
     if ( $a['compact'] ) {
-        echo '<p class="tier-includes-note nipt-compact-only">Inkludert i prisen: prøvesett, analyse og legesvar. Gratis hjemlevering av prøvesettet til Norge.</p>';
+        echo '<p class="tier-includes-note nipt-compact-only">Inkludert i prisen: prøvesett, analyse og prøvesvar fra lege. Gratis hjemlevering av prøvesettet til Norge.</p>';
     }
     ?>
       <div class="tier-grid<?php echo $a['compact'] ? ' tier-grid--compact' : ''; ?>" data-active="single">
@@ -159,7 +159,7 @@ function niptonline_price_block( array $a = [] ) {
         * Påvisning av Y-kromosom angir «minst én gutt» eller «bare jenter». Ved tvillingsvangerskap kan kjønnet ikke bestemmes for hvert foster, og kjønnskromosomavvik er ikke med.
       </p>
     <?php if ( $a['matchline'] ) : ?>
-      <p class="tier-foot">Ultralyd er ikke inkludert — det er en egen undersøkelse i svangerskapsomsorgen.</p>
+      <p class="tier-foot">Ultralyd er ikke inkludert – det er en egen undersøkelse i svangerskapsomsorgen.</p>
     <?php endif;
 }
 
@@ -170,7 +170,7 @@ function niptonline_steps_section( $id = 'hur-funkar', $pad = '90px' ) {
     $steps = [
         [ 'timeline-step1.jpg', 'Bestilling',              'Bestill og betal',                            'Med kort eller Klarna' ],
         [ 'timeline-step3.jpg', 'Prøvetaking på klinikk',  'Velg klinikk og ta blodprøven',               'I Strömstad på mandager, eller et annet sted i Sverige' ],
-        [ 'ai-svar.jpg',       'Svar i pasientportalen',   'Svaret sendes til pasientportalen din',           'Egen ansvarlig lege gjennom hele prosessen' ],
+        [ 'ai-svar.jpg',       'Svar i pasientportalen',   'Svaret sendes til pasientportalen din',           'Legen din følger deg gjennom hele prosessen' ],
     ];
     ?>
   <!-- SÅ FUNGERAR DET -->
@@ -195,8 +195,8 @@ function niptonline_steps_section( $id = 'hur-funkar', $pad = '90px' ) {
       </div>
 
       <div class="reveal" style="display:flex;align-items:center;justify-content:center;gap:26px;margin-top:12px;flex-wrap:wrap;">
-        <a href="#priser" class="pill-btn nipt-btn nipt-btn--primary"<?php echo niptonline_umami_attrs( 'se_paket_och_priser', [ 'plats' => 'steg' ] ); ?>>Bestill din test</a>
-        <a href="<?php echo esc_url( home_url( '/sa-gar-det-till/' ) ); ?>" class="text-link">Se hele tidslinjen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a href="#priser" class="pill-btn nipt-btn nipt-btn--primary"<?php echo niptonline_umami_attrs( 'se_paket_och_priser', [ 'plats' => 'steg' ] ); ?>>Bestill NIPT</a>
+        <a href="<?php echo esc_url( home_url( '/slik-fungerer-det/' ) ); ?>" class="text-link">Se hele tidslinjen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
     </div>
   </section>
@@ -210,10 +210,10 @@ function niptonline_guide_box() {
         <h3>Usikker på hvilken pakke du skal velge?</h3>
         <p>Alle pakker analyserer samme blodprøve på samme laboratorium. Forskjellen er hvor mange kromosomavvik analysen omfatter.</p>
         <ul>
-          <li><strong>Basic</strong> — du vil vite om de tre vanligste trisomiene: Downs, Edwards og Pataus syndrom.</li>
-          <li><strong>Standard</strong> — du vil i tillegg vite om kjønnskromosomavvik, som Turners og Klinefelters syndrom.</li>
-          <li><strong>Pro</strong> — du vil ha den mest omfattende analysen, med trisomi 9, 16 og 22 samt 92 mikrodelesjonssyndromer.</li>
-          <li><strong>Twins Basic eller Twins Pro</strong> — du venter tvillinger. Analysen fungerer annerledes da, og kjønnskromosomavvik kan ikke vurderes.</li>
+          <li><strong>Basic</strong> – for deg som ønsker screening for de tre vanligste trisomiene: Downs, Edwards og Pataus syndrom.</li>
+          <li><strong>Standard</strong> – for deg som også ønsker screening for kjønnskromosomavvik, som Turners og Klinefelters syndrom.</li>
+          <li><strong>Pro</strong> – du vil ha den mest omfattende analysen, med trisomi 9, 16 og 22 samt 92 mikrodelesjonssyndromer.</li>
+          <li><strong>Twins Basic eller Twins Pro</strong> – du venter tvillinger. Analysen fungerer annerledes da, og kjønnskromosomavvik kan ikke vurderes.</li>
         </ul>
         <p class="nipt-guide-f">Du kan bytte pakke helt fram til betalingen i kassen.</p>
       </div>
@@ -248,7 +248,7 @@ function niptonline_faq_show_drafts() {
  * kartsidan. Svaren är sajtens EGNA texter, inget nyskrivet medicinskt innehåll.
  *
  * "Vad händer vid avvikande svar" återanvänder ordagrant svaret som redan är publicerat på
- * /vanliga-fragor/ (ägarbeslut 2026-10-25). Poster med 'draft' => true visas inte för besökare
+ * /vanlige-sporsmal/ (ägarbeslut 2026-10-25). Poster med 'draft' => true visas inte för besökare
  * (mekanismen finns kvar för framtida utkast, förhandsgranskning med ?visa_utkast=1 som admin).
  * "Är NIPT gratis" är avsiktligt struken (ägarbeslut 2026-10-25: villkoren skiljer sig mellan
  * regioner och är för mycket att hålla aktuella).
@@ -313,7 +313,7 @@ function niptonline_faq_section( array $local, array $a = [] ) {
     }
     ?>
   <!-- FAQ -->
-  <section id="vanliga-fragor" style="padding:0 0 70px;">
+  <section id="vanlige-sporsmal" style="padding:0 0 70px;">
     <div class="wrap" style="max-width:760px;">
       <div class="eyebrow reveal" style="margin-bottom:14px;">Vanlige spørsmål</div>
       <h2 class="heading-lg reveal" style="font-size:28px;margin-bottom:12px;"><?php echo esc_html( $heading ); ?></h2>

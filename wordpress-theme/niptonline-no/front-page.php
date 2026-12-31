@@ -13,7 +13,7 @@ $nipt_front_faq = [
   'Er testen farlig for meg eller barnet mitt?' => 'Nei. NIPT er en vanlig blodprøve fra armen og innebærer ingen risiko for spontanabort, i motsetning til invasive tester som fostervannsprøve.',
   'Hvor lang tid tar det før jeg får svar?' => 'Testresultatet leveres normalt innen 6–10 virkedager via din krypterte pasientportal.',
   'Hva er forskjellen mellom prøvepakkene?' => 'Basic dekker de tre vanligste trisomiene. Standard legger til kjønnskromosomavvik. Pro er vår mest dyptgående analyse, med flere kromosomavvik og mikrodelesjonssyndromer. Venter du tvillinger, velger du Twins Basic eller Twins Pro i stedet.',
-  'Hva skjer hvis testen viser økt sannsynlighet?' => niptonline_text_avvikande_svar(),
+  'Hva skjer hvis testen viser forhøyet risiko?' => niptonline_text_avvikande_svar(),
 ];
 // Leveranslöfte (kit inom 24 h) och jämförande siffror: se docs/niptonline-no-oversettelse.md.
 get_header(); ?>
@@ -24,7 +24,7 @@ get_header(); ?>
       <div class="hero-heading">
         <div class="eyebrow hero-anim-1" style="margin-bottom:20px;">Fra svangerskapsuke 10+0</div>
         <h1 class="display-h hero-h1-duo hero-anim-2">
-          Nå kan vi endelig tilby utvidet NIPT også til gravide kvinner i Norge
+          Nå tilbyr vi utvidet NIPT til deg som er gravid i Norge
         </h1>
       </div>
 
@@ -99,7 +99,7 @@ get_header(); ?>
         </div>
 
         <div class="hero-anim-3" style="display:flex;align-items:center;gap:26px;margin-top:38px;flex-wrap:wrap;">
-          <a href="#priser" class="pill-btn pill-rose">Bestill din test</a>
+          <a href="#priser" class="pill-btn pill-rose">Bestill NIPT</a>
           <a href="#hur-funkar" class="text-link">Slik fungerer det <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
       </div>
@@ -120,7 +120,7 @@ get_header(); ?>
       <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:30px;">
           <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
             <h3 style="font-size:16px;line-height:1.35;">Registrert i Sverige</h3>
-            <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">NiptOnline er en del av Galenius Health AB, registrert som helsetjenesteyter hos Inspektionen för vård och omsorg (IVO), den svenske tilsynsmyndigheten for helsetjenester.</p>
+            <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">Nipt Online er en del av Galenius Health AB, registrert som helsetjenesteyter hos Inspektionen för vård och omsorg (IVO), den svenske tilsynsmyndigheten for helsetjenester.</p>
           </div>
           <div style="background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:22px;">
             <h3 style="font-size:16px;line-height:1.35;">Prøven tas i Sverige</h3>
@@ -149,7 +149,7 @@ get_header(); ?>
       <div style="max-width:640px;margin-bottom:48px;">
         <div class="eyebrow reveal" style="margin-bottom:16px;">Prøvepakker &amp; priser</div>
         <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;">Fem prøvepakker, for deg og ditt svangerskap</h2>
-        <p class="reveal" style="margin-top:16px;font-size:15px;line-height:1.6;">Alle nivåer analyserer fritt føtalt DNA fra samme blodprøve. Jo høyere nivå, desto flere kromosomavvik dekkes og desto høyere oppløsning.</p>
+        <p class="reveal" style="margin-top:16px;font-size:15px;line-height:1.6;">Alle pakkene bygger på analyse av fritt føtalt DNA fra én blodprøve. Forskjellen er hvilke kromosomavvik analysen omfatter.</p>
       </div>
 
       <div class="reveal" style="margin-bottom:34px;"><?php niptonline_trust_row(); ?></div>
@@ -157,7 +157,7 @@ get_header(); ?>
       <?php niptonline_price_block(); ?>
 
       <p class="reveal" style="max-width:720px;margin-top:12px;font-size:13px;line-height:1.6;color:var(--body-text);">
-        NIPT er en screeningtest, ikke en diagnostisk test, og erstatter ikke medisinsk rådgivning, diagnose, ultralyd eller behandling. Prøvetakingen utføres på en av våre samarbeidende prøvetakingsklinikker, og analysen gjøres hos vår samarbeidspartner Life Genomics i Gøteborg. Ved økt sannsynlighet går vi gjennom svaret i et legemøte og gir deg støtte til neste steg i kontakten med helsetjenesten der du bor.
+        NIPT er en screeningtest, ikke en diagnostisk test, og erstatter ikke medisinsk rådgivning, diagnose, ultralyd eller behandling. Prøvetakingen utføres på en av våre samarbeidende prøvetakingsklinikker, og analysen gjøres hos vår samarbeidspartner Life Genomics i Gøteborg. Ved forhøyet risiko går vi gjennom svaret i et legemøte og gir deg støtte til neste steg i kontakten med helsetjenesten der du bor.
       </p>
 
       <div class="reveal nipt-incl-grid" style="display:grid;grid-template-columns:1.25fr 0.75fr;gap:24px;align-items:start;margin-top:40px;">
@@ -171,7 +171,7 @@ get_header(); ?>
     </div>
   </section>
 
-  <!-- JÄMFÖR PROVPAKET — full comparison table -->
+  <!-- JÄMFÖR PROVPAKET – full comparison table -->
   <section style="padding:10px 0 60px;">
     <div class="wrap">
       <div style="max-width:640px;margin-bottom:32px;">
@@ -181,7 +181,7 @@ get_header(); ?>
 
       <div class="reveal cmp-wrap">
         <div class="cmp-cols">
-          <div class="cmp-col cmp-col-fixed"><div class="cmp-col-head"></div><div class="cmp-row cmp-row-section" style="height:54px;">Vanligste trisomier</div><div class="cmp-row cmp-row-label" style="height:54px;">Downs syndrom (trisomi 21)</div><div class="cmp-row cmp-row-label" style="height:54px;">Edwards syndrom (trisomi 18)</div><div class="cmp-row cmp-row-label" style="height:54px;">Pataus syndrom (trisomi 13)</div><div class="cmp-row cmp-row-section" style="height:54px;">Kjønnskromosomavvik</div><div class="cmp-row cmp-row-label" style="height:54px;">Turners syndrom (monosomi X)</div><div class="cmp-row cmp-row-label" style="height:54px;">Klinefelters syndrom (XXY)</div><div class="cmp-row cmp-row-label" style="height:54px;">Trippel X-syndrom (XXX)</div><div class="cmp-row cmp-row-label" style="height:54px;">Jacobs syndrom (XYY)</div><div class="cmp-row cmp-row-section" style="height:71px;">Andre trisomier</div><div class="cmp-row cmp-row-label" style="height:52px;">Trisomi 9, 16, 22</div><div class="cmp-row cmp-row-section" style="height:54px;">Delesjoner / duplikasjoner</div><div class="cmp-row cmp-row-label" style="height:54px;">92 syndromer (inkl. DiGeorge)</div><div class="cmp-row cmp-row-section" style="height:40px;">Tillegg</div><div class="cmp-row cmp-row-label" style="height:54px;">Kjønnsidentifisering**</div></div>
+          <div class="cmp-col cmp-col-fixed"><div class="cmp-col-head"></div><div class="cmp-row cmp-row-section" style="height:54px;">Vanligste trisomier</div><div class="cmp-row cmp-row-label" style="height:54px;">Downs syndrom (trisomi 21)</div><div class="cmp-row cmp-row-label" style="height:54px;">Edwards syndrom (trisomi 18)</div><div class="cmp-row cmp-row-label" style="height:54px;">Pataus syndrom (trisomi 13)</div><div class="cmp-row cmp-row-section" style="height:54px;">Kjønnskromosomavvik</div><div class="cmp-row cmp-row-label" style="height:54px;">Turners syndrom (monosomi X)</div><div class="cmp-row cmp-row-label" style="height:54px;">Klinefelters syndrom (XXY)</div><div class="cmp-row cmp-row-label" style="height:54px;">Trippel X-syndrom (XXX)</div><div class="cmp-row cmp-row-label" style="height:54px;">Jacobs syndrom (XYY)</div><div class="cmp-row cmp-row-section" style="height:71px;">Andre trisomier</div><div class="cmp-row cmp-row-label" style="height:52px;">Trisomi 9, 16, 22</div><div class="cmp-row cmp-row-section" style="height:54px;">Delesjoner / duplikasjoner</div><div class="cmp-row cmp-row-label" style="height:54px;">92 syndromer (inkl. DiGeorge)</div><div class="cmp-row cmp-row-section" style="height:40px;">Tillegg</div><div class="cmp-row cmp-row-label" style="height:54px;">Kjønnsbestemmelse**</div></div>
           <div class="cmp-col"><div class="cmp-col-head"><div class="cmp-tier-name">Basic</div><div class="cmp-price">5 290 NOK</div></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:71px;"></div><div class="cmp-row " style="height:52px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:40px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div></div><div class="cmp-col"><div class="cmp-col-head"><div class="cmp-tier-name">Standard</div><div class="cmp-price">5 990 NOK</div></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:71px;"></div><div class="cmp-row " style="height:52px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:40px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div></div><div class="cmp-col featured cmp-col-callout"><div class="cmp-col-head"><div class="cmp-tier-name">Pro</div><div class="cmp-price">7 490 NOK</div></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:71px;"></div><div class="cmp-row featured" style="height:52px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:40px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div></div><div class="cmp-col"><div class="cmp-col-head"><div class="cmp-tier-name">Twins Basic</div><div class="cmp-sub">Tvilling</div><div class="cmp-price">5 290 NOK</div></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:71px;"></div><div class="cmp-row " style="height:52px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:40px;"></div><div class="cmp-row " style="height:54px;"><span class="cmp-check">✓</span></div></div><div class="cmp-col featured"><div class="cmp-col-head"><div class="cmp-tier-name">Twins Pro</div><div class="cmp-sub">Tvilling</div><div class="cmp-price">7 490 NOK</div></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-dash">–</span></div><div class="cmp-row cmp-row-section" style="height:71px;"></div><div class="cmp-row featured" style="height:52px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:54px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div><div class="cmp-row cmp-row-section" style="height:40px;"></div><div class="cmp-row featured" style="height:54px;"><span class="cmp-check">✓</span></div></div>
         </div>
       </div>
@@ -197,7 +197,7 @@ get_header(); ?>
   <section style="padding:50px 0 90px;">
     <div class="wrap" style="text-align:center;">
       <div class="eyebrow reveal" style="justify-content:center;display:flex;margin-bottom:18px;">Derfor velger kvinner utvidet NIPT</div>
-      <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;">Mer enn en test — det er trygghet</h2>
+      <h2 class="heading-lg reveal" style="font-size:36px;line-height:1.2;">Mer enn en test – det er trygghet</h2>
       <p class="reveal" style="max-width:600px;margin:18px auto 0;font-size:16px;line-height:1.6;">Vår utvidede NIPT analyserer fritt føtalt DNA i blodet ditt og undersøker mer enn de tre vanligste trisomiene.</p>
 
       <div class="usp-grid reveal" style="display:grid;grid-template-columns:repeat(4,1fr);gap:32px;margin-top:56px;">
@@ -244,7 +244,7 @@ get_header(); ?>
       <div class="usp-p-item">
         <span class="usp-p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3.2v5.1c0 4.7-3.2 8.4-7.5 10.4-4.3-2-7.5-5.7-7.5-10.4V6.2L12 3Z"/><path d="M8.6 12.2l2.4 2.4 4.6-4.8"/></svg></span>
         <h3 class="usp-p-t">Akkreditert laboratorium</h3>
-        <p class="usp-p-b">Analyseres hos vår samarbeidspartner Life Genomics i Gøteborg — Sveriges eneste privateide akkrediterte NIPT-laboratorium.</p>
+        <p class="usp-p-b">Analyseres hos vår samarbeidspartner Life Genomics i Gøteborg – Sveriges eneste privateide akkrediterte NIPT-laboratorium.</p>
       </div>
       <div class="usp-p-item">
         <span class="usp-p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5s7-6 7-11.5a7 7 0 1 0-14 0c0 5.5 7 11.5 7 11.5Z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
@@ -254,7 +254,7 @@ get_header(); ?>
       <div class="usp-p-item">
         <span class="usp-p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11.5H9.5L5 20.5V5Z"/><path d="M12 8v5M9.5 10.5h5"/></svg></span>
         <h3 class="usp-p-t">Personlig støtte</h3>
-        <p class="usp-p-b">Du får din egen faste lege som er tilgjengelig gjennom hele prosessen. Du når legen enkelt via pasientportalen.</p>
+        <p class="usp-p-b">Du får en lege hos oss som følger deg gjennom hele prosessen. Du når legen enkelt via pasientportalen.</p>
       </div>
       <div class="usp-p-item">
         <span class="usp-p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2"/></svg></span>
@@ -271,7 +271,7 @@ get_header(); ?>
         <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;">Du fortjener trygghet</div>
         <h2 class="heading-lg" style="font-size:34px;line-height:1.2;color:var(--white);">For en roligere hverdag gjennom hele svangerskapet</h2>
         <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);max-width:440px;">Kunnskap gir deg mulighet til å ta valg som kjennes riktige for deg og familien din. Vi er her for å støtte deg.</p>
-        <a href="#priser" class="pill-btn pill-white" style="margin-top:30px;">Bestill din test</a>
+        <a href="#priser" class="pill-btn pill-white" style="margin-top:30px;">Bestill NIPT</a>
       </div>
       <div class="bottom-photo-col" style="position:relative;width:340px;height:340px;margin-left:auto;">
         <div style="width:100%;height:100%;border-radius:50%;overflow:hidden;">
@@ -284,7 +284,7 @@ get_header(); ?>
     </div>
   </section>
 
-  <!-- DITT PROVKIT — scroll-driven unboxing (real product photography) -->
+  <!-- DITT PROVKIT – scroll-driven unboxing (real product photography) -->
   <section id="kit-scroll-wrapper" style="position:relative;height:1800px;">
     <div class="kit-sticky" style="position:sticky;top:92px;height:calc(100vh - 92px);min-height:600px;max-height:660px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:var(--cream);padding:0 20px;box-sizing:border-box;">
       <div class="eyebrow" style="justify-content:center;display:flex;margin-bottom:16px;">Prøvesettet ditt</div>
@@ -310,32 +310,32 @@ get_header(); ?>
           <a class="fkl-card" href="<?php echo esc_url( home_url( '/faktakollen/downs-syndrom-trisomi-21/' ) ); ?>">
             <span class="fkl-card-img"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/faktakollen/downs-syndrom-trisomi-21.jpg" alt="" loading="lazy" width="300" height="300"></span>
             <span class="fkl-card-t">Downs syndrom</span>
-            <span class="fkl-card-b">Trisomi 21 — det vanligste kromosomavviket.</span>
+            <span class="fkl-card-b">Trisomi 21 – det vanligste kromosomavviket.</span>
           </a>
           <a class="fkl-card" href="<?php echo esc_url( home_url( '/faktakollen/edwards-syndrom-trisomi-18/' ) ); ?>">
             <span class="fkl-card-img"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/faktakollen/edwards-syndrom-trisomi-18.jpg" alt="" loading="lazy" width="300" height="300"></span>
             <span class="fkl-card-t">Edwards syndrom</span>
-            <span class="fkl-card-b">Trisomi 18 — fakta og støtte.</span>
+            <span class="fkl-card-b">Trisomi 18 – fakta og støtte.</span>
           </a>
           <a class="fkl-card" href="<?php echo esc_url( home_url( '/faktakollen/pataus-syndrom-trisomi-13/' ) ); ?>">
             <span class="fkl-card-img"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/faktakollen/pataus-syndrom-trisomi-13.jpg" alt="" loading="lazy" width="300" height="300"></span>
             <span class="fkl-card-t">Pataus syndrom</span>
-            <span class="fkl-card-b">Trisomi 13 — hva det er og hva et resultat betyr.</span>
+            <span class="fkl-card-b">Trisomi 13 – hva det er og hva et resultat betyr.</span>
           </a>
           <a class="fkl-card" href="<?php echo esc_url( home_url( '/faktakollen/turners-syndrom/' ) ); ?>">
             <span class="fkl-card-img"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/faktakollen/turners-syndrom.jpg" alt="" loading="lazy" width="300" height="300"></span>
             <span class="fkl-card-t">Turners syndrom</span>
-            <span class="fkl-card-b">45,X — ofte med god prognose.</span>
+            <span class="fkl-card-b">45,X – ofte med god prognose.</span>
           </a>
           <a class="fkl-card" href="<?php echo esc_url( home_url( '/faktakollen/klinefelters-syndrom/' ) ); ?>">
             <span class="fkl-card-img"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/faktakollen/klinefelters-syndrom.jpg" alt="" loading="lazy" width="300" height="300"></span>
             <span class="fkl-card-t">Klinefelters syndrom</span>
-            <span class="fkl-card-b">47,XXY — ofte milde symptomer.</span>
+            <span class="fkl-card-b">47,XXY – ofte milde symptomer.</span>
           </a>
           <a class="fkl-card" href="<?php echo esc_url( home_url( '/faktakollen/xyy-47-xyy/' ) ); ?>">
             <span class="fkl-card-img"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/faktakollen/xyy-47-xyy.jpg" alt="" loading="lazy" width="300" height="300"></span>
             <span class="fkl-card-t">XYY</span>
-            <span class="fkl-card-b">47,XYY — ofte udiagnostisert.</span>
+            <span class="fkl-card-b">47,XYY – ofte udiagnostisert.</span>
           </a>
           <a class="fkl-card" href="<?php echo esc_url( home_url( '/faktakollen/22q11-deletionssyndrom-digeorge/' ) ); ?>">
             <span class="fkl-card-img"><img src="<?php echo NIPT_THEME_URL; ?>/assets/images/faktakollen/22q11-deletionssyndrom-digeorge.jpg" alt="" loading="lazy" width="300" height="300"></span>
@@ -442,7 +442,7 @@ get_header(); ?>
         </div>
       </div>
       <p class="reveal" style="margin-top:32px;">
-        <a href="<?php echo esc_url( home_url( '/vanliga-fragor/' ) ); ?>" class="pill-btn pill-rose">Flere vanlige spørsmål</a>
+        <a href="<?php echo esc_url( home_url( '/vanlige-sporsmal/' ) ); ?>" class="pill-btn pill-rose">Flere vanlige spørsmål</a>
       </p>
     </div>
   </section>

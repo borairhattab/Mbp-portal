@@ -10,7 +10,7 @@ import { ConfirmModal } from '../ui/Modal'
 import { LastSeenModal } from './LastSeenModal'
 import { Order, OrderStatus, OrderEventType, PortalUser, STATUSES, EVENT_TYPE_LABELS, Brand } from '../../types'
 import { kr, fmtDate, daysAgoLabel, surveyState } from '../../lib/utils'
-import { BRANDS, brandOf, isNewOrder, hasOpenCorrection, provStageKey, orderNo, isNoOrder } from '../../lib/brands'
+import { BRANDS, brandOf, isNewOrder, hasOpenCorrection, provStageKey, orderNo, isNoOrder, noClinicLabel } from '../../lib/brands'
 import { provitaliaApi } from '../../lib/api'
 import geneplanetIcon from '../../assets/geneplanet-icon.svg'
 import { SortKey, SortState, DEFAULT_SORT, FIRST_DIR, compareOrders } from '../../lib/orderSort'
@@ -103,6 +103,29 @@ export function peekSavedView(): SavedView | null {
   } catch { return null }
 }
 
+/** Patientens klinikval på en norsk order, med en liten markering om hen vill ha hjälp med tidbokning. */
+function NoClinicCell({ o }: { o: Order }) {
+  const label = noClinicLabel(o)
+  const c = o.noClinic
+  if (!label) return <span style={{ color: 'var(--ink-faint)', fontSize: 13 }} title="Inget klinikval sparat på ordern">—</span>
+  return (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={label}>{label}</div>
+      <div style={{ fontSize: 12, color: 'var(--ink-faint)' }}>
+        {c?.mode === 'other' ? 'Kit hem, tar prov hos vald klinik' : c?.mode === 'clinic' ? 'Provtagning på kliniken' : ''}
+      </div>
+      {c?.bookingHelp && !o.clinicBookedAt && (
+        <div title={c.bookingWishes ? `Önskemål: ${c.bookingWishes}` : 'Patienten vill ha hjälp med tidbokning'} style={{
+          display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 11.5, fontWeight: 700,
+          padding: '2px 9px 2px 7px', borderRadius: 999, background: 'var(--amber-bg)', color: 'var(--amber-fg)',
+        }}>
+          <Icon name="clock" size={11} />Hjälp med bokning
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'luftigt', loading, onRefresh, flash }: Props) {
   const restored = useRef<SavedView | null | undefined>(undefined)
   if (restored.current === undefined) restored.current = peekSavedView()
@@ -142,6 +165,8 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
   )
   // Kolumnen "Provtagning" (har patienten rapporterat sin provtagning?) finns bara på niptonline-fliken.
   const showSampling = brand === 'niptonline'
+  // Kolumnen "Vald klinik" (patientens val i kassan, och om hen vill ha hjälp med tidbokning) finns bara på niptonline.no-fliken.
+  const showClinic = brand === 'niptonline' && market === 'NO'
   // "Lämnat prov"-filtret finns bara på niptonline-fliken; byter du flik faller listan tillbaka till "Alla".
   const isPv = brand === 'provitalia'
   const activeFilter = isPv
@@ -155,6 +180,7 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
   // Sorterar du på en kolumn som saknas på den här fliken (Provtagning/Provsvar levererat) används standardläget.
   const sort: SortState =
     (sortState.key === 'sampling' && !showSampling) ||
+    (sortState.key === 'clinic' && !showClinic) ||
     (sortState.key === 'delivered' && !showDelivered) ||
     (sortState.key === 'total' && !showTotal) ? DEFAULT_SORT : sortState
   /** Öppna en order från listan och kom ihåg hur listan såg ut. */
@@ -203,6 +229,7 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
         (o.kitIdHistory ?? []).some(h => h.id.toLowerCase().includes(q)) ||
         matchesSamplingDate(o, q) ||
         (o.customer.shipTo?.city ?? '').toLowerCase().includes(q) ||
+        noClinicLabel(o).toLowerCase().includes(q) ||
         o.items.some(i => i.name.toLowerCase().includes(q))
       )
     }
@@ -485,6 +512,7 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
                       { label: 'Order',   key: 'number' },
                       { label: 'Kund',    key: 'name' },
                       { label: 'Produkt', key: 'product' },
+                      ...(showClinic ? [{ label: 'Vald klinik', key: 'clinic' }] : []),
                       { label: 'Datum',   key: 'date' },
                       ...(showTotal ? [{ label: 'Belopp', key: 'total' }] : []),
                       ...(showSampling ? [{ label: 'Provtagning', key: 'sampling' }] : []),
@@ -577,6 +605,11 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
                           {o.items[0]?.name ?? '—'}
                         </div>
                       </td>
+                      {showClinic && (
+                        <td style={{ padding: rowPad, maxWidth: 230 }}>
+                          <NoClinicCell o={o} />
+                        </td>
+                      )}
                       <td style={{ padding: rowPad, fontSize: 13, color: 'var(--ink-faint)', whiteSpace: 'nowrap' }}>
                         {fmtDate(o.created)}
                       </td>
@@ -686,6 +719,9 @@ export function OrdersScreen({ orders, users, onOpen, onAssign, density = 'lufti
                     )}
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><StatusChip status={o.status} small closed={!!o.niptClosedAt} brand={brandOf(o)} progress={o} provStage={provStageKey(o.provitalia)} /></span>
                   </div>
+                  {showClinic && (
+                    <div style={{ paddingLeft: 50, marginTop: 8 }}><NoClinicCell o={o} /></div>
+                  )}
                 </button>
               ))}
             </div>

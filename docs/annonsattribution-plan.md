@@ -1,5 +1,9 @@
 # Annonsattribution på ordern (första och sista annonsklicket) – plan och DPIA-underlag
 
+> **2026-12-30 (SLUT): hela annonsattributionen är borttagen** (`tools/deploy-annonsattribution-bort.sh`): serverfilen `niptonline-attribution.php` ersatt av `niptonline-gclid.php` (bara gclid-delen), attributionsblocken i `site.js`/`checkout.js` och portalens kort borta. Den hade aldrig varit påslagen och ingen order hade `_mbp_attr_*`-data. Dokumentet nedan är bara historik.
+
+> **2026-12-30:** CSV-exporten för offline-konverteringar (mu-pluginet `mbp-ads-conversions`, kortet "Köpsignal till Google Ads") är borttagen på ägarens beslut: vi rapporterar inget till Google. Resten av planen nedan beskriver det som fanns innan.
+
 Status 2026-10-25: **mörkt deployad till live (funktionen avstängd).** Serverkoden, portalen, `site.js`/`checkout.js` (med `ATTR_ENABLED = false`) och policytexten är live. För besökare är inget ändrat. Kvar: webbläsartestet (avsnitt 6 C), kontroll av Google Ads spårningsmall (Cowork-uppgift `cowork-google-ads-sparningsmall-20261025.md`) och påslag (6 D). Ägaren beslutade 2026-10-25 att samtycke är tillräcklig grund och att jurist/DPO-granskning inte avvaktas; DPIA och policy är uppdaterade.
 Utgångsläge (kontrollerat 2026-10-25): ordern bär bara `_mbp_gclid` (2 av 5 niptonline-ordrar). gclid sparas i `localStorage` `niptco_gclid` (90 dagar, bakom marknadsföringssamtycke). UTM finns bara i `sessionStorage` (`nipt_utm`) och skickas bara till Umami.
 

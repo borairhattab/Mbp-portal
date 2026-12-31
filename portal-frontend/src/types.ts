@@ -15,6 +15,21 @@ export type MessageThreadStatus = 'open' | 'closed'
 export interface AutoDoctorMsg { state: 'pending' | 'blocked' | 'sent' | 'off'; at: string | null }
 export type MessageSender = 'patient' | 'staff'
 
+/** Ett schemalagt personalmeddelande som väntar på sin tid. Syns bara för personalen, patienten ser det först när det skickas. */
+export interface ScheduledMessage {
+  id: string
+  text: string
+  /** När det skickas (ISO med tidszon). */
+  sendAt: string
+  /** Vem som schemalade det. */
+  by: string
+  createdAt: string | null
+  /** Patienten har skrivit sedan meddelandet schemalades: kolla att svaret fortfarande passar. */
+  patientRepliedSince: boolean
+}
+/** Svar från meddelanderutterna: tråden och de väntande schemalagda meddelandena. */
+export interface ThreadResponse { status: MessageThreadStatus; messages: Message[]; scheduled?: ScheduledMessage[] }
+
 export interface OrderEvent {
   market?: 'SE' | 'NO'
   id: number
@@ -120,30 +135,6 @@ export const SEVERITY_LABELS: Record<DeviationSeverity, string> = {
   allvarlig: 'Allvarlig',
 }
 
-export interface AdTouch {
-  utm_source?: string
-  utm_medium?: string
-  /** Kampanj-id */
-  utm_campaign?: string
-  /** Annonsens sökord ({keyword}), aldrig besökarens egen sökning */
-  utm_term?: string
-  /** Matchtyp: e = exakt, p = fras, b = bred */
-  utm_content?: string
-  utm_adgroup?: string
-  utm_creative?: string
-  landing_path?: string
-  referrer_domain?: string
-  /** ISO 8601 UTC */
-  ts?: string
-  /** Typ av Google-klick-ID som sparades; själva värdet lämnar aldrig servern. */
-  clickId?: 'gclid' | 'gbraid' | 'wbraid' | null
-}
-
-export interface OrderAttribution {
-  first: AdTouch | null
-  last: AdTouch | null
-}
-
 export interface PortalUser {
   id: number
   name: string
@@ -183,6 +174,15 @@ export interface AnalysisEntry {
   visningsnamn: string | null
   product_name?: string
   product_sku?: string
+}
+
+/** Klinikvalet i den norska kassan. mode: clinic = Strömstad-kliniken (klinikportalen), other = annan klinik i Sverige (kit hem), '' = inget val sparat. */
+export interface NoClinicChoice {
+  mode: 'clinic' | 'other' | ''
+  name: string
+  ort: string
+  bookingHelp: boolean
+  bookingWishes: string
 }
 
 export interface Order {
@@ -250,6 +250,8 @@ export interface Order {
   /** Bokad tid hos kliniken ("ÅÅÅÅ-MM-DD TT:MM", lokal tid), satt av personalen. */
   clinicBookedAt?: string | null
   clinicBookedBy?: string | null
+  /** Norska ordrar: patientens klinikval i kassan och om hen vill ha hjälp med tidbokning. null för andra marknader. */
+  noClinic?: NoClinicChoice | null
   /** Provkit-ID (numret på kitet som skickats hem till patienten) – identifierar patienten hos labbet. */
   kitId?: string | null
   /** Tidigare (ersatta) provkit, nyast först. Kommentaren visas bara i orderns egen vy. */
@@ -284,11 +286,6 @@ export interface Order {
   fromAds?: boolean
   /** Ekonomi: markerad som test, räknas inte i översiktens siffror (sätts av ägare). */
   financeExcluded?: boolean
-  /** Första/sista annonsklicket (kampanj, sökord, landningssida). Servern skickar det bara till ägare; annars null/saknas. */
-  attribution?: OrderAttribution | null
-  /** Kampanj-id och sökord för orderlistan (sista klicket, annars första). Bara ägare. */
-  adCampaign?: string | null
-  adTerm?: string | null
   niptProcessSentAt: string | null
   niptLastSeenAt?: string | null
   niptResultDeliveredAt: string | null

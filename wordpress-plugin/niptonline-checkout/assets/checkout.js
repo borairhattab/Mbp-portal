@@ -57,19 +57,6 @@
     return "";
   }
 
-  // ATTR-BEGIN
-  // Första/sista annonsklicket (sparas av site.js). Skickas bara om marknadsföring är
-  // godkänd NU, inte bara när de sparades. Se docs/annonsattribution-plan.md.
-  function attrTouch(which) {
-    try {
-      if (typeof window.cmplz_has_consent !== "function" || !window.cmplz_has_consent("marketing")) return null;
-      var raw = JSON.parse(window.localStorage.getItem("niptco_" + which + "_touch") || "null");
-      if (raw && typeof raw.ts === "number" && raw.ts <= Date.now() + 60000 && (Date.now() - raw.ts) < 90 * 24 * 60 * 60 * 1000) return raw;
-    } catch (e) {}
-    return null;
-  }
-  // ATTR-END
-
   var CHIPS = {
     basic:    ["Trisomi 21, 18 & 13", "Fostrets kön – valfritt"],
     standard: ["Trisomi 21, 18 & 13", "Könskromosomer", "Fostrets kön – valfritt"],
@@ -509,11 +496,9 @@
         // Servern validerar koden på nytt och räknar om beloppet – siffran
         // här i webbläsaren används aldrig som debiteringsunderlag.
         coupon: (state.coupon && state.coupon.code) || "",
-        // Sparas bara på ordern för en eventuell framtida Google Ads
-        // offline-konverteringsimport – skickas inte vidare någonstans idag.
-        gclid: storedGclid(),
-        attr_first: attrTouch("first"),
-        attr_last: attrTouch("last")
+        // Sparas bara på ordern (90 dagar) så att ordern märks "Annons" i portalen.
+        // Skickas inte vidare någonstans.
+        gclid: storedGclid()
       });
     }).then(function (data) {
       if (!data) throw new Error("Oväntat svar från servern. Försök igen.");

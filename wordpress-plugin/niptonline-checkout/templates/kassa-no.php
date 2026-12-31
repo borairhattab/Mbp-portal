@@ -254,7 +254,7 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
 
           <label class="niptco-consent">
             <input type="checkbox" id="niptco-agree" name="agree" required>
-            <span>Jeg har lest og godtar <a href="/kopvillkor/" target="_blank" rel="noopener">kjøpsvilkårene</a> og <a href="/integritetspolicy/" target="_blank" rel="noopener">personvernerklæringen</a>, og samtykker til at prøven analyseres av Life Genomics.</span>
+            <span>Jeg har lest og godtar <a href="/kjopsvilkar/" target="_blank" rel="noopener">kjøpsvilkårene</a> og <a href="/personvern/" target="_blank" rel="noopener">personvernerklæringen</a>, og samtykker til at prøven analyseres av Life Genomics.</span>
           </label>
           <p class="niptco-msg" data-msg="agree" style="text-align:left;"></p>
         </div>
@@ -288,7 +288,7 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
               <span>Prøven tas i Strömstad, du trenger ikke prøvesett hjem</span>
             </div>
             <div class="niptco-sum-row free" id="niptco-lab-row">
-              <span>Alt er inkludert: prøvetaking, frakt av prøvesett og prøve, legevurdering og oppfølging</span>
+              <span>Inkludert i prisen: prøvetaking, frakt av prøvesett og prøve, analyse, legevurdering og oppfølging</span>
             </div>
           </div>
 

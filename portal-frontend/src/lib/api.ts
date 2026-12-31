@@ -121,7 +121,7 @@ export const ordersApi = {
     post<{ postnordAt: string | null; postnordBy: string | null }>(`/orders/${id}/postnord`, { sent }),
 
   setDrPortal: (id: number, sent: boolean) =>
-    post<{ drPortalAt: string | null; drPortalBy: string | null }>(`/orders/${id}/dr-portal`, { sent }),
+    post<{ drPortalAt: string | null; drPortalBy: string | null; status?: import('../types').OrderStatus; warning?: string | null }>(`/orders/${id}/dr-portal`, { sent }),
 
   assign: (id: number, user_id: number | null) =>
     post<import('../types').Order>(`/orders/${id}/assign`, { user_id }),
@@ -208,17 +208,25 @@ export const eventsApi = {
 /* ---------- Meddelanden ---------- */
 export const messagesApi = {
   list: (orderId: number) =>
-    get<{ status: import('../types').MessageThreadStatus; messages: import('../types').Message[]; autoDoctorMsg?: import('../types').AutoDoctorMsg }>(
+    get<import('../types').ThreadResponse & { autoDoctorMsg?: import('../types').AutoDoctorMsg }>(
       `/orders/${orderId}/messages`
     ),
 
   send: (orderId: number, text: string) =>
-    post<{ status: import('../types').MessageThreadStatus; messages: import('../types').Message[] }>(
+    post<import('../types').ThreadResponse>(
       `/orders/${orderId}/messages`, { text }
     ),
 
   close: (orderId: number) =>
     post<{ ok: boolean; status: 'closed' }>(`/orders/${orderId}/messages/close`),
+
+  /** Schemalägg ett meddelande. sendAt = "ÅÅÅÅ-MM-DD TT:MM" i svensk tid. */
+  schedule: (orderId: number, text: string, sendAt: string) =>
+    post<import('../types').ThreadResponse>(`/orders/${orderId}/messages/schedule`, { text, sendAt }),
+  cancelScheduled: (orderId: number, id: string) =>
+    post<import('../types').ThreadResponse>(`/orders/${orderId}/messages/scheduled/${id}/cancel`),
+  sendScheduledNow: (orderId: number, id: string) =>
+    post<import('../types').ThreadResponse>(`/orders/${orderId}/messages/scheduled/${id}/send-now`),
 
   /** Spärra / släpp det automatiska läkarmeddelandet för just den här ordern. */
   blockAutoDoctorMsg: (orderId: number) =>
@@ -301,7 +309,6 @@ export const logsApi = {
     get<import('../types').AccessLogEntry[]>(`/logs?filter=${filter}&export=1`),
 }
 
-/* ---------- Google Ads offline-konverteringar ---------- */
 /* ---------- Närmaste provtagningsställen (samma data som patientens sida) ---------- */
 export interface NearClinic {
   id: string; name: string; addr: string; zip: string; ort: string; distanceKm: number
@@ -401,11 +408,6 @@ export const shipmentsApi = {
   }),
   link:    (id: number, orderNumber: string | null) => patch<Shipment>(`/shipments/${id}`, { orderNumber: orderNumber ?? '' }),
   labels:  (id: number) => get<ShipmentLabels>(`/shipments/${id}/labels`),
-}
-
-export const adsApi = {
-  preview: () => get<{ pending: number; conversionName: string; value: string }>('/ads/conversions'),
-  exportCsv: () => post<{ count: number; filename: string; csv: string }>('/ads/conversions'),
 }
 
 /* ---------- Vivi Care (journalföring, niptonline) ---------- */

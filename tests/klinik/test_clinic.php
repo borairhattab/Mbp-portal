@@ -33,7 +33,11 @@ function is_ssl() { return true; }
 function parse_url_stub() {}
 function wc_get_order( $id ) { return $GLOBALS['orders'][ $id ] ?? false; }
 function is_email( $e ) { return (bool) filter_var( $e, FILTER_VALIDATE_EMAIL ); }
-function wc_get_orders( $args ) { return $GLOBALS['dupes'] ?? []; }
+function wc_get_orders( $args ) {
+    if ( ( $args['meta_key'] ?? '' ) === '_mbp_clinic_prekit' ) return array_values( array_diff( $GLOBALS['prekit_ids'] ?? [], $args['exclude'] ?? [] ) );                       // vem har kitet sparat i förväg
+    if ( ( $args['meta_query'][0]['key'] ?? '' ) === '_mbp_clinic_prekit' ) return $GLOBALS['prekit_orders'] ?? [];        // alla ordrar med förval (objekt)
+    return $GLOBALS['dupes'] ?? [];
+}
 function mbp_portal_insert_order_event( $id, $type ) { $GLOBALS['events'][] = [ $id, $type ]; }
 function mbp_portal_send_patient_mail( ...$a ) { $GLOBALS['mails'][] = $a; return true; }
 function mbp_portal_decrypt_hd( $enc ) { return str_starts_with( $enc, 'enc:' ) ? substr( $enc, 4 ) : null; }
@@ -89,6 +93,9 @@ class FakeDb {
     function get_results( $sql, $out = null ) {
         if ( str_contains( $sql, 'mbp_clinic_kits' ) && str_contains( $sql, 'used_at >=' ) && preg_match( "/clinic_id = (\d+) AND status = 'used' AND used_at >= '([^']*)' AND used_at < '([^']*)'/", $sql, $m ) ) {
             return array_values( array_filter( $this->kits, fn( $k ) => (int) $k['clinic_id'] === (int) $m[1] && $k['status'] === 'used' && ! empty( $k['used_at'] ) && $k['used_at'] >= $m[2] && $k['used_at'] < $m[3] ) );
+        }
+        if ( str_contains( $sql, 'mbp_clinic_kits' ) && str_contains( $sql, "status IN ('assigned','used')" ) && preg_match( '/clinic_id = (\d+)/', $sql, $m ) ) {
+            return array_values( array_map( fn( $k ) => $k + [ 'used_at' => null, 'order_id' => null ], array_filter( $this->kits, fn( $k ) => (int) $k['clinic_id'] === (int) $m[1] && in_array( $k['status'], [ 'assigned', 'used' ], true ) ) ) );
         }
         if ( preg_match( '/mbp_clinic_users WHERE clinic_id = (\d+)/', $sql, $m ) ) return array_values( array_filter( $this->users, fn( $u ) => (int) $u['clinic_id'] === (int) $m[1] ) );
         return str_contains( $sql, 'mbp_clinics' ) ? array_values( $this->clinics ) : [];
@@ -247,6 +254,46 @@ t( 'går att registrera igen med samma kit', code_of( sample( 1, [ 'kitId' => 'K
 $GLOBALS['now'] += 13 * HOUR_IN_SECONDS;
 t( 'efter 12 timmar går det inte längre att ångra', code_of( mbp_clinic_route_undo( new WP_REST_Request( [ 'id' => 1 ] ) ) ), 'mbp_clinic_undo_late' );
 $GLOBALS['now'] -= 13 * HOUR_IN_SECONDS;
+
+/* ---------- Kit sparas i förväg (reserveras), registreras senare ---------- */
+function prekit( int $oid, string $kit ) { return mbp_clinic_route_prekit( new WP_REST_Request( [ 'id' => $oid, 'kitId' => $kit ] ) ); }
+$GLOBALS['orders'] = []; mk_order( 1 ); mk_order( 2, [ '_mbp_clinic_id' => 2 ] ); mk_order( 3, [ '_mbp_hd_status' => 'sent' ] ); mk_order( 4 );
+$db->kits['K-0001']['status'] = 'assigned';
+$ev0 = count( $GLOBALS['events'] ); $ml0 = count( $GLOBALS['mails'] );
+$pr = prekit( 3, 'K-0001' );
+t( 'förval sparas på ordern, även innan hälsodeklarationen är ifylld', [ code_of( $pr ), $GLOBALS['orders'][3]->get_meta( '_mbp_clinic_prekit' ), $pr['prekit'] ], [ 'ok', 'K-0001', 'K-0001' ] );
+t( 'förval förbrukar inte kitet och registrerar ingen provtagning', [ $db->kits['K-0001']['status'], $GLOBALS['orders'][3]->get_meta( '_mbp_clinic_sampled_at' ), $GLOBALS['orders'][3]->get_meta( '_mbp_kit_id' ) ], [ 'assigned', '', '' ] );
+t( 'förval loggas', end( $db->audit )['action'], 'KIT_RESERVED' );
+t( 'inget mejl eller klockhändelse av förval', [ count( $GLOBALS['events'] ) - $ev0, count( $GLOBALS['mails'] ) - $ml0 ], [ 0, 0 ] );
+$GLOBALS['prekit_ids'] = [ 3 ];
+t( 'kit sparat för en annan patient kan inte sparas igen', code_of( prekit( 4, 'K-0001' ) ), 'mbp_clinic_kit_reserved' );
+t( '...och kan inte registreras på en annan patient', code_of( sample( 4, [ 'kitId' => 'K-0001', 'idChecked' => true ] ) ), 'mbp_clinic_kit_reserved' );
+$GLOBALS['prekit_ids'] = [];
+t( 'kit som kliniken inte har kan inte förväljas', code_of( prekit( 3, 'K-ANNAN' ) ), 'mbp_clinic_bad_kit' );
+t( 'ogiltigt kit-ID kan inte förväljas', code_of( prekit( 3, 'x y' ) ), 'mbp_clinic_bad_kit' );
+t( 'använt kit kan inte förväljas', code_of( prekit( 3, 'K-ANVAND' ) ), 'mbp_clinic_kit_used' );
+t( 'annan kliniks order: 404', code_of( prekit( 2, 'K-0001' ) ), 'mbp_clinic_not_found' );
+$ch = prekit( 3, 'K-0002' );
+t( 'byte av förval', [ code_of( $ch ), $GLOBALS['orders'][3]->get_meta( '_mbp_clinic_prekit' ) ], [ 'ok', 'K-0002' ] );
+$cl = prekit( 3, '' );
+t( 'tomt kit tar bort förvalet', [ code_of( $cl ), $GLOBALS['orders'][3]->get_meta( '_mbp_clinic_prekit' ), $cl['prekit'], end( $db->audit )['action'] ], [ 'ok', '', null, 'KIT_UNRESERVED' ] );
+// registrera efter förval: förvalet förbrukas
+prekit( 4, 'K-0002' );
+$GLOBALS['prekit_ids'] = [ 4 ];   // ordern själv hoppas över (exclude), så det är ingen konflikt
+$rs = sample( 4, [ 'kitId' => 'K-0002', 'idChecked' => true ] );
+t( 'registrering av förvalt kit lyckas och förvalet försvinner', [ code_of( $rs ), $GLOBALS['orders'][4]->get_meta( '_mbp_clinic_prekit' ), array_key_exists( 'prekit', (array) $rs ) ? $rs['prekit'] : 'saknas', $db->kits['K-0002']['status'] ], [ 'ok', '', null, 'used' ] );
+$GLOBALS['prekit_ids'] = [];
+t( 'efter registrering går det inte att spara förval', code_of( prekit( 4, 'K-0001' ) ), 'mbp_clinic_already' );
+$GLOBALS['now'] += 13 * HOUR_IN_SECONDS; $GLOBALS['now'] -= 13 * HOUR_IN_SECONDS;
+// kitlistan visar reserverade kit
+$GLOBALS['orders'][3]->m['_mbp_clinic_prekit'] = 'K-0001'; $GLOBALS['prekit_orders'] = [ $GLOBALS['orders'][3] ];
+$kl = mbp_clinic_route_kits( new WP_REST_Request() );
+$k1 = array_values( array_filter( $kl['kits'], fn( $k ) => $k['kitId'] === 'K-0001' ) )[0] ?? [];
+t( 'kitlistan: reserverat kit visar order och patient', [ $k1['reservedOrderId'] ?? null, $k1['reservedFor'] ?? null ], [ 3, 'Kari Eksempel' ] );
+$GLOBALS['prekit_orders'] = []; unset( $GLOBALS['orders'][3]->m['_mbp_clinic_prekit'] );
+// återställ det som blocket ovan förbrukade, så att senare tester ser samma utgångsläge som förut
+$db->kits['K-0002']['status'] = 'assigned'; $db->kits['K-0002']['order_id'] = null; $db->kits['K-0002']['used_by'] = null; $db->kits['K-0002']['used_at'] = null;
+$GLOBALS['orders'] = []; mk_order( 1 ); mk_order( 2, [ '_mbp_clinic_id' => 2 ] ); mk_order( 3, [ '_mbp_hd_status' => 'sent' ] );
 
 /* ---------- Skicka hälsodeklarationen från kliniken ---------- */
 $GLOBALS['orders'] = []; mk_order( 3, [ '_mbp_hd_status' => 'none', '_mbp_hd_enc' => '' ] ); $GLOBALS['mails'] = []; $GLOBALS['sms'] = [];

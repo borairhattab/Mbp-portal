@@ -9,6 +9,7 @@ require get_template_directory() . '/niptonline-clinics.php';
 require get_template_directory() . '/niptonline-provio-sync.php';
 require get_template_directory() . '/landing-components.php';
 require get_template_directory() . '/faktakollen-template.php';
+require get_template_directory() . '/cmplz-fixes.php';
 
 add_action( 'wp_enqueue_scripts', 'niptonline_assets' );
 function niptonline_assets() {
@@ -21,7 +22,7 @@ function niptonline_assets() {
     wp_enqueue_script( 'niptonline-site', NIPT_THEME_URL . '/assets/js/site.js', [], NIPT_THEME_VERSION, true );
     wp_enqueue_script( 'niptonline-faktakollen', NIPT_THEME_URL . '/assets/js/faktakollen.js', [], NIPT_THEME_VERSION, true );
 
-    // Arabiskt typsnitt, bara på /ar/ — Fraunces/Inter saknar arabiska glyfer.
+    // Arabiskt typsnitt, bara på /ar/ – Fraunces/Inter saknar arabiska glyfer.
     if ( is_page( 'ar' ) ) {
         wp_enqueue_style(
             'niptonline-arabic-font',
@@ -32,7 +33,7 @@ function niptonline_assets() {
 }
 
 /**
- * Umami (cookielös, icke-identifierande sidanalys) — ersätter GA4.
+ * Umami (cookielös, icke-identifierande sidanalys) – ersätter GA4.
  * Laddas på alla sidor utom /tack/: inget ska spåras efter kassan.
  */
 // NO: eget Umami-konto/webbplats för Norge (id sätts 2026-12-27). Samma upplägg som SE: cookielöst, ingen samtyckesfråga.
@@ -47,8 +48,8 @@ function niptonline_umami_script() {
 
 /**
  * Förhämta kassan när besökaren trycker/håller över en länk dit. WordPress egen
- * förhämtning (speculation rules) utesluter ALLA länkar med "?" — och alla
- * beställningsknappar går till /kassa/?paket=… — så de förhämtades aldrig.
+ * förhämtning (speculation rules) utesluter ALLA länkar med "?" – och alla
+ * beställningsknappar går till /kassa/?paket=… – så de förhämtades aldrig.
  * Endast HTML hämtas (prefetch, inte prerender) → inga skript körs och inga
  * statistikhändelser startar i förväg. Webbläsare utan stöd (Safari) ignorerar det.
  */
@@ -58,7 +59,7 @@ add_action( 'wp_footer', function () {
 }, 20 );
 
 /**
- * <html lang/dir> — engelska/arabiska sidorna skriver egna attribut,
+ * <html lang/dir> – engelska/arabiska sidorna skriver egna attribut,
  * alla andra sidor beter sig precis som innan (language_attributes()).
  */
 function niptonline_html_lang_dir() {
@@ -95,10 +96,10 @@ add_theme_support( 'post-thumbnails' );
 
 
 /**
- * Complianz (2026-09-16): registrera Provio-kartan (/har-finns-vi/) mot
+ * Complianz (2026-09-16): registrera Provio-kartan (/her-finner-du-oss/) mot
  * den BEFINTLIGA "Google Maps"-tjänsten i Complianz (samma slug som
  * integrations/services/google-maps.php använder), inte som en egen ny
- * tjänst — kartan visar faktiskt Google Maps, Provio är bara mellanhanden.
+ * tjänst – kartan visar faktiskt Google Maps, Provio är bara mellanhanden.
  * Complianz egen url-lista för google-maps matchar inte provio.nu, så utan
  * det här matchar aldrig cookie-blockerarens replace_tags() vår <iframe
  * src="https://provio.nu/...">, och kartan skulle laddas okategoriserat
@@ -114,9 +115,21 @@ add_filter( 'cmplz_known_script_tags', function ( $tags ) {
     return $tags;
 } );
 
+/**
+ * Cookie-sidan (Complianz): tillsynsmyndighet.
+ * Complianz norska mall hänvisar till Datatilsynet. Vi är ett svenskt bolag, så
+ * tillsynsmyndigheten är IMY (ägaren 2026-12-30). Rätten att klaga i hemlandet (GDPR art. 77) gör att Datatilsynet
+ * också nämns, samma formulering som i personvernerklæringen och kjøpsvilkårene (ägaren 2026-12-30).
+ */
+add_filter( 'cmplz_document_html', function ( $html ) {
+    return is_string( $html )
+        ? str_replace( '(Datatilsynet)', '(Integritetsskyddsmyndigheten, IMY, i Sverige, eller Datatilsynet i Norge hvis du bor der)', $html )
+        : $html;
+} );
+
 /* =====================================================================
  * SEO: titlar, meta descriptions, Open Graph och strukturerad data
- * Tillagt 2026-09-29 (Fas 17). Sajten saknade tidigare allt detta —
+ * Tillagt 2026-09-29 (Fas 17). Sajten saknade tidigare allt detta –
  * inget SEO-plugin finns, och add_theme_support('title-tag') gav bara
  * "Sidtitel – Nipt Online", med startsidan som enbart "Nipt Online".
  * ===================================================================== */
@@ -124,7 +137,7 @@ add_filter( 'cmplz_known_script_tags', function ( $tags ) {
 /**
  * Paketpriser på ett enda ställe, för strukturerad data.
  *
- * Priskorten (startsidan, /nipt-pris/, /har-finns-vi/, stadssidorna) renderas alla
+ * Priskorten (startsidan, /nipt-pris/, /her-finner-du-oss/, stadssidorna) renderas alla
  * av niptonline_tier_cards() ur den här listan (2026-10-25). Jämförelsetabellen i
  * front-page.php och page-jamfor-provpaket.php är fortfarande hårdkodad, och det
  * DEBITERADE priset hämtas live från minablodprover.se. Vid prisändring: uppdatera
@@ -249,12 +262,12 @@ function niptonline_packages( $lang = 'sv' ) {
 function niptonline_seo_meta() {
     return [
         '_front' => [
-            'title' => 'NiptOnline – NIPT for gravide i Norge | Akkreditert analyse i Sverige',
-            'desc'  => 'Prøvesettet sendes innen 24 timer. Prøvetaking på over ' . niptonline_n_total() . ' steder i Sverige, analyse i Gøteborg. Svar 6–10 virkedager. Fra 5 290 NOK — prøvetaking er inkludert.',
+            'title' => 'Nipt Online – NIPT for gravide i Norge | Akkreditert analyse i Sverige',
+            'desc'  => 'Prøvesettet sendes innen 24 timer. Prøvetaking på over ' . niptonline_n_total() . ' steder i Sverige, analyse i Gøteborg. Svar 6–10 virkedager. Fra 5 290 NOK – prøvetaking er inkludert.',
         ],
         'nipt-pris' => [
             'title' => 'Hva koster NIPT? Priser fra 5 290 NOK',
-            'desc'  => 'NIPT koster fra 5 290 NOK hos Nipt Online. Blodprøvetaking i Sverige, analyse og legesvar er inkludert. Se hva som er med i hver pakke.',
+            'desc'  => 'NIPT koster fra 5 290 NOK hos Nipt Online. Blodprøvetaking i Sverige, analyse og prøvesvar fra lege er inkludert. Se hva som er med i hver pakke.',
         ],
         'var-analyseras-ditt-prov' => [
             'title' => 'Hvor analyseres NIPT-prøven? Akkreditert laboratorium',
@@ -266,7 +279,7 @@ function niptonline_seo_meta() {
         ],
         'jamforelse' => [
             'title' => 'Vi tål att jämföras – NIPT jämfört med andra aktörer',
-            'desc'  => 'Analysomfattning, labbackreditering, vårdgivare och pris — en saklig jämförelse mellan niptonline.se och andra NIPT-leverantörer i Sverige.',
+            'desc'  => 'Analysomfattning, labbackreditering, vårdgivare och pris – en saklig jämförelse mellan niptonline.se och andra NIPT-leverantörer i Sverige.',
         ],
         'nipt-goteborg' => [
             'title' => 'NIPT Göteborg – provtagning på ' . niptonline_clinic_count( [ 'goteborg' ] ) . ' ställen i staden',
@@ -298,51 +311,51 @@ function niptonline_seo_meta() {
         ],
         'nipt-uppsala' => [
             'title' => 'NIPT Uppsala – provtagning hos SYNLAB på Kungsgatan',
-            'desc'  => 'Gör NIPT i Uppsala från 4 290 kr. Provtagning hos SYNLAB på Kungsgatan 43 — närmaste ställe även för Knivsta, Bålsta, Enköping, Tierp och Östhammar.',
+            'desc'  => 'Gör NIPT i Uppsala från 4 290 kr. Provtagning hos SYNLAB på Kungsgatan 43 – närmaste ställe även för Knivsta, Bålsta, Enköping, Tierp och Östhammar.',
         ],
         'nipt-orebro' => [
             'title' => 'NIPT Örebro – provtagning hos MACC på Slottsgatan',
-            'desc'  => 'Gör NIPT i Örebro från 4 290 kr. Provtagning hos MACC på Slottsgatan 17A — närmaste ställe även för Kumla, Hallsberg, Lindesberg, Karlskoga och Askersund.',
+            'desc'  => 'Gör NIPT i Örebro från 4 290 kr. Provtagning hos MACC på Slottsgatan 17A – närmaste ställe även för Kumla, Hallsberg, Lindesberg, Karlskoga och Askersund.',
         ],
         'nipt-linkoping' => [
             'title' => 'NIPT Linköping – provtagning hos SYNLAB på två mottagningar',
-            'desc'  => 'Gör NIPT i Linköping från 4 290 kr. Provtagning hos SYNLAB på Brigadgatan 26 (drop-in) eller Torkelbergsgatan 14b — nära även för Mjölby, Motala och Åtvidaberg.',
+            'desc'  => 'Gör NIPT i Linköping från 4 290 kr. Provtagning hos SYNLAB på Brigadgatan 26 (drop-in) eller Torkelbergsgatan 14b – nära även för Mjölby, Motala och Åtvidaberg.',
         ],
         'nipt-norrkoping' => [
             'title' => 'NIPT Norrköping – provtagning hos SYNLAB på Södra Promenaden',
-            'desc'  => 'Gör NIPT i Norrköping från 4 290 kr. Provtagning hos SYNLAB på Södra Promenaden 32, drop-in — närmaste ställe även för Söderköping, Finspång och Valdemarsvik.',
+            'desc'  => 'Gör NIPT i Norrköping från 4 290 kr. Provtagning hos SYNLAB på Södra Promenaden 32, drop-in – närmaste ställe även för Söderköping, Finspång och Valdemarsvik.',
         ],
         'nipt-kiruna' => [
             'title' => 'NIPT Kiruna – provtagning hos Kirunahälsan',
-            'desc'  => 'Gör NIPT i Kiruna från 4 290 kr. Provtagning hos Kirunahälsan på Kaserngatan 6 (tidsbokning) — närmaste ställe även för Gällivare, Abisko och Jukkasjärvi.',
+            'desc'  => 'Gör NIPT i Kiruna från 4 290 kr. Provtagning hos Kirunahälsan på Kaserngatan 6 (tidsbokning) – närmaste ställe även för Gällivare, Abisko och Jukkasjärvi.',
         ],
         'nipt-vasteras' => [
             'title' => 'NIPT Västerås – tre mottagningar i Västmanland',
-            'desc'  => 'Gör NIPT i Västerås från 4 290 kr. Provtagning hos Kopparhälsan, Mottagning Bergmästaren eller SYNLAB hos Din Hälsa — nära även för Köping, Arboga och Sala.',
+            'desc'  => 'Gör NIPT i Västerås från 4 290 kr. Provtagning hos Kopparhälsan, Mottagning Bergmästaren eller SYNLAB hos Din Hälsa – nära även för Köping, Arboga och Sala.',
         ],
         'nipt-gavle' => [
             'title' => 'NIPT Gävle – provtagning i Gästrikland',
-            'desc'  => 'Gör NIPT i Gävle från 4 290 kr. Provtagning hos Gävle Läkarmottagning vid Holmparken — närmaste ställe även för Sandviken, Hofors och Älvkarleby.',
+            'desc'  => 'Gör NIPT i Gävle från 4 290 kr. Provtagning hos Gävle Läkarmottagning vid Holmparken – närmaste ställe även för Sandviken, Hofors och Älvkarleby.',
         ],
         'nipt-umea' => [
             'title' => 'NIPT Umeå – två mottagningar i Västerbotten',
-            'desc'  => 'Gör NIPT i Umeå från 4 290 kr. Provtagning hos Norrlands Hälsa eller SYNLAB — närmaste ställen även för Vännäs, Nordmaling, Lycksele och Örnsköldsvik.',
+            'desc'  => 'Gör NIPT i Umeå från 4 290 kr. Provtagning hos Norrlands Hälsa eller SYNLAB – närmaste ställen även för Vännäs, Nordmaling, Lycksele och Örnsköldsvik.',
         ],
         'nipt-sodertalje' => [
             'title' => 'NIPT Södertälje – två mottagningar hos Unilabs',
-            'desc'  => 'Gör NIPT i Södertälje från 4 290 kr. Provtagning hos Unilabs på Köpmangatan eller Tallhöjden — närmaste ställen även för Nykvarn, Järna, Gnesta och Trosa.',
+            'desc'  => 'Gör NIPT i Södertälje från 4 290 kr. Provtagning hos Unilabs på Köpmangatan eller Tallhöjden – närmaste ställen även för Nykvarn, Järna, Gnesta och Trosa.',
         ],
         'nipt-kalmar' => [
             'title' => 'NIPT Kalmar – provtagning för Kalmar län och Öland',
-            'desc'  => 'Gör NIPT i Kalmar från 4 290 kr. Provtagning hos MACC i Kalmar eller Boxen i Västervik — närmaste ställe även för Öland, Borgholm, Mörbylånga och Nybro.',
+            'desc'  => 'Gör NIPT i Kalmar från 4 290 kr. Provtagning hos MACC i Kalmar eller Boxen i Västervik – närmaste ställe även för Öland, Borgholm, Mörbylånga och Nybro.',
         ],
         'nipt-karlstad' => [
             'title' => 'NIPT Karlstad – provtagning för hela Värmland',
-            'desc'  => 'Gör NIPT i Karlstad från 4 290 kr. Enda anslutna provtagningsstället i Värmland — även för Kristinehamn, Arvika, Säffle, Sunne, Torsby och Filipstad.',
+            'desc'  => 'Gör NIPT i Karlstad från 4 290 kr. Enda anslutna provtagningsstället i Värmland – även för Kristinehamn, Arvika, Säffle, Sunne, Torsby och Filipstad.',
         ],
         'nipt-lulea' => [
             'title' => 'NIPT Luleå och Piteå – provtagning i Norrbotten',
-            'desc'  => 'Gör NIPT i Luleå eller Piteå från 4 290 kr. Provtagning i Norrbotten — även för Boden, Kalix, Haparanda och Gällivare.',
+            'desc'  => 'Gör NIPT i Luleå eller Piteå från 4 290 kr. Provtagning i Norrbotten – även för Boden, Kalix, Haparanda och Gällivare.',
         ],
         'nipt-ostersund' => [
             'title' => 'NIPT Östersund – provtagning för hela Jämtland',
@@ -354,106 +367,106 @@ function niptonline_seo_meta() {
         ],
         'nipt-skelleftea' => [
             'title' => 'NIPT Skellefteå – tre mottagningar i Västerbotten',
-            'desc'  => 'Gör NIPT i Skellefteå från 4 290 kr. Provtagning hos byKrona, Specialistvård i Norr eller SYNLAB hos Care of Nord — även för Norsjö, Malå, Burträsk och Arvidsjaur.',
+            'desc'  => 'Gör NIPT i Skellefteå från 4 290 kr. Provtagning hos byKrona, Specialistvård i Norr eller SYNLAB hos Care of Nord – även för Norsjö, Malå, Burträsk och Arvidsjaur.',
         ],
         'nipt-falun' => [
             'title' => 'NIPT Falun och Borlänge – provtagning i Dalarna',
-            'desc'  => 'Gör NIPT i Falun eller Borlänge från 4 290 kr. Enda anslutna ställena i Dalarna — även för Ludvika, Avesta, Hedemora, Leksand, Rättvik och Mora.',
+            'desc'  => 'Gör NIPT i Falun eller Borlänge från 4 290 kr. Enda anslutna ställena i Dalarna – även för Ludvika, Avesta, Hedemora, Leksand, Rättvik och Mora.',
         ],
         'nipt-vaxjo' => [
             'title' => 'NIPT Växjö – provtagning för hela Kronoberg',
-            'desc'  => 'Gör NIPT i Växjö från 4 290 kr. Enda anslutna orten i Kronoberg — även för Alvesta, Ljungby, Älmhult, Tingsryd och Markaryd.',
+            'desc'  => 'Gör NIPT i Växjö från 4 290 kr. Enda anslutna orten i Kronoberg – även för Alvesta, Ljungby, Älmhult, Tingsryd och Markaryd.',
         ],
         'nipt-karlskrona' => [
             'title' => 'NIPT Karlskrona – provtagning för hela Blekinge',
-            'desc'  => 'Gör NIPT i Karlskrona från 4 290 kr. Enda anslutna provtagningsstället i Blekinge — även för Ronneby, Karlshamn, Sölvesborg och Olofström.',
+            'desc'  => 'Gör NIPT i Karlskrona från 4 290 kr. Enda anslutna provtagningsstället i Blekinge – även för Ronneby, Karlshamn, Sölvesborg och Olofström.',
         ],
         'nipt-halmstad' => [
             'title' => 'NIPT Halmstad – provtagning i södra Halland',
-            'desc'  => 'Gör NIPT i Halmstad från 4 290 kr. Provtagning hos MACC på Karlsbergsvägen — närmaste ställe även för Laholm, Hylte, Falkenberg och Oskarström.',
+            'desc'  => 'Gör NIPT i Halmstad från 4 290 kr. Provtagning hos MACC på Karlsbergsvägen – närmaste ställe även för Laholm, Hylte, Falkenberg och Oskarström.',
         ],
         'nipt-kristianstad' => [
             'title' => 'NIPT Kristianstad – ' . niptonline_clinic_count( [ 'kristianstad' ] ) . ' ställen i östra Skåne',
-            'desc'  => 'Gör NIPT i östra Skåne från 4 290 kr. Provtagning i Kristianstad, Hässleholm, Osby, Ystad, Simrishamn och Tomelilla — även för Åhus och Bromölla.',
+            'desc'  => 'Gör NIPT i östra Skåne från 4 290 kr. Provtagning i Kristianstad, Hässleholm, Osby, Ystad, Simrishamn och Tomelilla – även för Åhus och Bromölla.',
         ],
         'nipt-skovde' => [
             'title' => 'NIPT Skövde – ' . niptonline_count_word_of( [ 'skovde' ] ) . ' ställen i Skaraborg',
-            'desc'  => 'Gör NIPT i Skaraborg från 4 290 kr. Provtagning i Skövde, Lidköping, Falköping och Hjo — även för Skara, Mariestad, Tidaholm, Tibro och Vara.',
+            'desc'  => 'Gör NIPT i Skaraborg från 4 290 kr. Provtagning i Skövde, Lidköping, Falköping och Hjo – även för Skara, Mariestad, Tidaholm, Tibro och Vara.',
         ],
         'nipt-uddevalla' => [
             'title' => 'NIPT Uddevalla och Trollhättan – ' . niptonline_count_word_of( [ 'uddevalla' ] ) . ' ställen i Fyrbodal',
-            'desc'  => 'Gör NIPT i Fyrbodal från 4 290 kr. ' . niptonline_count_word_of( [ 'uddevalla' ], true ) . ' provtagningsställen från Trollhättan till Tanumshede — även för Strömstad, Mellerud, Bengtsfors och Dals Ed.',
+            'desc'  => 'Gör NIPT i Fyrbodal från 4 290 kr. ' . niptonline_count_word_of( [ 'uddevalla' ], true ) . ' provtagningsställen från Trollhättan till Tanumshede – även för Strömstad, Mellerud, Bengtsfors och Dals Ed.',
         ],
         'kontakt' => [
             'title' => 'Kontakt – e-post, pasientportal og opplysninger om virksomheten',
-            'desc'  => 'Kontakt oss på info@niptonline.se — vi svarer innen 24 timer, alle dager. Har du bestilt NIPT, skriver du direkte til din ansvarlige lege i pasientportalen.',
+            'desc'  => 'Kontakt oss på info@niptonline.se – vi svarer innen 24 timer, alle dager. Har du bestilt NIPT, skriver du direkte til legen din i pasientportalen.',
         ],
         'privat-nipt' => [
             'title' => 'NIPT i Norge eller i Sverige? Slik er forskjellen',
             'desc'  => 'NIPT i Norge undersøker trisomi 13, 18 og 21. I Sverige kan du få utvidet analyse med kjønnskromosomer, kjønn og mikrodelesjoner. Fra 5 290 NOK.',
         ],
-        'nipt-tvillingar' => [
+        'nipt-tvillinger' => [
             'title' => 'NIPT ved tvillinger – Twins Basic og Twins Pro',
             'desc'  => 'NIPT kan tas ved tvillingsvangerskap fra uke 10+0. Twins Basic 5 290 NOK, Twins Pro 7 490 NOK. Slik skiller analysen seg: kjønn per foster og kjønnskromosomavvik.',
         ],
-        'nipt-begransningar' => [
+        'nipt-begrensninger' => [
             'title' => 'Begrensninger ved NIPT – hva testen ikke kan oppdage',
-            'desc'  => 'NIPT er en screeningtest, ikke en diagnose. Lav føtal fraksjon, mosaikk, tvillinger og hva som ligger utenfor testens rekkevidde — forklart før du bestiller.',
+            'desc'  => 'NIPT er en screeningtest, ikke en diagnose. Lav føtal fraksjon, mosaikk, tvillinger og hva som ligger utenfor testens rekkevidde – forklart før du bestiller.',
         ],
         'nipt-vecka-10' => [
             'title' => 'Fra hvilken uke kan man ta NIPT? Uke 10+0',
             'desc'  => 'NIPT kan tas fra fullført svangerskapsuke 10 (10+0) og resten av svangerskapet. Slik henger føtal fraksjon og ultralyd sammen i tid.',
         ],
-        'nipt-tillforlitlighet' => [
+        'nipt-treffsikkerhet' => [
             'title' => 'Hvor pålitelig er NIPT? Treffsikkerhet forklart',
             'desc'  => 'NIPT oppdager omtrent 99 % av Downs syndrom med svært få falske alarmer. Slik fungerer treffsikkerheten, og hvorfor et avvikende svar alltid bekreftes.',
         ],
-        'nipt-barnets-kon' => [
+        'nipt-barnets-kjonn' => [
             'title' => 'Kan NIPT vise barnets kjønn? Slik fungerer det',
-            'desc'  => 'NIPT kan vise barnets kjønn fra uke 10+0 ved å analysere Y-kromosom-materiale. Gratis tilvalg i alle pakkene, med blodprøve i Sverige. Slik er det ved tvillinger.',
+            'desc'  => 'NIPT kan vise barnets kjønn fra uke 10+0 ved å analysere Y-kromosommateriale. Gratis tilvalg i alle pakkene, med blodprøve i Sverige. Slik er det ved tvillinger.',
         ],
         'om-nipt' => [
             'title' => 'Hva er NIPT? Blodprøve for kromosomavvik og kjønn',
             'desc'  => 'NIPT er en blodprøve fra svangerskapsuke 10+0 som vurderer sannsynligheten for kromosomavvik. Slik fungerer den, hva den viser og hva et svar betyr.',
         ],
-        'sa-gar-det-till' => [
+        'slik-fungerer-det' => [
             'title' => 'Slik går det til – fra bestilling til NIPT-svar',
             'desc'  => 'Fire steg: bestill og betal, velg klinikk i Sverige, ta blodprøven og få svaret i pasientportalen innen 6–10 virkedager.',
         ],
-        'har-finns-vi' => [
+        'her-finner-du-oss' => [
             'title' => 'NIPT-prøvetaking i Sverige – Strömstad og over ' . niptonline_n_total() . ' andre steder',
             'desc'  => 'Velg klinikk for NIPT i Sverige. I Strömstad (mandager) trenger du ikke prøvesett hjem; velger du en annen klinikk, sender vi det til deg.',
         ],
-        'jamfor-provpaket' => [
+        'sammenlign-pakker' => [
             'title' => 'Sammenlign NIPT-pakker – Basic, Standard og Pro',
             'desc'  => 'Se nøyaktig hva som er med i hver prøvepakke: trisomier, kjønnskromosomavvik, 92 mikrodelesjonssyndromer og tvillingalternativer. Priser fra 5 290 NOK.',
         ],
-        'vanliga-fragor' => [
+        'vanlige-sporsmal' => [
             'title' => 'Vanlige spørsmål om NIPT for gravide i Norge',
             'desc'  => 'Svar om NIPT i Sverige for norske kvinner: regler, klinikk, prøvesett, pris, svar og oppfølging hjemme.',
         ],
         'om-oss' => [
-            'title' => 'Om NiptOnline – digital fosterdiagnostikk',
+            'title' => 'Om Nipt Online – digital fosterdiagnostikk',
             'desc'  => 'NIPT for gravide i Norge: digital bestilling og svar, blodprøve i Sverige og analyse på akkreditert laboratorium i Gøteborg.',
         ],
         'faktakollen' => [
             'title' => 'Faktasjekken – syndromer og kromosomavvik forklart',
-            'desc'  => 'Saklige fakta på vanlig norsk om syndromene og kromosomavvikene NIPT kan oppdage — fra Downs syndrom til sjeldne mikrodelesjoner.',
+            'desc'  => 'Saklige fakta på vanlig norsk om syndromene og kromosomavvikene NIPT kan oppdage – fra Downs syndrom til sjeldne mikrodelesjoner.',
         ],
-        'patientportalen' => [
+        'pasientportalen' => [
             'title' => 'Pasientportalen – følg NIPT-undersøkelsen din',
-            'desc'  => 'Følg undersøkelsen din, les prøvesvaret og skriv til din ansvarlige lege. Her kan du også få lenken din sendt på nytt.',
+            'desc'  => 'Følg undersøkelsen din, les prøvesvaret og skriv til legen din. Her kan du også få lenken din sendt på nytt.',
         ],
-        'kopvillkor'       => [ 'title' => 'Kjøpsvilkår',       'desc' => 'Vilkår for kjøp av NIPT hos Nipt Online: bestilling, priser, levering, angrerett og tilbakebetaling.' ],
-        'integritetspolicy'=> [ 'title' => 'Personvern',         'desc' => 'Slik behandler Nipt Online personopplysningene og helseopplysningene dine.' ],
+        'kjopsvilkar'       => [ 'title' => 'Kjøpsvilkår',       'desc' => 'Vilkår for kjøp av NIPT hos Nipt Online: bestilling, priser, levering, angrerett og tilbakebetaling.' ],
+        'personvern'=> [ 'title' => 'Personvern',         'desc' => 'Slik behandler Nipt Online personopplysningene og helseopplysningene dine.' ],
         'cookie-policy'    => [ 'title' => 'Informasjonskapsler', 'desc' => 'Slik bruker Nipt Online informasjonskapsler.' ],
         'en' => [
             'title' => 'NIPT in Sweden – Swedac-accredited analysis',
-            'desc'  => 'Test kit shipped within 24 hours. Testing at over ' . niptonline_n_total() . ' locations across Sweden, analysis in Gothenburg. Results in 6–10 working days. From 4,290 SEK — testing and shipping included.',
+            'desc'  => 'Test kit shipped within 24 hours. Testing at over ' . niptonline_n_total() . ' locations across Sweden, analysis in Gothenburg. Results in 6–10 working days. From 4,290 SEK – testing and shipping included.',
         ],
         'ar' => [
             'title' => 'تحليل NIPT في السويد – معتمد من Swedac',
-            'desc'  => 'يُشحن طقم الفحص خلال 24 ساعة. سحب العينة في أكثر من ' . niptonline_n_total() . ' موقعاً في السويد، والتحليل في يوتوبوري. النتيجة خلال 6–10 أيام عمل. ابتداءً من 4,290 كرونة سويدية — شاملاً سحب العينة والشحن.',
+            'desc'  => 'يُشحن طقم الفحص خلال 24 ساعة. سحب العينة في أكثر من ' . niptonline_n_total() . ' موقعاً في السويد، والتحليل في يوتوبوري. النتيجة خلال 6–10 أيام عمل. ابتداءً من 4,290 كرونة سويدية – شاملاً سحب العينة والشحن.',
         ],
     ];
 }
@@ -480,16 +493,16 @@ function niptonline_is_noindex() {
 add_filter( 'pre_get_document_title', 'niptonline_document_title', 20 );
 function niptonline_document_title( $title ) {
     if ( $seo = niptonline_current_seo() ) {
-        return $seo['title'] . ( is_front_page() ? '' : ' | NiptOnline' );
+        return $seo['title'] . ( is_front_page() ? '' : ' | Nipt Online' );
     }
     // Faktakollens syndromsidor: beskrivande suffix i stället för bara sidnamnet.
     if ( is_page() && get_post_parent( get_queried_object_id() ) ) {
         $parent = get_post_parent( get_queried_object_id() );
         if ( $parent && $parent->post_name === 'faktakollen' ) {
-            return get_the_title() . ': symptomer, årsak og hva NIPT viser | NiptOnline';
+            return get_the_title() . ': symptomer, årsak og hva NIPT viser | Nipt Online';
         }
     }
-    if ( is_page() ) return get_the_title() . ' | NiptOnline';
+    if ( is_page() ) return get_the_title() . ' | Nipt Online';
     return $title;
 }
 
@@ -502,7 +515,7 @@ function niptonline_head_meta() {
     if ( ! $desc && is_page() && get_post_parent( get_queried_object_id() ) ) {
         $parent = get_post_parent( get_queried_object_id() );
         if ( $parent && $parent->post_name === 'faktakollen' ) {
-            $desc = get_the_title() . ' — hva tilstanden innebærer, hvor vanlig den er og hva et NIPT-resultat betyr. Saklige fakta på vanlig norsk.';
+            $desc = get_the_title() . ' – hva tilstanden innebærer, hvor vanlig den er og hva et NIPT-resultat betyr. Saklige fakta på vanlig norsk.';
         }
     }
 
@@ -601,7 +614,7 @@ function niptonline_schema() {
     // Produktdata på de sidor där paketen faktiskt presenteras.
     // NO-SJEKK: produktdata (SEK, svensk frakt) avstängd tills NOK-priser och norska villkor finns.
     if ( false ) {
-        // Rullande 1 år framåt varje sideladdning — ingen manuell underhållsdatum att glömma.
+        // Rullande 1 år framåt varje sideladdning – ingen manuell underhållsdatum att glömma.
         $price_valid_until = gmdate( 'Y-m-d', strtotime( '+1 year' ) );
         foreach ( niptonline_packages() as $slug => $p ) {
             $graph[] = [
@@ -620,7 +633,7 @@ function niptonline_schema() {
                     'url'                 => home_url( '/kassa/?paket=' . $slug ),
                     'seller'              => [ '@id' => home_url( '/#organization' ) ],
                     // Frakt ingår i priset (köpvillkor §4): kitet skickas inom 24h, fritt inom Sverige.
-                    // Ingen transitTid anges — ägaren vill inte utlova en leveranstid, bara avsändningstiden.
+                    // Ingen transitTid anges – ägaren vill inte utlova en leveranstid, bara avsändningstiden.
                     'shippingDetails'     => [
                         '@type'              => 'OfferShippingDetails',
                         'shippingRate'       => [ '@type' => 'MonetaryAmount', 'value' => '0', 'currency' => 'SEK' ],
@@ -726,9 +739,9 @@ function niptonline_no_sample_warning( $extra_class = '' ) {
  */
 function niptonline_lite_pages() {
   return [
-    'nipt-pris', 'sa-gar-det-till', 'har-finns-vi', 'kassa', 'tack', 'kontakt', 'kopvillkor', 'integritetspolicy',
-    'cookie-policy', 'vanliga-fragor', 'om-oss', 'om-nipt', 'nipt-tillforlitlighet', 'nipt-begransningar',
-    'nipt-barnets-kon', 'nipt-tvillingar', 'privat-nipt', 'jamfor-provpaket', 'patientportalen', 'nipt-process', 'avslojande',
+    'nipt-pris', 'slik-fungerer-det', 'her-finner-du-oss', 'kassa', 'tack', 'kontakt', 'kjopsvilkar', 'personvern',
+    'cookie-policy', 'vanlige-sporsmal', 'om-oss', 'om-nipt', 'nipt-treffsikkerhet', 'nipt-begrensninger',
+    'nipt-barnets-kjonn', 'nipt-tvillinger', 'privat-nipt', 'sammenlign-pakker', 'pasientportalen', 'nipt-process', 'avslojande',
   ];
 }
 function niptonline_has_page( $slug ) {
@@ -820,7 +833,7 @@ function niptonline_included_block( $lang = 'sv' ) {
               <li><?php echo niptonline_check_svg( 17 ); ?><span><?php echo esc_html( $i ); ?></span></li>
             <?php endforeach; ?>
           </ul>
-          <p class="nipt-incl-note"><strong>Ultrasound is not included</strong> — that is a separate examination carried out as part of your regular prenatal care, with your midwife. An early ultrasound is recommended before NIPT to confirm gestational age and the number of fetuses, but it is not a requirement, and you do not need to book a separate scan. The choice is yours.</p>
+          <p class="nipt-incl-note"><strong>Ultrasound is not included</strong> – that is a separate examination carried out as part of your regular prenatal care, with your midwife. An early ultrasound is recommended before NIPT to confirm gestational age and the number of fetuses, but it is not a requirement, and you do not need to book a separate scan. The choice is yours.</p>
         </div>
         <?php
         return;
@@ -845,7 +858,7 @@ function niptonline_included_block( $lang = 'sv' ) {
               <li><?php echo niptonline_check_svg( 17 ); ?><span><?php echo esc_html( $i ); ?></span></li>
             <?php endforeach; ?>
           </ul>
-          <p class="nipt-incl-note"><strong>الموجات فوق الصوتية غير مشمولة</strong> — فهي فحص منفصل يُجرى ضمن متابعة الحمل الاعتيادية لدى القابلة. يُنصح بإجراء موجات فوق صوتية مبكرة قبل تحليل NIPT لتحديد عمر الحمل وعدد الأجنة، لكنها ليست شرطاً، ولست بحاجة لحجز فحص خاص. القرار يعود إليك.</p>
+          <p class="nipt-incl-note"><strong>الموجات فوق الصوتية غير مشمولة</strong> – فهي فحص منفصل يُجرى ضمن متابعة الحمل الاعتيادية لدى القابلة. يُنصح بإجراء موجات فوق صوتية مبكرة قبل تحليل NIPT لتحديد عمر الحمل وعدد الأجنة، لكنها ليست شرطاً، ولست بحاجة لحجز فحص خاص. القرار يعود إليك.</p>
         </div>
         <?php
         return;
@@ -855,8 +868,8 @@ function niptonline_included_block( $lang = 'sv' ) {
         'Prøvetaking på prøvetakingsklinikk',
         'Forhåndsbetalt returfrakt',
         'Analyse på Swedac-akkreditert laboratorium',
-        'Du får din egen ansvarlige lege',
-        'Oppfølging ved økt sannsynlighet',
+        'Du får en lege hos oss som følger deg',
+        'Oppfølging ved forhøyet risiko',
     ];
     ?>
     <div class="nipt-incl">
@@ -867,7 +880,7 @@ function niptonline_included_block( $lang = 'sv' ) {
           <li><?php echo niptonline_check_svg( 17 ); ?><span><?php echo esc_html( $i ); ?></span></li>
         <?php endforeach; ?>
       </ul>
-      <p class="nipt-incl-note"><strong>Ultralyd er ikke inkludert</strong> — det er en egen undersøkelse som gjøres i svangerskapsomsorgen. En tidlig ultralyd anbefales før NIPT for å fastslå svangerskapsuke og antall fostre, men det er ikke et krav, og du trenger ikke bestille noen egen undersøkelse. Valget er ditt.</p>
+      <p class="nipt-incl-note"><strong>Ultralyd er ikke inkludert</strong> – det er en egen undersøkelse som gjøres i svangerskapsomsorgen. En tidlig ultralyd anbefales før NIPT for å fastslå svangerskapsuke og antall fostre, men det er ikke et krav, og du trenger ikke bestille noen egen undersøkelse. Valget er ditt.</p>
     </div>
     <?php
 }
@@ -879,12 +892,12 @@ function niptonline_included_block( $lang = 'sv' ) {
 function niptonline_pricematch_box( $full = false ) {
     return; // NO: ingen prismatchning i Norge (matchar svenska aktörer).
     $criteria = [
-        'samma analysomfattning — samma kromosomavvikelser och samma panelbredd',
+        'samma analysomfattning – samma kromosomavvikelser och samma panelbredd',
         'analys på ett svenskt laboratorium ackrediterat enligt ISO 15189',
         'provtagning på provtagningsklinik',
         'provsvar genom läkare, med uppföljning vid förhöjd sannolikhet',
         'svensk vårdgivare registrerad hos IVO',
-        'allt ingår i det annonserade priset — provtagning, frakt och returfrakt. Tillkommer avgifter senare i beställningen räknas de in i jämförelsen',
+        'allt ingår i det annonserade priset – provtagning, frakt och returfrakt. Tillkommer avgifter senare i beställningen räknas de in i jämförelsen',
     ];
     ?>
     <div class="nipt-pm">
@@ -909,7 +922,7 @@ function niptonline_pricematch_box( $full = false ) {
  *
  * Varje uppgift om Niftytest/Babyscreen är hämtad från deras egna
  * webbplatser och daterad. Källorna (URL + citat) ligger INTE här utan i
- * den interna, opublicerade filen jamforelsesida-underlag.md — sidan
+ * den interna, opublicerade filen jamforelsesida-underlag.md – sidan
  * länkar medvetet inte ut till konkurrenterna (ägarbeslut 2026-10-07).
  * Kontrollera uppgifterna på nytt mot konkurrenternas live-sidor innan
  * noindex tas bort, priser/ackreditering kan ha ändrats sedan dess.
@@ -920,13 +933,13 @@ function niptonline_comparison_table() {
         [
             'label' => 'Analysomfattning',
             'us'    => 'Upp till 92 mikrodeletionssyndrom och samtliga 22 autosompar, utöver trisomi 13/18/21 och könskromosomavvikelser (Pro-paketet).',
-            'a'     => 'Upp till 92+ mikrodeletioner (NIFTY Pro), utöver trisomi 13/18/21 och könskromosomavvikelser — enda konkurrenten med en analysomfattning i samma klass.',
+            'a'     => 'Upp till 92+ mikrodeletioner (NIFTY Pro), utöver trisomi 13/18/21 och könskromosomavvikelser – enda konkurrenten med en analysomfattning i samma klass.',
             'b'     => 'Trisomi 13, 18 och 21 samt foster-kön. Ingen uppgift om könskromosomavvikelser eller mikrodeletioner på deras webbplats.',
         ],
         [
             'label' => 'Laboratorieackreditering',
             'us'    => 'ISO 15189, ackrediterat av Swedac (Sverige).',
-            'a'     => 'Uppger själva "ISO 15189-ackrediterat", men anger inget ackrediteringsorgan. Analysen görs av BGI, som inte är svenskt — Swedac ackrediterar inte utländska laboratorier.',
+            'a'     => 'Uppger själva "ISO 15189-ackrediterat", men anger inget ackrediteringsorgan. Analysen görs av BGI, som inte är svenskt – Swedac ackrediterar inte utländska laboratorier.',
             'b'     => 'Inte ackrediterat. Enligt babyscreen.se arbetar nuvarande laboratoriet (iLab) aktivt mot att uppnå egen ackreditering.',
         ],
         [
@@ -944,14 +957,14 @@ function niptonline_comparison_table() {
         [
             'label' => 'Provsvar genom läkare, med uppföljning',
             'us'    => 'Ja.',
-            'a'     => 'Anges inte — svar levereras i en patientportal, ingen läkare nämns i samband med svaret.',
+            'a'     => 'Anges inte – svar levereras i en patientportal, ingen läkare nämns i samband med svaret.',
             'b'     => 'Namngiven medicinskt ansvarig läkare (specialist i obstetrik/gynekologi).',
         ],
         [
             'label' => 'Totalpris',
-            'us'    => 'Från 4 290 kr. Provtagning, frakt, returfrakt, analys och läkarsvar ingår — inga tillkommande avgifter.',
+            'us'    => 'Från 4 290 kr. Provtagning, frakt, returfrakt, analys och läkarsvar ingår – inga tillkommande avgifter.',
             'a'     => 'NIFTY Basic 4 490 kr, NIFTY Pro 6 990 kr. Hembesök i Stockholm/Göteborg ingår enligt deras webbplats.',
-            'b'     => 'Deras synliga paket säljs tillsammans med ultraljud (från 5 490 kr) — inget renodlat NIPT-pris anges, vilket gör en direkt prisjämförelse missvisande.',
+            'b'     => 'Deras synliga paket säljs tillsammans med ultraljud (från 5 490 kr) – inget renodlat NIPT-pris anges, vilket gör en direkt prisjämförelse missvisande.',
         ],
     ];
     ?>
@@ -971,7 +984,7 @@ function niptonline_comparison_table() {
       </div>
       <?php endforeach; ?>
     </div>
-    <p class="nipt-cf-note">Senast kontrollerat: <?php echo esc_html( $checked ); ?>. Priser och ackrediteringsstatus hos andra aktörer kan ändras — hittar du en avvikelse, hör gärna av dig till <a href="mailto:info@niptonline.se">info@niptonline.se</a>.</p>
+    <p class="nipt-cf-note">Senast kontrollerat: <?php echo esc_html( $checked ); ?>. Priser och ackrediteringsstatus hos andra aktörer kan ändras – hittar du en avvikelse, hör gärna av dig till <a href="mailto:info@niptonline.se">info@niptonline.se</a>.</p>
     <?php
 }
 
@@ -985,7 +998,7 @@ function niptonline_lab_block( $link = true ) {
       <div>
         <div class="eyebrow" style="margin-bottom:14px;">Hvor analyseres prøven din?</div>
         <h2 class="heading-lg" style="font-size:30px;line-height:1.22;margin-bottom:16px;">Analysen skjer i Sverige, på et akkreditert laboratorium</h2>
-        <p style="font-size:15px;line-height:1.7;margin-bottom:14px;">Prøven din analyseres i Gøteborg hos vår samarbeidspartner Life Genomics — et laboratorium akkreditert av Swedac etter ISO 15189. Akkrediteringen betyr at virksomheten kontrolleres løpende av en uavhengig myndighet, at hver analyse kan spores og at kvalitetskravene er definert og kontrollert.</p>
+        <p style="font-size:15px;line-height:1.7;margin-bottom:14px;">Prøven din analyseres i Gøteborg hos vår samarbeidspartner Life Genomics – et laboratorium akkreditert av Swedac etter ISO 15189. Akkrediteringen betyr at virksomheten kontrolleres løpende av en uavhengig myndighet, at hver analyse kan spores og at kvalitetskravene er definert og kontrollert.</p>
         <p style="font-size:15px;line-height:1.7;margin-bottom:18px;">Din NIPT-analyse gjøres i Gøteborg.</p>
         <?php if ( $link && niptonline_has_page( 'var-analyseras-ditt-prov' ) ) : ?><a href="<?php echo esc_url( home_url( '/var-analyseras-ditt-prov/' ) ); ?>" class="text-link">Les mer om analysen <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><?php endif; ?>
       </div>
@@ -1005,7 +1018,7 @@ function niptonline_lab_block( $link = true ) {
 /**
  * Renderar provpaketskorten från niptonline_packages().
  *
- * Används av startsidan, /nipt-pris/, /har-finns-vi/ och stadssidorna. Priser, namn och
+ * Används av startsidan, /nipt-pris/, /her-finner-du-oss/ och stadssidorna. Priser, namn och
  * köplänkar (/kassa/?paket=<slug>) kommer bara härifrån. Jämförelsetabellen i
  * page-jamfor-provpaket.php är fortfarande hårdkodad och bör på sikt läsa från samma källa.
  *
@@ -1017,10 +1030,10 @@ function niptonline_tier_cards( $lang = 'sv', array $args = [] ) {
     $compact       = ! empty( $args['compact'] );
     $watermark = '<svg class="tier-watermark" viewBox="0 0 200 200" width="180" height="180" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M92 20c-24 9-40 33-40 60 0 18 7 33 19 43-12 3-21 14-21 26 0 16 13 27 28 27h15c18 0 34-15 34-33v-10c16-5 28-20 28-38 0-22-18-40-40-40-5 0-11 1-15 4" /><circle cx="97" cy="52" r="10" fill="#ffffff" stroke="none" /></svg>';
     $cta_word      = 'sv' === $lang ? 'Bestill' : ( 'en' === $lang ? 'Order' : 'اطلب' );
-    $unit          = 'sv' === $lang ? 'NOK' : ( 'en' === $lang ? 'SEK' : 'كرونة سويدية' ); // NO-SJEKK: NOK-priser saknas, därför visas SEK
+    $unit          = 'sv' === $lang ? 'NOK' : ( 'en' === $lang ? 'SEK' : 'كرونة سويدية' );
     $thousands_sep = 'sv' === $lang ? ' ' : ',';
     $eyebrow_txt   = 'sv' === $lang ? 'NIPT-pakke' : ( 'en' === $lang ? 'NIPT package' : 'باقة NIPT' );
-    $inclusive_txt = 'sv' === $lang ? 'Prøvetaking, analyse og legesvar er inkludert' : ( 'en' === $lang ? 'Everything included in the price' : 'كل شيء مشمول في السعر' );
+    $inclusive_txt = 'sv' === $lang ? 'Prøvetaking, analyse og prøvesvar fra lege er inkludert' : ( 'en' === $lang ? 'Everything included in the price' : 'كل شيء مشمول في السعر' );
     foreach ( niptonline_packages( $lang ) as $slug => $p ) :
         $cls   = 'tier-card' . ( $p['featured'] ? ' featured' : '' );
         $group = ( 0 === strpos( $slug, 'twins-' ) ) ? 'twins' : 'single';
@@ -1062,7 +1075,7 @@ function niptonline_tier_cards( $lang = 'sv', array $args = [] ) {
 /**
  * Växlingsknapp Enkelgraviditet/Tvillinggraviditet ovanför .tier-grid.
  *
- * Renderas direkt före anropet till niptonline_tier_cards() — JS i
+ * Renderas direkt före anropet till niptonline_tier_cards() – JS i
  * site.js letar upp griden som nästa element och togglar dess
  * [data-active]-attribut, som i sin tur styr vilka .tier-card[data-group]
  * som visas (se style.css). Ren UI-växling, ändrar inget i
@@ -1083,7 +1096,7 @@ function niptonline_tier_switch( $lang = 'sv' ) {
 /**
  * Renderar en lista provtagningsställen. Används av de lokala sidorna.
  *
- * Mobila vårdenheter märks ut — de besöker orten enligt schema och är inte
+ * Mobila vårdenheter märks ut – de besöker orten enligt schema och är inte
  * mottagningar med fasta öppettider. En besökare som kommer hit från Google
  * har inte sett kartan och behöver veta skillnaden.
  */
@@ -1170,7 +1183,7 @@ function niptonline_clinic_list_by_ort( $key ) {
     }
 }
 
-/** Kommaseparerad ortlista ur ett set — används i brödtext och FAQ. */
+/** Kommaseparerad ortlista ur ett set – används i brödtext och FAQ. */
 function niptonline_ort_names( $key ) {
     $o = [];
     foreach ( niptonline_clinics( $key ) as $c ) { $o[ $c['ort'] ] = true; }
@@ -1182,7 +1195,7 @@ function niptonline_ort_names( $key ) {
  * Länkmål för ett provtagningsställe.
  *
  * Kartan (Provio) kan djuplänka till en enskild plats med parametern
- * `selectedId` — då öppnas platsens kort med öppettider och bokning. Det
+ * `selectedId` – då öppnas platsens kort med öppettider och bokning. Det
  * kräver Provios interna plats-id, som vi ännu inte har. Så snart de finns
  * fylls fältet 'id' i niptonline-clinics.php i, och länkarna pekar då
  * automatiskt in i kartan i stället.
@@ -1193,16 +1206,16 @@ function niptonline_ort_names( $key ) {
 function niptonline_clinic_link( $c ) {
     if ( ! empty( $c['id'] ) ) {
         return [
-            'url'      => esc_url( home_url( '/har-finns-vi/?klinik=' . rawurlencode( $c['id'] ) . '#provio-map' ) ),
+            'url'      => esc_url( home_url( '/her-finner-du-oss/?klinik=' . rawurlencode( $c['id'] ) . '#provio-map' ) ),
             'external' => false,
-            'label'    => 'Vis på kartet — åpningstider og bestilling',
+            'label'    => 'Vis på kartet – åpningstider og bestilling',
         ];
     }
     $q = $c['name'] . ', ' . $c['addr'] . ', ' . $c['zip'] . ' ' . $c['ort'];
     return [
         'url'      => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $q ),
         'external' => true,
-        'label'    => 'Finn veien — kart og åpningstider',
+        'label'    => 'Finn veien – kart og åpningstider',
     ];
 }
 
@@ -1247,7 +1260,7 @@ function niptonline_clinic_li( $c ) {
         echo '<span class="nipt-cl-t">Åpent: ' . esc_html( $c['hours'] ) . '</span>';
     }
     if ( $mobile ) {
-        echo '<span class="nipt-cl-m">Mobil helseenhet — dager og tider varierer, oppdaterte tider finner du i kartet</span>';
+        echo '<span class="nipt-cl-m">Mobil helseenhet – dager og tider varierer, oppdaterte tider finner du i kartet</span>';
     }
     $contact = [];
     if ( ! empty( $c['tel'] ) && ! empty( $c['phone'] ) ) {

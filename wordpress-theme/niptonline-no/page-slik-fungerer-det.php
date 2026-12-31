@@ -1,5 +1,4 @@
 <?php
-// NO-SJEKK: Strömstad og øvrige svenske klinikker. Ikke bygget/avklart: klinikkvalg for norske kunder, frakt og toll for prøvesett til Norge. Betaling er omtalt som kort eller Klarna (Klarna for norske kunder er ikke satt opp ennå).
 get_header(); ?>
 
 <style>
@@ -39,7 +38,7 @@ get_header(); ?>
             Fire enkle steg, fra bestilling til svar
           </h1>
           <p class="hero-anim-3 timeline-lead" style="margin-top:10px;font-size:15px;line-height:1.5;">
-            Scroll deg gjennom hele reisen — vi viser nøyaktig hva som skjer, og når.
+            Scroll deg gjennom hele reisen – vi viser nøyaktig hva som skjer, og når.
           </p>
         </div>
 
@@ -63,8 +62,8 @@ get_header(); ?>
             <img src="<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step3.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">
           </div>
           <h3 class="h-benefit" style="font-size:17px;line-height:1.3;">Velg klinikk</h3>
-          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">Velg klinikk i Sverige. I Strömstad (kun mandager) ligger prøvesettet klart for deg. Til andre klinikker får du det sendt gratis hjem til Norge — husk å ta det med til prøvetakingen. Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser.</p>
-          <a class="text-link" href="<?php echo esc_url( home_url( '/har-finns-vi/#karta' ) ); ?>" style="margin-top:12px;font-size:13.5px;">Se klinikkene på kartet →</a>
+          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">Velg klinikk i Sverige. I Strömstad (kun mandager) ligger prøvesettet klart for deg. Til andre klinikker får du det sendt gratis hjem til Norge – husk å ta det med til prøvetakingen. Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser.</p>
+          <a class="text-link" href="<?php echo esc_url( home_url( '/her-finner-du-oss/#karta' ) ); ?>" style="margin-top:12px;font-size:13.5px;">Se klinikkene på kartet →</a>
         </div>
         <div class="mobile-step-card" style="scroll-snap-align:center;flex:0 0 78%;max-width:300px;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:18px;box-sizing:border-box;">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
@@ -74,7 +73,7 @@ get_header(); ?>
             <img src="<?php echo NIPT_THEME_URL; ?>/assets/images/timeline-step5.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">
           </div>
           <h3 class="h-benefit" style="font-size:17px;line-height:1.3;">Ta blodprøven på klinikken</h3>
-          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">En vanlig blodprøve fra armen, tatt av helsepersonell, fra svangerskapsuke 10+0. Etter prøvetakingen leverer du selv prøven hos et PostNord-ombud i Sverige før du reiser hjem — fraktseddelen er allerede betalt, og prøven går direkte til laboratoriet i Göteborg.</p>
+          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">En vanlig blodprøve fra armen, tatt av helsepersonell, fra svangerskapsuke 10+0. Etter prøvetakingen leverer du selv prøven hos et PostNord-ombud i Sverige før du reiser hjem – fraktseddelen er allerede betalt, og prøven går direkte til laboratoriet i Göteborg.</p>
         </div>
         <div class="mobile-step-card" style="scroll-snap-align:center;flex:0 0 78%;max-width:300px;background:var(--white);border:1px solid var(--mist);border-radius:var(--r-card-sm);padding:18px;box-sizing:border-box;">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
@@ -84,7 +83,7 @@ get_header(); ?>
             <img src="<?php echo NIPT_THEME_URL; ?>/assets/images/ai-svar.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">
           </div>
           <h3 class="h-benefit" style="font-size:17px;line-height:1.3;">Prøven analyseres og du får svaret</h3>
-          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">Blodprøven din analyseres hos samarbeidspartneren vår Life Genomics med den nyeste NIPT-teknologien. Svaret leveres i din krypterte pasientportal innen 6–10 virkedager. Ved forhøyet sannsynlighet avtaler vi en digital legetime for å gå gjennom resultatet og planlegge neste steg.</p>
+          <p style="margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--body-text);">Blodprøven din analyseres hos samarbeidspartneren vår Life Genomics med den nyeste NIPT-teknologien. Svaret leveres i din krypterte pasientportal innen 6–10 virkedager. Ved forhøyet risiko avtaler vi en digital legetime for å gå gjennom resultatet og planlegge neste steg.</p>
         </div>
 
           </div>
@@ -129,7 +128,7 @@ get_header(); ?>
             <div class="eyebrow" id="panel-eyebrow">Steg 1 av 4</div>
             <h2 style="font-size:24px;line-height:1.25;margin-top:8px;" id="panel-title">Bestill og betal</h2>
             <p style="margin-top:10px;font-size:14px;line-height:1.6;color:var(--body-text);" id="panel-desc">Velg prøvepakke og betal med kort eller Klarna. Du får en bekreftelse på e-post og tilgang til din egen pasientportal.</p>
-            <a class="text-link" id="panel-link" href="<?php echo esc_url( home_url( '/har-finns-vi/#karta' ) ); ?>" style="margin-top:14px;display:none;">Se klinikkene på kartet →</a>
+            <a class="text-link" id="panel-link" href="<?php echo esc_url( home_url( '/her-finner-du-oss/#karta' ) ); ?>" style="margin-top:14px;display:none;">Se klinikkene på kartet →</a>
           </div>
         </div>
 
@@ -142,7 +141,7 @@ get_header(); ?>
     <div class="wrap" style="text-align:center;max-width:600px;margin:0 auto;">
       <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Klar?</div>
       <h2 class="heading-lg" style="font-size:32px;line-height:1.2;color:var(--white);">Bestill NIPT i dag</h2>
-      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Trygt, enkelt og pålitelig — hele veien til svaret.</p>
+      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Trygt, enkelt og pålitelig – hele veien til svaret.</p>
       <a href="<?php echo esc_url( home_url( '/' ) ); ?>#priser" class="pill-btn pill-white" style="margin-top:30px;">Se prøvepakker og priser</a>
     </div>
   </section>

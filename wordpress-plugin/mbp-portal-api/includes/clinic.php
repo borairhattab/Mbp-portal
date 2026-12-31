@@ -184,6 +184,21 @@ function mbp_clinic_kit_on_active_order( string $kit_id, int $except_order_id = 
     return ! empty( wc_get_orders( $args ) );
 }
 
+/** Kit som sköterskan sparat i förväg på en annan aktiv order (reserverat, ej registrerat än). Returnerar order-id eller 0. */
+function mbp_clinic_kit_reserved_by( string $kit_id, int $clinic_id, int $except_order_id = 0 ): int {
+    $args = [
+        'type' => 'shop_order', 'status' => [ 'pending', 'processing', 'on-hold', 'completed' ], 'limit' => 1,
+        'meta_key' => '_mbp_clinic_prekit', 'meta_value' => $kit_id, 'return' => 'ids',
+    ];
+    if ( $except_order_id ) $args['exclude'] = [ $except_order_id ];
+    $ids = wc_get_orders( $args );
+    foreach ( (array) $ids as $oid ) {
+        $o = wc_get_order( (int) $oid );
+        if ( $o && (int) $o->get_meta( '_mbp_clinic_id' ) === $clinic_id && (string) $o->get_meta( '_mbp_clinic_sampled_at' ) === '' ) return (int) $oid;
+    }
+    return 0;
+}
+
 /* ---------- Radering: bara det som aldrig använts. Annars avaktiveras (historik och fakturaunderlag ska finnas kvar). ---------- */
 
 /** Användare som aldrig loggat in och inte finns i loggen eller på något kit kan raderas. Annars: stäng av. */
@@ -402,6 +417,11 @@ function mbp_clinic_parse_booking( string $date, string $time, int $now ) {
 function mbp_clinic_patient_booking( WC_Order $order ): ?array {
     $at  = mbp_clinic_booking_at( $order );
     $cid = (int) $order->get_meta( '_mbp_clinic_id' );
+    // Norsk order med annan klinik (kit hem): ingen klinik i klinikportalen, men tiden personalen bokat visas på patientens sida.
+    if ( $at !== null && $cid <= 0 && function_exists( 'mbp_no_is_other_track' ) && mbp_no_is_other_track( $order ) && (string) $order->get_meta( '_mbp_sampling_status' ) !== 'submitted' ) {
+        [ $nm, $ad ] = mbp_no_booking_place( $order );
+        return [ 'at' => $at, 'clinic' => $nm, 'address' => $ad, 'country' => 'Sverige', 'providers' => [] ];
+    }
     if ( $at === null || $cid <= 0 || (string) $order->get_meta( '_mbp_clinic_sampled_at' ) !== '' ) return null;
     $clinic = mbp_clinic_get( $cid );
     if ( ! $clinic || ! (int) $clinic['active'] ) return null;
@@ -432,6 +452,7 @@ function mbp_clinic_format_order( WC_Order $order, bool $full = false ): array {
         'week'        => mbp_clinic_order_week( $order ),
         'hd'          => mbp_clinic_order_hd_status( $order ),
         'kit'         => (string) $order->get_meta( '_mbp_clinic_kit_id' ) ?: null,
+        'prekit'      => (string) $order->get_meta( '_mbp_clinic_sampled_at' ) === '' ? ( (string) $order->get_meta( '_mbp_clinic_prekit' ) ?: null ) : null,
         'sampledAt'   => (string) $order->get_meta( '_mbp_clinic_sampled_at' ) ?: null,
         'bookedAt'    => mbp_clinic_booking_at( $order ),
         'hdSentAt'    => (string) $order->get_meta( '_mbp_hd_sent_at' ) ?: null,

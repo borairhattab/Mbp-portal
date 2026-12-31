@@ -95,6 +95,19 @@ function mbp_mt_mail_templates(): array {
             'outro'   => $p( 'Logg inn på din personlige side (samme lenke som du har fått tidligere på e-post) for å lese den.' ),
             'subject' => 'Melding fra legen din på niptonline.no',
         ],
+        // Bokad tid hos klinikken (personalen eller kliniken har satt tiden)
+        'booking_set' => [
+            'heading' => 'Timen din er bestilt',
+            'intro'   => $hei . $p( 'Vi har bestilt time for prøvetaking for deg.' ) . '{changed_p}'
+                . '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:12px 0 16px;font-size:15px;line-height:1.5;">'
+                . '<tr><td style="padding:2px 14px 2px 0;color:#6b6b6b;">Klinikk</td><td style="padding:2px 0;"><strong>{clinic}</strong></td></tr>'
+                . '<tr><td style="padding:2px 14px 2px 0;color:#6b6b6b;">Adresse</td><td style="padding:2px 0;">{address}</td></tr>'
+                . '<tr><td style="padding:2px 14px 2px 0;color:#6b6b6b;">Tid</td><td style="padding:2px 0;"><strong>{when}</strong></td></tr>'
+                . '</table>',
+            'btn'     => 'Til min NIPT-side',
+            'outro'   => $p( '{bring}' ) . $p( 'Passer ikke tidspunktet? Skriv til oss i chatten på din personlige side, så finner vi en ny tid.' ),
+            'subject' => 'Timen din er bestilt – niptonline.no',
+        ],
         // Remiss / provsvar / Det stora ögonblicket
         'referral_ready' => [
             'heading' => 'Henvisningen din er klar',
@@ -141,6 +154,9 @@ function mbp_mt_mail( $order, string $key, array $v = [] ): ?array {
         'onum'  => esc_html( (string) ( $v['onum'] ?? $order->get_order_number() ) ),
         'link'  => esc_url( (string) ( $v['link'] ?? '' ) ),
     ];
+    // Extra, redan escapeade värden (t.ex. bokningsmejlet: clinic, address, when, bring, changed).
+    foreach ( [ 'clinic', 'address', 'when', 'bring' ] as $k ) $vars[ $k ] = (string) ( $v[ $k ] ?? '' );
+    $vars['changed_p'] = ! empty( $v['changed'] ) ? '<p>' . (string) $v['changed'] . '</p>' : '';
     $out = [];
     foreach ( $all[ $key ] as $field => $tpl ) $out[ $field ] = mbp_mt_fill( $tpl, $vars );
     // Rubrik och ämne är ren text (inte html): ta bort entiteter som onum/first kan ha fått.

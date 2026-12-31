@@ -38,6 +38,13 @@ export const SEGMENTS: { key: Segment; label: string; accent: string; soft: stri
 /** Norska niptonline-ordrar har en egen flik i orderlistan. */
 export const isNoOrder = (o: Order): boolean => o.brand === 'niptonline' && o.market === 'NO'
 
+/** "Klinik, Ort" för patientens klinikval på en norsk order (ort utelämnas om den redan står i namnet). Tom sträng om inget val finns. */
+export const noClinicLabel = (o: Order): string => {
+  const c = o.noClinic
+  if (!c || !c.name) return ''
+  return c.ort && !c.name.toLowerCase().includes(c.ort.toLowerCase()) ? `${c.name}, ${c.ort}` : c.name
+}
+
 /** Delen en order hör till i översikten (norska niptonline-ordrar är en egen del). */
 export const segmentOf = (o: Order): Segment => isNoOrder(o) ? 'niptonline_no' : brandOf(o)
 
@@ -71,8 +78,16 @@ export const NIPT_STAGE: Record<NiptStage, { label: string; bg: string; fg: stri
 export const niptProgressLabel = (p: { hdStatus?: string; samplingStatus?: string; niptResultDeliveredAt?: string | null }): string =>
   NIPT_STAGE[niptProgressStage(p)].label
 
-export const statusLabel = (status: import('../types').OrderStatus, brand: Brand | undefined, fallback: string): string =>
-  brand === 'niptonline' && status === 'fardighbehandlad' ? 'Provkit skickat' : fallback
+/** Norsk order kopplad till en klinik (Strömstad): inget kit skickas hem, "färdigbehandlad" betyder provtaget på kliniken. */
+export const isClinicTrack = (o: { brand?: string | null; market?: string | null; clinicId?: number | null }): boolean =>
+  o.brand === 'niptonline' && o.market === 'NO' && !!o.clinicId
+
+/** Norsk order där patienten valt annan klinik: kit skickas hem (samma flöde som svenska ordrar). */
+export const isOtherTrack = (o: { brand?: string | null; market?: string | null; clinicId?: number | null; noClinic?: { mode?: string } | null }): boolean =>
+  o.brand === 'niptonline' && o.market === 'NO' && !o.clinicId && o.noClinic?.mode === 'other'
+
+export const statusLabel = (status: import('../types').OrderStatus, brand: Brand | undefined, fallback: string, clinicTrack = false): string =>
+  brand === 'niptonline' && status === 'fardighbehandlad' ? (clinicTrack ? 'Provtaget på kliniken' : 'Provkit skickat') : fallback
 
 /** Provitalia-ärendets steg (visas som statuschip i stället för WooCommerce-status). */
 export const PROVITALIA_STAGE: Record<string, { label: string; bg: string; fg: string }> = {

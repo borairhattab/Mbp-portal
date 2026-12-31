@@ -99,7 +99,6 @@ function mbp_portal_register_order_routes(): void {
 /* ---------- Format helpers ---------- */
 
 function mbp_portal_format_order( WC_Order $order ): array {
-    $attr = mbp_portal_attr_portal_fields( $order, mbp_portal_attr_viewer_is_owner() );
     $items = [];
     foreach ( $order->get_items() as $item ) {
         $product = $item->get_product();
@@ -217,6 +216,8 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'clinicSampledAt'     => $order->get_meta( '_mbp_clinic_sampled_at' ) ?: null,
         'clinicBookedAt'      => function_exists( 'mbp_clinic_booking_at' ) ? mbp_clinic_booking_at( $order ) : null,
         'clinicBookedBy'      => (string) $order->get_meta( '_mbp_clinic_booked_by' ) ?: null,
+        // Norska ordrar: klinikvalet från kassan (lista och orderdetalj) och om patienten vill ha hjälp med tidbokning.
+        'noClinic'            => function_exists( 'mbp_no_clinic_choice_view' ) ? mbp_no_clinic_choice_view( $order ) : null,
         'niptProcessSentAt'   => $order->get_meta( '_mbp_nipt_token_sent_at' ) ?: null,
         'niptLastSeenAt'      => $order->get_meta( '_mbp_nipt_last_seen_at' ) ?: null,
         'niptResultDeliveredAt' => $order->get_meta( '_mbp_nipt_result_delivered_at' ) ?: null,
@@ -260,11 +261,7 @@ function mbp_portal_format_order( WC_Order $order ): array {
         // Paketbyten (uppgradering/nedgradering) på ordern, äldst först. Se includes/package-change.php.
         'packageChanges'  => function_exists( 'mbp_pkg_changes_public' ) ? mbp_pkg_changes_public( $order ) : [],
         // Bara en flagga – själva gclid lämnar aldrig servern till portalen.
-        'fromAds'         => mbp_portal_attr_from_ads( $order ),
-        // Första/sista annonsklicket: bara för ägare (annars null). Se niptonline-attribution.php.
-        'attribution'     => $attr['attribution'],
-        'adCampaign'      => $attr['adCampaign'],
-        'adTerm'          => $attr['adTerm'],
+        'fromAds'         => mbp_portal_gclid_from_ads( $order ),
         // Ekonomi: markerad som test (räknas inte i översiktens siffror). Sätts bara av ägare, se finance.php.
         'financeExcluded' => (bool) $order->get_meta( '_mbp_finance_exclude' ),
         'flaggad'         => (bool) $order->get_meta( '_mbp_portal_flagged' ),
@@ -1223,12 +1220,15 @@ function mbp_portal_set_dr_portal( WP_REST_Request $req ): WP_REST_Response|WP_E
     $sent  = null === $param ? true : rest_sanitize_boolean( $param );
     $had   = (string) $order->get_meta( '_mbp_dr_portal_at' );
 
-    $state = static function ( WC_Order $o ): array {
+    $state = static function ( WC_Order $o ) use ( &$extra ): array {
         return [
             'drPortalAt' => (string) $o->get_meta( '_mbp_dr_portal_at' ) ?: null,
             'drPortalBy' => (string) $o->get_meta( '_mbp_dr_portal_by' ) ?: null,
+            'status'     => mbp_portal_map_wc_status( $o->get_status() ),
+            'warning'    => $extra['warning'] ?? null,
         ];
     };
+    $extra = [];
 
     if ( ( $sent && $had !== '' ) || ( ! $sent && $had === '' ) ) {
         return rest_ensure_response( $state( $order ) );
@@ -1249,6 +1249,12 @@ function mbp_portal_set_dr_portal( WP_REST_Request $req ): WP_REST_Response|WP_E
         $operator['name']
     ), false );
     mbp_portal_write_extended_log( $sent ? 'DR-PORTAL-SATT' : 'DR-PORTAL-BORTTAGEN', $order->get_id(), $operator );
+
+    // Norska klinikordrar (Strömstad): överförd till Dr.Portal = färdigbehandlad i samma svep, utan kundmejl (includes/no-spar.php).
+    if ( function_exists( 'mbp_no_dr_portal_completes' ) ) {
+        $extra = mbp_no_dr_portal_completes( $order, $sent, (string) $operator['name'] );
+        if ( ! empty( $extra['warning'] ) ) $order->add_order_note( $extra['warning'], false );
+    }
 
     return rest_ensure_response( $state( $order ) );
 }

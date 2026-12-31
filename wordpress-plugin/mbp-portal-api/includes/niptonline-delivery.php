@@ -507,7 +507,7 @@ function mbp_dl_rest_patient_pdf( WP_REST_Request $req, string $slot = 'pdf' ) {
         $locked = mbp_dl_record_fail( $order, $k['scope'] );
         mbp_portal_write_extended_log( 'NIPT-LEVERANS-' . $k['log'] . '-FEL-PNR', $order->get_id(), mbp_dl_patient_actor() );
         return new WP_Error( $locked ? 'mbp_dl_locked' : 'mbp_dl_wrong_pnr',
-            $locked ? 'Nedladdningen är spärrad efter flera felaktiga försök. Kontakta oss så hjälper vi dig.' : 'Personnumret stämmer inte. Ange 10 siffror utan bindestreck.',
+            $locked ? 'Nedladdningen är spärrad efter flera felaktiga försök. Kontakta oss så hjälper vi dig.' : ( function_exists( 'mbp_no_wrong_pnr_text' ) ? mbp_no_wrong_pnr_text( $order ) : 'Personnumret stämmer inte. Ange 10 siffror utan bindestreck.' ),
             [ 'status' => $locked ? 423 : 403 ] );
     }
 
@@ -782,7 +782,7 @@ function mbp_dl_rv_gate( WP_REST_Request $req, string $action ) {
         $locked = mbp_dl_record_fail( $o, 'rv' );
         mbp_portal_write_extended_log( 'NIPT-REVEAL-FEL-PNR', $o->get_id(), mbp_dl_patient_actor() );
         return new WP_Error( $locked ? 'mbp_rv_locked' : 'mbp_rv_wrong_pnr',
-            $locked ? 'Sidan är spärrad efter flera felaktiga försök. Kontakta oss så hjälper vi dig.' : 'Personnumret stämmer inte. Ange 10 siffror utan bindestreck.',
+            $locked ? 'Sidan är spärrad efter flera felaktiga försök. Kontakta oss så hjälper vi dig.' : ( function_exists( 'mbp_no_wrong_pnr_text' ) ? mbp_no_wrong_pnr_text( $o ) : 'Personnumret stämmer inte. Ange 10 siffror utan bindestreck.' ),
             [ 'status' => $locked ? 423 : 403 ] );
     }
     return [ $o, 'main' ];

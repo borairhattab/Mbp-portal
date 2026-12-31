@@ -28,6 +28,7 @@ function mbp_portal_register_clinic_routes(): void {
     $r( '/clinic/patients/(?P<id>\d+)/pnr',       'POST', 'mbp_clinic_route_pnr',            'mbp_clinic_auth_required' );
     $r( '/clinic/patients/(?P<id>\d+)/hd-send',   'POST', 'mbp_clinic_route_hd_send',        'mbp_clinic_auth_required' );
     $r( '/clinic/patients/(?P<id>\d+)/sample',    'POST', 'mbp_clinic_route_sample',         'mbp_clinic_auth_required' );
+    $r( '/clinic/patients/(?P<id>\d+)/prekit',    'POST', 'mbp_clinic_route_prekit',         'mbp_clinic_auth_required' );
     $r( '/clinic/patients/(?P<id>\d+)/undo',      'POST', 'mbp_clinic_route_undo',           'mbp_clinic_auth_required' );
     $r( '/clinic/kits',                           'GET',  'mbp_clinic_route_kits',           'mbp_clinic_auth_required' );
     $r( '/clinic/report',                         'GET',  'mbp_clinic_route_report',         'mbp_clinic_auth_required' );
@@ -386,6 +387,7 @@ function mbp_clinic_route_booking( WP_REST_Request $req ) {
     $order->add_order_note( sprintf( 'Bokad tid hos kliniken satt av %s (%s): %s%s.', $cname, $label, $at, $old ? ' (var ' . $old . ')' : '' ), false );
     $order->save();
     mbp_clinic_audit( $user, 'BOOKING_SET', $order->get_id(), $at . ( $old ? ' (var ' . $old . ')' : '' ) );
+    if ( function_exists( 'mbp_no_after_booking_set' ) ) mbp_no_after_booking_set( $order, $at, $old );   // norska ordrar: bokningsmejl + släck bokningshjälp
     return rest_ensure_response( [ 'bookedAt' => $at ] );
 }
 
@@ -428,6 +430,42 @@ function mbp_clinic_route_pnr( WP_REST_Request $req ) {
     return rest_ensure_response( mbp_clinic_format_order( $order, true ) );
 }
 
+/* ---------- Kit sparas i förväg (reserveras för patienten), provtagningen registreras först när provet är taget ---------- */
+
+function mbp_clinic_route_prekit( WP_REST_Request $req ) {
+    $user      = mbp_clinic_current_user();
+    $clinic_id = (int) $user['clinic_id'];
+    $order     = mbp_clinic_get_order( (int) $req['id'], $clinic_id );
+    if ( ! $order ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Patienten hittades inte.', 404 );
+    if ( (string) $order->get_meta( '_mbp_clinic_sampled_at' ) !== '' ) return mbp_clinic_err( 'mbp_clinic_already', 'Provtagningen är redan registrerad.', 409 );
+
+    $kit_id = trim( (string) $req->get_param( 'kitId' ) );
+    $old    = (string) $order->get_meta( '_mbp_clinic_prekit' );
+    if ( $kit_id === '' ) {   // tar bort förvalet
+        if ( $old !== '' ) {
+            $order->delete_meta_data( '_mbp_clinic_prekit' );
+            $order->add_order_note( sprintf( 'Förvalt provkit %s borttaget av %s.', $old, mbp_clinic_user_label( $user ) ), false );
+            $order->save();
+            mbp_clinic_audit( $user, 'KIT_UNRESERVED', $order->get_id(), 'kit ' . $old );
+        }
+        return rest_ensure_response( mbp_clinic_format_order( $order, true ) );
+    }
+    if ( ! mbp_clinic_kit_id_valid( $kit_id ) ) return mbp_clinic_err( 'mbp_clinic_bad_kit', 'Ogiltigt provkit-ID.' );
+    $kit = mbp_clinic_kit_get( $kit_id );
+    if ( ! $kit || (int) $kit['clinic_id'] !== $clinic_id ) return mbp_clinic_err( 'mbp_clinic_bad_kit', 'Provkitet finns inte i er lista. Välj ett kit ur rullistan.', 404 );
+    if ( $kit['status'] !== 'assigned' ) return mbp_clinic_err( 'mbp_clinic_kit_used', 'Provkitet är redan använt eller återtaget.', 409 );
+    if ( mbp_clinic_kit_on_active_order( $kit_id, $order->get_id() ) ) return mbp_clinic_err( 'mbp_clinic_kit_used', 'Provkitet är redan registrerat på en annan order.', 409 );
+    if ( mbp_clinic_kit_reserved_by( $kit_id, $clinic_id, $order->get_id() ) ) return mbp_clinic_err( 'mbp_clinic_kit_reserved', 'Provkitet är redan sparat för en annan patient. Välj ett annat.', 409 );
+
+    if ( $old !== $kit_id ) {
+        $order->update_meta_data( '_mbp_clinic_prekit', $kit_id );
+        $order->add_order_note( sprintf( 'Provkit %s sparat i förväg av %s (provtagningen är inte registrerad än).', $kit_id, mbp_clinic_user_label( $user ) ), false );
+        $order->save();
+        mbp_clinic_audit( $user, 'KIT_RESERVED', $order->get_id(), 'kit ' . $kit_id . ( $old !== '' ? ' (bytte från ' . $old . ')' : '' ) );
+    }
+    return rest_ensure_response( mbp_clinic_format_order( $order, true ) );
+}
+
 /* ---------- Provtagningen registreras ---------- */
 
 function mbp_clinic_route_sample( WP_REST_Request $req ) {
@@ -447,6 +485,7 @@ function mbp_clinic_route_sample( WP_REST_Request $req ) {
     if ( ! $kit || (int) $kit['clinic_id'] !== $clinic_id ) return mbp_clinic_err( 'mbp_clinic_bad_kit', 'Provkitet finns inte i er lista. Välj ett kit ur rullistan.', 404 );
     if ( $kit['status'] !== 'assigned' ) return mbp_clinic_err( 'mbp_clinic_kit_used', 'Provkitet är redan använt eller återtaget.', 409 );
     if ( mbp_clinic_kit_on_active_order( $kit_id, $order->get_id() ) ) return mbp_clinic_err( 'mbp_clinic_kit_used', 'Provkitet är redan registrerat på en annan order.', 409 );
+    if ( mbp_clinic_kit_reserved_by( $kit_id, $clinic_id, $order->get_id() ) ) return mbp_clinic_err( 'mbp_clinic_kit_reserved', 'Provkitet är sparat i förväg för en annan patient. Välj ett annat.', 409 );
 
     // Tar kitet atomärt så att två samtidiga registreringar inte kan använda samma kit.
     $now  = current_time( 'mysql' );
@@ -468,6 +507,7 @@ function mbp_clinic_route_sample( WP_REST_Request $req ) {
     $order->update_meta_data( '_mbp_sampling_submitted_at', $now );
     $order->update_meta_data( '_mbp_clinic_sampled_at', $now );
     $order->update_meta_data( '_mbp_clinic_sampled_by', (int) $user['id'] );
+    $order->delete_meta_data( '_mbp_clinic_prekit' );   // förvalet är förbrukat
     $order->add_order_note( sprintf( 'Provtagning registrerad av %s (%s): provkit %s, %s %s.', $cname, mbp_clinic_user_label( $user ), $kit_id, wp_date( 'Y-m-d' ), wp_date( 'H:i' ) ), false );
     $order->save();
 
@@ -519,12 +559,22 @@ function mbp_clinic_route_kits( WP_REST_Request $req ) {
         "SELECT kit_id, status, used_at, order_id FROM {$wpdb->prefix}mbp_clinic_kits WHERE clinic_id = %d AND status IN ('assigned','used') ORDER BY status ASC, kit_id ASC LIMIT 1000",
         (int) $user['clinic_id']
     ), ARRAY_A ) ?: [];
+    // Kit som sparats i förväg för en patient (ej registrerat än): visas som reserverade och kan inte väljas för någon annan.
+    $reserved = [];
+    $res = wc_get_orders( [ 'type' => 'shop_order', 'status' => [ 'pending', 'processing', 'on-hold', 'completed' ], 'limit' => 500,
+        'meta_query' => [ [ 'key' => '_mbp_clinic_prekit', 'compare' => 'EXISTS' ] ], 'return' => 'objects' ] );
+    foreach ( (array) $res as $o ) {
+        if ( (int) $o->get_meta( '_mbp_clinic_id' ) !== (int) $user['clinic_id'] || (string) $o->get_meta( '_mbp_clinic_sampled_at' ) !== '' ) continue;
+        $k = (string) $o->get_meta( '_mbp_clinic_prekit' );
+        if ( $k !== '' ) $reserved[ $k ] = [ 'orderId' => $o->get_id(), 'patient' => trim( $o->get_billing_first_name() . ' ' . $o->get_billing_last_name() ) ];
+    }
     $out = []; $stock = 0;
     foreach ( $rows as $r ) {
         $who = null;
         if ( $r['status'] === 'used' && $r['order_id'] ) { $o = wc_get_order( (int) $r['order_id'] ); if ( $o ) $who = trim( $o->get_billing_first_name() . ' ' . $o->get_billing_last_name() ); }
         if ( $r['status'] === 'assigned' ) $stock++;
-        $out[] = [ 'kitId' => $r['kit_id'], 'status' => $r['status'], 'usedAt' => $r['used_at'], 'patient' => $who ];
+        $rv = $r['status'] === 'assigned' ? ( $reserved[ $r['kit_id'] ] ?? null ) : null;
+        $out[] = [ 'kitId' => $r['kit_id'], 'status' => $r['status'], 'usedAt' => $r['used_at'], 'patient' => $who, 'reservedOrderId' => $rv ? $rv['orderId'] : null, 'reservedFor' => $rv ? $rv['patient'] : null ];
     }
     return rest_ensure_response( [ 'kits' => $out, 'inStock' => $stock ] );
 }
@@ -860,7 +910,9 @@ function mbp_clinic_staff_order_booking( WP_REST_Request $req ) {
     $order = wc_get_order( (int) $req['id'] );
     if ( ! $order || is_a( $order, 'WC_Order_Refund' ) || $order->get_meta( '_mbp_brand' ) !== 'niptonline' ) return mbp_clinic_err( 'mbp_clinic_not_found', 'Ordern hittades inte.', 404 );
     $cid = (int) $order->get_meta( '_mbp_clinic_id' );
-    if ( $cid <= 0 ) return mbp_clinic_err( 'mbp_clinic_no_clinic', 'Ordern har ingen vald klinik. Välj klinik först.', 409 );
+    // Annan klinik (kit hem): ingen klinik i klinikportalen, men personalen kan ändå boka åt patienten (valet från kassan gäller).
+    $other = $cid <= 0 && function_exists( 'mbp_no_is_other_track' ) && mbp_no_is_other_track( $order );
+    if ( $cid <= 0 && ! $other ) return mbp_clinic_err( 'mbp_clinic_no_clinic', 'Ordern har ingen vald klinik. Välj klinik först.', 409 );
     if ( (string) $order->get_meta( '_mbp_clinic_sampled_at' ) !== '' ) return mbp_clinic_err( 'mbp_clinic_sampled', 'Kliniken har redan registrerat provtagning på ordern.', 409 );
     if ( in_array( $order->get_status(), [ 'cancelled', 'refunded', 'failed' ], true ) ) return mbp_clinic_err( 'mbp_clinic_closed', 'Ordern är avbruten eller återbetald.', 409 );
     $operator = mbp_portal_get_current_user();
@@ -871,7 +923,7 @@ function mbp_clinic_staff_order_booking( WP_REST_Request $req ) {
         $order->delete_meta_data( '_mbp_clinic_booked_at' ); $order->delete_meta_data( '_mbp_clinic_booked_by' ); $order->delete_meta_data( '_mbp_clinic_booked_set_at' );
         $order->add_order_note( sprintf( 'Bokad tid hos kliniken borttagen av %s (var %s).', $operator['name'], $old ), false );
         $order->save();
-        mbp_clinic_audit( null, 'BOOKING_CLEARED', $order->get_id(), 'Var ' . $old, $cid, 'staff:' . $operator['name'] );
+        if ( $cid > 0 ) mbp_clinic_audit( null, 'BOOKING_CLEARED', $order->get_id(), 'Var ' . $old, $cid, 'staff:' . $operator['name'] );
         mbp_portal_write_extended_log( 'KLINIK-TID-BORTTAGEN', $order->get_id(), $operator );
         return rest_ensure_response( [ 'bookedAt' => null, 'bookedBy' => null ] );
     }
@@ -884,7 +936,8 @@ function mbp_clinic_staff_order_booking( WP_REST_Request $req ) {
     $order->update_meta_data( '_mbp_clinic_booked_set_at', current_time( 'mysql' ) );
     $order->add_order_note( sprintf( 'Bokad tid hos kliniken satt av %s: %s%s.', $operator['name'], $at, $old ? ' (var ' . $old . ')' : '' ), false );
     $order->save();
-    mbp_clinic_audit( null, 'BOOKING_SET', $order->get_id(), $at . ( $old ? ' (var ' . $old . ')' : '' ), $cid, 'staff:' . $operator['name'] );
+    if ( $cid > 0 ) mbp_clinic_audit( null, 'BOOKING_SET', $order->get_id(), $at . ( $old ? ' (var ' . $old . ')' : '' ), $cid, 'staff:' . $operator['name'] );
     mbp_portal_write_extended_log( 'KLINIK-TID-SATT', $order->get_id(), $operator );
+    if ( function_exists( 'mbp_no_after_booking_set' ) ) mbp_no_after_booking_set( $order, $at, $old );   // norska ordrar: bokningsmejl + släck bokningshjälp
     return rest_ensure_response( [ 'bookedAt' => $at, 'bookedBy' => (string) $operator['name'] ] );
 }

@@ -38,7 +38,7 @@ Kärnidén: **en** WooCommerce-installation och **en** portal för båda varumä
 | wp-admin | Ja – används för ordrar, produkter, rapporter | Ja, separat – används för innehåll (sidor), cookie-banner, statistikruta |
 | Tema | Blocksy 2.1.35 + barntema `Blocksy-child` (+ Elementor) | Eget tema `niptonline` (84 filer, byggt för projektet) |
 | Egna plugins | `mbp-portal-api` 1.0.0, `mbp-pnr-secure` 1.1.0, `mbp-tack-giddir` 1.0.0 | `niptonline-checkout` 0.10.10 |
-| Mu-plugins | `mbp-pnr-report` (rapportsidan), `mbp-ads-conversions`, `mbp-log-test`, `noindex-integritetspolicy` | `niptonline-umami-session-utm`, `noindex-integritetspolicy` |
+| Mu-plugins | `mbp-pnr-report` (rapportsidan), `mbp-log-test`, `noindex-integritetspolicy` | `niptonline-umami-session-utm`, `noindex-integritetspolicy` |
 | Övriga plugins | WooPayments 10.7.1, WooCommerce Stripe Gateway 10.9.0, Complianz, iubenda, Easy WP SMTP, Jetpack, Code Snippets, GTM Server Side, Google Listings & Ads, WPForms, Loco Translate m.fl. | Complianz, Easy WP SMTP, W3 Total Cache, SVG Support |
 | Betalning | **WooPayments** (kort + Klarna) | **Stripe** (eget konto, egen integration – se 4) |
 | Hosting | Simply.com (SSH `ssh.simply.com`, WP i `public_html`) | Simply.com (SSH `ssh.simply.com`, WP i `/var/www/niptonline.se/public_html`) |
@@ -108,9 +108,9 @@ På niptonline.se finns bara `NIPTCO_STRIPE_PK` (publik), `NIPTCO_STATS_KEY` och
 
 Egna databastabeller (prefix `clk12e5923834_`): `mbp_portal_users`, `mbp_portal_access_log`, `mbp_portal_order_events`, `mbp_portal_messages`, `mbp_portal_catalog`, `mbp_deviation_reports`. Allt övrigt är WooCommerce/WordPress (ordrar i HPOS-tabellerna `wc_orders*`).
 
-**Annonsattribution (deployad avstängd 2026-10-25, se `annonsattribution-plan.md`):** första och sista annonsklicket (kampanj, annonsens sökord, matchtyp, landningssida m.m.) sparas som ordermeta `_mbp_attr_first`/`_mbp_attr_last` (JSON) bara om kunden godkänt marknadsföringscookies. Webbläsaren sparar `niptco_first_touch`/`niptco_last_touch` i localStorage (90 dagar, `site.js`), kassan skickar dem vid betalning, `create-payment` sanerar mot vitlista (`includes/niptonline-attribution.php`). Bara rollen `agare` får fälten i portalen. Funktionen styrs av `ATTR_ENABLED` i `site.js` (avstängd) och kan testas i en enskild webbläsare med `localStorage.setItem('niptco_attr_test','1')`. Gallring dagligen (`mbp_attr_gallring_daily`): attribution 24 månader, `_mbp_gclid` 90 dagar (flaggan `_mbp_from_ads` behåller "Annons"-märket). Raderas även via WooCommerce dataraderingsverktyg.
+**Google Ads-klick-ID (gclid) på ordern:** kassan skickar `gclid` (från localStorage `niptco_gclid`, 90 dagar, bara efter marknadsföringssamtycke) och `create-payment` sparar det som `_mbp_gclid`. Det ger "Annons"-märket i portalen (`fromAds`) och annonsintäkten i Ekonomi; klick-id:t visas aldrig i portalen. Gallring dagligen (`mbp_attr_gallring_daily`, `includes/niptonline-gclid.php`): `_mbp_gclid` efter 90 dagar, flaggan `_mbp_from_ads` behåller märket. Raderas även via WooCommerce dataraderingsverktyg. (Annonsattributionen med första/sista annonsklicket, `_mbp_attr_*`, byggdes 2026-10-25 men slogs aldrig på och togs bort 2026-12-30, se `annonsattribution-plan.md`.)
 
-Schemalagt: `mbp_monthly_log_archive` (arkiverar åtkomstloggar), `mbp_attr_gallring_daily` (gallring av annonsattribution). Stripe-reservvägar bygger på webhook + poll, inte på cron.
+Schemalagt: `mbp_monthly_log_archive` (arkiverar åtkomstloggar), `mbp_attr_gallring_daily` (gallring av gclid på ordern). Stripe-reservvägar bygger på webhook + poll, inte på cron.
 
 ## 8. E-post
 
@@ -162,7 +162,7 @@ Vad som jämförs (status 2026-10-23: allt identiskt):
 |---|---|
 | MBP: plugin `mbp-portal-api` | `wordpress-plugin/mbp-portal-api/` (undantag: `data/klinisk-kemi.json`, se `analyskatalog.md`) |
 | MBP: plugins `mbp-tack-giddir`, `mbp-pnr-secure` | `wordpress-plugin/mbp-tack-giddir/`, `wordpress-plugin/mbp-pnr-secure/` |
-| MBP: mu-plugins (`mbp-pnr-report`, `mbp-ads-conversions`, …) | `wordpress-plugin/mu-plugins/` |
+| MBP: mu-plugins (`mbp-pnr-report`, …) | `wordpress-plugin/mu-plugins/` |
 | MBP: barntema `Blocksy-child` | `wordpress-theme/Blocksy-child/` |
 | niptonline.se: plugin `niptonline-checkout` | `wordpress-plugin/niptonline-checkout/` |
 | niptonline.se: tema `niptonline` | `wordpress-theme/niptonline/` |

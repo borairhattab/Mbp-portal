@@ -10,7 +10,7 @@
           Tilgjengelig fosterdiagnostikk for gravide i Norge
         </h1>
         <p class="hero-anim-3" style="margin-top:18px;font-size:16px;line-height:1.6;">
-          Vi er en digital tjeneste — slik at gravide i Norge, også på mindre steder, får tilgang til avanserte undersøkelsesmetoder.
+          Vi er en digital tjeneste – slik at gravide i Norge, også på mindre steder, får tilgang til avanserte undersøkelsesmetoder.
         </p>
       </div>
     </div>
@@ -32,7 +32,7 @@
     <div class="wrap" style="max-width:980px;">
       <div class="reveal" style="max-width:680px;">
         <div class="eyebrow" style="margin-bottom:14px;">Dette får du hos oss, men ikke i Norge</div>
-        <h2 class="heading-lg" style="font-size:32px;line-height:1.22;">En kort reise til Sverige — mye mer informasjon om barnet ditt</h2>
+        <h2 class="heading-lg" style="font-size:32px;line-height:1.22;">En kort reise til Sverige – mye mer informasjon om barnet ditt</h2>
         <p style="margin-top:18px;font-size:16px;line-height:1.65;color:var(--body-text);">I Norge gjelder NIPT til gravide flest bare trisomi 13, 18 og 21. Med utvidet NIPT hos oss kan du i tillegg få vite om:</p>
       </div>
       <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;margin-top:28px;">
@@ -53,7 +53,7 @@
           <p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--body-text);">I Pro. 92 syndromer, blant annet DiGeorge.</p>
         </div>
       </div>
-      <p class="reveal" style="margin-top:14px;font-size:12.5px;line-height:1.6;color:var(--body-text);">Ved tvillingsvangerskap inngår ikke kjønnskromosomavvik, og kjønnet oppgis ikke for hvert foster. NIPT er en screeningtest — et avvikende svar må alltid bekreftes med en diagnostisk prøve.</p>
+      <p class="reveal" style="margin-top:14px;font-size:12.5px;line-height:1.6;color:var(--body-text);">Ved tvillingsvangerskap inngår ikke kjønnskromosomavvik, og kjønnet oppgis ikke for hvert foster. NIPT er en screeningtest – et avvikende svar må alltid bekreftes med en diagnostisk prøve.</p>
       <div class="reveal" style="margin-top:28px;"><a href="<?php echo esc_url( home_url( '/nipt-pris/' ) ); ?>" class="pill-btn nipt-btn nipt-btn--primary">Se prøvepakker og priser</a></div>
     </div>
   </section>
@@ -111,7 +111,7 @@
       <div class="eyebrow reveal" style="margin-bottom:16px;">Slik fungerer den digitale modellen vår</div>
       <h2 class="heading-lg reveal" style="font-size:30px;line-height:1.25;margin-bottom:32px;max-width:520px;">Bestill hjemmefra, ta prøven i Sverige</h2>
       <div class="reveal" style="display:flex;flex-direction:column;gap:20px;">
-        <p style="font-size:15px;line-height:1.7;">Du bestiller testen på nett og velger klinikk i Sverige. I Strömstad (kun mandager) ligger prøvesettet klart for deg. Til andre klinikker får du det sendt gratis hjem til Norge — husk å ta det med til prøvetakingen.</p>
+        <p style="font-size:15px;line-height:1.7;">Du bestiller testen på nett og velger klinikk i Sverige. I Strömstad (kun mandager) ligger prøvesettet klart for deg. Til andre klinikker får du det sendt gratis hjem til Norge – husk å ta det med til prøvetakingen.</p>
         <p style="font-size:15px;line-height:1.7;">Noen klinikker har drop-in, andre krever timebestilling, så sjekk dette før du reiser. Finner du ingen klinikk som passer, hjelper vi deg.</p>
       </div>
     </div>
@@ -136,7 +136,7 @@
         <div class="usp-p-item">
           <span class="usp-p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3.2v5.1c0 4.7-3.2 8.4-7.5 10.4-4.3-2-7.5-5.7-7.5-10.4V6.2L12 3Z"/><path d="M8.6 12.2l2.4 2.4 4.6-4.8"/></svg></span>
           <h3 class="usp-p-t">Akkreditert laboratorium</h3>
-          <p class="usp-p-b">Analysene gjøres av samarbeidspartneren vår Life Genomics i Gøteborg — et akkreditert laboratorium som har utført titusenvis av NIPT siden 2014.</p>
+          <p class="usp-p-b">Analysene gjøres av samarbeidspartneren vår Life Genomics i Gøteborg – et akkreditert laboratorium som har utført titusenvis av NIPT-tester siden 2014.</p>
         </div>
         <div class="usp-p-item">
           <span class="usp-p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11.5H9.5L5 20.5V5Z"/><path d="M12 8v5M9.5 10.5h5"/></svg></span>
@@ -152,10 +152,10 @@
     <div class="wrap" style="text-align:center;max-width:560px;margin:0 auto;">
       <div class="eyebrow" style="color:var(--rose-pale);margin-bottom:18px;justify-content:center;display:flex;">Kontakt</div>
       <h2 class="heading-lg" style="font-size:32px;line-height:1.2;color:var(--white);">Vi er her for deg</h2>
-      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Har du spørsmål om testen, bestillingen eller noe annet? Send oss en e-post — vi svarer innen 24 timer, alle dager hele året.</p>
+      <p style="margin-top:18px;font-size:16px;line-height:1.6;color:rgba(255,255,255,0.82);">Har du spørsmål om testen, bestillingen eller noe annet? Send oss en e-post – vi svarer innen 24 timer, alle dager hele året.</p>
       <a href="mailto:info@niptonline.se" class="pill-btn pill-white" style="margin-top:30px;">info@niptonline.se</a>
-      <p style="margin:18px 0 0;"><a href="<?php echo esc_url( home_url( '/patientportalen/' ) ); ?>" style="font-size:14px;font-weight:600;color:var(--white);text-decoration:underline;">Til pasientportalen &rarr;</a></p>
-      <p style="margin:30px auto 0;max-width:460px;font-size:14px;line-height:1.65;color:rgba(255,255,255,0.72);font-style:italic;">Obs! Har du bestilt NIPT og trenger å kontakte oss, er det enklest via pasientportalen. Der kan du skrive melding direkte til den ansvarlige legen din. Lenken til pasientportalen finner du i ordrebekreftelsen du fikk på e-post.</p>
+      <p style="margin:18px 0 0;"><a href="<?php echo esc_url( home_url( '/pasientportalen/' ) ); ?>" style="font-size:14px;font-weight:600;color:var(--white);text-decoration:underline;">Til pasientportalen &rarr;</a></p>
+      <p style="margin:30px auto 0;max-width:460px;font-size:14px;line-height:1.65;color:rgba(255,255,255,0.72);font-style:italic;">Obs! Har du bestilt NIPT og trenger å kontakte oss, er det enklest via pasientportalen. Der kan du skrive melding direkte til legen din. Lenken til pasientportalen finner du i ordrebekreftelsen du fikk på e-post.</p>
     </div>
   </section>
 <?php get_footer(); ?>

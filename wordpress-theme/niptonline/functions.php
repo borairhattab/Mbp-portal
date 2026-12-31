@@ -10,6 +10,7 @@ require get_template_directory() . '/niptonline-provio-sync.php';
 require get_template_directory() . '/landing-components.php';
 require get_template_directory() . '/faktakollen-template.php';
 require get_template_directory() . '/geo-no.php';
+require get_template_directory() . '/cmplz-fixes.php';
 
 add_action( 'wp_enqueue_scripts', 'niptonline_assets' );
 function niptonline_assets() {

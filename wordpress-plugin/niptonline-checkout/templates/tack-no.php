@@ -64,7 +64,7 @@ $niptco_mail = defined( 'NIPTCO_CONTACT_EMAIL' ) ? NIPTCO_CONTACT_EMAIL : 'info@
               <span class="niptco-step-num">05</span>
               <div>
                 <div class="st">Du får svaret</div>
-                <div class="sd">Svaret leveres i den krypterte pasientportalen din innen 6–10 virkedager. Ved forhøyet sannsynlighet bestiller vi et digitalt legemøte for å gå gjennom resultatet.</div>
+                <div class="sd">Svaret leveres i den krypterte pasientportalen din innen 6–10 virkedager. Ved forhøyet risiko bestiller vi et digitalt legemøte for å gå gjennom resultatet.</div>
               </div>
             </li>
           </ol>

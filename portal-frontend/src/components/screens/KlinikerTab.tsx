@@ -5,6 +5,7 @@ import { Button } from '../ui/Button'
 import { BarcodeScannerModal } from '../ui/BarcodeScannerModal'
 import { clinicsApi, type ClinicDetails, type ClinicInfo, type ClinicUser } from '../../lib/api'
 import type { Order, PortalUser } from '../../types'
+import { noClinicLabel } from '../../lib/brands'
 import { buildReportXlsx, fmtKr, reportFileName } from '../../lib/clinicReport'
 import { BUSINESSES, businessLabel } from '../../lib/businesses'
 import { currentMonth, downloadBytes, monthLabel, shiftMonth, XLSX_MIME } from '../../lib/invoicing'
@@ -16,7 +17,7 @@ const inp: React.CSSProperties = {
 const CLINIC_URL = 'https://minablodprover.se/klinik/'
 const ACTIONS: Record<string, string> = {
   LOGIN: 'Inloggning', LOGIN_FAILED: 'Misslyckad inloggning', LOGOUT: 'Utloggning', PATIENT_VIEW: 'Öppnade patient', HD_SENT: 'Skickade hälsodeklaration',
-  SAMPLED: 'Registrerade provtagning', UNDO: 'Ångrade registrering', PASSWORD_CHANGED: 'Bytte lösenord', TOTP_ENROLLED: 'Aktiverade authenticator',
+  SAMPLED: 'Registrerade provtagning', KIT_RESERVED: 'Sparade provkit i förväg', KIT_UNRESERVED: 'Tog bort förvalt provkit', UNDO: 'Ångrade registrering', PASSWORD_CHANGED: 'Bytte lösenord', TOTP_ENROLLED: 'Aktiverade authenticator',
   KITS_ASSIGNED: 'Tilldelade kit', KIT_RECALLED: 'Tog tillbaka kit', USER_CREATED: 'Skapade användare', PASSWORD_RESET: 'Återställde lösenord',
   USER_ENABLED: 'Aktiverade användare', CLINIC_UPDATED: 'Ändrade klinikuppgifter', CLINIC_ENABLED: 'Aktiverade kliniken', CLINIC_DISABLED: 'Avaktiverade kliniken', CLINIC_DELETED: 'Raderade kliniken', USER_DELETED: 'Raderade användare', MOBILE_CHANGED: 'Bytte mobilnummer', CLINIC_CREATED: 'Skapade kliniken', USER_DISABLED: 'Stängde av användare', DEVIATION_REPORTED: 'Rapporterade avvikelse', BOOKING_SET: 'Satte bokad tid', BOOKING_CLEARED: 'Tog bort bokad tid',
   AGREEMENT_SENT: 'Skickade avtal', AGREEMENT_WITHDRAWN: 'Återkallade avtal', AGREEMENT_CODE_SENT: 'Begärde SMS-kod för avtal', AGREEMENT_CODE_FAILED: 'Felaktig kod vid avtal', AGREEMENT_SIGNED: 'Signerade avtal',
@@ -456,6 +457,32 @@ function AuditCard({ clinic }: { clinic: ClinicInfo }) {
   )
 }
 
+/** Vad patienten valde i kassan: klinik, hur provet tas och om hen vill ha hjälp med tidbokning (med egna önskemål). */
+function PatientChoice({ order }: { order: Order }) {
+  const c = order.noClinic
+  const label = noClinicLabel(order)
+  const how = c?.mode === 'other' ? 'Annan klinik i Sverige. Provkit skickas hem, patienten tar det med till kliniken.'
+    : c?.mode === 'clinic' ? 'Provtagning på kliniken, inget kit hem.' : ''
+  return (
+    <div style={{ background: 'var(--surface-2)', borderRadius: 12, padding: '12px 14px', margin: '10px 0 14px' }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-faint)', marginBottom: 3 }}>Patientens val i kassan</div>
+      <div style={{ fontSize: 15, fontWeight: 700 }}>{label || 'Inget klinikval sparat på ordern'}</div>
+      {how && <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 2 }}>{how}</div>}
+      {c?.bookingHelp && order.clinicBookedAt && (
+        <div style={{ marginTop: 10, fontSize: 13.5, padding: '9px 12px', borderRadius: 10, background: 'var(--green-bg)', color: 'var(--green-fg)', lineHeight: 1.5 }}>
+          <b>Hjälp med bokning: tid bokad {bookedText(order.clinicBookedAt)}.</b>
+        </div>
+      )}
+      {c?.bookingHelp && !order.clinicBookedAt && (
+        <div style={{ marginTop: 10, fontSize: 13.5, padding: '9px 12px', borderRadius: 10, background: 'var(--amber-bg)', color: 'var(--amber-fg)', lineHeight: 1.5 }}>
+          <b>Patienten vill ha hjälp med tidbokning{label ? ` hos ${label}` : ''}.</b>
+          {c.bookingWishes && <div style={{ marginTop: 3, whiteSpace: 'pre-wrap' }}>Önskemål: {c.bookingWishes}</div>}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** Klinikval på en norsk order (patientens val i kassan sätter det automatiskt när kassan är byggd). Syns bara i personalportalen. */
 export function OrderClinicCard({ order }: { order: Order }) {
   const qc = useQueryClient()
@@ -474,6 +501,7 @@ export function OrderClinicCard({ order }: { order: Order }) {
   return (
     <Card>
       <h2 style={{ marginBottom: 4 }}>Klinik (klinikportalen)</h2>
+      <PatientChoice order={order} />
       <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginBottom: 12, lineHeight: 1.55 }}>
         Bara ordrar där patienten valt Kliniken i Strömstad syns i klinikportalen. Annan klinik eller ingen klinik: ordern hanteras här som vanligt, med kit hemskickat.
       </div>
@@ -489,7 +517,7 @@ export function OrderClinicCard({ order }: { order: Order }) {
           {msg && <span role="status" style={{ fontSize: 13, color: 'var(--ink-soft)' }}>{msg}</span>}
         </div>
       )}
-      {current > 0 && !sampled && <OrderBooking order={order} />}
+      {(current > 0 || order.noClinic?.mode === 'other') && !sampled && <OrderBooking order={order} />}
     </Card>
   )
 }
@@ -518,9 +546,9 @@ function OrderBooking({ order }: { order: Order }) {
   }
   return (
     <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
-      <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>Bokad tid hos kliniken</h3>
+      <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>Bokad tid hos {order.clinicId ? 'kliniken' : 'vald klinik'}</h3>
       <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginBottom: 10, lineHeight: 1.55 }}>
-        Ange tiden när den är bokad, av dig eller av patienten. Den syns för sjuksköterskan i klinikportalen och sorterar listan. Provtagning sker bara på mandagar.
+        Ange tiden när den är bokad, av dig eller av patienten. {order.clinicId ? 'Den syns för sjuksköterskan i klinikportalen och sorterar listan. ' : ''}Patienten får ett mejl med klinikens namn, adress, datum och tid, och ser tiden på sin sida. Provtagning sker bara på mandagar.
       </div>
       {cur && <div style={{ fontSize: 14, marginBottom: 10 }}><strong>{bookedText(cur)}</strong>{order.clinicBookedBy ? <span style={{ color: 'var(--ink-faint)' }}> · satt av {order.clinicBookedBy}</span> : null}</div>}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>

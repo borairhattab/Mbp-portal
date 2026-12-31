@@ -366,6 +366,8 @@ function mbp_portal_nipt_process_get_status( WP_REST_Request $req ): WP_REST_Res
         'paid'          => $order->is_paid(),
         'paidAt'        => mbp_portal_wc_datetime_to_iso( $order->get_date_paid() ),
         'kitShipped'    => $wc_status === 'completed',
+        // Norsk order med provtagning på kliniken (Strömstad): inget kit skickas hem, så patientsidan visar "provtas på kliniken" i stället för leveransstatus.
+        'clinicTrack'   => function_exists( 'mbp_no_is_clinic_track' ) && mbp_no_is_clinic_track( $order ),
         'hd'            => [
             'status'      => $hd_status,
             'sentAt'      => $order->get_meta( '_mbp_hd_sent_at' ) ?: null,

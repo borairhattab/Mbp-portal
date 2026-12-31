@@ -121,6 +121,8 @@ function mbp_portal_get_messages_route( WP_REST_Request $req ): WP_REST_Response
         'status'   => mbp_portal_message_thread_status( $order ),
         'messages' => mbp_portal_format_messages( $order->get_id() ),
     ];
+    // Schemalagda meddelanden (väntar på sin tid, syns bara för personalen).
+    if ( function_exists( 'mbp_sm_format' ) ) $res['scheduled'] = mbp_sm_format( $order );
     // Läge för det automatiska läkarmeddelandet (spärrknappen i meddelandekortet). Bara niptonline-ordrar.
     if ( function_exists( 'mbp_am_doctor_msg_info' ) && $order->get_meta( '_mbp_brand' ) === 'niptonline' ) {
         $res['autoDoctorMsg'] = mbp_am_doctor_msg_info( $order );
@@ -156,10 +158,12 @@ function mbp_portal_send_staff_message( WP_REST_Request $req ): WP_REST_Response
 
     mbp_portal_notify_patient_new_message( $order );
 
-    return rest_ensure_response( [
+    $res = [
         'status'   => mbp_portal_message_thread_status( $order ),
         'messages' => mbp_portal_format_messages( $order->get_id() ),
-    ] );
+    ];
+    if ( function_exists( 'mbp_sm_format' ) ) $res['scheduled'] = mbp_sm_format( $order );
+    return rest_ensure_response( $res );
 }
 
 /**
