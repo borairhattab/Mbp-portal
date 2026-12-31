@@ -27,6 +27,9 @@ Språkgranskning av norsktalande; villkor, personvern och informasjonskapsler (s
 - **Rollback**: tar bara bort mappen (om markören finns) och tabeller som börjar med `no_`, och återställer `kassa-no.php`.
 - Efter deploy: ägaren sätter eget admin-lösenord i sin egen Terminal (kommandot skrivs ut av skriptet). `tools/live-sync.sh` jämför nya sajtens tema och plugin mot grenen; vid flytt till `/no/` ändras sökvägen där.
 
+## Lanseringsdagen: ett kommando (uppdaterat 2026-12-31)
+`NO_LAUNCH_CONFIRM=lansera tools/ship.sh tools/deploy-norge-lansering.sh` kör stegen 2, 2b och 3 nedan i ett svep (flytten, fnr-undantaget bort, flaggor/prisdöljning). Skälet: kördes de som tre separata ship-körningar skulle `ship` efter den första konstatera att live inte matchar grenen (svenska temats flaggor är inte deployade än), stanna utan att uppdatera main, och nästa körning stoppa på drift-kontrollen. `tools/deploy-norge-lansering.sh check` är läsläge (kör flytten och fnr-steget; steg 3 vägrar före flytten med flit). Återställning: `tools/deploy-norge-lansering.sh rollback <backupmapp flytten> <backupmapp lanseringen> <tidsstämpel fnr>` (skrivs ut i slutet). URL-namnen är de norska (se `docs/no-url-namn.md`).
+
 ## Lanseringsdagen (norska sajten på /no/) – ordning
 Byggt och provat lokalt 2026-12-28, EJ deployat. Svenska sajtens delar kör först när `/no/` är den nya norska sajten.
 1. Norska byggsajten (`public_html/no-ny`) klar: språkgranskning, Complianz, juridiska sidor, Klarna-test (norskt konto), ev. bokningslänk.
