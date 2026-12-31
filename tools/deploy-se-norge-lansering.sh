@@ -112,7 +112,7 @@ nup tools/no-install/se-price-filter-check.php "$BK/se-price-filter-check.php" |
 for u in / /nipt-pris/ /en/; do
   page "$NIPT$u" > /tmp/mbp-se-norge-page.html
   scp -q -i "$NKEY" -o BatchMode=yes /tmp/mbp-se-norge-page.html "$NH:$BK/page.html"
-  R="$(nk "cd public_html && wp --skip-themes eval-file ../$BK/se-price-filter-check.php ../$BK/page.html 2>&1 | tail -1")"
+  R="$(nk "cd public_html && wp eval-file ../$BK/se-price-filter-check.php ../$BK/page.html 2>&1 | tail -1")"
   case "$R" in borta*) ok "prisfiltret (som norsk besökare) tar bort priserna på $u ($R länkar)";; *) die "prisfiltret fungerar inte på $u: '$R'";; esac
 done
 rm -f /tmp/mbp-se-norge-page.html

@@ -19,12 +19,17 @@ case "$MODE" in
     echo; echo "(Steg 2, tools/deploy-se-norge-lansering.sh, kontrolleras först efter flytten: det vägrar köra före den.)" ;;
   deploy)
     [ "${NO_LAUNCH_CONFIRM:-}" = "lansera" ] || { echo "STOPP: lanseringen kräver NO_LAUNCH_CONFIRM=lansera (ägarens uttryckliga OK). Inget har ändrats."; exit 1; }
-    OUT0="$(mktemp)"; bash tools/deploy-no-theme.sh deploy 2>&1 | tee "$OUT0"; [ "${PIPESTATUS[0]}" = 0 ] || { echo "STEG 0 (norska temat till no-ny) MISSLYCKADES och återställdes av sitt skript. Inget annat har körts."; exit 1; }
-    B0="$(grep -o 'mbp-backups/no-theme-[0-9-]*' "$OUT0" | tail -1)"
-    curl -s -m 30 "https://niptonline.se/no-ny/?cb=$RANDOM$RANDOM" | grep -q 'hreflang="nb-NO"' || { echo "STOPP: no-ny visar inte hreflang nb-NO efter temauppladdningen. Flytten har inte startat. Temat kan backas: tools/deploy-no-theme.sh rollback $B0"; exit 1; }
-    echo "  ok    no-ny har hreflang nb-NO (flytten kan känna igen den nya sajten)"
-    OUT1="$(mktemp)"; bash tools/deploy-no-cutover.sh deploy 2>&1 | tee "$OUT1"; [ "${PIPESTATUS[0]}" = 0 ] || { echo "STEG 1 (flytten) MISSLYCKADES och återställdes av skriptet självt. Inget annat har körts."; exit 1; }
-    B1="$(grep -o 'mbp-backups/no-cutover-[0-9-]*' "$OUT1" | tail -1)"
+    # Återupptagning: är flytten redan gjord (/no/ är den nya sajten och /no-ny/ finns inte) hoppas steg 0 och 1 över.
+    if curl -s -m 30 "https://niptonline.se/no/?cb=$RANDOM$RANDOM" | grep -q 'hreflang="nb-NO"' && [ "$(curl -s -o /dev/null -m 20 -w '%{http_code}' https://niptonline.se/no-ny/)" = "404" ]; then
+      echo "  (flytten är redan gjord: steg 0 och 1 hoppas över)"; B1="${NO_CUTOVER_BACKUP:-<backupmappen från flytten>}"
+    else
+      OUT0="$(mktemp)"; bash tools/deploy-no-theme.sh deploy 2>&1 | tee "$OUT0"; [ "${PIPESTATUS[0]}" = 0 ] || { echo "STEG 0 (norska temat till no-ny) MISSLYCKADES och återställdes av sitt skript. Inget annat har körts."; exit 1; }
+      B0="$(grep -o 'mbp-backups/no-theme-[0-9-]*' "$OUT0" | tail -1)"
+      curl -s -m 30 "https://niptonline.se/no-ny/?cb=$RANDOM$RANDOM" | grep -q 'hreflang="nb-NO"' || { echo "STOPP: no-ny visar inte hreflang nb-NO efter temauppladdningen. Flytten har inte startat. Temat kan backas: tools/deploy-no-theme.sh rollback $B0"; exit 1; }
+      echo "  ok    no-ny har hreflang nb-NO (flytten kan känna igen den nya sajten)"
+      OUT1="$(mktemp)"; bash tools/deploy-no-cutover.sh deploy 2>&1 | tee "$OUT1"; [ "${PIPESTATUS[0]}" = 0 ] || { echo "STEG 1 (flytten) MISSLYCKADES och återställdes av skriptet självt. Inget annat har körts."; exit 1; }
+      B1="$(grep -o 'mbp-backups/no-cutover-[0-9-]*' "$OUT1" | tail -1)"
+    fi
     OUT2="$(mktemp)"; bash tools/deploy-se-norge-lansering.sh deploy 2>&1 | tee "$OUT2"; [ "${PIPESTATUS[0]}" = 0 ] || { echo; echo "STEG 2 MISSLYCKADES (och återställdes av sitt eget skript). Norska sajten ligger KVAR på /no/ och fungerar, men flaggor/prisdöljning saknas och fnr-undantaget är kvar. Rätta och kör steg 2 och 3 för hand (se skripten), eller backa flytten: tools/deploy-no-cutover.sh rollback $B1"; exit 1; }
     B2="$(grep -o 'mbp-backups/se-norge-[0-9-]*' "$OUT2" | tail -1)"
     OUT3="$(mktemp)"; bash tools/deploy-se-fnr-bort.sh deploy 2>&1 | tee "$OUT3"; [ "${PIPESTATUS[0]}" = 0 ] || { echo; echo "STEG 3 MISSLYCKADES (och återställdes av sitt eget skript). Steg 1 och 2 ligger kvar och fungerar; ?fnr=1-undantaget finns kvar på svenska kassan. Kör tools/deploy-se-fnr-bort.sh deploy igen när felet rättats."; exit 1; }
