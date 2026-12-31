@@ -90,3 +90,11 @@ Ej ändrat i utkastet (kräver eget beslut): hälsodeklarationens kryssruta i pa
 - Behållet ur nuvarande punkt 11 (svaret föreslog ny text utan dem, men de är beslutade tidigare): dialog med oss, IVO, Folksam (patientskada), dataskyddsombud, IMY och (norska) Datatilsynet.
 - Samma text på svenska och norska. Rubriken: "Tillämplig lag och tvistelösning" / "Lovvalg og tvisteløsning".
 - Ej verifierat av mig: rättsfallshänvisningarna i svaret (inga hänvisningar står i den publika texten).
+
+## J05: lagringstider, punkt 7 (besvarat av jurist/DPO, utkast, ej deployat)
+Införda i punkt 7 (svenska och norska):
+- **Bokföring:** "till utgången av det sjunde året efter det räkenskapsår då köpet gjordes".
+- **Åtkomstloggen:** sparas i minst fem år (vi sparar den tills vidare, beslut om att logg sparas för evigt står).
+- **Medicinskt relevanta uppgifter i meddelanden/samtal:** förs in i journalen och sparas som journal. Verksamhetsägaren bekräftar att allt medicinskt relevant journalförs i det som skickas till Vivi; meddelandena är administrativa. Övriga meddelanden, SMS och samtalslogg: 12 månader efter avslutat ärende (oförändrat).
+Ej ändrat, enligt verksamhetsägarens beslut 2026-12-31: säkerhetskopior (ingen tid anges i policyn), enkätsvar (anonymiserade, "så länge de behövs"). Journal minst 10 år, hälsodeklarationskopia 30 dagar efter signering och 12 månader för administrativa meddelanden stämmer redan med systemet.
+Öppet: frågan om anonymiseringen efter sju år (vad som ligger kvar på ordern) har inte besvarats.
