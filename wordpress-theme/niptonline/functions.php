@@ -2,7 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 define( 'NIPT_THEME_URL', get_template_directory_uri() );
-define( 'NIPT_THEME_VERSION', '1.38.8' );
+define( 'NIPT_THEME_VERSION', '1.38.9' );
 
 require get_template_directory() . '/faktakollen-data.php';
 require get_template_directory() . '/niptonline-clinics.php';

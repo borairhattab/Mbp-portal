@@ -118,6 +118,9 @@ Author: niptonline.se
     .nipt-lang-flag.active{opacity:1;background:none;box-shadow:0 0 0 2px var(--rose);}
     .nipt-lang-flag svg{width:22px;height:22px;display:block;border-radius:50%;box-shadow:none;}
     .nipt-no-pris{text-decoration:underline;}
+    /* Norska besökare: paketkortens "pris" är en länk till norska sajten, inte en stor siffra. */
+    .tier-price .nipt-no-pris{display:inline-block;font-family:var(--font-sans);font-size:15px;font-weight:600;letter-spacing:0;line-height:1.35;color:inherit;padding:12px 0;}
+    .tier-grid--compact .tier-price .nipt-no-pris{font-size:14px;white-space:normal;padding:0;}
     /* Mobil: badgen tas ur flödet och hängs under hamburgaren istället för
        under ikonraden – annars gör dess extra rad .nipt-actions-stack högre
        än hamburgaren, vilket center-justeringen i .nipt-mobile-actions då

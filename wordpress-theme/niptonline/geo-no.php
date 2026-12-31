@@ -99,6 +99,49 @@ function niptonline_no_price_regexes(): array {
 	];
 }
 
+/**
+ * Meningar där priset stod mitt i texten blir konstiga när siffran byts mot "se norske priser"
+ * ("NIPT kostar från se norske priser hos oss"). Här skrivs de om så de blir hela meningar.
+ * $html är hela sidan efter prisbytet; mönstren innehåller länkmarkeringen och träffar därför bara brödtext.
+ */
+function niptonline_no_price_phrases( string $html, string $url ): string {
+	$e     = static function ( string $label ) use ( $url ): string {
+		return '<a class="nipt-no-pris" href="' . $url . '">' . $label . '</a>';
+	};
+	$L     = preg_quote( $e( 'se norske priser' ), '/' );
+	$sv    = $e( 'vår norska sida' );
+	$en    = $e( 'our Norwegian site' );
+	$cap   = $e( 'Se norske priser' );
+	$stand = '(>\s*|[.!?]\s+)';
+
+	// Hela meningar på prissidan och i FAQ:n
+	$html = preg_replace_callback( '/Hos oss kostar NIPT från ' . $L . ':.*?\(Twins Pro\)\./us', static function () use ( $sv ) {
+		return 'Priserna i NOK finns på ' . $sv . '.';
+	}, $html );
+	$html = preg_replace_callback( '/NIPT kostar från ' . $L . ' hos oss\. Priset du ser är hela kostnaden/u', static function () use ( $sv ) {
+		return 'Priset i NOK ser du på ' . $sv . '. Det är hela kostnaden';
+	}, $html );
+	// "Från <pris>." / "Från <pris>," i början av en mening
+	$html = preg_replace_callback( '/' . $stand . 'Från ' . $L . '(?=\s*[.,])/u', static function ( $m ) use ( $sv ) {
+		return $m[1] . 'Priset i NOK finns på ' . $sv;
+	}, $html );
+	$html = preg_replace_callback( '/' . $stand . 'From ' . $L . '(?=\s*[.,])/u', static function ( $m ) use ( $en ) {
+		return $m[1] . 'The price in NOK is on ' . $en;
+	}, $html );
+	// "Från <pris>" som ensam rad (t.ex. i fakta-rutan på startsidan)
+	$html = preg_replace_callback( '/' . $stand . '(?:Från|From) ' . $L . '/u', static function ( $m ) use ( $cap ) {
+		return $m[1] . $cap;
+	}, $html );
+	// Mening som slutar med ", från <pris>." ("Utan remiss, från ...")
+	$html = preg_replace( '/,?\s*\b(?:från|from)\s+' . $L . '(?=\s*\.)/iu', '', $html );
+	return $html;
+}
+
+/** Samma sak för title och meta-taggar där priset blivit vanlig text: ta bort "från se norske priser". */
+function niptonline_no_price_plain_phrases( string $tag ): string {
+	return preg_replace( '/,?\s*\b(?:från|from)\s+se norske priser(?:\s*[—–]\s*)?/iu', '', $tag );
+}
+
 /** Buffertfilter: byt ut priserna mot en länk (i brödtext) eller vanlig text (i taggar, title, script). */
 function niptonline_no_price_filter( $html ) {
 	if ( ! is_string( $html ) || false === stripos( $html, '<html' ) ) {
@@ -132,12 +175,22 @@ function niptonline_no_price_filter( $html ) {
 				$in_a = max( 0, $in_a - 1 );
 			}
 			// taggar (attribut), title, script, style: vanlig text
-			$pieces[ $i ] = preg_replace( $re['token'], $label, $piece );
+			$piece = preg_replace( $re['token'], $label, $piece );
+			if ( ! preg_match( '/^<(?:script|style)\b/i', $piece ) ) {
+				$piece = niptonline_no_price_plain_phrases( $piece );
+			}
+			$pieces[ $i ] = $piece;
 		} else {
-			$pieces[ $i ] = preg_replace( $re['token'], $in_a > 0 ? $label : $link, $piece );
+			if ( $in_a > 0 ) {
+				// Inne i en annan länk (t.ex. ett kort): vanlig text, och "från ..." tas bort helt.
+				$pieces[ $i ] = niptonline_no_price_plain_phrases( preg_replace( $re['token'], $label, $piece ) );
+			} else {
+				$pieces[ $i ] = preg_replace( $re['token'], $link, $piece );
+			}
 		}
 	}
 	$html = implode( '', $pieces );
+	$html = niptonline_no_price_phrases( $html, $url );
 
 	// 3) Smal ruta överst: länk till norska sajten
 	$bar = '<div class="nipt-no-bar" style="background:#21243b;color:#fff;text-align:center;padding:9px 14px;font-size:14px;line-height:1.4;"><a href="' . $url . '" style="color:#fff;text-decoration:underline;font-weight:600;">Bor du i Norge? Se vår norske side med priser i NOK →</a></div>';

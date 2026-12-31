@@ -19,6 +19,8 @@ skip() { echo "== $1"; echo "   -> hoppas över: $2"; SKIPPED="$SKIPPED\n  - $1 
 run "PHP-tester på servern" bash tools/run-php-tests.sh
 if [ -x "$PHP" ]; then run "Gallring" "$PHP" tests/gallring/test_gallring.php wordpress-plugin/mbp-portal-api/includes/gallring.php
 else skip "Gallring" "php saknas på datorn"; fi
+if [ -x "$PHP" ]; then run "Prisfiltret för norska besökare" "$PHP" tests/se-prisfilter/test_no_price_phrases.php
+else skip "Prisfiltret för norska besökare" "php saknas på datorn"; fi
 if command -v node >/dev/null 2>&1; then
   run "Norska översättaren" node tests/nb/test_nipt_nb.js
   run "Översättningsfilen stämmer med ordlistan" bash tests/nb/test_nb_gen_in_sync.sh
