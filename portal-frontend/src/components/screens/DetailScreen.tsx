@@ -94,11 +94,16 @@ function CollapsibleCard({ title, count, defaultOpen = false, children }: {
   )
 }
 
+/** Språket patienten valde för provsvaret i norska kassan, som text. null om inget val finns (äldre ordrar, svenska ordrar). */
+function reportLangLabel(v?: string | null): string | null {
+  return v === 'sv' ? 'Svenska' : v === 'en' ? 'Engelska' : null
+}
+
 /**
  * Statusbricka med inbyggd registrering: klick på brickan öppnar länken (som förut), den lilla pilen öppnar en meny där
  * man markerar/tar bort markeringen. Brickan säger i ord om det är gjort ("Remiss skickad") eller inte ("Ej skickad").
  */
-function MarkTile({ logo, logoHeight, label, brandText, href, onOpen, markText, doneText, stateDone, stateTodo, at, by, saving, onMark, onUnmark }: {
+function MarkTile({ logo, logoHeight, label, brandText, href, onOpen, markText, doneText, stateDone, stateTodo, at, by, saving, onMark, onUnmark, note }: {
   logo?: string; logoHeight: number; label: string
   /** Text bredvid logotypen (för logotyper utan ordbild). */
   brandText?: string
@@ -108,6 +113,8 @@ function MarkTile({ logo, logoHeight, label, brandText, href, onOpen, markText, 
   markText: string; doneText: string; stateDone: string; stateTodo: string
   at: string | null; by: string | null; saving: boolean
   onMark: () => void; onUnmark: () => void
+  /** Rad överst i menyn (t.ex. språk på provsvaret inför överföring till Dr.Portal). */
+  note?: { label: string; value: string }
 }) {
   const info = at ? `${doneText} ${fmtDateTime(at)}${by ? ` · ${by}` : ''}` : ''
   return (
@@ -123,6 +130,14 @@ function MarkTile({ logo, logoHeight, label, brandText, href, onOpen, markText, 
       onMain={() => (onOpen ? onOpen() : window.open(href, '_blank', 'noopener,noreferrer'))}
       chevron={
         <Menu align="right" width={270} trigger={<TileMenuButton label={`${label} – registrera`} loading={saving} />}>
+          {note && (
+            <>
+              <div style={{ padding: '8px 13px 8px', fontSize: 12.5, lineHeight: 1.35, color: 'var(--ink-soft)' }}>
+                {note.label}: <strong style={{ color: 'var(--ink)' }}>{note.value}</strong>
+              </div>
+              <MenuDivider />
+            </>
+          )}
           {at ? (
             <>
               <div style={{ padding: '8px 13px 6px', fontSize: 12, lineHeight: 1.35, color: 'var(--green-fg)', fontWeight: 600 }}>
@@ -1527,6 +1542,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   markText={isClinicTrack(order) ? 'Markera: Överförd (färdigbehandlar ordern)' : 'Markera: Överförd till Dr.Portal'} doneText="Överförd till Dr.Portal"
                   stateDone="Överförd" stateTodo="Ej överförd"
                   at={drAt} by={drBy} saving={drSaving}
+                  note={reportLangLabel(order.niptReportLang) ? { label: 'Språk på provsvaret', value: reportLangLabel(order.niptReportLang)! } : undefined}
                   onMark={() => handleDrPortal(true)} onUnmark={() => handleDrPortal(false)}
                 />
               )}
@@ -2263,6 +2279,15 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                       {order.niptRevealSex === 'yes' ? 'Ja' : order.niptRevealSex === 'no' ? 'Nej' : '—'}
                     </span>
                   </div>
+                  {reportLangLabel(order.niptReportLang) && (
+                    <div style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+                      padding: '10px 12px', borderRadius: 10, background: 'var(--surface-2)', color: 'var(--ink)',
+                    }}>
+                      <span style={{ fontSize: 13, fontWeight: 700 }}>Språk på provsvaret</span>
+                      <span style={{ fontSize: 13.5, fontWeight: 700 }}>{reportLangLabel(order.niptReportLang)}</span>
+                    </div>
+                  )}
                   <div>
                     <div style={{ fontSize: 13, color: 'var(--ink-faint)', marginBottom: 4 }}>Annan viktig information</div>
                     <div style={{
@@ -3539,7 +3564,7 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
 
     // Att göra nu: det som är aktuellt just nu, i den ordning det brukar hända
     const todoItems: React.ReactNode[] = []
-    const todoText = (key: string, text: string, btn?: React.ReactNode) => (
+    const todoText = (key: string, text: React.ReactNode, btn?: React.ReactNode) => (
       <div key={key} style={{ fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-soft)' }}>
         {text}
         {btn && <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>{btn}</div>}
@@ -3599,9 +3624,12 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
             {!clinicTrack && samplingStatus === 'none' && <Button variant="secondary" icon="clock" onClick={() => setSamplingSendOpen(true)}>Skicka förfrågan om provtagningstid</Button>}
           </>))
       } else if (plan.step === 'dr') {
-        todoItems.push(todoText('dr', clinicTrack
-          ? `Provtagningen är registrerad på kliniken. Läs hälsodeklarationen, för över den till Dr.Portal och markera Dr.Portal i åtgärdskortet. Ordern markeras då också som färdigbehandlad, utan mejl till patienten.`
-          : 'Provtagningen är rapporterad. Läs hälsodeklarationen, för över den till Dr.Portal och markera Dr.Portal i åtgärdskortet.',
+        todoItems.push(todoText('dr', <>
+          {clinicTrack
+            ? `Provtagningen är registrerad på kliniken. Läs hälsodeklarationen, för över den till Dr.Portal och markera Dr.Portal i åtgärdskortet. Ordern markeras då också som färdigbehandlad, utan mejl till patienten.`
+            : 'Provtagningen är rapporterad. Läs hälsodeklarationen, för över den till Dr.Portal och markera Dr.Portal i åtgärdskortet.'}
+          {reportLangLabel(order.niptReportLang) && <> Språk på provsvaret: <strong style={{ color: 'var(--ink)' }}>{reportLangLabel(order.niptReportLang)}</strong>.</>}
+        </>,
           <Button variant="primary" icon="eye" loading={hdRevealLoading} onClick={handleRevealHd}>Visa hälsodeklarationen</Button>))
       } else if (plan.step === 'res') {
         todoItems.push(todoText('res', 'Hälsodeklarationen är överförd. När provsvaret kommit från Life Genomics och du rapporterat det, bekräfta här.',
@@ -3665,6 +3693,14 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   background: order.niptRevealSex === 'yes' ? 'var(--green-bg)' : order.niptRevealSex === 'no' ? 'var(--danger-bg)' : 'var(--surface-2)',
                   color: order.niptRevealSex === 'yes' ? 'var(--green-fg)' : order.niptRevealSex === 'no' ? 'var(--danger)' : 'var(--ink-faint)' }}>
                   {order.niptRevealSex === 'yes' ? 'Ja' : order.niptRevealSex === 'no' ? 'Nej' : '—'}
+                </span>
+              </div>
+            )}
+            {isNiptOrder && reportLangLabel(order.niptReportLang) && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
+                <span>Språk på provsvaret:</span>
+                <span style={{ fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: 'var(--surface-2)', color: 'var(--ink)' }}>
+                  {reportLangLabel(order.niptReportLang)}
                 </span>
               </div>
             )}

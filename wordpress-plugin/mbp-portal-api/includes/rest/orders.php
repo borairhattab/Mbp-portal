@@ -198,6 +198,7 @@ function mbp_portal_format_order( WC_Order $order ): array {
         'hasPnr'          => ! empty( $pnr_enc ),
         'niptRevealSex'   => $order->get_meta( '_mbp_nipt_reveal_sex' ) ?: '',
         'niptExtraInfo'   => (string) $order->get_meta( '_mbp_nipt_extra_info' ),
+        'niptReportLang'  => in_array( (string) $order->get_meta( '_mbp_report_lang' ), [ 'sv', 'en' ], true ) ? (string) $order->get_meta( '_mbp_report_lang' ) : '', // norska kassan: språk på provsvaret
         'customerNote'    => (string) $order->get_customer_note(),
         'hdStatus'        => $order->get_meta( '_mbp_hd_status' ) ?: 'none',
         'hdReopened'      => (string) $order->get_meta( '_mbp_hd_reopened_at' ) !== '' && $order->get_meta( '_mbp_hd_status' ) === 'submitted',

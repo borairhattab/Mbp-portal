@@ -229,6 +229,8 @@ export interface Order {
   hasPnr: boolean
   niptRevealSex?: 'yes' | 'no' | ''
   niptExtraInfo?: string
+  /** Norska ordrar: språket patienten valde för provsvaret i kassan ('' på äldre ordrar och andra marknader). */
+  niptReportLang?: 'sv' | 'en' | ''
   customerNote?: string
   hdStatus: HdStatus
   hdSentAt: string | null

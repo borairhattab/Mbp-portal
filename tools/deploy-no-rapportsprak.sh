@@ -5,6 +5,9 @@
 #    assets/checkout-no.css (utseende).
 #  - minablodprover.se (MBP-plugin mbp-portal-api): includes/market-checkout.php och includes/rest/niptonline-shop.php. Norska ordrar utan språk
 #    stoppas på servern, språket sparas i _mbp_report_lang och står i kundanteckningen som personalen läser ("Provsvaret ska levereras på …").
+#    includes/rest/orders.php: nytt fält niptReportLang i orderdata till portalen (bara en läsning av metafältet, tomt på äldre ordrar).
+#  - Personalportalens frontend: språket visas i Dr.Portal-brickans meny, i nästa-steg-kortet (Dr.Portal), i "Från beställningen" (där könsvalet
+#    står) och i patientkortet. Assets additivt, sidan (index.html) sist. Klinikportalen rörs inte.
 # Ordning: först niptonline (webbläsaren skickar då språket, gamla servern ignorerar det), sedan MBP. Då finns inget fönster där norska kassan nekar alla.
 # Svenska kassan, tack-sidan och alla befintliga ordrar ska vara helt oförändrade. Ingen databasändring.
 #
@@ -19,7 +22,8 @@ NKEY="$HOME/.ssh/niptonline_portal"; NH="niptonline.se@ssh.simply.com"
 NP_SE="public_html/wp-content/plugins/niptonline-checkout"; NP_NO="public_html/no/wp-content/plugins/niptonline-checkout"; LN="wordpress-plugin/niptonline-checkout"
 MPLUG="public_html/wp-content/plugins/mbp-portal-api"; LM="wordpress-plugin/mbp-portal-api"
 NFILES="templates/kassa-no.php assets/checkout-no.js assets/checkout-no.css"
-MFILES="includes/market-checkout.php includes/rest/niptonline-shop.php"
+MFILES="includes/market-checkout.php includes/rest/niptonline-shop.php includes/rest/orders.php"
+PORTAL="public_html/portal"
 SITE="https://minablodprover.se"; NIPT="https://niptonline.se"; API="$SITE/wp-json/mbp/v1"
 mk()  { ssh -i "$MKEY" -o BatchMode=yes -o ConnectTimeout=30 "$MH" "$@"; }
 nk()  { ssh -i "$NKEY" -o BatchMode=yes -o ConnectTimeout=30 "$NH" "$@"; }
@@ -44,12 +48,33 @@ WPCLI='$_SERVER["HTTP_HOST"]="niptonline.se"; $_SERVER["REQUEST_URI"]="/"; defin
 flush() { nk "cd public_html && php -r '$WPCLI w3tc_flush_url(home_url(\"/kassa/\")); w3tc_flush_url(home_url(\"/tack/\")); w3tc_flush_url(home_url(\"/no/kassa/\")); w3tc_flush_url(home_url(\"/no/tack/\"));'" >/dev/null 2>&1; }
 fresh_kassa() { local v i; flush; for i in 1 2 3; do v="$(kassa_sum)"; case "$v" in *"kassa= "*|*"tack="|*"tack= "*) sleep 4;; *) echo "$v"; return;; esac; done; echo "$v"; }
 
+# Kontrollsummor av det portalen får för befintliga ordrar skapade före $CUT (läser bara). De nya fälten (niptReportLang, noClinic.reportLang) är med flit
+# utelämnade: de är nya i svaret och ska vara tomma på äldre ordrar. Allt annat ska vara identiskt före och efter.
+CUT="$(date +%s)"; DAY="$(date -v-1d +%Y-%m-%d 2>/dev/null || date -d yesterday +%Y-%m-%d)"
+data_sum() {
+  local php b64
+  php='<?php
+$orders = wc_get_orders( [ "type" => "shop_order", "limit" => 400, "orderby" => "date", "order" => "DESC", "date_created" => "<CUTOFF" ] );
+$rows = [];
+foreach ( $orders as $o ) {
+    if ( count( $rows ) >= 60 || ! $o->get_meta( "_mbp_package_snapshot" ) ) continue;
+    $d = mbp_portal_format_order( $o ); unset( $d["noClinic"], $d["niptReportLang"] );
+    $rows[] = [ mbp_portal_order_label( $o ), $d ];
+}
+$fin = mbp_fin_collect_orders( "2026-01-01", "UNTIL" );
+echo "CHK:" . count( $rows ) . ":" . md5( serialize( $rows ) ) . ":" . count( $fin ) . ":" . md5( serialize( $fin ) ) . ":CHK";'
+  php="${php/CUTOFF/$CUT}"; php="${php/UNTIL/$DAY}"
+  b64="$(printf '%s' "$php" | base64 | tr -d '\n')"
+  mk "f=/tmp/mbp_rapportsprak_\$\$.php; echo $b64 | base64 -d > \$f && cd public_html && wp eval-file \$f 2>/dev/null | grep -o 'CHK:.*:CHK'; rm -f \$f" 2>/dev/null | head -1
+}
+data_sum_retry() { local v i; for i in 1 2 3; do v="$(data_sum)"; [ -n "$v" ] && { echo "$v"; return; }; sleep 5; done; }
+
 echo "== Förkontroller"
 for x in $NFILES; do [ -f "$LN/$x" ] || fail_pre "saknas lokalt: $LN/$x"; done
 for x in $MFILES; do [ -f "$LM/$x" ] || fail_pre "saknas lokalt: $LM/$x"; done
 DIFF="$(git diff --name-only main -- wordpress-plugin | sort | tr '\n' ' ')"
 WANT="$( { for x in $NFILES; do echo "$LN/$x"; done; for x in $MFILES; do echo "$LM/$x"; done; } | sort | tr '\n' ' ')"
-if [ -z "$DIFF" ] || [ "$DIFF" = "$WANT" ]; then ok "bara de fem avsedda pluginfilerna är ändrade mot main"; else fail_pre "andra filer än de avsedda är ändrade: $DIFF"; fi
+if [ -z "$DIFF" ] || [ "$DIFF" = "$WANT" ]; then ok "bara de sex avsedda pluginfilerna är ändrade mot main"; else fail_pre "andra filer än de avsedda är ändrade: $DIFF"; fi
 # Live ska vara samma som main för filerna vi byter (annars har något glidit)
 for d in "$NP_SE" "$NP_NO"; do
   for x in $NFILES; do
@@ -59,8 +84,17 @@ done
 for x in $MFILES; do
   [ "$(mk "md5sum $MPLUG/$x | cut -c1-32")" = "$(git show main:$LM/$x | md5s)" ] && ok "live == main: $MPLUG/$x" || fail_pre "live skiljer från main: $MPLUG/$x"
 done
+JS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' portal-frontend/dist/index.html | head -1)"
+CSS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.css' portal-frontend/dist/index.html | head -1)"
+[ -n "$JS" ] && [ -f "portal-frontend/dist/$JS" ] && ok "bundle $JS finns" || fail_pre "dist saknar bundle (kör npm run build)"
+[ -n "$CSS" ] && [ -f "portal-frontend/dist/$CSS" ] && ok "css $CSS finns" || fail_pre "dist saknar css"
+[ "$(grep -o 'Språk på provsvaret' "portal-frontend/dist/$JS" 2>/dev/null | wc -l | tr -d ' ')" -ge 4 ] && ok "bundlen visar språket på fyra ställen" || fail_pre "bundlen är byggd före ändringen (kör npm run build)"
+grep -q "Patientens val i kassan" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "Hjälp med tidbokning (norsk patient)" "portal-frontend/dist/$JS" 2>/dev/null && ok "bundlen innehåller det som redan är live" || fail_pre "bundlen saknar tidigare live-ändringar – bygg om från aktuell main"
+grep -q "https://minablodprover.se" "portal-frontend/dist/$JS" 2>/dev/null && ok "API-adressen är inbyggd" || fail_pre "API-adressen saknas i bundlen"
 grep -c 'niptco-lang-sv' "$LN/templates/kassa-no.php" | grep -q '^1$' && grep -q 'report_lang' "$LN/assets/checkout-no.js" && grep -q 'function mbp_no_report_lang' "$LM/includes/market-checkout.php" && ok "de nya delarna finns i filerna" || fail_pre "de nya delarna saknas i filerna"
 NOB="$(curl -s -m 25 "$NIPT/no/kassa/")"; echo "$NOB" | grep -q "niptco-lang-sv" && fail_pre "live har redan språkrutan (redan driftsatt?)" || ok "live har inte språkrutan i dag"
+DATA_BEFORE="$(data_sum_retry)"; DATA_AGAIN="$(data_sum_retry)"
+[ -n "$DATA_BEFORE" ] && [ "$DATA_BEFORE" = "$DATA_AGAIN" ] && ok "kontrollsummor för befintliga ordrar: $DATA_BEFORE" || fail_pre "kontrollsummorna går inte att läsa stabilt: '$DATA_BEFORE' / '$DATA_AGAIN'"
 echo "== Utgångsläge på live (före)"; BEFORE="$(snap)"; echo "$BEFORE" | sed 's/^/  /'
 echo "$BEFORE" | grep -q "home=200" && echo "$BEFORE" | grep -q "portal=200" && echo "$BEFORE" | grep -q "packages_code=200" && echo "$BEFORE" | grep -q "partner_guard=ok" \
   && echo "$BEFORE" | grep -q "nipt_home=200" && echo "$BEFORE" | grep -q "kassa=200" && echo "$BEFORE" | grep -q "tack=200" && echo "$BEFORE" | grep -q "nokassa=200" && echo "$BEFORE" | grep -q "notack=200" && ok "utgångsläget är friskt" || fail_pre "utgångsläget är inte friskt – avbryter"
@@ -76,7 +110,7 @@ rollback() {
   for x in $NFILES; do cmd="$cmd cp -p $b/se/$(key $x) $NP_SE/$x && cp -p $b/no/$(key $x) $NP_NO/$x &&"; done
   nk "$cmd true" && echo "  återställt: pluginet på niptonline.se (båda installationerna)" || echo "  ÅTERSTÄLLNINGEN PÅ niptonline MISSLYCKADES – backup: $b"
   cmd=""; for x in $MFILES; do cmd="$cmd cp -p $b/$(key $x) $MPLUG/$x &&"; done
-  mk "$cmd true" && echo "  återställt: MBP-pluginfilerna" || echo "  ÅTERSTÄLLNINGEN AV MBP MISSLYCKADES – backup: $b"
+  mk "$cmd cp -p $b/portal-index.html $PORTAL/index.html" && echo "  återställt: MBP-pluginfilerna och portalens index.html" || echo "  ÅTERSTÄLLNINGEN AV MBP MISSLYCKADES – backup: $b"
   flush
   echo "  efter: nipt_home=$(http $NIPT/) kassa=$(http $NIPT/kassa/) nokassa=$(http $NIPT/no/kassa/) portal=$(http $SITE/portal/) packages=$(http $API/niptonline/packages) partner=$(guard)"
 }
@@ -87,7 +121,7 @@ echo "== Backup ($BK, hemkatalogen på båda servrarna)"
 CP=""; for x in $NFILES; do CP="$CP && cp -p $NP_SE/$x $BK/se/$(key $x) && cp -p $NP_NO/$x $BK/no/$(key $x)"; done
 nk "mkdir -p $BK/se $BK/no $CP && test -f $BK/se/$(key templates/kassa-no.php) && test -f $BK/no/$(key assets/checkout-no.css)" || { echo "BACKUP på niptonline MISSLYCKADES – avbryter"; exit 1; }
 CP=""; for x in $MFILES; do CP="$CP && cp -p $MPLUG/$x $BK/$(key $x)"; done
-mk "mkdir -p $BK $CP" && mk "test -f $BK/$(key includes/rest/niptonline-shop.php)" || { echo "BACKUP på MBP MISSLYCKADES – avbryter"; exit 1; }
+mk "mkdir -p $BK $CP && cp -p $PORTAL/index.html $BK/portal-index.html" && mk "test -f $BK/$(key includes/rest/orders.php) && test -f $BK/portal-index.html" || { echo "BACKUP på MBP MISSLYCKADES – avbryter"; exit 1; }
 ok "backup klar: $BKN"
 die() { bad "$*"; rollback "$BKN"; echo; echo "DRIFTSÄTTNINGEN AVBRÖTS OCH ÅTERSTÄLLDES."; exit 1; }
 check_same() { local a i; for i in 1 2 3; do a="$(snap)"; [ "$a" = "$BEFORE" ] && return 0; echo "  (försök $i avvek, väntar och provar igen)"; sleep 6; done; echo "$a" | sed 's/^/  efter: /'; die "$1: svaren skiljer från utgångsläget"; }
@@ -123,8 +157,23 @@ ok "filerna bytta"
 sleep 2; check_same "efter MBP"; ok "sajt, portal, niptonline och partner-API oförändrade"
 FN="$(mk "cd public_html && wp eval 'echo \"RL:\" . ( function_exists( \"mbp_no_report_lang\" ) ? json_encode( [ mbp_no_report_lang( [ \"report_lang\" => \"sv\" ] ), mbp_no_report_lang( [ \"report_lang\" => \"en\" ] ), mbp_no_report_lang( [] ), mbp_no_report_lang( [ \"report_lang\" => \"no\" ] ) ] ) : \"saknas\" ) . \":RL\";' 2>/dev/null | grep -o 'RL:.*:RL'" 2>/dev/null | head -1)"
 [ "$FN" = 'RL:["sv","en",null,null]:RL' ] && ok "servern kräver språk: sv och en godkänns, tomt och norska stoppas ($FN)" || die "mbp_no_report_lang svarar inte som väntat: '$FN'"
+A=""; for i in 1 2 3; do A="$(data_sum)"; [ "$A" = "$DATA_BEFORE" ] && break; sleep 5; done
+[ "$A" = "$DATA_BEFORE" ] && ok "befintliga ordrar och ekonomiunderlag är identiska" || die "orderdata skiljer sig: före $DATA_BEFORE, efter '$A'"
+NL="$(mk "cd public_html && wp eval 'foreach ( wc_get_orders( [ \"limit\" => 30, \"orderby\" => \"date\", \"order\" => \"DESC\", \"meta_key\" => \"_mbp_market\", \"meta_value\" => \"NO\" ] ) as \$o ) { \$d = mbp_portal_format_order( \$o ); \$n[] = array_key_exists( \"niptReportLang\", \$d ) ? ( \$d[\"niptReportLang\"] === \"\" ? \"tomt\" : \$d[\"niptReportLang\"] ) : \"saknas\"; } echo \"NL:\" . json_encode( array_count_values( \$n ?? [] ) ) . \":NL\";' 2>/dev/null | grep -o 'NL:.*:NL'" 2>/dev/null | head -1)"
+case "$NL" in *saknas*|"") die "orderdata har inte fältet niptReportLang: '$NL'";; *) ok "fältet niptReportLang finns på norska ordrar (äldre är tomma): $NL";; esac
+
+echo "== 3. Personalportalens frontend (assets additivt, sidan sist)"
+for f in portal-frontend/dist/assets/*; do
+  b="$(basename "$f")"
+  if [ "$(mk "ls $PORTAL/assets/$b 2>/dev/null | wc -l" | tr -d ' ')" = "0" ]; then mup "$f" "$PORTAL/assets/$b" || die "uppladdning $b"; echo "  uppladdad: assets/$b"; fi
+done
+for f in $JS $CSS; do c="$(http $SITE/portal/$f)"; [ "$c" = "200" ] || die "$f svarar $c"; done; ok "bundlarna svarar 200"
+mup "portal-frontend/dist/index.html" "$PORTAL/index.html" || die "uppladdning index.html"
+curl -s -m 20 "$SITE/portal/" | grep -q "$JS" && ok "personalportalen pekar på den nya bundlen" || die "personalportalen pekar inte på $JS"
+check_same "efter frontend"; ok "sajt, portal, niptonline och partner-API oförändrade"
+junk="$(mk "find $PORTAL -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer i portalen" || bad "macOS-skräp: $junk"
 junk="$(nk "find $NP_SE $NP_NO -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer på niptonline" || bad "macOS-skräp: $junk"
 junk="$(mk "find $MPLUG -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer på MBP" || bad "macOS-skräp: $junk"
 echo; echo "KLART. Backup: $BKN (hemkatalogen på både niptonline- och MBP-servern)"
 echo "Återställ med: tools/deploy-no-rapportsprak.sh rollback $BKN"
-echo "Nästa: öppna niptonline.se/no/kassa/, prova att gå vidare utan språk (ska stoppas) och sedan med språk. Lägg INTE en riktig order för att testa."
+echo "Nästa: öppna en norsk order i portalen (språket syns i Från beställningen, Patient och Dr.Portal-brickans meny) och niptonline.se/no/kassa/, prova att gå vidare utan språk (ska stoppas) och sedan med språk. Lägg INTE en riktig order för att testa."
