@@ -6,8 +6,7 @@
 #  - minablodprover.se (MBP-plugin mbp-portal-api): includes/market-checkout.php och includes/rest/niptonline-shop.php. Norska ordrar utan språk
 #    stoppas på servern, språket sparas i _mbp_report_lang och står i kundanteckningen som personalen läser ("Provsvaret ska levereras på …").
 #    includes/rest/orders.php: nytt fält niptReportLang i orderdata till portalen (bara en läsning av metafältet, tomt på äldre ordrar).
-#  - Personalportalens frontend: språket visas i Dr.Portal-brickans meny, i nästa-steg-kortet (Dr.Portal), i "Från beställningen" (där könsvalet
-#    står) och i patientkortet. Assets additivt, sidan (index.html) sist. Klinikportalen rörs inte.
+#  - Personalportalens frontend: språket visas i nästa-steg-kortet (Dr.Portal), i "Från beställningen" (där könsvalet står) och i patientkortet. Assets additivt, sidan (index.html) sist. Klinikportalen rörs inte.
 # Ordning: först niptonline (webbläsaren skickar då språket, gamla servern ignorerar det), sedan MBP. Då finns inget fönster där norska kassan nekar alla.
 # Svenska kassan, tack-sidan och alla befintliga ordrar ska vara helt oförändrade. Ingen databasändring.
 #
@@ -88,7 +87,7 @@ JS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' portal-frontend/dist/index.html 
 CSS="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.css' portal-frontend/dist/index.html | head -1)"
 [ -n "$JS" ] && [ -f "portal-frontend/dist/$JS" ] && ok "bundle $JS finns" || fail_pre "dist saknar bundle (kör npm run build)"
 [ -n "$CSS" ] && [ -f "portal-frontend/dist/$CSS" ] && ok "css $CSS finns" || fail_pre "dist saknar css"
-[ "$(grep -o 'Språk på provsvaret' "portal-frontend/dist/$JS" 2>/dev/null | wc -l | tr -d ' ')" -ge 4 ] && ok "bundlen visar språket på fyra ställen" || fail_pre "bundlen är byggd före ändringen (kör npm run build)"
+[ "$(grep -o 'Språk på provsvaret' "portal-frontend/dist/$JS" 2>/dev/null | wc -l | tr -d ' ')" -ge 3 ] && ok "bundlen visar språket på tre ställen" || fail_pre "bundlen är byggd före ändringen (kör npm run build)"
 grep -q "Patientens val i kassan" "portal-frontend/dist/$JS" 2>/dev/null && grep -q "Hjälp med tidbokning (norsk patient)" "portal-frontend/dist/$JS" 2>/dev/null && ok "bundlen innehåller det som redan är live" || fail_pre "bundlen saknar tidigare live-ändringar – bygg om från aktuell main"
 grep -q "https://minablodprover.se" "portal-frontend/dist/$JS" 2>/dev/null && ok "API-adressen är inbyggd" || fail_pre "API-adressen saknas i bundlen"
 grep -c 'niptco-lang-sv' "$LN/templates/kassa-no.php" | grep -q '^1$' && grep -q 'report_lang' "$LN/assets/checkout-no.js" && grep -q 'function mbp_no_report_lang' "$LM/includes/market-checkout.php" && ok "de nya delarna finns i filerna" || fail_pre "de nya delarna saknas i filerna"
@@ -176,4 +175,4 @@ junk="$(nk "find $NP_SE $NP_NO -newer $BK -name '._*' 2>/dev/null | head -3")"; 
 junk="$(mk "find $MPLUG -newer $BK -name '._*' 2>/dev/null | head -3")"; [ -z "$junk" ] && ok "inga ._-filer på MBP" || bad "macOS-skräp: $junk"
 echo; echo "KLART. Backup: $BKN (hemkatalogen på både niptonline- och MBP-servern)"
 echo "Återställ med: tools/deploy-no-rapportsprak.sh rollback $BKN"
-echo "Nästa: öppna en norsk order i portalen (språket syns i Från beställningen, Patient och Dr.Portal-brickans meny) och niptonline.se/no/kassa/, prova att gå vidare utan språk (ska stoppas) och sedan med språk. Lägg INTE en riktig order för att testa."
+echo "Nästa: öppna en norsk order i portalen (språket syns i Från beställningen, Patient och nästa-steg-kortet) och niptonline.se/no/kassa/, prova att gå vidare utan språk (ska stoppas) och sedan med språk. Lägg INTE en riktig order för att testa."

@@ -103,7 +103,7 @@ function reportLangLabel(v?: string | null): string | null {
  * Statusbricka med inbyggd registrering: klick på brickan öppnar länken (som förut), den lilla pilen öppnar en meny där
  * man markerar/tar bort markeringen. Brickan säger i ord om det är gjort ("Remiss skickad") eller inte ("Ej skickad").
  */
-function MarkTile({ logo, logoHeight, label, brandText, href, onOpen, markText, doneText, stateDone, stateTodo, at, by, saving, onMark, onUnmark, note }: {
+function MarkTile({ logo, logoHeight, label, brandText, href, onOpen, markText, doneText, stateDone, stateTodo, at, by, saving, onMark, onUnmark }: {
   logo?: string; logoHeight: number; label: string
   /** Text bredvid logotypen (för logotyper utan ordbild). */
   brandText?: string
@@ -113,8 +113,6 @@ function MarkTile({ logo, logoHeight, label, brandText, href, onOpen, markText, 
   markText: string; doneText: string; stateDone: string; stateTodo: string
   at: string | null; by: string | null; saving: boolean
   onMark: () => void; onUnmark: () => void
-  /** Rad överst i menyn (t.ex. språk på provsvaret inför överföring till Dr.Portal). */
-  note?: { label: string; value: string }
 }) {
   const info = at ? `${doneText} ${fmtDateTime(at)}${by ? ` · ${by}` : ''}` : ''
   return (
@@ -130,14 +128,6 @@ function MarkTile({ logo, logoHeight, label, brandText, href, onOpen, markText, 
       onMain={() => (onOpen ? onOpen() : window.open(href, '_blank', 'noopener,noreferrer'))}
       chevron={
         <Menu align="right" width={270} trigger={<TileMenuButton label={`${label} – registrera`} loading={saving} />}>
-          {note && (
-            <>
-              <div style={{ padding: '8px 13px 8px', fontSize: 12.5, lineHeight: 1.35, color: 'var(--ink-soft)' }}>
-                {note.label}: <strong style={{ color: 'var(--ink)' }}>{note.value}</strong>
-              </div>
-              <MenuDivider />
-            </>
-          )}
           {at ? (
             <>
               <div style={{ padding: '8px 13px 6px', fontSize: 12, lineHeight: 1.35, color: 'var(--green-fg)', fontWeight: 600 }}>
@@ -1542,7 +1532,6 @@ export function DetailScreen({ order, users, currentUser, onBack, onStatusChange
                   markText={isClinicTrack(order) ? 'Markera: Överförd (färdigbehandlar ordern)' : 'Markera: Överförd till Dr.Portal'} doneText="Överförd till Dr.Portal"
                   stateDone="Överförd" stateTodo="Ej överförd"
                   at={drAt} by={drBy} saving={drSaving}
-                  note={reportLangLabel(order.niptReportLang) ? { label: 'Språk på provsvaret', value: reportLangLabel(order.niptReportLang)! } : undefined}
                   onMark={() => handleDrPortal(true)} onUnmark={() => handleDrPortal(false)}
                 />
               )}
