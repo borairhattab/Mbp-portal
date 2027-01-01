@@ -87,3 +87,9 @@
 .niptco-warn-big strong{ font-size:16.5px; margin-bottom:4px; }
 .niptco-warn-big p{ margin:0; color:#4a4540; }
 .niptco-consent + .niptco-consent{ margin-top:14px; }
+/* Språk på prøvesvaret: varningsruta med två kryssrutor (bara ett språk kan gälla) */
+.niptco-lang{ margin:0 0 20px; }
+.niptco-lang p{ margin:0 0 12px; }
+.niptco-lang .niptco-consent{ margin-top:0; align-items:center; }
+.niptco-lang .niptco-consent + .niptco-consent{ margin-top:8px; }
+.niptco-lang .niptco-msg{ margin:10px 0 0; }

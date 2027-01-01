@@ -285,7 +285,7 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
         if ( $f[ $k ] === '' ) return $err( 'Fyll i alla obligatoriska fält.' );
     }
     if ( ! is_email( $f['email'] ) ) return $err( 'Ogiltig e-postadress.' );
-    $no_clinic = $no_help = $pnr_stored = null;
+    $no_clinic = $no_help = $pnr_stored = $no_lang = null;
     if ( $is_no ) {
         $phone_e164 = mbp_no_phone_normalize( $f['phone'] );
         if ( $phone_e164 === null ) return $err( 'Ange ett giltigt mobilnummer.' );
@@ -297,6 +297,8 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
         $no_clinic = mbp_no_clean_clinic_choice( $p );
         if ( isset( $no_clinic['error'] ) ) return $err( $no_clinic['error'] );
         $no_help = mbp_no_booking_help( $p );
+        $no_lang = mbp_no_report_lang( $p );
+        if ( $no_lang === null ) return $err( 'Välj språk för provsvaret.' );
     } else {
         $phone_norm = preg_replace( '/[^\d+]/', '', $f['phone'] );
         if ( ! preg_match( '/^07\d{8}$/', $phone_norm )
@@ -384,7 +386,7 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
     $order->set_payment_method_title( 'Kort' ); // förfinas till faktisk metod när PI:t bekräftats
     $order->update_meta_data( '_mbp_brand', 'niptonline' );
     $order->update_meta_data( '_created_via', 'niptonline' );
-    if ( $is_no ) mbp_no_apply_to_order( $order, $no_clinic, $no_help );
+    if ( $is_no ) mbp_no_apply_to_order( $order, $no_clinic, $no_help, (string) $no_lang );
 
     $order->update_meta_data( '_mbp_package_slug', $slug ); // för GA4-fallbacken, se mbp_portal_niptonline_ga4_mp_check
     if ( $ga_client_id !== '' ) {
@@ -405,7 +407,7 @@ function mbp_portal_niptonline_create_payment( WP_REST_Request $req ) {
         $note_lines[] = 'Annan viktig information från kunden:';
         $note_lines[] = $extra_info;
     }
-    if ( $is_no ) $note_lines = array_merge( $note_lines, [ '' ], mbp_no_note_lines( $no_clinic, $no_help ) );
+    if ( $is_no ) $note_lines = array_merge( $note_lines, [ '' ], mbp_no_note_lines( $no_clinic, $no_help, (string) $no_lang ) );
     $order->set_customer_note( implode( "\n", $note_lines ) );
 
     $order->calculate_totals();

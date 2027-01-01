@@ -85,12 +85,19 @@ t( 'ingen hjälp utan kryss, önskemål sparas inte', [ mbp_no_booking_help( [] 
 t( 'hjälp med önskemål', mbp_no_booking_help( [ 'booking_help' => '1', 'booking_wishes' => ' Måndag förmiddag <script>x</script> ' ] ), [ 'help' => true, 'wishes' => 'Måndag förmiddag x' ] );
 t( 'önskemål kapas vid 300 tecken', mb_strlen( mbp_no_booking_help( [ 'booking_help' => 'true', 'booking_wishes' => str_repeat( 'a', 500 ) ] )['wishes'] ), 300 );
 
+/* ---- språk på provsvaret (obligatoriskt) ---- */
+t( 'språk: sv och en godkänns', [ mbp_no_report_lang( [ 'report_lang' => 'sv' ] ), mbp_no_report_lang( [ 'report_lang' => ' EN ' ] ) ], [ 'sv', 'en' ] );
+t( 'språk: tomt, saknas eller annat språk stoppar ordern', [ mbp_no_report_lang( [] ), mbp_no_report_lang( [ 'report_lang' => '' ] ), mbp_no_report_lang( [ 'report_lang' => 'no' ] ), mbp_no_report_lang( [ 'report_lang' => 'sv,en' ] ) ], [ null, null, null, null ] );
+
 /* ---- anteckning till personalen ---- */
 $st = [ 'mode' => 'stromstad', 'id' => '', 'name' => 'Kliniken i Strömstad', 'ort' => 'Strömstad' ];
 $ot = [ 'mode' => 'other', 'id' => $uuid, 'name' => 'SYNLAB Göteborg', 'ort' => 'Göteborg' ];
 $h0 = [ 'help' => false, 'wishes' => '' ]; $h1 = [ 'help' => true, 'wishes' => 'måndagar' ];
 t( 'anteckning Strömstad', mbp_no_note_lines( $st, $h0 ), [ 'Norsk beställning (NOK).', 'Klinik: Kliniken i Strömstad (provtagning på kliniken, inget kit hem).' ] );
 t( 'anteckning annan klinik med hjälp', mbp_no_note_lines( $ot, $h1 ), [ 'Norsk beställning (NOK).', 'Klinik: SYNLAB Göteborg, Göteborg (kit skickas hem till patienten).', 'Patienten vill ha hjälp med tidbokning hos vald klinik. Önskemål: måndagar' ] );
+
+t( 'anteckning med språk svenska', array_slice( mbp_no_note_lines( $st, $h0, 'sv' ), -1 ), [ 'Provsvaret ska levereras på svenska.' ] );
+t( 'anteckning med språk engelska', array_slice( mbp_no_note_lines( $st, $h0, 'en' ), -1 ), [ 'Provsvaret ska levereras på engelska.' ] );
 
 /* ---- på ordern ---- */
 $GLOBALS['clinics'] = [ [ 'id' => 4, 'name' => 'Salong Inside Out Strömstad', 'active' => 1 ], [ 'id' => 9, 'name' => 'Gammal Strömstad', 'active' => 0 ] ];
@@ -107,6 +114,10 @@ $o1 = new WC_Order(); $o1->m = [ '_mbp_brand' => 'niptonline' ];
 mbp_no_apply_to_order( $o1, $st, $h0 );
 t( 'Strömstad: NOK, marknad NO, klinik kopplad, ingen avgift', [ $o1->currency, $o1->m['_mbp_market'], $o1->m['_mbp_clinic_id'], count( $o1->items ), isset( $o1->m['_mbp_booking_help'] ) ], [ 'NOK', 'NO', 4, 0, false ] );
 t( 'ordern räknas som norsk', mbp_portal_order_market( $o1 ), 'NO' );
+
+$o1l = new WC_Order(); $o1l->m = [ '_mbp_brand' => 'niptonline' ];
+mbp_no_apply_to_order( $o1l, $st, $h0, 'en' );
+t( 'språket sparas på ordern (och inte när det saknas)', [ $o1l->m['_mbp_report_lang'], isset( $o1->m['_mbp_report_lang'] ) ], [ 'en', false ] );
 
 $o2 = new WC_Order(); $o2->m = [ '_mbp_brand' => 'niptonline' ];
 mbp_no_apply_to_order( $o2, $ot, $h1 );
@@ -168,13 +179,13 @@ t( 'Strömstad utan hjälp som förut', $sv0['steps'][1][1], 'Bestill time hos k
 $mk = function ( array $m ): WC_Order { $o = new WC_Order(); $o->m = $m + [ '_mbp_brand' => 'niptonline', '_mbp_market' => 'NO' ]; return $o; };
 $GLOBALS['clinics'] = [ [ 'id' => 4, 'name' => 'Kliniken i Strömstad', 'active' => 1 ], [ 'id' => 5, 'name' => 'Annan klinikpost', 'active' => 1 ] ];
 $other = $mk( [ '_mbp_no_clinic_choice' => json_encode( [ 'mode' => 'other', 'id' => 'x', 'name' => 'SYNLAB Göteborg', 'ort' => 'Göteborg' ], JSON_UNESCAPED_UNICODE ), '_mbp_booking_help' => '1', '_mbp_booking_wishes' => 'Gärna förmiddag' ] );
-t( 'annan klinik: namn, ort, bokningshjälp och önskemål', mbp_no_clinic_choice_view( $other ), [ 'mode' => 'other', 'name' => 'SYNLAB Göteborg', 'ort' => 'Göteborg', 'bookingHelp' => true, 'bookingWishes' => 'Gärna förmiddag' ] );
+t( 'annan klinik: namn, ort, bokningshjälp och önskemål', mbp_no_clinic_choice_view( $other ), [ 'mode' => 'other', 'name' => 'SYNLAB Göteborg', 'ort' => 'Göteborg', 'bookingHelp' => true, 'bookingWishes' => 'Gärna förmiddag', 'reportLang' => '' ] );
 $str = $mk( [ '_mbp_no_clinic_choice' => json_encode( [ 'mode' => 'stromstad', 'id' => '', 'name' => 'Kliniken i Strömstad', 'ort' => 'Strömstad' ], JSON_UNESCAPED_UNICODE ), '_mbp_clinic_id' => 4 ] );
-t( 'Strömstad kopplad till klinik: mode clinic, ingen bokningshjälp', mbp_no_clinic_choice_view( $str ), [ 'mode' => 'clinic', 'name' => 'Kliniken i Strömstad', 'ort' => 'Strömstad', 'bookingHelp' => false, 'bookingWishes' => '' ] );
+t( 'Strömstad kopplad till klinik: mode clinic, ingen bokningshjälp', mbp_no_clinic_choice_view( $str ), [ 'mode' => 'clinic', 'name' => 'Kliniken i Strömstad', 'ort' => 'Strömstad', 'bookingHelp' => false, 'bookingWishes' => '', 'reportLang' => '' ] );
 $bytt = $mk( [ '_mbp_no_clinic_choice' => json_encode( [ 'mode' => 'stromstad', 'name' => 'Kliniken i Strömstad', 'ort' => 'Strömstad' ], JSON_UNESCAPED_UNICODE ), '_mbp_clinic_id' => 5 ] );
 t( 'personalen har bytt klinik på ordern: klinikens namn gäller, kassans ort tas bort', [ mbp_no_clinic_choice_view( $bytt )['name'], mbp_no_clinic_choice_view( $bytt )['ort'] ], [ 'Annan klinikpost', '' ] );
 $gammal = $mk( [] );
-t( 'norsk order utan sparat val', mbp_no_clinic_choice_view( $gammal ), [ 'mode' => '', 'name' => '', 'ort' => '', 'bookingHelp' => false, 'bookingWishes' => '' ] );
+t( 'norsk order utan sparat val', mbp_no_clinic_choice_view( $gammal ), [ 'mode' => '', 'name' => '', 'ort' => '', 'bookingHelp' => false, 'bookingWishes' => '', 'reportLang' => '' ] );
 $se = new WC_Order(); $se->m = [ '_mbp_brand' => 'niptonline', '_mbp_no_clinic_choice' => '{"mode":"other","name":"X"}' ];
 t( 'svenska ordrar får inget klinikval', mbp_no_clinic_choice_view( $se ), null );
 $GLOBALS['clinics'] = [];

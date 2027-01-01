@@ -57,6 +57,8 @@
     peErrors:    document.getElementById("niptco-card-errors"),
     pay:         document.getElementById("niptco-pay"),
     payLabel:    document.getElementById("niptco-pay-label"),
+    langSv:      document.getElementById("niptco-lang-sv"),
+    langEn:      document.getElementById("niptco-lang-en"),
     svAck:       document.getElementById("niptco-sv-ack"),
     agree:       document.getElementById("niptco-agree"),
     error:       document.getElementById("niptco-error"),
@@ -590,6 +592,7 @@
     if (!state.mode) errs.clinic = "Velg klinikk";
     else if (state.mode === "other" && !state.clinic) errs.clinic = "Velg by og klinikk";
     if (!f.reveal_sex || !f.reveal_sex.value) errs.reveal_sex = "Velg Ja eller Nei";
+    if (!els.langSv.checked && !els.langEn.checked) errs.report_lang = "Velg språk for prøvesvaret (svensk eller engelsk)";
     if (!els.svAck.checked) errs.sv_ack = "Du må bekrefte at prøven må tas i Sverige for å fortsette";
     if (!els.agree.checked) errs.agree = "Du må godta vilkårene for å fortsette";
     return errs;
@@ -603,13 +606,14 @@
   }
   function clearMsg(name) { setMsg(name, ""); }
   function renderErrors(errs) {
-    Object.keys(REQUIRED_LABEL).concat(["reveal_sex", "sv_ack", "agree", "clinic"]).forEach(function (name) { setMsg(name, errs[name] || ""); });
+    Object.keys(REQUIRED_LABEL).concat(["reveal_sex", "report_lang", "sv_ack", "agree", "clinic"]).forEach(function (name) { setMsg(name, errs[name] || ""); });
   }
   function focusFirst(errs) {
-    var order = ["first_name", "last_name", "email", "phone", "pnr", "pnr_repeat", "address_1", "postcode", "city", "clinic", "reveal_sex", "sv_ack", "agree"];
+    var order = ["first_name", "last_name", "email", "phone", "pnr", "pnr_repeat", "address_1", "postcode", "city", "clinic", "reveal_sex", "report_lang", "sv_ack", "agree"];
     for (var i = 0; i < order.length; i++) {
       if (errs[order[i]]) {
-        var t = order[i] === "sv_ack" ? els.svAck
+        var t = order[i] === "report_lang" ? els.langSv
+              : order[i] === "sv_ack" ? els.svAck
               : order[i] === "agree" ? els.agree
               : order[i] === "reveal_sex" ? els.form.querySelector('[name="reveal_sex"]')
               : order[i] === "clinic" ? (state.mode === "other" ? els.ort : els.form.querySelector('[name="clinic_mode"]'))
@@ -683,6 +687,7 @@
         extra_info: (els.form.elements.extra_info && els.form.elements.extra_info.value.trim()) || "",
         clinic_mode: state.mode,
         clinic_id: cl ? cl.id : "", clinic_name: cl ? cl.n : "", clinic_ort: cl ? (cl.o || "") : "",
+        report_lang: els.langEn.checked && !els.langSv.checked ? "en" : (els.langSv.checked ? "sv" : ""),
         booking_help: els.bhCheck.checked ? "1" : "",
         booking_wishes: els.bhCheck.checked ? (els.form.elements.booking_wishes.value.trim()) : "",
         coupon: (state.coupon && state.coupon.code) || ""
@@ -735,6 +740,13 @@
   }
   els.form.addEventListener("input", clearOnEdit);
   els.form.addEventListener("change", clearOnEdit);
+  // Språk på prøvesvaret: två kryssruter, men bara ett språk kan gälla. Att kryssa den ena avkryssar den andra.
+  [els.langSv, els.langEn].forEach(function (box) {
+    box.addEventListener("change", function () {
+      if (box.checked) (box === els.langSv ? els.langEn : els.langSv).checked = false;
+      clearMsg("report_lang");
+    });
+  });
   els.switchToggle.addEventListener("click", function () {
     var open = els.switchOpts.classList.toggle("open");
     els.switchToggle.setAttribute("aria-expanded", String(open));

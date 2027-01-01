@@ -100,19 +100,31 @@ function mbp_no_booking_help( array $p ): array {
     return [ 'help' => true, 'wishes' => $w ];
 }
 
+/**
+ * Språk på provsvaret (obligatoriskt i norska kassan): 'sv' eller 'en'. Allt annat (tomt, 'no', båda) ger null, och kassan stoppar ordern.
+ * Vi kan för tillfället bara leverera svar på svenska eller engelska.
+ */
+function mbp_no_report_lang( array $p ): ?string {
+    $v = strtolower( trim( (string) ( $p['report_lang'] ?? '' ) ) );
+    return in_array( $v, [ 'sv', 'en' ], true ) ? $v : null;
+}
+
 /** Avgift för kit hem. Standard 0 (frakten ingår i priset); ingen avgift för kliniken i Strömstad i något fall. */
 function mbp_no_fee_for_mode( string $mode ): float {
     return $mode === 'other' ? mbp_no_kit_fee() : 0.0;
 }
 
 /** Rader i kundens anteckning på ordern (personalen läser den, därför på svenska). */
-function mbp_no_note_lines( array $clinic, array $help ): array {
+function mbp_no_note_lines( array $clinic, array $help, string $report_lang = '' ): array {
     $lines = [ 'Norsk beställning (NOK).' ];
     $lines[] = $clinic['mode'] === 'stromstad'
         ? 'Klinik: Kliniken i Strömstad (provtagning på kliniken, inget kit hem).'
         : 'Klinik: ' . $clinic['name'] . ( $clinic['ort'] !== '' ? ', ' . $clinic['ort'] : '' ) . ' (kit skickas hem till patienten).';
     if ( $help['help'] ) {
         $lines[] = 'Patienten vill ha hjälp med tidbokning hos vald klinik.' . ( $help['wishes'] !== '' ? ' Önskemål: ' . $help['wishes'] : '' );
+    }
+    if ( $report_lang !== '' ) {
+        $lines[] = 'Provsvaret ska levereras på ' . ( $report_lang === 'en' ? 'engelska' : 'svenska' ) . '.';
     }
     return $lines;
 }
@@ -121,9 +133,10 @@ function mbp_no_note_lines( array $clinic, array $help ): array {
  * Sätter det norska på en ny order (före calculate_totals): valuta, land, marknad, klinik, hjälp med tidbokning, avgift för kit hem.
  * Priset på paketraden sätts av create-payment (NOK-priset), inte här.
  */
-function mbp_no_apply_to_order( WC_Order $order, array $clinic, array $help ): void {
+function mbp_no_apply_to_order( WC_Order $order, array $clinic, array $help, string $report_lang = '' ): void {
     $order->set_currency( 'NOK' );
     $order->update_meta_data( '_mbp_market', 'NO' );
+    if ( $report_lang !== '' ) $order->update_meta_data( '_mbp_report_lang', $report_lang );
 
     if ( $clinic['mode'] === 'stromstad' ) {
         $cid = mbp_no_stromstad_clinic_id();
@@ -181,6 +194,7 @@ function mbp_no_clinic_choice_view( WC_Order $order ): ?array {
         'ort'           => $ort,
         'bookingHelp'   => $order->get_meta( '_mbp_booking_help' ) === '1',
         'bookingWishes' => (string) $order->get_meta( '_mbp_booking_wishes' ),
+        'reportLang'    => (string) $order->get_meta( '_mbp_report_lang' ),
     ];
 }
 
@@ -223,6 +237,7 @@ function mbp_no_msg( string $sv ): string {
     static $map = [
         'Fyll i alla obligatoriska fält.'                    => 'Fyll ut alle obligatoriske felt.',
         'Ogiltig e-postadress.'                               => 'Ugyldig e-postadresse.',
+        'Välj språk för provsvaret.'                          => 'Velg språk for prøvesvaret (svensk eller engelsk).',
         'Ange ett giltigt mobilnummer.'                       => 'Oppgi et gyldig mobilnummer.',
         'Det valda provpaketet kunde inte hittas.'            => 'Den valgte pakken ble ikke funnet.',
         'Kunde inte skapa order.'                             => 'Kunne ikke opprette bestillingen.',

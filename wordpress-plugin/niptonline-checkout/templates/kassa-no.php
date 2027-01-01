@@ -246,6 +246,20 @@ $niptco_fixed = function_exists( 'niptco_on_hidden_no_page' ) && niptco_on_hidde
 
           <div class="niptco-divider"></div>
 
+          <div class="niptco-warn niptco-lang" role="group" aria-labelledby="niptco-lang-h">
+            <strong id="niptco-lang-h">Språk på prøvesvaret</strong>
+            <p>For øyeblikket kan vi bare levere prøvesvar på svensk eller engelsk. Hvilket språk vil du ha rapporten på?</p>
+            <label class="niptco-consent">
+              <input type="checkbox" id="niptco-lang-sv" name="report_lang_sv" value="sv">
+              <span>Svensk</span>
+            </label>
+            <label class="niptco-consent">
+              <input type="checkbox" id="niptco-lang-en" name="report_lang_en" value="en">
+              <span>Engelsk</span>
+            </label>
+            <p class="niptco-msg" data-msg="report_lang" style="text-align:left;"></p>
+          </div>
+
           <label class="niptco-consent">
             <input type="checkbox" id="niptco-sv-ack" name="sv_ack" required>
             <span>Jeg forstår at blodprøven må tas i Sverige, og at prøver tatt i Norge bare kan analyseres for trisomi 21, 18 og 13.</span>
